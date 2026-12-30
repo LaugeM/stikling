@@ -1,0 +1,12 @@
+<resources>
+    <string name="appearance_theme0">Tema</string>
+    <string name="appearance_theme1">System</string>
+    <string name="appearance_theme2">Lyst</string>
+    <string name="appearance_theme3">Mørkt</string>
+    <string name="appearance_textsize0">Tekststørrelse</string>
+    <string name="appearance_textsize1">Normal</string>
+    <string name="appearance_textsize2">Større</string>
+    <string name="appearance_textsize3">Størst</string>
+    <string name="screen_awake">Hold skærmen tændt under en runde</string>
+    <string name="screen_awake_hint">Gælder også ved optælling, på plantesitterarket og når du blander.</string>
+</resources>

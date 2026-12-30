@@ -1,0 +1,4 @@
+<resources>
+    <string name="notify_test">Send en testbesked</string>
+    <string name="notify_sample">Dette er en test af din daglige besked.</string>
+</resources>

@@ -68,7 +68,7 @@ private val draftSaver = Saver<WeekDraft?, String>(
 /** A collection-scoped route. Plant links return to the same calendar and scroll position. */
 @Composable
 internal fun WeekRoute(view: CollectionView, active: ActiveRecords, flowers: Boolean, visit: String,
-    back: () -> Unit, away: () -> Unit = {}, intervals: () -> Unit = {}, help: () -> Unit = {}) = RecordsPage(active) {
+    back: () -> Unit, away: () -> Unit = {}, intervals: () -> Unit = {}, help: () -> Unit = {}, fromToday: Boolean = false) = RecordsPage(active) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val lang = stringResource(R.string.today_language)
     val ownerKey = listOf(active.login != null, active.personId, active.collectionId, active.role?.name, flowers).joinToString("|")
@@ -97,7 +97,7 @@ internal fun WeekRoute(view: CollectionView, active: ActiveRecords, flowers: Boo
                 else LocalPhoto(app.media, active.space, PlantPicture(id, null, null), name, Modifier.size(40.dp), inRow = true, revision = view.revision)
             },
             clear = model::clearError, mark = { form -> model.save(active, lang, form, visit) },
-            undo = { model.undo(active, lang, visit) }, reviewToken = model.reviewToken, help = help)
+            undo = { model.undo(active, lang, visit) }, reviewToken = model.reviewToken, help = help, fromToday = fromToday)
     }
 }
 
@@ -106,7 +106,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
     readError: Boolean, writeError: Boolean, busy: Boolean, finished: String?,
     retry: () -> Unit, back: () -> Unit, plant: (String) -> Unit, away: () -> Unit, intervals: () -> Unit,
     thumbnail: @Composable (String?, String) -> Unit = { _, _ -> },
-    clear: () -> Unit, mark: (WeekDraft) -> Unit, undo: () -> Unit, reviewToken: String? = null, help: () -> Unit = {}) {
+    clear: () -> Unit, mark: (WeekDraft) -> Unit, undo: () -> Unit, reviewToken: String? = null, help: () -> Unit = {}, fromToday: Boolean = false) {
     val res = LocalResources.current
     val text = remember(res, lang) { TodayUiBuilder(res, lang) }
     val names = remember(res, lang) { SubjectNames(res) }
@@ -189,7 +189,7 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
         if (cancelAsk && dirty && !busy) LeaveDialog(stay = { cancelAsk = false }, leave = close)
     }
     SettingsPage {
-        BackButton(stringResource(LocalMenuLabel.current), back, enabled = !busy)
+        BackButton(stringResource(if (fromToday) R.string.back else LocalMenuLabel.current), back, enabled = !busy)
         Title(stringResource(if (flowers) R.string.prop_tl_kind_flowering else R.string.week_flowering_week_title))
         Announced { if (readError) Text(stringResource(R.string.problems_app_read_failed)) }
         if (readError) {

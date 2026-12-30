@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
@@ -16,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.BuildConfig
 import app.stikling.DeviceAppearancePreferences
 import app.stikling.R
+import app.stikling.StiklingActivity
 import app.stikling.StiklingTheme
 import app.stikling.collectionName
 import app.stikling.core.sync.CollectionRole
@@ -81,7 +81,7 @@ internal class IncomingInvite : androidx.lifecycle.ViewModel() {
     var token: String? = null
 }
 
-class JoinActivity : ComponentActivity() {
+class JoinActivity : StiklingActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val incoming = androidx.lifecycle.ViewModelProvider(this)[IncomingInvite::class.java]

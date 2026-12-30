@@ -1,5 +1,6 @@
 package app.stikling.stocktake
 
+import app.stikling.KeepScreenOn
 import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -16,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import android.os.SystemClock
 import app.stikling.core.storage.RecordStore
@@ -138,12 +138,7 @@ internal fun StocktakeScreen(
         } catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { /* Keep the last successfully read style. */ }
     }
-    val touch = LocalView.current
-    DisposableEffect(touch, places.isEmpty()) {
-        val before = touch.keepScreenOn
-        if (places.isEmpty()) touch.keepScreenOn = true
-        onDispose { touch.keepScreenOn = before }
-    }
+    if (places.isEmpty()) KeepScreenOn()
     fun write(message: String, question: FormQuestion? = null, run: suspend (StocktakeSession) -> Boolean) {
         val connected = session ?: return
         if (busy || !current()) return

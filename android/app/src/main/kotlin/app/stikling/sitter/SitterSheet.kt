@@ -1,5 +1,6 @@
 package app.stikling.sitter
 
+import app.stikling.KeepScreenOn
 import app.stikling.LocalMenuLabel
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -22,7 +23,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +63,7 @@ internal fun SitterSheet(
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
     fromAway: Boolean = false,
+    fromToday: Boolean = false,
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
@@ -84,12 +85,7 @@ internal fun SitterSheet(
     val resources = LocalResources.current
     val units = LocalUnits.current
     val words = remember(locale, units) { SitterAndroidWords(context, locale, units) }
-    val device = LocalView.current
-    DisposableEffect(device) {
-        val previous = device.keepScreenOn
-        device.keepScreenOn = true
-        onDispose { device.keepScreenOn = previous }
-    }
+    KeepScreenOn()
     key(active.space.toString(), active.person.toString(), active.role?.name) {
         val scope = rememberCoroutineScope()
         val zone = remember { TimeZone.currentSystemDefault() }
@@ -259,7 +255,7 @@ internal fun SitterSheet(
         ) {
             if (field == null)
                 BackButton(
-                    stringResource(if (fromAway) R.string.away_title else LocalMenuLabel.current),
+                    stringResource(if (fromToday) R.string.back else if (fromAway) R.string.away_title else LocalMenuLabel.current),
                     onBack,
                 )
             Title(stringResource(R.string.sitter_sheet_away_sitter_sheet))

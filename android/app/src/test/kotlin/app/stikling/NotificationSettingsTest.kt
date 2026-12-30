@@ -1,5 +1,6 @@
 package app.stikling
 
+import app.stikling.reminders.ReminderNotification
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -55,6 +56,12 @@ class NotificationSettingsTest {
         setting.performScrollTo().assertIsOff().performClick()
         app.waitUntilExactlyOneExists(hasText("Every day"), 5_000)
         setting.assertIsOn()
+        val manager = checkNotNull(app.activity.getSystemService(android.app.NotificationManager::class.java))
+        ReminderNotification.show(app.activity, "Due today")
+        app.onNodeWithText("Send a test notification").performScrollTo().performClick()
+        val texts = manager.activeNotifications.map { it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT) }
+        assertTrue("Due today" in texts)
+        assertTrue(app.activity.getString(R.string.notify_sample) in texts)
         assertTrue(ReminderPreferences(app.activity).on)
         app.onNodeWithText("Pick days").performScrollTo().performClick()
         app.waitUntilExactlyOneExists(hasText("With no day picked, nothing is sent."), 5_000)

@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.KeepScreenOn
 import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
@@ -332,9 +333,5 @@ private val LocalSheetCancel = staticCompositionLocalOf<@Composable () -> Unit> 
 
 /** The reference keeps its mixing view awake. Restore the previous value when this view leaves. */
 @Composable internal fun AwakeWhileMixing() {
-    val view=androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(view) {
-        val before=view.keepScreenOn;view.keepScreenOn=true
-        onDispose { view.keepScreenOn=before }
-    }
+    KeepScreenOn()
 }
