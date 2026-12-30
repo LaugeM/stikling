@@ -1,0 +1,22 @@
+<resources>
+    <string name="numbering_title">Samlingsnumre</string>
+    <string name="numbering_detail">Giv dine planter et nummer, de ældste først.</string>
+    <string name="numbering_hint">Det der allerede har et nummer, bliver ikke ændret, og du kan rette alle numre bagefter.</string>
+    <string name="numbering_confirm">Giv dem numre</string>
+    <string name="numbering_empty">Alle planterne her har et nummer.</string>
+    <string name="numbering_one">Giver 1 plante nummer %1$s</string>
+    <string name="numbering_plants">Giver %1$d planter numrene %2$s til %3$s</string>
+    <string name="numbering_cutting">1 stikling i gang</string>
+    <string name="numbering_cuttings">%1$d stiklinger i gang</string>
+    <string name="numbering_just_plants">%1$s.</string>
+    <string name="numbering_just_cuttings">Giver %1$s et bogstav.</string>
+    <string name="numbering_both">%1$s, og %2$s får et bogstav.</string>
+    <string name="numbering_saved_plants">%1$s har fået et nummer.</string>
+    <string name="numbering_saved_cuttings">%1$s har fået et bogstav.</string>
+    <string name="numbering_saved_both">%1$s har fået et nummer og %2$s et bogstav.</string>
+    <string name="numbering_changed">Noget har ændret sig siden du åbnede listen. Tjek numrene igen før du godkender dem.</string>
+    <string name="numbering_failed">Kunne ikke læse samlingen. Prøv igen.</string>
+    <string name="numbering_refresh">Numrene er gemt. Åbn samlingen igen hvis du ikke kan se dem endnu.</string>
+    <string name="numbering_full">Det næste samlingsnummer er ikke gyldigt. Ingen numre er ændret.</string>
+    <string name="numbering_line">#%1$s  %2$s</string>
+</resources>

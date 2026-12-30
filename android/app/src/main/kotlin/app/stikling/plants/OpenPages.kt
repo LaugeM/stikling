@@ -229,7 +229,7 @@ internal fun OpenPages(
                         breeding = { open("breeding:$it") },
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, plantId)) },
-                        names = NameLinks(view, open), flowering = { open("flowering:") }),
+                        names = NameLinks(view, open), flowering = { open("flowering:") }, mentionPage = open),
                     openPhoto = photoId)
             }
             "flowering" -> {
@@ -409,11 +409,11 @@ internal fun OpenPages(
             // A cutting opened from All photos, at the photo its tile showed
             "propagation" -> {
                 val (batchId, photoId) = pageAtPhoto(id)
-                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
+                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                     Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                 }
             }
-            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }

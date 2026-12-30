@@ -300,6 +300,7 @@
     </plurals>
     <string name="round_go_through_skipped">Go through the %1$s skipped</string>
     <string name="round_save_failed">Couldn\'t save that. Try again.</string>
+    <string name="round_someone_elses">Someone else logged this watering, so only an editor can take it back.</string>
     <string name="round_dormant">Dormant</string>
     <string name="round_last_watered">watered %1$s</string>
     <string name="round_last_refilled">refilled %1$s</string>

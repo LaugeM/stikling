@@ -96,7 +96,7 @@ class RoundViewModelTest {
     }
 
     @Test
-    fun onlyTheSameCollectionWithEditAccessCanRestoreAnOpenVisit() {
+    fun onlyTheSameCollectionWithLogAccessCanRestoreAnOpenVisit() {
         val owner = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
         val visit = RoundVisit(owner.space.id, RoundRequest.Due)
         val restored = checkNotNull(RoundVisit.restore(visit.save()))
@@ -104,7 +104,8 @@ class RoundViewModelTest {
         assertNull(restored.request(ActiveRecords()))
         assertNull(restored.request(owner.copy(collectionId = id(100))))
         assertNull(restored.request(owner.copy(personId = id(101))))
-        assertNull(restored.request(owner.copy(role = CollectionRole.Helper)))
+        assertNull(restored.request(owner.copy(role = CollectionRole.Viewer)))
+        assertEquals(RoundRequest.Due, restored.request(owner.copy(role = CollectionRole.Helper)))
         assertEquals(RoundRequest.Due, restored.request(owner))
         assertNull(RoundVisit.restore(null))
         assertNull(RoundVisit(owner.space.id, RoundRequest.Due).saved)

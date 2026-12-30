@@ -299,8 +299,8 @@
       "web": "f093098fe609",
       "answer": [
         {
-          "en": "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space.",
-          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+          "en": "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space. When the collection has used at least 80% of its space, the account under More shows how much is used.",
+          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads. Når samlingen har brugt mindst 80 % af pladsen, kan du se forbruget under din konto i Mere."
         }
       ]
     },
@@ -1046,26 +1046,7 @@
         }
       ]
     },
-    "collection-numbers": {
-      "web": "2a6ef8782bd9",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " To number the plants you already have, oldest first, open <em>Collection numbers</em> in Settings.",
-              ""
-            ]
-          ],
-          "da": [
-            [
-              " Vil du nummerere de planter du allerede har, med de ældste først, åbner du <em>Samlingsnumre</em> i Indstillinger.",
-              ""
-            ]
-          ]
-        }
-      ]
-    },
+    "collection-numbers": "same",
     "keep-several-plants-one-pot": {
       "web": "3cc4c02308e6",
       "answer": [
@@ -1477,7 +1458,12 @@
     },
     "link-to-another-plant-in-note": {
       "web": "a82705e606b5",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Type @ in a note on a plant or propagation and choose a name. You can mention several in one note. Tap a linked name in the history to open its page. If the record is deleted or not on this phone, the name stays as text. Remove the name from the note to remove its link. The plant or propagation that was named has a <em>Mentioned in</em> card with the newest notes first. Someone who can edit the collection can also open a linked pot.",
+          "da": "Skriv @ i en note på en plante eller stikling og vælg et navn. Du kan nævne flere i samme note. Tryk på et linket navn i historikken for at åbne siden. Hvis planten er slettet eller ikke er på telefonen, står navnet som almindelig tekst. Fjern navnet fra noten for at fjerne linket. Under <em>Nævnt i</em> på den nævnte plante eller stikling står de nyeste noter først. Hvis du kan redigere samlingen, kan du også åbne en potte fra et link."
+        }
+      ]
     },
     "reference-photos": {
       "web": "bcfa15f83bbd",
@@ -1541,7 +1527,17 @@
     },
     "same-angle": {
       "web": "88fabe7ae6ce",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In the daily round, tap <em>Same angle</em> beside <em>Photo</em> on a plant or propagation that already has a photo. Line it up with the faint copy of the latest photo, then take the new one. Only the new photo goes into the history.",
+          "da": "På den daglige runde kan du trykke på <em>Samme vinkel</em> ved siden af <em>Billede</em> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken."
+        },
+        "A2",
+        {
+          "en": "If the camera can't start, tap <em>Use the normal picker</em> to choose a photo, or close the camera and carry on with the round.",
+          "da": "Kan kameraet ikke starte, kan du trykke på <em>Brug den almindelige billedvælger</em> og vælge et billede, eller lukke kameraet og fortsætte runden."
+        }
+      ]
     },
     "compare-photos": {
       "web": "56c842fdf6ee",
@@ -2325,10 +2321,13 @@
       "web": "04c9b07839c8",
       "answer": [
         {
-          "en": "When you leave, the collection goes from this phone, and what you logged stays in it for the others. You can join again with a new invite.",
-          "da": "Når du forlader en samling, forsvinder den fra denne telefon, og det du har logget, bliver i samlingen hos de andre. Du kan være med igen hvis du får en ny invitation."
+          "en": "When you leave, the entries you’ve synced stay in the collection for the others. If some changes are only on this phone, cancel and save a backup first to keep a copy.",
+          "da": "Når du forlader samlingen, kan de andre stadig se det du har synkroniseret. Hvis nogle ændringer kun er på denne telefon, så annullér og gem en sikkerhedskopi først hvis du vil beholde dem."
         },
-        "A2"
+        {
+          "en": "Once you leave, or the app finds out you’ve been removed, you can’t open the collection here. A copy may still be on this phone. You need a new invitation to join again. The owner has to hand over the collection before leaving.",
+          "da": "Når du har forladt samlingen, eller appen får besked om at du er blevet fjernet, kan du ikke åbne samlingen her. Der kan stadig ligge en kopi på telefonen. Du skal have en ny invitation for at være med igen. Ejeren skal give samlingen videre før det er muligt at forlade den."
+        }
       ]
     },
     "who-sees-name": {

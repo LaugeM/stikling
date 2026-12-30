@@ -166,7 +166,8 @@ class ProblemPhotosTest {
         assertEquals(listOf(ProblemRecords.fig), case["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(ProblemRecords.fig, all("photos").single()["subjectId"]!!.jsonPrimitive.content)
         assertEquals(listOf(all("photos").single()["id"]), all("timeline").single()["photoIds"]!!.jsonArray.toList())
-        assertTrue(app.photos.state.value.waiting.orEmpty().isEmpty())
+        // The photo leaves the waiting list just after its records are saved.
+        ui.waitUntil(20_000) { app.photos.state.value.waiting.orEmpty().isEmpty() }
     }
 
     @Test

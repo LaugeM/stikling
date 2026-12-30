@@ -11,12 +11,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
@@ -28,6 +33,7 @@ import app.stikling.problems.Page
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -234,6 +240,40 @@ class PeoplePageTest {
         // Saved state but a new ViewModel, as when Android starts the process again.
         val activity = Robolectric.buildActivity(JoinActivity::class.java, intent).create(Bundle()).get()
         assertEquals(token, ViewModelProvider(activity)[IncomingInvite::class.java].token)
+    }
+
+    @Test
+    fun cancellingAnInvitationDiscardsItsRoleAndPrivateNote() {
+        val sent = CompletableDeferred<String>()
+        val client = HttpClient(MockEngine { request ->
+            when {
+                request.method == HttpMethod.Post -> {
+                    sent.complete(request.body.toByteArray().decodeToString())
+                    respond("""{"id":"$id","role":"viewer","managesPeople":false,"expiresAt":"2027-01-05T10:00:00Z","token":"$token"}""", HttpStatusCode.Created)
+                }
+                request.url.encodedPath.endsWith("/invites") -> respond("[]")
+                else -> respond("""{"id":"$id","name":"Garden","members":[{"personId":"$person","name":"Sam","role":"editor","managesPeople":true,"isOwner":true}]}""")
+            }
+        })
+        try {
+            panel(client)
+            waitFor("Invite someone")
+            fun invite() = app.onNodeWithText("Invite someone").performScrollTo().performClick()
+            invite()
+            app.onNodeWithContentDescription("What can they do?").performScrollTo().performClick()
+            app.onNode(hasText("Can edit and add people") and hasAnyAncestor(isPopup())).performClick()
+            app.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("For Bo")
+            app.onNodeWithText("Cancel").performScrollTo().performClick()
+            invite()
+            app.onNodeWithContentDescription("What can they do?")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Can view"))
+            app.onNodeWithText("For Bo").assertDoesNotExist()
+            app.onNodeWithText("Make invitation link").performScrollTo().performClick()
+            app.waitUntil(5_000) { sent.isCompleted }
+            assertEquals("""{"role":"viewer","managesPeople":false}""", runBlocking { sent.await() })
+        } finally {
+            client.close()
+        }
     }
 
     @Test

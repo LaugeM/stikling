@@ -46,7 +46,7 @@ private suspend fun StiklingApplication.readToday(owner: ActiveRecords, now: Ins
     return when (val today = builder.load(records.open(), owner, zone, now, backupDays.read(owner.space), readRecords)) {
         is TodayUi.Ready -> {
             val due = today.todo.firstOrNull { it.action?.round == RoundRequest.Due }
-            val action = if (owner.canRound && due != null) {
+            val action = if (owner.canLog && due != null) {
                 val count = due.rows.size
                 resources.getQuantityString(R.plurals.widget_check, count, count)
             } else null

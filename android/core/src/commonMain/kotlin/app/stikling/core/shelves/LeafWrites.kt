@@ -79,9 +79,12 @@ class LeafWrites(private val context: WriteContext, private val role: Collection
     }
 
     private fun photoCount(record: RawRecord): Int {
-        val photos = record.data.webField("photoIds") ?: return 0
-        require(photos is JsonArray && photos.all { guid(it.string) != null }) { "Invalid photo ids on the linked history." }
-        return photos.size
+        val photos = record.data.webField("photoIds")?.takeUnless { it == JsonNull } ?: return 0
+        require(photos is JsonArray && photos.all { it == JsonNull || guid(it.string) != null }) {
+            "Invalid photo ids on the linked history."
+        }
+        // StoredJson skips null slots. Only a real photo keeps the line on the history when the leaf is removed.
+        return photos.count { it != JsonNull }
     }
 
     /** Save the corrected day, rating and note. Keep the photos and all other history details. */
