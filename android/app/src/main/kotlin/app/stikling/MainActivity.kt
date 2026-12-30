@@ -416,8 +416,8 @@ internal fun StiklingApp(
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
-    notificationSettings: @Composable () -> Unit = {},
     receivedToken: String? = null, onReceived: () -> Unit = {},
+    notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
