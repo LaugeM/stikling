@@ -153,7 +153,7 @@ public partial class GoldenVectors
         Batch(31, "Epipremnum", "aureum", GrowingMedium.Water, PropagationStage.Rooted, p => { p.RootedOn = new(2026, 9, 21); p.FailedCount = 1; });
         Batch(32, "Scindapsus", "aureus", GrowingMedium.Perlite, PropagationStage.Done, p => { p.RootedOn = new(2026, 9, 12); p.PottedUpCount = 3; });
         Batch(33, "Epipremnum", "pinnatum", GrowingMedium.Perlite, PropagationStage.Failed, p => p.FailedCount = 3);
-        Batch(34, "Philodendron", "hederaceum", GrowingMedium.Moss, PropagationStage.Started, p => p.Cultivar = "Brasil");
+        Batch(34, "Philodendron", "hederaceum", GrowingMedium.Sphagnum, PropagationStage.Started, p => p.Cultivar = "Brasil");
         void Wish(int n, string? genus, string? species, Action<Wish>? with = null)
         {
             var wish = new Wish { Id = Id(n), Genus = genus, Species = species };
