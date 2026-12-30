@@ -33,7 +33,7 @@ internal fun PlantFormRoute(
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val ui = plantForm(form, language, openFeeds)
-        FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier, quickAdd) }))
+        FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier, quickAdd, app, active) }))
     }
 }
 
@@ -52,7 +52,8 @@ private fun plantForm(form: FormView<PlantFormDraft>, language: String, openFeed
 }
 
 @Composable
-private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier, quickAdd: (() -> Unit)?) {
+private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier, quickAdd: (() -> Unit)?,
+    app: StiklingApplication, active: ActiveRecords) {
     val draft = ui.draft
     // Decided when the form opens, so nothing moves while it is filled in
     val numberOnTop = rememberSaveable { ui.choices.numbersInUse || draft.text("collectionNumber").isNotBlank() }
@@ -70,5 +71,5 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
         OriginGroup(ui)
         PhotosGroup(form, words)
         if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
-    }) { MoreDetails(ui, numberOnTop, open.value) { open.toggle(it) } }
+    }) { MoreDetails(ui, numberOnTop, open.value, { open.toggle(it) }) { LightCheckOffer(ui, form, app, active) } }
 }

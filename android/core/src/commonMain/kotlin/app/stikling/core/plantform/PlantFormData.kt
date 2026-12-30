@@ -16,6 +16,7 @@ import app.stikling.core.propagations.PotChoice
 import app.stikling.core.propagations.FeedChoice
 import app.stikling.core.propagations.potChoice
 import app.stikling.core.propagations.soilMixRecipe
+import app.stikling.core.rooms.PlaceDetails
 import app.stikling.core.rooms.Room
 import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.settings.SettingsReader
@@ -106,6 +107,9 @@ class PlantFormRecords internal constructor(
     private fun readPlaces(rows: List<RawRecord>) = read<Place>(rows, keepMerges = true)
 
     val places by lazy { Places(readPlaces(raw(RecordKinds.places))) }
+    /** The light check's answers on a place, as they are stored. Null when the place wasn't read. */
+    fun lightCheck(id: String): PlaceDetails? =
+        all[RecordKinds.places.name]?.firstOrNull { it.key.id == id }?.data?.let { PlaceDetails.of(it) }
     internal val pots by lazy {
         live(RecordKinds.pots).map { (id, data) ->
             fun flag(name: String) = (data.webField(name) as? JsonPrimitive)?.booleanOrNull == true

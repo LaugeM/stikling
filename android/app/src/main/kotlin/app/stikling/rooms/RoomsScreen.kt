@@ -694,7 +694,7 @@ private fun orderKey(id: String) = "order|$id"
 /** A page is told apart by how deep it is too, since the same place can be opened again further in. */
 private fun pageKey(size: Int, id: String) = "page|$size|$id"
 
-private fun refusalText(resources: android.content.res.Resources, refused: PlaceRefused): String = when (refused.reason) {
+internal fun refusalText(resources: android.content.res.Resources, refused: PlaceRefused): String = when (refused.reason) {
     PlaceRefusal.NeedsName ->
         resources.getString(if (refused.isSpot) R.string.rooms_needs_name_spot else R.string.rooms_needs_name_room)
     PlaceRefusal.Slash -> resources.getString(R.string.rooms_name_slash)

@@ -85,6 +85,12 @@ class PlantFormScreenTest {
         ui.onNodeWithContentDescription(text).performScrollTo().performClick()
     }
 
+    /** Opens the folded part the light field is in. */
+    private fun openLight() {
+        ui.onNode(hasText("Light where it stands") and SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+            .performScrollTo().performClick()
+    }
+
     private fun openNew() {
         tap("Plants")
         await("Add plant")
@@ -230,6 +236,84 @@ class PlantFormScreenTest {
         assertEquals("Fred", plant.text("nickname"))
         assertEquals("Old note", plant.text("notes"))
         assertEquals("7", plant.text("madeUp"))
+    }
+
+    @Test
+    fun theLightCheckOfThePlaceIsOfferedAndUseThisOnlyFillsTheField() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", fern),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        await("The light check for Kitchen says direct sun.")
+        ui.onNode(hasText("Use this") and hasClickAction()).performScrollTo().performClick()
+        awaitDescription("Light where it stands: Some direct sun")
+        // The offer fills the draft only, and nothing is saved by it
+        assertNull(plants().single().text("light"))
+        assertEquals("Fern", plants().single().text("nickname"))
+    }
+
+    @Test
+    fun aSpotWithoutItsOwnAnswersUsesItsRooms() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis","placeId":"${id(6)}"}"""),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+                record("places", """{"id":"${id(6)}","name":"Windowsill","roomId":"${id(5)}"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        await("The light check for Kitchen / Windowsill says direct sun.")
+    }
+
+    @Test
+    fun noPlaceOffersNoLightCheck() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis"}"""),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        ui.onNodeWithText("The light check for", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Use this").assertDoesNotExist()
+        ui.onNodeWithText("Not sure? Answer three questions about the spot").assertDoesNotExist()
+    }
+
+    @Test
+    fun answeringTheLightCheckSavesOnThePlaceAndKeepsWhatIsTyped() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", fern),
+                record("places", """{"id":"${id(5)}","name":"Kitchen"}"""),
+            ))
+        }
+        openEdit()
+        type("Nickname", "Fred")
+        openLight()
+        ui.onNode(hasText("Not sure? Answer three questions about the spot") and hasClickAction()).performScrollTo().performClick()
+        await(hasText("Three questions about Kitchen", substring = true))
+        ui.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        ui.onNodeWithText("At the window").performScrollTo().performClick()
+        ui.onNodeWithText("Nothing").performScrollTo().performClick()
+        // The sheet's own Save, not the form's under it
+        ui.onNode(hasText("Save") and hasClickAction()
+            and hasAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)))
+            .performScrollTo().performClick()
+
+        await("The light check for Kitchen says direct sun.")
+        val kitchen = stored("places").single { it.text("id") == id(5) }
+        assertEquals("OverFour", kitchen.text("sunHours"))
+        assertEquals("AtWindow", kitchen.text("fromWindow"))
+        assertEquals("Nothing", kitchen.text("inTheWay"))
+        // What was typed on the form is untouched, and the plant is not saved
+        box("Nickname").assertTextContains("Fred")
+        assertEquals("Fern", plants().single().text("nickname"))
     }
 
     @Test
