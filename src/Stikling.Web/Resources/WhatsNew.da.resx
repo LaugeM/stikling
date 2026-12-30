@@ -534,6 +534,9 @@
   <data name="Dec2026SearchKindName" xml:space="preserve">
     <value>Søgningen finder nu gamle målinger under det nye navn på en slags, du har omdøbt, sådan som historikken viser dem.</value>
   </data>
+  <data name="Dec2026DecimalComma" xml:space="preserve">
+    <value>Doser, vand, jordblandinger og priser vises nu med komma. Du kan skrive både komma og punktum.</value>
+  </data>
   <data name="Dec2026CrossesLine" xml:space="preserve">
     <value>På en telefon fylder krydsninger, frø og pollen nu kun én linje på siden Stiklinger, så du ser dine stiklinger først.</value>
   </data>

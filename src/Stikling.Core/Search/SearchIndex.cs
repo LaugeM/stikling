@@ -1,5 +1,6 @@
 using System.Text;
 using Stikling.Core.Models;
+using Stikling.Core.Text;
 
 namespace Stikling.Core.Search;
 
@@ -29,9 +30,24 @@ public sealed class SearchIndex
         string OwnerName,
         string Label,
         string Text,
-        IReadOnlyList<Extra> Extras)
+        IReadOnlyList<Extra> Extras,
+        bool ShowsNumbers = false)
     {
         public FoldedText Folded { get; } = FoldedText.From(Text);
+
+        /// <summary>
+        /// The word as it stands in the text, or null when it isn't there. A line the app wrote shows its numbers
+        /// with the sign of the language, so "7.5" also finds "7,5" there in Danish.
+        /// </summary>
+        public string? InText(string word)
+        {
+            if (Folded.Text.Contains(word, StringComparison.Ordinal))
+                return word;
+            if (!ShowsNumbers || !word.Any(char.IsAsciiDigit))
+                return null;
+            var shown = ShownNumber.OfStored(word);
+            return Folded.Text.Contains(shown, StringComparison.Ordinal) ? shown : null;
+        }
     }
 
     private readonly IReadOnlyDictionary<SearchKind, IReadOnlyList<Doc>> docs;
@@ -129,10 +145,14 @@ public sealed class SearchIndex
             // A word is found in the note's text or in one of its extras, like its pest's kind
             string? reason = null;
             var all = true;
+            var inText = new List<string>();
             foreach (var word in words)
             {
-                if (note.Folded.Text.Contains(word, StringComparison.Ordinal))
+                if (note.InText(word) is { } written)
+                {
+                    inText.Add(written);
                     continue;
+                }
                 var extra = ExtraFor(note.Extras, word, notesOk: true);
                 if (extra is null)
                 {
@@ -147,7 +167,7 @@ public sealed class SearchIndex
             found.Add(new SearchItem(
                 SearchKind.Note, note.RecordId, note.OwnerName, null, reason, false, note.Href,
                 new SearchNote(note.Source, note.Date, note.OwnerType, note.OwnerId, note.OwnerName, note.Label,
-                    () => TextSnippet.Around(note.Text, note.Folded, words))));
+                    () => TextSnippet.Around(note.Text, note.Folded, inText))));
         }
 
         return found;

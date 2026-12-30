@@ -685,6 +685,26 @@ class PlantFormScreenTest {
 
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aNewerOwnNumberIsAskedAboutWithAComma() {
+        val fieldId = id(70)
+        fun fern(value: String) = record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis","ownFields":{"$fieldId":"$value"}}""")
+        runBlocking { app.records.open().saveLocal(listOf(fern("7.5"), record("ownFields", """{"id":"$fieldId","name":"Prøvetal","kind":"Number"}"""))) }
+        tap("Planter")
+        await("Fern")
+        ui.onNodeWithText("Fern").performClick()
+        tapDescription("Rediger plante")
+        await(hasSetTextAction() and hasText("Prøvetal"))
+        type("Prøvetal", "8,5")
+        runBlocking { app.records.open().saveLocal(listOf(fern("9.5"))) }
+        tap("Gem")
+        await("Der er kommet en nyere version")
+        ui.onNodeWithText("9,5", substring = true).assertExists()
+        ui.onNodeWithText("9.5", substring = true).assertDoesNotExist()
+        assertEquals("9.5", (plants().single()["ownFields"] as JsonObject).text(fieldId))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun aDanishEverydayNameIsFoundInThePlantForm() {
         tap("Planter")
         await("Tilføj plante")

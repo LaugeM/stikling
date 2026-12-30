@@ -374,7 +374,7 @@ public class HistoryTextTests
     {
         var entry = Entry("Fertilised with Aroid feed (2 L): Silica, 0.5 ml/L · EC 1.2");
 
-        Assert.Equal("Gødet med Aroid feed (2 L): Silica, 0.5 ml/L · EC 1.2", HistoryText.Show(entry, DanishLabel, EnglishLabel, Danish));
+        Assert.Equal("Gødet med Aroid feed (2 L): Silica, 0.5 ml/L · EC 1,2", HistoryText.Show(entry, DanishLabel, EnglishLabel, Danish));
     }
 
     // The writers

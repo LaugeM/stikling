@@ -13,6 +13,7 @@ import app.stikling.core.problems.IngredientRead
 import app.stikling.core.problems.PlanRead
 import app.stikling.core.problems.PlanStepRead
 import app.stikling.core.problems.TreatmentRead
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.PestCaseView
 import app.stikling.core.today.ProblemText
@@ -225,5 +226,5 @@ internal class ProblemWords(private val resources: Resources) {
     }
 
     private fun number(value: java.math.BigDecimal) =
-        value.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+        shownNumber(value.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), language)
 }

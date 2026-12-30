@@ -153,7 +153,9 @@ internal class SitterAndroidWords(
 
     private fun number(v: Double, pattern: String) =
         java.text
-            .DecimalFormat(pattern, java.text.DecimalFormatSymbols.getInstance(locale))
+            .DecimalFormat(pattern, java.text.DecimalFormatSymbols.getInstance(
+                // The language of the texts, which is not the phone's when the app has no texts in that
+                Locale.forLanguageTag(context.getString(R.string.today_language))))
             .format(v)
 
     override fun length(cm: Double) =

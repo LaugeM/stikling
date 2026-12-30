@@ -370,7 +370,7 @@ else
         if (!string.IsNullOrWhiteSpace(wish.FoundAt))
             parts.Add(wish.FoundAt.Trim());
         if (wish.MostToPay is { } price)
-            parts.Add(F(Strings.Shared.WishlistUpTo, price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+            parts.Add(F(Strings.Shared.WishlistUpTo, ShownNumber.Of(price)));
         if (!string.IsNullOrWhiteSpace(wish.Notes))
             parts.Add(wish.Notes.Trim());
         return string.Join(" · ", parts);

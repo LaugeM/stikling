@@ -1,4 +1,4 @@
-using System.Globalization;
+using Stikling.Core.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
@@ -298,5 +298,6 @@ public static class Doses
     public static string Water(decimal litres) =>
         litres < 1 ? $"{Number(litres * 1000)} ml" : $"{Number(litres)} L";
 
-    public static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>An amount for showing, with the decimal sign of the language.</summary>
+    public static string Number(decimal value) => ShownNumber.Of(value);
 }

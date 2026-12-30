@@ -561,11 +561,11 @@ public sealed class Plant : Entity
             : F(Strings.Plants.PurchaseBoughtFrom, Source.Trim(), amount);
     }
 
-    /// <summary>The price as written in a line, "150" or "79.5". Null unless it was purchased and a price is set.</summary>
+    /// <summary>The price as written in a line, "150" or "79.5", with the decimal sign of the language. Null unless it was purchased and a price is set.</summary>
     [JsonIgnore]
     public string? PaidText =>
         Origin == PlantOrigin.Purchased && PricePaid is { } price
-            ? price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            ? Text.ShownNumber.Of(price)
             : null;
 
     /// <summary>A copy to compare with after editing. The tags get their own list.</summary>

@@ -140,8 +140,9 @@ private fun BreedingContent(
                     if(app.sync.state.value.active==active){ job.question.clear(); tick++; done() }
                 } catch(e: CancellationException){ throw e } catch(e: AskFirst){job.question.ask(e.question)}
                 catch(e: InvalidBreedingFields){
-                    if ("amount" in e.keys) job.amountError = w.t("ErrAmount")
-                    job.error = e.keys.filterNot { it == "amount" }.joinToString("\n") { w.t(errorKey(it)) }.ifEmpty { null }
+                    val amount = e.keys.firstOrNull { it == "amount" || it == "amount_grouped" }
+                    if (amount != null) job.amountError = w.t(errorKey(amount))
+                    job.error = e.keys.filterNot { it == amount }.joinToString("\n") { w.t(errorKey(it)) }.ifEmpty { null }
                 }
                 catch(e: BreedingDeleteFailed) {
                     job.nextDelete = (e.cause as? DeleteChanged)?.latest
@@ -204,7 +205,7 @@ private fun BreedingContent(
     AlertDialog(onDismissRequest=onNo,text={Text(title)},confirmButton={TextButton(onClick=onYes){Text(yes)}},
         dismissButton={TextButton(onClick=onNo){Text(no)}})
 }
-internal fun errorKey(key: String) = mapOf("future" to "ErrFuture","count" to "ErrCount","amount" to "ErrAmount",
+internal fun errorKey(key: String) = mapOf("future" to "ErrFuture","count" to "ErrCount","amount" to "ErrAmount","amount_grouped" to "NumberGrouped",
     "need_pod_parent" to "ErrNeedPodParent","need_pollen_parent" to "ErrNeedPollenParent","ripe_before_pollinated" to "ErrRipeBeforePollinated",
     "lot_needs_name" to "ErrLotNeedsName","test_needs_lot" to "ErrTestNeedsLot","test_sown" to "ErrTestSown","test_came_up" to "ErrTestCameUp",
     "pollen_needs_plant" to "ErrPollenNeedsPlant","used_before_collected" to "ErrUsedBeforeCollected","amount_too_long" to "ErrAmountTooLong")[key] ?: "SaveError"

@@ -194,10 +194,12 @@ public static class OwnFieldValues
     }
 
     /// <summary>The value as shown on the plant's page. A value that doesn't fit its kind shows as it was written.</summary>
-    public static string Display(OwnFieldKind kind, string stored) =>
-        kind == OwnFieldKind.Date && TryReadDate(stored, out var date)
-            ? TextCulture.Date(date, Strings.Shared.FieldDateFormat)
-            : stored;
+    public static string Display(OwnFieldKind kind, string stored) => kind switch
+    {
+        OwnFieldKind.Date when TryReadDate(stored, out var date) => TextCulture.Date(date, Strings.Shared.FieldDateFormat),
+        OwnFieldKind.Number when Fits(kind, stored) => ShownNumber.OfStored(stored),
+        _ => stored
+    };
 
     /// <summary>True when the stored text reads as this kind. Text and choices always do.</summary>
     public static bool Fits(OwnFieldKind kind, string stored) => kind switch

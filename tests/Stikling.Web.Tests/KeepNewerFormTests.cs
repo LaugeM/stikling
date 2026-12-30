@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -236,6 +237,36 @@ public class KeepNewerProductTests : KeepNewerListFormTests<Product, ProductsPag
     protected override RecordKind<Product> Kind => RecordKinds.Products;
     protected override Product Before => new() { Name = "Before", Notes = "Before" };
     protected override string NameId => "product-name";
+
+    [Fact]
+    public async Task Opening_and_saving_in_danish_keeps_every_decimal_of_a_nutrient_and_a_new_one_takes_a_comma()
+    {
+        var (culture, ui) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("da");
+            var product = await SeedAsync(Get<IRepository<Product>>(), new Product
+            {
+                Name = "Before", Nutrients = [new() { Nutrient = Nutrient.Nitrogen, Percent = 3.125m }]
+            });
+            var page = Open<ProductsPage>();
+            page.WaitForAssertion(() => Button(page, "Rediger"));
+            Button(page, "Rediger").Click();
+            page.WaitForAssertion(() => Assert.Equal("3,125", page.Find("#product-Nitrogen").GetAttribute("value")));
+            page.Find("#product-Potassium").Input("7,5");
+            Type(page, "Typed");
+            Save(page);
+
+            page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, product.Id, Mine)));
+            var saved = (await Get<IRepository<Product>>().GetAllAsync()).Single();
+            Assert.Equal([(Nutrient.Nitrogen, 3.125m), (Nutrient.Potassium, 7.5m)], saved.Nutrients.Select(n => (n.Nutrient, n.Percent)));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = ui;
+        }
+    }
 }
 
 public class KeepNewerFeedTests : KeepNewerListFormTests<Feed, FeedsPage>
