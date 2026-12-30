@@ -46,9 +46,12 @@ class NoteMentionsScreenTest {
     private fun tap(text: String) {
         val button = hasText(text) and hasClickAction() and isEnabled()
         waitFor(button)
-        ui.onNode(button).performScrollTo().performClick()
+        // The buttons under the page and in a menu don't scroll.
+        runCatching { ui.onNode(button).performScrollTo() }
+        ui.onNode(button).performClick()
     }
     private fun name(query: String, expected: String) {
+        waitFor(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextInput(query)
         tap(expected)
     }
@@ -106,8 +109,8 @@ class NoteMentionsScreenTest {
         seed(raw("plants", 7, """"nickname":"$longName""""))
         Restart(ui).show(app, listOf("plant:${id(1)}"))
         val note = app.getString(R.string.plant_page_note)
-        scroll(note)
         tap(note)
+        waitFor(hasSetTextAction())
         ui.onNode(hasSetTextAction()).performTextInput("Sammen med @åk")
         val choice = hasText(longName) and hasClickAction()
         waitFor(choice)
