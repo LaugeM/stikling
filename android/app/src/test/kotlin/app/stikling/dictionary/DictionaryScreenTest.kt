@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -86,6 +87,12 @@ class DictionaryScreenTest {
         ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag(tag).performScrollToNode(hasText(text)) }.isSuccess }
         ui.onNodeWithText(text).performClick()
     }
+    /** Taps "Add a note". The button is there before the note is read, and does nothing until then. */
+    private fun writeNote() {
+        val button = hasText("Add a note") and isEnabled()
+        ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag("dictionary-name").performScrollToNode(button) }.isSuccess }
+        ui.onNode(button).performClick()
+    }
     private fun search(text: String) {
         ui.waitUntil(30_000) { pump(); ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(hasSetTextAction()).performTextReplacement(text)
@@ -103,8 +110,7 @@ class DictionaryScreenTest {
         waitFor("Grows wild in")
         ui.onNodeWithText("Araceae").assertExists()
         waitFor("Yours")
-        ui.onNodeWithTag("dictionary-name").performScrollToNode(hasText("Add a note"))
-        ui.onNodeWithText("Add a note").performClick()
+        writeNote()
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("Mine like it tight")
         // Turning the phone keeps what was typed
@@ -126,8 +132,7 @@ class DictionaryScreenTest {
         search("monstera deliciosa")
         tap("dictionary", "Monstera deliciosa")
         waitFor("Yours")
-        ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag("dictionary-name").performScrollToNode(hasText("Add a note")) }.isSuccess }
-        ui.onNodeWithText("Add a note").performClick()
+        writeNote()
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("Mine")
         val id = NoteName(NoteLevel.Species, "monstera deliciosa").id
@@ -146,8 +151,7 @@ class DictionaryScreenTest {
         search("monstera deliciosa")
         tap("dictionary", "Monstera deliciosa")
         waitFor("Grows wild in")
-        ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag("dictionary-name").performScrollToNode(hasText("Add a note")) }.isSuccess }
-        ui.onNodeWithText("Add a note").performClick()
+        writeNote()
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("Half a thought")
         // TalkBack says both what is typed and which note it is
