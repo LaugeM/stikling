@@ -235,8 +235,8 @@ class PhotoAlbumTest {
         assertEquals(MarkPoints(.3, .6, .4, .6), mark.points)
         // Another device changed it since, so the person is asked before it is replaced
         val saved = store.list(space, "photoMarkups").single()
-        store.records[saved.key] = saved.edit(saved.data.setEdits("label", JsonPrimitive("Theirs"))
-            .setEdits("updatedAt", JsonPrimitive("2031-01-01T00:00:00Z")))
+        store.records[saved.key] = saved.edit(saved.data.setEdits("label", JsonPrimitive("Theirs")) +
+            saved.data.setEdits("updatedAt", JsonPrimitive("2031-01-01T00:00:00Z")))
         val again = draw.copy(label = "Mine")
         val changed = assertFailsWith<PhotoChanged> { store.album().save(id(2), again, "", live, false) { true } }
         assertEquals("Theirs", store.album().details(id(2)).marks.single().label)
