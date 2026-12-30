@@ -2300,10 +2300,13 @@
       "web": "04c9b07839c8",
       "answer": [
         {
-          "en": "When you leave, the collection goes from this phone, and what you logged stays in it for the others. You can join again with a new invite.",
-          "da": "Når du forlader en samling, forsvinder den fra denne telefon, og det du har logget, bliver i samlingen hos de andre. Du kan være med igen hvis du får en ny invitation."
+          "en": "When you leave, the entries you’ve synced stay in the collection for the others. If some changes are only on this phone, cancel and save a backup first to keep a copy.",
+          "da": "Når du forlader samlingen, kan de andre stadig se det du har synkroniseret. Hvis nogle ændringer kun er på denne telefon, så annullér og gem en sikkerhedskopi først hvis du vil beholde dem."
         },
-        "A2"
+        {
+          "en": "Once you leave, or the app finds out you’ve been removed, you can’t open the collection here. A copy may still be on this phone. You need a new invitation to join again. The owner has to hand over the collection before leaving.",
+          "da": "Når du har forladt samlingen, eller appen får besked om at du er blevet fjernet, kan du ikke åbne samlingen her. Der kan stadig ligge en kopi på telefonen. Du skal have en ny invitation for at være med igen. Ejeren skal give samlingen videre før det er muligt at forlade den."
+        }
       ]
     },
     "who-sees-name": {

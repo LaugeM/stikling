@@ -197,11 +197,14 @@ internal fun NameBoxes(
 ) {
     var typing by remember { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
-    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, suggester) {
-        val field = typing
-        val names = suggester
-        value = if (field == null || names == null) emptyList()
-            else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
+    // Each box starts with no chips while its own words are looked up.
+    val found by key(typing, genus, species, cultivar, suggester) {
+        produceState(emptyList<NameSuggestion>()) {
+            val field = typing
+            val names = suggester
+            value = if (field == null || names == null) emptyList()
+                else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
+        }
     }
     fun pick(field: NameField, name: NameSuggestion) {
         change(buildMap {
