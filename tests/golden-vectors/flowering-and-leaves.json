@@ -1,0 +1,1490 @@
+{
+  "description": "Synthetic flowering marks and leaves with what a plant's or a propagation's page works out from them: when it usually starts to flower, what is wrong with a past flowering, and which leaves are listed with which trend.",
+  "cases": [
+    {
+      "name": "No marks say nothing about when it usually starts.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": []
+      },
+      "expected": null
+    },
+    {
+      "name": "One year is not enough to say when it usually starts.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "on": "2025-03-04",
+            "createdAt": "2026-11-01T13:41:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-05-01",
+            "createdAt": "2026-11-01T13:42:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Two years give the latest month any of them started in.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-04-30",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "on": "2024-03-04",
+            "createdAt": "2026-11-01T13:43:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2024-05-01",
+            "createdAt": "2026-11-01T13:44:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T13:45:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T13:46:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 4,
+        "lateThisYear": false,
+        "years": 2
+      }
+    },
+    {
+      "name": "It is late from the first day of the month after.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-05-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "on": "2024-03-04",
+            "createdAt": "2026-11-01T13:47:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2024-05-01",
+            "createdAt": "2026-11-01T13:48:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T13:49:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T13:50:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 4,
+        "lateThisYear": true,
+        "years": 2
+      }
+    },
+    {
+      "name": "December is never late in the same year.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-12-31",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2023-12-10",
+            "createdAt": "2026-11-01T13:51:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000111",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2023-12-20",
+            "createdAt": "2026-11-01T13:52:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000112",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2024-12-10",
+            "createdAt": "2026-11-01T13:53:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000113",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2024-12-20",
+            "createdAt": "2026-11-01T13:54:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 12,
+        "lateThisYear": false,
+        "years": 2
+      }
+    },
+    {
+      "name": "A leap day ends February.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2028-02-29",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000114",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-02-10",
+            "createdAt": "2026-11-01T13:55:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000115",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-02-20",
+            "createdAt": "2026-11-01T13:56:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000116",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2026-01",
+            "createdAt": "2026-11-01T13:57:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000117",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2026-02",
+            "createdAt": "2026-11-01T13:58:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 2,
+        "lateThisYear": false,
+        "years": 2
+      }
+    },
+    {
+      "name": "A year alone does not count as a start.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000118",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2023",
+            "createdAt": "2026-11-01T13:59:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000119",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2023",
+            "createdAt": "2026-11-01T14:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000120",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T14:01:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000121",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T14:02:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "A year alone that is this year still means it has started.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000122",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2024-03",
+            "createdAt": "2026-11-01T14:03:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000123",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2024-04",
+            "createdAt": "2026-11-01T14:04:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000124",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T14:05:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000125",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T14:06:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000126",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2026",
+            "createdAt": "2026-11-01T14:07:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 4,
+        "lateThisYear": false,
+        "years": 2
+      }
+    },
+    {
+      "name": "A lone done has no start, but its year is not late.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000127",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2024-03",
+            "createdAt": "2026-11-01T14:08:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000128",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2024-04",
+            "createdAt": "2026-11-01T14:09:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000129",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T14:10:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000130",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T14:11:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000131",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2026-02-01",
+            "createdAt": "2026-11-01T14:12:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "month": 4,
+        "lateThisYear": false,
+        "years": 2
+      }
+    },
+    {
+      "name": "Two flowerings in the same year are one year.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000132",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-02",
+            "createdAt": "2026-11-01T14:13:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000133",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-03",
+            "createdAt": "2026-11-01T14:14:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000134",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-08",
+            "createdAt": "2026-11-01T14:15:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000135",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-09",
+            "createdAt": "2026-11-01T14:16:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Deleted marks, unknown stages and marks with no day are left out.",
+      "input": {
+        "rule": "usualStart",
+        "plant": "abcdef00-1234-4567-89ab-000000000001",
+        "today": "2026-11-01",
+        "marks": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000136",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2024-03",
+            "createdAt": "2026-11-01T14:17:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000137",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Seedpods",
+            "on": "2024-04",
+            "createdAt": "2026-11-01T14:18:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000138",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": null,
+            "createdAt": "2026-11-01T14:19:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000139",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "on": "2025-04",
+            "createdAt": "2026-11-01T14:20:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000140",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Done",
+            "on": "2025-06",
+            "createdAt": "2026-11-01T14:21:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "A month alone is enough for a past flowering.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": null,
+        "flower": "2025-04",
+        "until": null
+      },
+      "expected": []
+    },
+    {
+      "name": "All three in order are fine.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": "2025-03-02",
+        "flower": "2025-04",
+        "until": "2025"
+      },
+      "expected": [
+        "EndBeforeBegin"
+      ]
+    },
+    {
+      "name": "All three in order with days are fine.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": "2025-03-02",
+        "flower": "2025-04-02",
+        "until": "2025-05-02"
+      },
+      "expected": []
+    },
+    {
+      "name": "The same day for all three is fine.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": "2025-03-02",
+        "flower": "2025-03-02",
+        "until": "2025-03-02"
+      },
+      "expected": []
+    },
+    {
+      "name": "Today is not in the future.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": null,
+        "flower": "2026-11-01",
+        "until": null
+      },
+      "expected": []
+    },
+    {
+      "name": "Tomorrow is in the future.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": null,
+        "flower": "2026-11-02",
+        "until": null
+      },
+      "expected": [
+        "InFuture"
+      ]
+    },
+    {
+      "name": "An end next month is in the future.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": null,
+        "flower": "2026-10",
+        "until": "2026-12"
+      },
+      "expected": [
+        "InFuture"
+      ]
+    },
+    {
+      "name": "Buds after the flowers are wrong.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": "2025-05",
+        "flower": "2025-04",
+        "until": null
+      },
+      "expected": [
+        "BudsAfterFlowers"
+      ]
+    },
+    {
+      "name": "An end before the flowers is wrong.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": null,
+        "flower": "2025-04",
+        "until": "2025-03-31"
+      },
+      "expected": [
+        "EndBeforeBegin"
+      ]
+    },
+    {
+      "name": "Everything wrong is said in one order.",
+      "input": {
+        "rule": "pastErrors",
+        "today": "2026-11-01",
+        "buds": "2026-12",
+        "flower": "2026-11-20",
+        "until": "2026-01"
+      },
+      "expected": [
+        "InFuture",
+        "BudsAfterFlowers",
+        "EndBeforeBegin"
+      ]
+    },
+    {
+      "name": "A plant without leaves has no trend.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": []
+      },
+      "expected": {
+        "plant": [],
+        "plantTrend": "None",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "The newest day comes first, then the one logged last.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000141",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000142",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-20",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000143",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000144",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-25",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000145",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000077",
+            "on": "2026-10-26",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000142",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000143",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000141",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "LessTwice",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "A reverted newest leaf is said first.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000146",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000147",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-02",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000148",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-03",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000148",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000147",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000146",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "NewestReverted",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "Two steps down in a row are a trend.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000149",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000150",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-02",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000151",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-03",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000151",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000150",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000149",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "LessTwice",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "A step down from an all white leaf does not count.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000152",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "AllWhite",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000153",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-02",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000154",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-03",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000154",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000153",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000152",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "None",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "The same twice is not a step down.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000155",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000156",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-02",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000157",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-03",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000157",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000156",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000155",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "None",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "An unknown rating is listed but left out of the trend.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000158",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-01",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000159",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-02",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000160",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-03",
+            "rating": "Speckled",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000161",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-10-04",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000161",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000160",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000159",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000158",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "LessTwice",
+        "cutting": [],
+        "cuttingTrend": "None"
+      }
+    },
+    {
+      "name": "The cutting's leaves count until the day it was potted up.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": "2026-03-31",
+          "fromPropagationId": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000162",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-02-10",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000163",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-03-31",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000164",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-04-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000165",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2027-01-01",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000166",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-05-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000166",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000163",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000162",
+            "asCutting": true
+          }
+        ],
+        "plantTrend": "LessTwice",
+        "cutting": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000165",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000164",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000163",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000162",
+            "asCutting": false
+          }
+        ],
+        "cuttingTrend": "NewestReverted"
+      }
+    },
+    {
+      "name": "A month reaches to its last day.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": "2026-03",
+          "fromPropagationId": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000167",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-02-10",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000168",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-03-31",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000169",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-04-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000170",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2027-01-01",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000171",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-05-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000171",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000168",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000167",
+            "asCutting": true
+          }
+        ],
+        "plantTrend": "LessTwice",
+        "cutting": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000170",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000169",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000168",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000167",
+            "asCutting": false
+          }
+        ],
+        "cuttingTrend": "NewestReverted"
+      }
+    },
+    {
+      "name": "A year reaches to its last day.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": "2026",
+          "fromPropagationId": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000172",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-02-10",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000173",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-03-31",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000174",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-04-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000175",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2027-01-01",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000176",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-05-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000176",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000174",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000173",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000172",
+            "asCutting": true
+          }
+        ],
+        "plantTrend": "None",
+        "cutting": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000175",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000174",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000173",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000172",
+            "asCutting": false
+          }
+        ],
+        "cuttingTrend": "NewestReverted"
+      }
+    },
+    {
+      "name": "All of the cutting's leaves count when the day is not known.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": null,
+          "fromPropagationId": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000177",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-02-10",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000178",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-03-31",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000179",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-04-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000180",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2027-01-01",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000181",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-05-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000180",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000181",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000179",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000178",
+            "asCutting": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000177",
+            "asCutting": true
+          }
+        ],
+        "plantTrend": "NewestReverted",
+        "cutting": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000180",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000179",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000178",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000177",
+            "asCutting": false
+          }
+        ],
+        "cuttingTrend": "NewestReverted"
+      }
+    },
+    {
+      "name": "Only the plant's own leaves count when it was not potted up from a cutting.",
+      "input": {
+        "rule": "leaves",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "acquiredOn": "2026-03",
+          "fromPropagationId": null
+        },
+        "cutting": "abcdef00-1234-4567-89ab-000000000002",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000182",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-02-10",
+            "rating": "High",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000183",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-03-31",
+            "rating": "Medium",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000184",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-04-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000185",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2027-01-01",
+            "rating": "Reverted",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000186",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-05-01",
+            "rating": "Low",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plant": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000186",
+            "asCutting": false
+          }
+        ],
+        "plantTrend": "None",
+        "cutting": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000185",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000184",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000183",
+            "asCutting": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000182",
+            "asCutting": false
+          }
+        ],
+        "cuttingTrend": "NewestReverted"
+      }
+    }
+  ]
+}

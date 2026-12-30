@@ -98,7 +98,9 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     var note by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note)
+    val target = nav.photos?.target(nav.page)
+    val hasPhotos = target != null && nav.photos.waitFor(target)
+    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note, photos = hasPhotos)
 
     val occurred = LocalDate.parse(day)
     val onPlan = step != null && !offPlan
@@ -181,6 +183,11 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
         ),
     )
+    // Photos that wait keep the choice, also when the plants were moved out of the case meanwhile
+    val photoPlants = view.plants.ifEmpty { if (hasPhotos) book.plants.filter { it.inCollection } else emptyList() }
+    val photoPlant = if (target == null) null else {
+        nav.photos.onCaseForm(nav, target, hasPhotos, photoPlants, view.case.foundOnPlantIds, marksSeen = false)
+    }
     error?.let { ErrorLine(words.text(it)) }
     FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment)) {
         val days = eating.trim().ifEmpty { null }
@@ -204,7 +211,7 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
                 stepId = step?.id.takeIf { onPlan },
                 round = view.round,
             )
-            nav.save { treat(case.id, input) }
+            nav.save { treat(case.id, input, target, photoPlant) }
         }
     }
 }
@@ -372,7 +379,7 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         val add = tickedList.filterNot { it in foundSet }
         val remove = shown.map { it.id }.filter { it in foundSet && it !in tickedSet }
         // Nothing ticked is allowed, and the case still goes back to treating
-        nav.save(After.Open("treat:${case.id}")) { seen(case.id, add, remove, resume = true) }
+        nav.save(After.Open(Pages.treat(case.id))) { seen(case.id, add, remove, resume = true) }
     }
 }
 
@@ -444,12 +451,14 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
     val pickedSet = remember(pickedList) { pickedList.toHashSet() }
     val foundList = remember(found) { found.ids() }
     val foundSet = remember(foundList) { foundList.toHashSet() }
+    val target = if (opened == null) nav.photos?.target(nav.page) else null
+    val hasPhotos = target != null && nav.photos?.waitFor(target) == true
     // What Save would store, so a search for a plant, or one ticked and unticked, is no change
     WatchForm(
         nav, pest, day, status, resolved.takeIf { status == PestCaseStatus.Resolved }, scope,
         placeId.takeIf { scope == PestScope.Room },
         pickedList.sorted().takeIf { scope == PestScope.PickedPlants }, foundList.sorted(),
-        interval.trim(), notes.ifBlank { null }, planId,
+        interval.trim(), notes.ifBlank { null }, planId, photos = hasPhotos,
     )
 
     Title(words.text(if (old == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
@@ -556,6 +565,13 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         PlantFinder(nav, book, unseen) { found = found.with(it.id) }
     }
 
+    val photoPlants = remember(plants, scope, pickedSet) {
+        if (scope == PestScope.PickedPlants) plants.filter { it.id in pickedSet } else plants
+    }
+    val photoPlant = if (target == null) null else {
+        nav.photos?.onCaseForm(nav, target, hasPhotos, photoPlants, foundList, marksSeen = true)
+    }
+
     Heading(words.text(R.string.problems_case_edit_treatment))
     if (old == null && book.plans.isNotEmpty()) {
         Label(words.text(R.string.problems_case_edit_plan))
@@ -583,7 +599,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         if (wrong.isNotEmpty()) return@save nav.question.hide()
         if (opened == null) {
             val plan = planId
-            nav.save(After.Open(Pages.case(""))) { openCase(form, plan) }
+            nav.save(After.Open(Pages.case(""))) { openCase(form, plan, target, photoPlant) }
         } else {
             val answers = nav.question.answers
             nav.save { editCase(opened, form, answers) }

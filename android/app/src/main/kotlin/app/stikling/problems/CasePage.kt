@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,10 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val pest = view.case.pest
     val editor = nav.canEdit
     val open = view.case.isOpen
+    // How many catches there were when the count under way was started. A count that added one can lead to a question.
+    var countedFrom by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Treating again answers it, so it isn't asked about the same count when the case is watched once more
+    LaunchedEffect(view.isCheck, countedFrom) { if (!view.isCheck) countedFrom = null }
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))
@@ -52,22 +57,32 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 nav.enabled, { nav.open("round:${case.id}") }, Modifier.fillMaxWidth())
             Muted(if (started) androidx.compose.ui.res.pluralStringResource(R.plurals.treatment_screen_today,
                 view.plants.size, count, view.plants.size) else words.text(R.string.treatment_screen_hint))
-            SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open("treat:${case.id}") })
+            SecondaryButton(words.text(R.string.treatment_screen_other), nav.enabled, { nav.open(Pages.treat(case.id)) })
         } else if (open) {
             PrimaryButton(
                 words.text(if (view.isCheck) R.string.problems_case_log_check else R.string.problems_case_log_treatment),
-                nav.enabled, { nav.open("treat:${case.id}") }, Modifier.fillMaxWidth(),
+                nav.enabled, { nav.open(Pages.treat(case.id)) }, Modifier.fillMaxWidth(),
             )
         }
         Buttons {
             if (view.isCheck) {
-                SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, { nav.open("found:${case.id}") })
+                SecondaryButton(words.text(R.string.problems_case_found_some), nav.enabled, {
+                    countedFrom = null
+                    nav.open("found:${case.id}")
+                })
             }
             if (view.case.status == PestCaseStatus.Active && !view.case.planRunning) {
                 if (nav.hasTreatmentPages) SecondaryButton(words.text(R.string.treatment_screen_make_plan), nav.enabled, { nav.open("makePlan:${case.id}") })
                 if (book.plans.isNotEmpty()) SecondaryButton(words.text(R.string.problems_case_follow_plan), nav.enabled, { nav.open("follow:${case.id}") })
             }
             QuietButton(words.text(R.string.problems_app_edit), nav.enabled, { nav.open("edit:${case.id}") })
+        }
+    }
+
+    if (nav.photos != null && case.photos.isNotEmpty()) {
+        Panel {
+            Heading(words.text(R.string.plant_form_photos))
+            nav.photos.OfCase(nav, case.photos, case.photos, book.today)
         }
     }
 
@@ -96,7 +111,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             Body(notes)
         }
     }
-    TrapPanel(nav, case)
+    TrapPanel(nav, case, countedFrom) { countedFrom = it }
     History(nav, book, case)
     PlantsPanel(nav, book, case)
     if (editor) DeleteCase(nav, case)
@@ -133,7 +148,7 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
             }
             if (current && nav.canEdit) {
                 Buttons {
-                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open("step:${case.id}") })
+                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id)) })
                     SecondaryButton(words.text(R.string.problems_case_skip), nav.enabled, {
                         nav.save(After.Stay) { skip(case.id, step.id, view.round) }
                     })
@@ -239,27 +254,41 @@ private fun Detail(label: String, value: String, alert: Boolean = false) {
 
 /** The sticky trap: a pest that flies into traps has it from the start, any other once a trap is counted. */
 @Composable
-private fun TrapPanel(nav: ProblemNav, case: CaseRead) {
+private fun TrapPanel(nav: ProblemNav, case: CaseRead, countedFrom: Int?, onCount: (Int?) -> Unit) {
     val words = nav.words
     val view = case.view
     val counts = case.treatments.filter { it.treatment.kind == PestTreatmentKind.TrapCount }
     val shown = counts.isNotEmpty() || view.case.isOpen && caughtOnTrap(view.case.pest)
     val canCount = nav.canEdit && view.case.isOpen
+    val catches = remember(case) { case.trapCatches }
+    val count = {
+        onCount(catches.size)
+        nav.open("trap:${case.id}")
+    }
     if (!shown) {
-        if (canCount) QuietButton(words.text(R.string.problems_case_count_sticky_trap), nav.enabled, { nav.open("trap:${case.id}") })
+        if (canCount) QuietButton(words.text(R.string.problems_case_count_sticky_trap), nav.enabled, count)
         return
     }
     Panel {
         Heading(words.text(R.string.problems_case_sticky_trap))
-        val catches = remember(case) { case.trapCatches }
         when {
             counts.isEmpty() -> Muted(words.text(R.string.problems_case_trap_intro, words.pest(view.case.pest)))
             catches.isEmpty() -> Muted(words.text(R.string.problems_case_new_trap_up))
             else -> Body(words.caught(catches.last()))
         }
+        // New ones on the trap while the case is only watched. Only a count that added a catch can have found any.
+        if (canCount && view.isCheck && countedFrom != null && catches.size > countedFrom && catches.last().caught > 0) {
+            Body(words.text(if (catches.last().caught == 1) R.string.trap_catches_ask_one else R.string.trap_catches_ask_many))
+            Buttons {
+                PrimaryButton(words.text(R.string.trap_catches_treat_again), nav.enabled, {
+                    nav.save(After.Then(Pages.treat(case.id))) { treatAgain(case.id) }
+                })
+                QuietButton(words.text(R.string.trap_catches_not_now), nav.enabled, { onCount(null) })
+            }
+        }
         TrapChart(words, catches)
         if (canCount) {
-            SecondaryButton(words.text(R.string.problems_case_count_trap), nav.enabled, { nav.open("trap:${case.id}") })
+            SecondaryButton(words.text(R.string.problems_case_count_trap), nav.enabled, count)
         }
     }
 }
@@ -288,6 +317,7 @@ private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
+                nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos, book.today)
                 val ids = row.treatedPlantIds
                 if (nav.hasTreatmentPages && ids != null && row.treatment.kind == PestTreatmentKind.Treated) {
                     val count = view.plants.count { it.id.lowercase() in ids }

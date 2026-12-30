@@ -57,14 +57,6 @@
         <item quantity="one">Saved %1$d picture.</item>
         <item quantity="other">Saved %1$d pictures.</item>
     </plurals>
-    <string name="labels_scan_denied">Stikling isn\'t allowed to use the camera. Allow it in the browser\'s site settings and try again.</string>
-    <string name="labels_scan_dialog_label">Scan a label</string>
-    <string name="labels_scan_failed">The camera didn\'t start.</string>
-    <string name="labels_scan_frame_hint">Point the camera at the QR code on a label.</string>
-    <string name="labels_scan_no_camera">This device has no camera Stikling can use.</string>
-    <string name="labels_scan_not_stikling">That code isn\'t a Stikling label.</string>
-    <string name="labels_scan_page_title">Scan a label · Stikling</string>
-    <string name="labels_scan_starting">Starting the camera</string>
     <string name="labels_settings">Label settings</string>
     <plurals name="labels_share">
         <item quantity="one">Share %1$d label</item>

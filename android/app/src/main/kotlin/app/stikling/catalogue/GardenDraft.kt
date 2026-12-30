@@ -47,25 +47,44 @@ internal fun numeric(input:String,integer:Boolean=false): JsonElement {
     return Json.parseToJsonElement(BigDecimal(s).toPlainString())
 }
 
+/** A typed number that can't be read: its field, and the row it is in when the field has rows. */
+internal data class BadNumber(val key: String, val row: Int? = null)
+
+/** The form with its numbers parsed. Each unreadable one is listed in [bad] and replaced by a value
+ * that passes the other checks, so those can still be shown. Such a form must not be saved. */
+internal data class CheckedNumbers(val fields: JsonObject, val bad: List<BadNumber>)
+
 /** Only parse inputs shown by this editor. For example, "per" on a soil ingredient is
  * extension data, not a dose field: its value and JSON type must survive a copy. */
-internal fun tidyFields(page: FeedCatalogue, data: JsonObject): JsonObject = when (page) {
-    FeedCatalogue.SoilMix -> data.editRows("ingredients") { it.typed("amount") }
-    FeedCatalogue.Product -> data.typed("defaultDose").typed("per")
-    FeedCatalogue.Feed -> data.typed("keepsMonths",integer=true).editRows("products") { it.typed("amount").typed("per") }
-    FeedCatalogue.TreatmentRecipe -> data.typed("keepsMonths",integer=true).typed("daysBeforeEating",integer=true)
-        .editRows("ingredients") { it.typed("amount").typed("per") }
-    FeedCatalogue.TreatmentPlan -> error("Not a catalogue form")
+internal fun checkNumbers(page: FeedCatalogue, data: JsonObject): CheckedNumbers {
+    val bad = mutableListOf<BadNumber>()
+    fun JsonObject.typed(key: String, row: Int? = null, integer: Boolean = false): JsonObject {
+        val raw = this[key] as? JsonPrimitive ?: return this
+        if (!raw.isString) return this
+        val value = runCatching { numeric(raw.content,integer) }.getOrElse {
+            bad += BadNumber(key,row)
+            when { integer -> JsonNull; key == "per" -> JsonPrimitive(1); else -> JsonPrimitive(0) }
+        }
+        return with(key,value)
+    }
+    fun JsonObject.doses() = editRows("ingredients") { i, it -> it.typed("amount",i).typed("per",i) }
+    val fields = when (page) {
+        FeedCatalogue.SoilMix -> data.editRows("ingredients") { i, it -> it.typed("amount",i) }
+        FeedCatalogue.Product -> data.typed("defaultDose").typed("per")
+        FeedCatalogue.Feed -> data.typed("keepsMonths",integer=true)
+            .editRows("products") { i, it -> it.typed("amount",i).typed("per",i) }
+        FeedCatalogue.TreatmentRecipe -> data.typed("keepsMonths",integer=true).typed("daysBeforeEating",integer=true).doses()
+        FeedCatalogue.TreatmentPlan -> error("Not a catalogue form")
+    }
+    return CheckedNumbers(fields,bad)
 }
 
-private fun JsonObject.typed(key: String, integer: Boolean = false): JsonObject {
-    val raw = this[key] as? JsonPrimitive ?: return this
-    return if (raw.isString) with(key,numeric(raw.content,integer)) else this
-}
+internal fun tidyFields(page: FeedCatalogue, data: JsonObject): JsonObject =
+    checkNumbers(page,data).also { require(it.bad.isEmpty()) }.fields
 
-private fun JsonObject.editRows(key: String, tidy: (JsonObject) -> JsonObject): JsonObject {
+private fun JsonObject.editRows(key: String, tidy: (Int, JsonObject) -> JsonObject): JsonObject {
     val rows = this[key] as? JsonArray ?: return this
-    return with(key,JsonArray(rows.map { if (it is JsonObject) tidy(it) else it }))
+    return with(key,JsonArray(rows.mapIndexed { i, it -> if (it is JsonObject) tidy(i,it) else it }))
 }
 
 /** A stored number is shown in the editor's language. Never rewrite a partially typed string. */

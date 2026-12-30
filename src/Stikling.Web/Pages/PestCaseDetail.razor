@@ -997,7 +997,10 @@ else
 
     private static string Caught(TrapCatch latest)
     {
-        var text = F(Strings.Pests.CaseCaught, Plural.Of(latest.Caught, Strings.Pests.CaseNew_One, Strings.Pests.CaseNew_Other), Plural.Of(latest.Days, Strings.Pests.CaseDay_One, Strings.Pests.CaseDay_Other));
+        var count = Plural.Of(latest.Caught, Strings.Pests.CaseNew_One, Strings.Pests.CaseNew_Other);
+        var text = latest.Days == 0
+            ? F(Strings.Pests.CaseCaughtNoDays, count)
+            : F(Strings.Pests.CaseCaught, count, Plural.Of(latest.Days, Strings.Pests.CaseDay_One, Strings.Pests.CaseDay_Other));
         return latest.PerWeek is { } perWeek
             ? F(Strings.Pests.CaseCaughtAbout, text, Math.Round(perWeek).ToString("0", System.Globalization.CultureInfo.CurrentCulture))
             : F(Strings.Pests.CaseCaughtPlain, text);

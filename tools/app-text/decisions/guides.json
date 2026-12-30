@@ -62,14 +62,14 @@
       "web": "c304b400c9ac",
       "en": [
         [
-          " The flowering log under More on the plant's page keeps when it flowered.",
-          ""
+          "The flowering log under More on the plant's page",
+          "Flowering in the menu on the plant's page"
         ]
       ],
       "da": [
         [
-          " Blomstringsloggen under \"Mere\" på plantens side gemmer hvornår den blomstrede.",
-          ""
+          "Blomstringsloggen under \"Mere\" på plantens side gemmer",
+          "\"Blomstring\" i menuen på plantens side gemmer"
         ]
       ]
     },
@@ -110,22 +110,32 @@
     "Ferns_InApp": "same",
     "Hoyas_InApp": {
       "web": "a6ff97526462",
-      "en": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month.",
-      "da": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+      "en": [
+        [
+          "The flowering log under More on the plant's page keeps",
+          "Flowering in the menu on the plant's page keeps"
+        ]
+      ],
+      "da": [
+        [
+          "Blomstringsloggen under \"Mere\" på plantens side gemmer",
+          "\"Blomstring\" i menuen på plantens side gemmer"
+        ]
+      ]
     },
     "Orchids_Water2": "same",
     "Orchids_InApp": {
       "web": "916d25a97b5e",
       "en": [
         [
-          "The flowering log under More on the plant's page keeps spikes, flowers and when it's done, and after two years says when it usually starts.",
-          "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month."
+          "The flowering log under More on the plant's page keeps",
+          "Flowering in the menu on the plant's page keeps"
         ]
       ],
       "da": [
         [
-          "Blomstringsloggen under \"Mere\" på plantens side gemmer blomsterstilke, blomster og hvornår den er afblomstret, og efter to år siger den hvornår den som regel begynder.",
-          "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+          "Blomstringsloggen under \"Mere\" på plantens side gemmer",
+          "\"Blomstring\" i menuen på plantens side gemmer"
         ]
       ]
     },

@@ -1,0 +1,38 @@
+<resources>
+    <string name="share_card_picture">Picture</string>
+    <string name="share_card_pair">Before and after</string>
+    <string name="share_card_video">Time-lapse</string>
+    <string name="share_card_slow">Slow</string>
+    <string name="share_card_normal">Normal</string>
+    <string name="share_card_fast">Fast</string>
+    <string name="share_card_play">Play preview</string>
+    <string name="share_card_stop">Pause preview</string>
+    <string name="share_card_pick">Photo %1$d · %2$s</string>
+    <string name="share_card_name">Name on the card</string>
+    <string name="share_card_line">Caption</string>
+    <string name="share_card_make">Make picture</string>
+    <string name="share_card_failed">Could not prepare or open the file. Try again.</string>
+    <string name="share_card_missing">Photos that are missing on this device are left out.</string>
+    <string name="share_card_small">Only a small copy of some photos is on this device.</string>
+    <string name="share_card_selected">%1$d of %2$d photos. Choose between 2 and 60.</string>
+    <string name="share_card_two">Choose two photos.</string>
+    <string name="share_card_speed">Speed</string>
+    <string name="share_card_offline">The picture and video are made on this device. They do not turn on a public link.</string>
+    <string name="share_card_none">No photo</string>
+    <string name="share_card_how">How it started</string>
+    <string name="share_card_medium">Medium</string>
+    <string name="share_card_three">Choose up to three photos.</string>
+    <string name="share_card_changed">The photos changed. Make the file again.</string>
+    <plurals name="share_card_apart_days">
+        <item quantity="one">%1$d day apart.</item>
+        <item quantity="other">%1$d days apart.</item>
+    </plurals>
+    <plurals name="share_card_apart_months">
+        <item quantity="one">%1$d month apart.</item>
+        <item quantity="other">%1$d months apart.</item>
+    </plurals>
+    <plurals name="share_card_apart_years">
+        <item quantity="one">%1$d year apart.</item>
+        <item quantity="other">%1$d years apart.</item>
+    </plurals>
+</resources>

@@ -26,6 +26,8 @@ internal class YearSaveController(
     val message: Int?,
     val publish: (YearSaveSnapshot?) -> Unit,
     val unavailable: () -> Unit,
+    /** The message is about an earlier file. A save under way keeps its own. */
+    val forget: () -> Unit,
     val save: suspend (File,String,YearSaveSnapshot) -> Unit,
 )
 
@@ -110,6 +112,7 @@ internal fun rememberYearSaveController(owner: String?, revision: Long? = null):
     return YearSaveController(raw!=null || destination!=null,message,
         publish={ value -> published=value;unavailable=false },
         unavailable={ published=null;unavailable=true },
+        forget={ if (raw==null && destination==null) message=null },
         save={ file,mime,deck ->
             check(raw==null && destination==null && published==deck && currentOwner==deck.owner)
             message=null

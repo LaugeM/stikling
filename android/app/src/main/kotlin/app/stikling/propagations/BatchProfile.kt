@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PropagationStage
@@ -28,6 +29,9 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.model.TimelineEvent
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.propagations.*
+import app.stikling.growing.GrowingSheets
+import app.stikling.growing.LeafCard
+import app.stikling.growing.rememberGrowing
 import app.stikling.measures.measureLine
 import app.stikling.plants.ControlShape
 import app.stikling.plants.EntryMenu
@@ -84,6 +88,8 @@ internal fun BatchProfile(
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
+    val growing = rememberGrowing(SubjectType.Propagation, batch.id)
+    GrowingSheets(growing)
     val identify = if (actions.canEdit && batch.propagation.isActive) {
         app.stikling.identify.profileIdentification(batch.propagation, batch.parentId)
     } else null
@@ -176,6 +182,7 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
+        if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
     }
     actions.doing?.let { BatchStatusLine(it) }

@@ -26,7 +26,7 @@
     <string name="week_flowering_today_care_undo_failed">Couldn\'t undo it: %1$s</string>
     <string name="week_flowering_flowering_page_title">Flowering · Stikling</string>
     <string name="week_flowering_flowering_empty_title">Nothing has flowered yet</string>
-    <string name="week_flowering_flowering_empty_body">Mark a plant as flowering from its page, under More. You can add past flowerings there too, so this calendar has something to go on.</string>
+    <string name="week_flowering_flowering_empty_body">Open a plant, tap the three dots and pick Flowering. You can add past flowerings there too, so this calendar has something to go on.</string>
     <string name="week_flowering_flowering_help_link">More about flowering in Help</string>
     <string name="week_flowering_flowering_in_flower_now">In flower now</string>
     <string name="week_flowering_flowering_since">since %1$s</string>

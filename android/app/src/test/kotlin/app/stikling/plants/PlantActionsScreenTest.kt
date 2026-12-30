@@ -36,6 +36,7 @@ import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.edits.FormQuestion
 import app.stikling.pressBackInSheet
+import app.stikling.problems.LocalOpenProblem
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -123,14 +124,14 @@ class PlantActionsScreenTest {
     private fun put(kind: String, vararg rows: String) = runBlocking { memory.saveLocal(rows.map { record(kind, it, active.space) }) }
 
     /** The page of plant 1, a fern with [more] fields. */
-    private fun show(more: String = "", breeding: ((String) -> Unit)? = null) {
+    private fun show(more: String = "", breeding: ((String) -> Unit)? = null, problems: ((String) -> Unit)? = null) {
         put("plants", """{"id":"${id(1)}","nickname":"Fern","future":{"kept":true}$more}""")
         start()
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
                 if (alive) {
-                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalOpenProblem provides problems) {
                         StiklingTheme {
                             PlantPageScreen(state, active.canLog, "en", photos, actions, PlantLinks({ left++ }, R.string.plants_back, { opened += it }, {}, {},
                                 edit = {}.takeIf { active.canEdit }, young = { opened += "young"; Unit }.takeIf { active.canEdit }, breeding = breeding))
@@ -151,6 +152,17 @@ class PlantActionsScreenTest {
         menu("Crossing and swapping", "Record a cross, as pollen parent")
         assertEquals(listOf("crosses/new?pod=" + id(1), "pollen/new?plant=" + id(1), "crosses/new?pollen=" + id(1)), routes)
         assertTrue(history().isEmpty())
+    }
+
+    @Test
+    fun aPlantIsCheckedForPestsFromTheMenuAndThePageSaysWhen() {
+        put("pestTreatments", """{"id":"${id(60)}","plantId":"${id(1)}","kind":"Checked","occurredOn":"${day(-1)}"}""")
+        val pages = mutableListOf<String>()
+        show(problems = { pages += it })
+        tap("About this plant")
+        ui.onNode(hasText("Checked for pests") and hasText("Yesterday")).assertExists()
+        menu("Health", "Check for pests")
+        assertEquals(listOf("checkPlant:" + id(1)), pages)
     }
 
     private fun start() {
@@ -1013,7 +1025,7 @@ class PlantActionsScreenTest {
     fun theQuestionBeforeADeleteCanBeReadToTheEnd() {
         show()
         menu("It's not here any more", "Delete plant")
-        assertTheQuestionIsReadToTheEnd("You can't put a deleted plant back.")
+        assertTheQuestionIsReadToTheEnd("You can put it back from Recently removed under More within 30 days.")
     }
 
     @Test
