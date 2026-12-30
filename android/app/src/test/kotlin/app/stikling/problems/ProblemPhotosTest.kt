@@ -139,10 +139,10 @@ class ProblemPhotosTest {
         assertEquals(listOf(photo["id"]), line["photoIds"]!!.jsonArray.toList())
 
         show("case:${ProblemRecords.thrips}")
-        // Under Photos and on the row of the treatment
+        // Under Photos and on the row of the treatment. The chip that says it was seen on the plant names it too.
         ui.waitUntil(20_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            ui.onAllNodes(hasContentDescription("Fern", substring = true) and hasClickAction()).fetchSemanticsNodes().size == 2
+            ui.onAllNodes(hasContentDescription("Fern", substring = true) and hasClickAction() and !hasText("Seen here")).fetchSemanticsNodes().size == 2
         }
     }
 

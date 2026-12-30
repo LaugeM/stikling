@@ -89,6 +89,7 @@ import app.stikling.settings.LocalUnits
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
@@ -1082,7 +1083,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
-                            else "${text.date(day)} · ${text.ago(day, today)}")
+                            else "${text.date(day, today)} · ${text.ago(day, today)}")
                     }
                     doing.standing?.let { movedLine(it, today, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
