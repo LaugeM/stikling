@@ -11,6 +11,7 @@ import app.stikling.core.care.CareIntervalInput
 import app.stikling.core.care.CareIntervalProblem
 import app.stikling.core.care.CareIntervalReader
 import app.stikling.core.care.CareIntervalWrites
+import app.stikling.core.edits.createFromSheet
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
@@ -119,6 +120,7 @@ internal class CareIntervalController(
     /** Saves the form. [opened] is what it was opened on, null for a new interval. */
     suspend fun save(
         opened: OpenedInterval?, draft: CareIntervalDraft, language: String, answers: EditAnswers = EditAnswers(),
+        opening: String? = null,
     ): SaveIntervalResult {
         if (!writeLock.tryLock()) return SaveIntervalResult.Busy
         return try {
@@ -126,7 +128,14 @@ internal class CareIntervalController(
                 if (!active.canEdit || !isCurrent()) return@withContext SaveIntervalResult.Failed
                 val store = openStore()
                 store.saveWrites({ active.canEdit && isCurrent() }, saved) {
-                    planSave(store, opened, draft, language, answers) to SaveIntervalResult.Saved
+                    val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
+                    val writes = if (opened == null && opening != null) {
+                        store.createFromSheet(ctx, RecordKinds.careIntervals, opening) { interval ->
+                            // A newly typed room gets its own id, never the ticket of the schedule.
+                            planSave(store, null, draft, language, answers, ctx, interval)
+                        }
+                    } else planSave(store, opened, draft, language, answers, ctx, ctx)
+                    writes to SaveIntervalResult.Saved
                 }.second
             }
         } catch (e: CancellationException) {
@@ -149,10 +158,9 @@ internal class CareIntervalController(
 
     private suspend fun planSave(
         store: RecordStore, opened: OpenedInterval?, draft: CareIntervalDraft, language: String, answers: EditAnswers,
+        ctx: WriteContext, interval: WriteContext,
     ): List<RecordWrite> {
         val data = CareIntervalReader(store, active.space, zone).load(language)
-        val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-
         // Check what is typed first, so a form that can't be saved never creates a room or asks anything
         val hasRoomName = !draft.roomText.isNullOrBlank() && draft.roomText.split('/').any { it.trim().isNotEmpty() }
         val problems = CareIntervalWrites.validate(CareIntervalWrites.clean(draft.toInput(if (hasRoomName) NEW_PLACE else null)))
@@ -188,7 +196,7 @@ internal class CareIntervalController(
         val wrong = CareIntervalWrites.validate(CareIntervalWrites.clean(input))
         if (wrong.isNotEmpty()) throw NotValid(wrong)
 
-        val writes = if (base == null) listOf(CareIntervalWrites.create(input, ctx, role, data.rawOwnKinds))
+        val writes = if (base == null) listOf(CareIntervalWrites.create(input, interval, role, data.rawOwnKinds))
             else base.writes(listOf(CareIntervalWrites.edit(base.row, input, ctx, role, data.rawOwnKinds)), ctx)
         return if (usesNew) place?.writes.orEmpty() + writes else writes
     }

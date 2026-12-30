@@ -2,6 +2,9 @@ package app.stikling
 
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,12 +13,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import app.stikling.core.storage.MainSpaces
 import app.stikling.photos.ShareActivity
 import app.stikling.problems.ProblemRecords.collection
 import app.stikling.receiving.ReceiveActivity
 import app.stikling.reminders.ReminderNotification
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -126,6 +132,33 @@ class MainActivityOpenTodayTest {
         compose.onNodeWithText("Note").performScrollTo().performClick()
         waitFor("What did you see?")
         compose.onNodeWithText("What did you see?").performTextInput("New leaf")
+    }
+
+    @Test
+    fun aWidgetDuringTheOnePlantSaveNeverClosesItOrOffersToDiscardIt() {
+        typeANoteOnOnePlant()
+        val save = hasText("Add note") and hasClickAction()
+        val store = runBlocking { app.records.open() }
+        runBlocking {
+            store.withPullLock {
+                compose.onNode(save).performScrollTo().performClick()
+                compose.waitUntil(20_000) { compose.onAllNodes(save and !isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+                compose.activityRule.scenario.recreate()
+                waitFor("New leaf")
+                tapWidget()
+                tapWidget()
+                compose.onNodeWithText("Leave without saving?").assertDoesNotExist()
+                compose.onNode(save and !isEnabled()).assertExists()
+                compose.onNodeWithText("Plants").assertDoesNotExist()
+            }
+        }
+        compose.waitUntil(20_000) { compose.onAllNodes(save).fetchSemanticsNodes().isEmpty() }
+        val notes = runBlocking { store.list(MainSpaces.collection, "timeline") }.filter { it.data["text"] == JsonPrimitive("New leaf") }
+        assertEquals(1, notes.size)
+        compose.onNodeWithContentDescription("Back to Today").assertExists()
+        tapWidget()
+        waitFor("Plants")
+        compose.onNodeWithText("Leave without saving?").assertDoesNotExist()
     }
 
     @Test

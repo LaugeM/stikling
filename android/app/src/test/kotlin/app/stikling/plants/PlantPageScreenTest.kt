@@ -66,6 +66,7 @@ class PlantPageScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
     private val asked = mutableListOf<String>()
+    private val careOpenings = mutableListOf<String>()
     private val forms = UnsavedForms({})
     private var state by mutableStateOf(PlantPageState(today = TodayRecords.today))
 
@@ -77,8 +78,8 @@ class PlantPageScreenTest {
         override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) {
             asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
-        override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
-        override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
+        override fun logCare(entry: PlantCareEntry, opening: String) { careOpenings += opening; asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
+        override fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String) { asked += "level $level" }
         override val question = FormQuestion()
         override fun correcting(entryId: String?) = Unit
         override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) {
@@ -185,6 +186,23 @@ class PlantPageScreenTest {
                 } }
             }
         }
+    }
+
+    @Test
+    fun aRestoredCareSheetSendsTheSameOpeningButANewVisitDoesNot() {
+        showHeld("")
+        button("Care").performClick()
+        button("Log it").performScrollTo().performClick()
+        // The fake writer received the tap but never delivered its completion to the form.
+        ui.runOnIdle { pageShown = false }
+        ui.waitForIdle()
+        ui.runOnIdle { pageShown = true }
+        button("Log it").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(careOpenings[0], careOpenings[1]) }
+        closeSheet()
+        button("Care").performClick()
+        button("Log it").performScrollTo().performClick()
+        ui.runOnIdle { assertTrue(careOpenings[2] != careOpenings[0]) }
     }
 
     @Test

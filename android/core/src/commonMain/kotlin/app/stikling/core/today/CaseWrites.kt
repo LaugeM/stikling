@@ -11,6 +11,7 @@ import app.stikling.core.storage.webField
 import app.stikling.core.storage.isWebField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
+import app.stikling.core.model.Plant
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatment
@@ -204,11 +205,16 @@ object CaseWrites {
 
     /** The plant was looked over on [day] and nothing was found. The check belongs to the plant and not to a case. */
     fun checkPlant(plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?): RecordWrite.New {
-        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
-        require(plant.key.kind == RecordKinds.plants.name && !plant.data.present("deletedAt"))
-        require(role == CollectionRole.Editor) { "This role cannot log a check." }
+        requireCheckablePlant(plant, context, role)
         require(day <= today(context))
         return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
+    }
+
+    /** Both answers on Check for pests apply only while the plant is still in the collection. */
+    fun requireCheckablePlant(plant: RawRecord, context: WriteContext, role: CollectionRole) {
+        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(plant.key.kind == RecordKinds.plants.name && role == CollectionRole.Editor)
+        require(RecordReader(context.zone).decode<Plant>(plant.data)?.inCollection == true) { "The plant has left." }
     }
 
     /** Deletes a treatment, check or trap count. A history line with photos stays as a plain photo entry. */

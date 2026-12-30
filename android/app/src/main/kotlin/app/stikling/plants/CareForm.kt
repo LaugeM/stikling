@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.edits.submissionKey
 import app.stikling.core.care.CareKind
 import app.stikling.core.model.OwnCareKind
 import app.stikling.core.plantform.PlantFormUnits
@@ -101,6 +102,19 @@ internal data class CareForm(
     /** The form without what only says how an empty field is shown, to tell whether anything was typed or picked. */
     fun withoutChoicesOfView() = copy(readings = false, other = other && doses.isNotEmpty(),
         millilitres = millilitres && water.isNotBlank(), harvestUnit = harvestUnit.takeIf { harvest.isNotBlank() })
+
+    /** A replay follows the typed values, not the language that now shows the form.
+     * Keep an explicitly selected day; null still means the day the unchanged sheet is submitted.
+     */
+    fun submissionTicket(opening: String): String {
+        val normalized = withoutChoicesOfView().copy(
+            danish = false,
+            amounts = amounts.map { saved(it).orEmpty() },
+            water = saved(water).orEmpty(), ec = saved(ec).orEmpty(), ph = saved(ph).orEmpty(),
+            harvest = saved(harvest).orEmpty(),
+        )
+        return submissionKey(opening, Json.encodeToString(normalized))
+    }
 
     /** Puts the products of a feed in at its doses. Picking it again takes them out. */
     fun toggleFeed(feed: CareChoice) =

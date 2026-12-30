@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import app.stikling.R
+import app.stikling.core.storage.MainSpaces
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.problems.ProblemRecords.collection
@@ -19,7 +21,10 @@ import java.time.LocalDate
 import java.time.Year
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -186,6 +191,25 @@ class ProblemFormsTest {
     }
 
     @Test
+    fun anImportedKnownSignStaysSelectedOnRotationAndCanBeRemoved() {
+        runBlocking {
+            app.records.open().put("problems", """{"id":"${ProblemRecords.yellow}","subjectId":"${ProblemRecords.fern}",
+                "startedOn":"${day(-5)}","signs":["0"," BrownTips ","FutureSign"],"futureInfo":"keep"}""")
+        }
+        problem()
+        tap("Change what you saw")
+        chip("Yellow leaves").assertIsSelected()
+        tap("Yellow leaves")
+        turn()
+        chip("Brown or crispy tips").assertIsSelected()
+        tap("Save")
+        await("What happened")
+        val row = runBlocking { app.records.open().list(MainSpaces.collection, "problems").single() }
+        assertEquals("""["FutureSign","BrownTips"]""", row.data["signs"].toString())
+        assertEquals("\"keep\"", row.data["futureInfo"].toString())
+    }
+
+    @Test
     fun aTreatment() = asksOnlyAfterAChange(
         ::treat,
         change = { type("What you used", "Soap spray") },
@@ -217,6 +241,99 @@ class ProblemFormsTest {
         kept = {},
         save = { tap("Move"); await("Delete case") },
     )
+
+    @Test
+    fun aMoveStaysOnItsOriginalStepAfterRemoteCompletionAndRecreation() {
+        case("Aphids")
+        tap("Move")
+        aForm()
+        pickDay(LocalDate.now().plusDays(40))
+        // Same rows a pull would install. Recreate before the old Move could see the fresh case.
+        runBlocking {
+            app.records.open().put(
+                "pestTreatments",
+                """{"id":"${id(7022)}","caseId":"${id(702)}","occurredOn":"${day(0)}","planStepId":"${id(7020)}","planRound":1}""",
+            )
+        }
+        turn()
+        await(app.getString(R.string.garden_changed))
+        ui.onNode(button("Move")).assertIsNotEnabled()
+        cancel()
+        await(question)
+        answer("Leave")
+        await("Delete case")
+        // A newly opened Move for Rinse is usable; the stale date never reached either step.
+        tap("Move")
+        aForm()
+        ui.onNode(button("Move")).assertIsEnabled()
+        org.junit.Assert.assertTrue(runBlocking {
+            app.records.open().list(MainSpaces.collection, "putOffs").isEmpty()
+        })
+    }
+
+    @Test
+    fun aStepLogCannotAttachItsTypedTreatmentToTheNextStepAfterRecreation() {
+        case("Aphids")
+        tap(app.getString(R.string.problems_case_log_step))
+        aForm()
+        type("What you used", " with soap")
+        runBlocking {
+            app.records.open().put(
+                "pestTreatments",
+                """{"id":"${id(7022)}","caseId":"${id(702)}","occurredOn":"${day(0)}","planStepId":"${id(7020)}","planRound":1}""",
+            )
+        }
+        turn()
+        await(app.getString(R.string.garden_changed))
+        box("What you used").assertTextContains("with soap", substring = true)
+        ui.onNode(button("Log treatment")).assertIsNotEnabled()
+        cancel()
+        await(question)
+        answer("Leave")
+        await("Delete case")
+        tap(app.getString(R.string.problems_case_log_step))
+        aForm()
+        typed("What you used", "Rinse")
+        ui.onNode(button("Log treatment")).assertIsEnabled()
+    }
+
+    @Test
+    fun aDeliberatelyExtraTreatmentCanBeLoggedAfterTheStepIsCompletedElsewhere() {
+        case("Aphids")
+        tap(app.getString(R.string.problems_case_log_step))
+        aForm()
+        tick("Not a step of the plan").performScrollTo().performClick()
+        type("What you used", " with soap")
+
+        runBlocking {
+            app.records.open().put(
+                "pestTreatments",
+                """{"id":"${id(7022)}","caseId":"${id(702)}","occurredOn":"${day(0)}","planStepId":"${id(7020)}","planRound":1}""",
+            )
+        }
+        turn()
+        tick("Not a step of the plan").assertIsOn()
+        box("What you used").assertTextContains("with soap", substring = true)
+
+        // Switching back to an ordinary step write still blocks the old form.
+        tick("Not a step of the plan").performScrollTo().performClick()
+        ui.onNode(button("Log treatment")).assertIsNotEnabled()
+        tick("Not a step of the plan").performScrollTo().performClick()
+        ui.onNode(button("Log treatment")).assertIsEnabled()
+        tap("Log treatment")
+        await("Delete case")
+
+        val rows = runBlocking { app.records.open().list(MainSpaces.collection, "pestTreatments") }
+        org.junit.Assert.assertEquals(2, rows.size)
+        val extra = rows.single { it.key.id != id(7022) }.data
+        org.junit.Assert.assertEquals(JsonNull, extra["planStepId"])
+        org.junit.Assert.assertEquals(JsonPrimitive(0), extra["planRound"])
+
+        // Step 2 remains the current step, not completed by the extra treatment.
+        tap(app.getString(R.string.problems_case_log_step))
+        aForm()
+        typed("What you used", "Rinse")
+    }
 
     @Test
     fun whereThePestWasFound() = asksOnlyAfterAChange(

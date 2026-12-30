@@ -3,7 +3,13 @@ package app.stikling.problems
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
+import app.stikling.core.model.PestCase
+import app.stikling.core.model.PestCaseStatus
+import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.webField
+import app.stikling.core.today.PestService
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.problems.TreatmentPlanDraft
@@ -17,6 +23,7 @@ import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseLogKind
 import app.stikling.core.today.CaseWrites
@@ -38,6 +45,8 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** A treatment or check as the form on a case holds it. */
 internal data class TreatInput(
@@ -100,6 +109,7 @@ internal class ProblemsSession(
         val case = record(RecordKinds.pestCases, caseId)
         val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
         val check = input.kind == PestTreatmentKind.Checked
+        if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
         val log = ProblemWrites.log(
             case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
             what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
@@ -113,13 +123,14 @@ internal class ProblemsSession(
     }
 
     suspend fun skip(caseId: String, stepId: String, round: Int) = write {
+        requireCurrentStep(caseId, stepId, round)
         listOf(CaseWrites.skip(record(RecordKinds.pestCases, caseId), it, role, stepId, round))
     }
 
     /** A step moved to another day, which is stored as a put-off of the step. */
     suspend fun moveStep(caseId: String, stepId: String, round: Int, to: LocalDate) = write {
         require(to >= today())
-        record(RecordKinds.pestCases, caseId)
+        requireCurrentStep(caseId, stepId, round)
         val key = PutOffs.planStep(caseId, stepId, round)
         val existing = store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
         listOf(RoundWrites.putOff(key, to, existing, it))
@@ -156,12 +167,33 @@ internal class ProblemsSession(
 
     /** A case that is only watched goes back to treating, with nothing said about where the pest was seen. */
     suspend fun treatAgain(caseId: String) = write {
-        listOf(CaseWrites.treatAgain(record(RecordKinds.pestCases, caseId), it, role, all(RecordKinds.pestTreatments)))
+        val row = store.find(RecordKey(space, RecordKinds.pestCases.name, caseId)) ?: return@write emptyList()
+        if (RecordReader(zone).decode<PestCase>(row.data)?.status != PestCaseStatus.Monitoring) emptyList()
+        else listOf(CaseWrites.treatAgain(row, it, role, all(RecordKinds.pestTreatments)))
+    }
+
+    /** A sighting from the plant's “Found some” page. */
+    suspend fun foundOnCase(caseId: String, plantId: String) = write { context ->
+        CaseWrites.requireCheckablePlant(record(RecordKinds.plants, plantId), context, role)
+        val case = record(RecordKinds.pestCases, caseId)
+        require(RecordReader(zone).decode<PestCase>(case.data)?.isOpen == true)
+        CaseWrites.seen(case, context, role, listOf(plantId), emptyList(), all(RecordKinds.timeline),
+            all(RecordKinds.pestTreatments))
     }
 
     /** The plant was looked over and nothing was found. */
-    suspend fun checkPlant(plantId: String, day: LocalDate, note: String) = write {
-        listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), it, role, day, note))
+    suspend fun checkPlant(plantId: String, day: LocalDate, note: String, opening: String? = null) = write { context ->
+        // The form's opening is also the check's id. A retry after a committed save acknowledges it, never rewrites it.
+        val id = opening?.let { requireNotNull(guid(it)) }
+        val previous = id?.let { store.find(RecordKey(space, RecordKinds.pestTreatments.name, it)) }
+        if (previous != null) {
+            val check = RecordReader(zone).decode<PestTreatment>(previous.data) ?: throw ProblemGoneException()
+            require(check.isCheckOf(plantId))
+            emptyList()
+        } else {
+            val saving = if (id == null) context else context.copy(newId = { id })
+            listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), saving, role, day, note))
+        }
     }
 
     suspend fun trapCount(caseId: String, day: LocalDate, onTrap: Int?, newTrap: Boolean, note: String) = write {
@@ -253,7 +285,9 @@ internal class ProblemsSession(
 
     /** Deletes an update. Its photos stay on the plant's history. */
     suspend fun removeUpdate(updateId: String) = write {
-        ProblemUpdateWrites.remove(record(RecordKinds.problemUpdates, updateId), it, role, all(RecordKinds.timeline))
+        val update = record(RecordKinds.problemUpdates, updateId)
+        val problem = ProblemUpdateWrites.problemId(update.data)?.let { id -> store.find(RecordKey(space, RecordKinds.problems.name, id)) }
+        ProblemUpdateWrites.remove(update, problem, it, role, all(RecordKinds.timeline))
     }
 
     /** Saves the form over a problem. [opened] is the stored problem the form was filled in from, as in [editCase]. */
@@ -283,6 +317,16 @@ internal class ProblemsSession(
     private suspend fun record(kind: RecordKind, id: String): RawRecord =
         store.find(RecordKey(space, kind.name, id)) ?: throw ProblemGoneException()
 
+    /** Called under the same pull lock as the write, so a last-moment completion cannot retarget the tap. */
+    private suspend fun requireCurrentStep(caseId: String, stepId: String, round: Int) {
+        val reader = RecordReader(zone)
+        val case = reader.decode<PestCase>(record(RecordKinds.pestCases, caseId).data) ?: throw ProblemGoneException()
+        val treatments = all(RecordKinds.pestTreatments)
+            .filter { (it.data.webField("caseId") as? JsonPrimitive)?.contentOrNull.equals(caseId, ignoreCase = true) }
+            .mapNotNull { reader.decode<PestTreatment>(it.data) }
+        if (!PestService.isCurrentStep(case, treatments, stepId, round)) throw ProblemGoneException()
+    }
+
     private suspend fun all(kind: RecordKind) = store.list(space, kind.name)
 
     private suspend fun knownPlants() = all(RecordKinds.plants)
@@ -305,7 +349,9 @@ internal class ProblemsSession(
         plantId: String?, photos: PhotoTarget?, build: suspend (WriteContext, List<StoredPhoto>) -> List<RecordWrite>,
     ): List<RecordWrite> {
         val save = saveWithPhotos
-        if (photos == null || plantId == null || save == null) return write { build(it, emptyList()) }
+        if (photos == null || save == null) return write { build(it, emptyList()) }
+        // A form with a waiting photo stays open until a real plant is chosen or the photo is removed.
+        requireNotNull(plantId) { "A photo needs a plant." }
         var writes = emptyList<RecordWrite>()
         save(photos, plantId) { stored, added ->
             allowed()

@@ -1157,7 +1157,7 @@
               "id": "attach-files",
               "question": "Kan jeg gemme en kvittering eller et plantemærke?",
               "answer": [
-                "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side.",
+                "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side. Tryk på en fil for at åbne den, eller brug menuen ud for den til at omdøbe den, gemme en kopi på enheden eller slette den.",
                 "Filerne synkroniseres til dine andre enheder, bruger af de samme 1 GB som dine billeder og er med i sikkerhedskopier."
               ]
             }

@@ -196,6 +196,20 @@ class CaseWritesGoldenVectorsTest {
     }
 
     @Test
+    fun noSignsCannotBeRecordedAfterThePlantLeftTheCollection() {
+        val ctx = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), zone, null) { caseId }
+        for (fields in listOf(
+            """"status":"Active","Status":"Sold"""", """"livesElsewhere":true""",
+            """"pottedWithPlantId":"abcdef00-1234-4567-89ab-000000000033"""",
+        )) {
+            val plant = RawRecord.read(space, "plants", """{"id":"abcdef00-1234-4567-89ab-000000000001",$fields}""")
+            assertFailsWith<IllegalArgumentException>(fields) {
+                CaseWrites.checkPlant(plant, ctx, CollectionRole.Editor, LocalDate(2026, 3, 1), "No signs")
+            }
+        }
+    }
+
+    @Test
     fun watchedCasesCanResumeAndResolvedCasesStayClosed() {
         val ctx = WriteContext(space, Instant.parse("2026-03-01T10:00:00Z"), zone, null) { error("Unexpected id") }
         fun case(status: String) = RawRecord.read(space, "pestCases", """{"id":"$caseId","Status":$status}""")

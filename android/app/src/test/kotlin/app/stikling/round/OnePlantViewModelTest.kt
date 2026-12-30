@@ -14,6 +14,7 @@ import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -156,6 +157,24 @@ class OnePlantViewModelTest {
         assertEquals(null, second.draft.note)
         assertEquals(false, second.draft.open)
         assertEquals(1, runBlocking { app.records.open().list(MainSpaces.collection, "timeline") }.size)
+    }
+
+    @Test
+    fun goingIntoANewDayReopensTodaysWateringWithoutLosingTheNoteDraft() {
+        var moment = TodayRecords.now
+        val moving = object : Clock { override fun now() = moment }
+        runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Night fern"}""") }
+        val model = OnePlantViewModel(app, moving)
+        model.waitFor { it is OnePlantUi.Showing && it.name == "Night fern" }
+        model.water()
+        model.waitFor { it is OnePlantUi.Showing && it.watered && !it.busy }
+        model.draft.start(id(1))
+        model.draft.note = model.draft.note!!.copy(text = "A new frond")
+        moment += 1.days
+        model.refreshIfNewDay()
+        model.waitFor { it is OnePlantUi.Showing && it.today == day(1) && !it.watered && !it.busy }
+        assertEquals("A new frond", model.draft.note?.text)
+        assertEquals(1, runBlocking { app.records.open().list(MainSpaces.collection, "careLogs") }.size)
     }
 
     @Test

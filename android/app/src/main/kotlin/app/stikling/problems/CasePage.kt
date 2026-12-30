@@ -148,11 +148,11 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
             }
             if (current && nav.canEdit) {
                 Buttons {
-                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id)) })
+                    PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id, step.id, view.round)) })
                     SecondaryButton(words.text(R.string.problems_case_skip), nav.enabled, {
                         nav.save(After.Stay) { skip(case.id, step.id, view.round) }
                     })
-                    SecondaryButton(words.text(R.string.problems_case_move), nav.enabled, { nav.open("move:${case.id}") })
+                    SecondaryButton(words.text(R.string.problems_case_move), nav.enabled, { nav.open(Pages.move(case.id, step.id, view.round)) })
                 }
             }
         }
@@ -281,7 +281,8 @@ private fun TrapPanel(nav: ProblemNav, case: CaseRead, countedFrom: Int?, onCoun
             Body(words.text(if (catches.last().caught == 1) R.string.trap_catches_ask_one else R.string.trap_catches_ask_many))
             Buttons {
                 PrimaryButton(words.text(R.string.trap_catches_treat_again), nav.enabled, {
-                    nav.save(After.Then(Pages.treat(case.id))) { treatAgain(case.id) }
+                    onCount(null)
+                    nav.save(After.TreatIfActive(case.id)) { treatAgain(case.id) }
                 })
                 QuietButton(words.text(R.string.trap_catches_not_now), nav.enabled, { onCount(null) })
             }

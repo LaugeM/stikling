@@ -119,6 +119,23 @@ class ProblemsSessionTest {
     }
 
     @Test
+    fun foundSomeCannotPutANewSightingOnASoldPlant() = runBlocking {
+        val session = session()
+        val before = data("pestCases", ProblemRecords.thrips)
+        store.put("plants", """{"id":"${ProblemRecords.fig}","nickname":"Fig","status":"Sold"}""")
+        assertTrue(runCatching { session.foundOnCase(ProblemRecords.thrips, ProblemRecords.fig) }.isFailure)
+        assertEquals(before, data("pestCases", ProblemRecords.thrips))
+        assertTrue(all("timeline").isEmpty())
+    }
+
+    @Test
+    fun foundSomeCannotPutANewSightingOnACaseThatWasClosedMeanwhile() = runBlocking {
+        val session = session()
+        assertTrue(runCatching { session.foundOnCase(ProblemRecords.oldMites, ProblemRecords.fern) }.isFailure)
+        assertTrue(all("timeline").isEmpty())
+    }
+
+    @Test
     fun aNewProblemIsSavedWithALineOnThePlantsHistory() = runBlocking {
         val made = session().openProblem(
             ProblemRecords.fig, listOf(ProblemSign.Spots, ProblemSign.Drooping), day(-2), "Brown dots", day(5),
@@ -189,6 +206,90 @@ class ProblemsSessionTest {
 
         session.stopPlan(ProblemRecords.thrips)
         assertEquals(day(0).toString(), data("pestCases", ProblemRecords.thrips).text("planStoppedOn"))
+    }
+
+    /** Device A opened Move on the shown step; the second session finishes it before Save. */
+    @Test
+    fun aMoveDoesNotPostponeEitherStepAfterAnotherDeviceCompletesTheShownOne() = runBlocking {
+        val one = id(7020)
+        val two = id(7021)
+        val caseId = id(702)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planSteps":[{"id":"$one","what":"Spray"},{"id":"$two","daysAfter":5,"what":"Rinse"}]}""",
+        )
+        val phone = session()
+        val shown = phone.load().cases.single { it.id == caseId }.view
+        val first = requireNotNull(shown.step).id
+        val otherDevice = session()
+        otherDevice.treat(caseId, TreatInput(PestTreatmentKind.Treated, day(0), stepId = first, round = shown.round))
+        assertEquals(two, phone.load().cases.single { it.id == caseId }.view.step?.id)
+        val savesBefore = saves
+        assertTrue("The open Move no longer names a current step",
+            runCatching { phone.moveStep(caseId, first, shown.round, day(9)) }.isFailure)
+        assertTrue("Neither the completed nor the next step was moved", all("putOffs").isEmpty())
+        assertEquals(savesBefore, saves)
+        assertEquals(day(5), phone.load().cases.single { it.id == caseId }.view.nextDue)
+    }
+
+    /** In a repeating plan the id can be unchanged but Move is for one round, not the next. */
+    @Test
+    fun anOldMoveCannotDelayANewRoundOrAStoppedOrDeletedCase() = runBlocking {
+        val caseId = id(705)
+        val first = id(7050)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planRepeatAfterDays":5,"planSteps":[{"id":"$first","what":"Spray"}]}""",
+        )
+        val phone = session()
+        val other = session()
+        other.skip(caseId, first, 1)
+        assertEquals(2, phone.load().cases.single { it.id == caseId }.view.round)
+        assertTrue("The identity includes the round", runCatching { phone.moveStep(caseId, first, 1, day(9)) }.isFailure)
+        phone.moveStep(caseId, first, 2, day(7)) // A newly opened Move for round two still works.
+        val before = all("putOffs")
+        other.stopPlan(caseId)
+        assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(11)) }.isFailure)
+        other.deleteCase(caseId)
+        assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(12)) }.isFailure)
+        assertEquals(before, all("putOffs"))
+    }
+
+    /** A late tap or a delayed screen write must not log the same plan step for two devices. */
+    @Test
+    fun aStepAlreadyLoggedByAnotherDeviceCannotBeLoggedOrSkippedAgain() = runBlocking {
+        val caseId = id(706)
+        val first = id(7060)
+        val second = id(7061)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planSteps":[{"id":"$first","what":"Spray"},{"id":"$second","what":"Rinse"}]}""",
+        )
+        val phone = session()
+        val secondDevice = session()
+        val input = TreatInput(PestTreatmentKind.Treated, day(0), what = "Soap", stepId = first, round = 1)
+        secondDevice.treat(caseId, input)
+        val oldLog = runCatching { phone.treat(caseId, input.copy(note = "Stale form")) }
+        val oldSkip = runCatching { phone.skip(caseId, first, 1) }
+        assertEquals("Stale log and skip must not append more treatments", 1, all("pestTreatments").size)
+        assertTrue(oldLog.isFailure && oldSkip.isFailure)
+        // The next step, or a treatment deliberately off plan, can still be recorded.
+        phone.treat(caseId, input.copy(stepId = null, round = 0, note = "Extra treatment"))
+        val extra = all("pestTreatments").single { it.text("notes") == "Extra treatment" }
+        assertEquals(JsonNull, extra["planStepId"])
+        assertEquals("0", extra.text("planRound"))
+        assertEquals(second, phone.load().cases.single { it.id == caseId }.view.step?.id)
+        phone.skip(caseId, second, 1)
+        assertEquals(3, all("pestTreatments").size)
+    }
+
+    @Test
+    fun aStaleTreatAgainTapCanFinishWithoutChangingAnActiveOrResolvedCase() = runBlocking {
+        val session = session()
+        for (case in listOf(ProblemRecords.thrips, ProblemRecords.oldMites)) {
+            val before = data("pestCases", case)
+            session.treatAgain(case)
+            assertEquals(before, data("pestCases", case))
+        }
+        assertEquals(0, saves)
+        assertTrue(all("pestTreatments").isEmpty())
     }
 
     @Test
@@ -263,6 +364,23 @@ class ProblemsSessionTest {
         assertEquals("Active", data("pestCases", ProblemRecords.thrips).text("status"))
         assertEquals(1, all("problems").size)
         assertEquals(0, saves)
+    }
+
+    @Test
+    fun resubmittingARestoredNoSignsFormDoesNotDuplicateItsCommittedCheck() = runBlocking {
+        val opening = id(80)
+        val stopped = ProblemsSession(store, ActiveRecords(), clock, TimeZone.UTC, "en",
+            saved = { throw kotlin.coroutines.cancellation.CancellationException("Stopped before acknowledgment") },
+            newId = { id(9000 + ++made) })
+        assertThrows(kotlin.coroutines.cancellation.CancellationException::class.java) {
+            runBlocking { stopped.checkPlant(ProblemRecords.fig, day(0), "Clean", opening) }
+        }
+        val original = all("pestTreatments").single()
+        session().checkPlant(ProblemRecords.fig, day(0), "Clean", opening)
+        assertEquals(listOf(original), all("pestTreatments"))
+        // A separate inspection can still be recorded on the same day.
+        session().checkPlant(ProblemRecords.fig, day(0), "Checked again", id(81))
+        assertEquals(2, all("pestTreatments").size)
     }
 
     @Test
@@ -390,6 +508,80 @@ class ProblemsSessionTest {
         assertTrue("timeline" to line.text("id") in queued())
     }
 
+    // Import may leave a corrupt history link. Open exactly the problem and update the screen would have loaded.
+    private suspend fun importedUpdate(plant: String, problemId: String = ProblemRecords.yellow): JsonObject {
+        store.put("timeline", """{"id":"${id(821)}","subjectId":"$plant","kind":"Change","event":"Problem",
+            "text":"New leaf","lines":[],"occurredAt":"2026-12-15T12:00:00+00:00","photoIds":["${id(822)}"]}""")
+        store.put("problemUpdates", """{"id":"${id(820)}","problemId":"$problemId","occurredOn":"${day(-2)}",
+            "trend":"Same","note":"One pale leaf","timelineEntryId":"${id(821)}"}""")
+        return data("problemUpdates", id(820))
+    }
+
+    @Test
+    fun editingAnUpdateCannotRewriteAnotherPlantsPhotoHistory() = runBlocking {
+        val update = importedUpdate(ProblemRecords.fig)
+        val before = data("timeline", id(821))
+        val session = session()
+        assertEquals(emptyList<String>(), session.load().problems.single().updates.single().photoIds)
+        session.editUpdate(data("problems", ProblemRecords.yellow).toString(), update.toString(),
+            UpdateForm(day(-1), "Worse", emptyList(), "Two pale leaves", null))
+        assertEquals("Two pale leaves", data("problemUpdates", id(820)).text("note"))
+        assertEquals(before, data("timeline", id(821)))
+    }
+
+    @Test
+    fun deletingAnUpdateCannotStripAnotherPlantsHistory() = runBlocking {
+        val update = importedUpdate(ProblemRecords.fig)
+        val before = data("timeline", id(821))
+        val session = session()
+        assertEquals(emptyList<String>(), session.load().problems.single().updates.single().photoIds)
+        session.removeUpdate(update.text("id")!!)
+        assertTrue(data("problemUpdates", id(820)).text("deletedAt") != null)
+        assertEquals(before, data("timeline", id(821)))
+    }
+
+    @Test
+    fun aForeignPhotoCannotBeTheOnlyContentOfAnEditedUpdate() = runBlocking {
+        val update = importedUpdate(ProblemRecords.fig)
+        val before = data("timeline", id(821))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                session().editUpdate(data("problems", ProblemRecords.yellow).toString(), update.toString(),
+                    UpdateForm(day(-1), null, emptyList(), null, null))
+            }
+        }
+        assertEquals(update, data("problemUpdates", id(820)))
+        assertEquals(before, data("timeline", id(821)))
+    }
+
+    @Test
+    fun deletingAnUpdateWithAMissingParentDoesNotTouchTheUnprovenHistory() = runBlocking {
+        val update = importedUpdate(ProblemRecords.fig, problemId = id(899))
+        val before = data("timeline", id(821))
+        session().removeUpdate(update.text("id")!!)
+        assertTrue(data("problemUpdates", id(820)).text("deletedAt") != null)
+        assertEquals(before, data("timeline", id(821)))
+    }
+
+    @Test
+    fun editingThenRemovingAnUpdateStillRewritesAndKeepsItsOwnPhotoHistory() = runBlocking {
+        val update = importedUpdate(ProblemRecords.fern)
+        val session = session()
+        assertEquals(listOf(id(822)), session.load().problems.single().updates.single().photoIds)
+        session.editUpdate(data("problems", ProblemRecords.yellow).toString(), update.toString(),
+            UpdateForm(day(-1), "Worse", emptyList(), "Two pale leaves", null))
+        val edited = data("timeline", id(821))
+        assertTrue(edited.text("text")!!.contains("Two pale leaves"))
+        assertTrue(edited.text("occurredAt")!!.startsWith(day(-1).toString()))
+        assertEquals(listOf(id(822)), edited.list("photoIds"))
+        session.removeUpdate(update.text("id")!!)
+        val after = data("timeline", id(821))
+        assertEquals("Photo", after.text("kind"))
+        assertEquals(null, after.text("event"))
+        assertEquals(null, after.text("deletedAt"))
+        assertEquals(listOf(id(822)), after.list("photoIds"))
+    }
+
     @Test
     fun anUpdateChangedInBothPlacesIsAskedAbout() = runBlocking {
         val opened = addedUpdate()
@@ -461,6 +653,20 @@ class ProblemsSessionTest {
     )
 
     private val onForm = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
+
+    @Test
+    fun aTreatmentCannotDiscardAWaitingPhotoWhenNoPlantIsLeftToChoose() = runBlocking {
+        val session = withPhoto(id(77))
+        val input = TreatInput(PestTreatmentKind.Treated, day(0), "Soap")
+        assertTrue(runCatching { session.treat(ProblemRecords.thrips, input, onForm, null) }.isFailure)
+        assertTrue(all("pestTreatments").isEmpty())
+        assertTrue(all("photos").isEmpty())
+        assertEquals(0, saves)
+        // The form is still there; choosing a plant saves its photo in the same transaction.
+        session.treat(ProblemRecords.thrips, input, onForm, ProblemRecords.fern)
+        assertEquals(1, all("pestTreatments").size)
+        assertEquals(ProblemRecords.fern, all("photos").single().text("subjectId"))
+    }
 
     @Test
     fun aTreatmentsPhotosGoOnThePlantTheyAreOf() = runBlocking {

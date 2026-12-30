@@ -58,6 +58,39 @@ class WaterEntryTest {
         scroll("plant:${id(1)}"); await("dry to the touch")
     }
 
+    @Test fun aClockJumpWhileJustOnePlantIsOpenReenablesWateringWithoutWritingIt() {
+        val prior = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("GMT-12:00"))
+            runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Night fern"}""") }
+            app.collectionView.value = CollectionView(revision = app.collectionView.value.revision + 1)
+            val one = app.getString(R.string.round_one)
+            ui.waitUntil("Open Just one plant from the real Today page", 15_000) {
+                runCatching { ui.onNode(hasScrollAction()).performScrollToNode(hasText(one)) }.isSuccess
+            }
+            ui.onNodeWithText(one).performClick()
+            // The real card merges its name and location into one spoken description.
+            ui.waitUntil("Just one plant shows the test plant", 15_000) {
+                ui.onAllNodes(hasContentDescription("Night fern", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            val water = app.getString(R.string.round_done_watered)
+            ui.onNodeWithText(water).performScrollTo().performClick()
+            ui.waitUntil(15_000) {
+                logCount() == 1 && ui.onAllNodes(hasText(water) and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Pacific/Kiritimati"))
+            ui.runOnIdle {
+                app.sendBroadcast(android.content.Intent(android.content.Intent.ACTION_TIMEZONE_CHANGED).setPackage(app.packageName))
+            }
+            ui.waitUntil(15_000) {
+                ui.onAllNodes(hasText(water) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(1, logCount())
+        } finally {
+            java.util.TimeZone.setDefault(prior)
+        }
+    }
+
     @Test fun todayStartsTheDueListAndDoesNotWaterUntilTheUserSaysSo() {
         val today = java.time.LocalDate.now()
         runBlocking {

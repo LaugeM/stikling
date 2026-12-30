@@ -9,4 +9,13 @@
     <string name="order_file_unavailable">Could not open the file. Check your connection and that you have an app for this file type.</string>
     <string name="order_file_delete_failed">Could not delete the file. Try again.</string>
     <string name="order_file_full">An order can have up to 20 files. Remove a file to add another.</string>
+    <string name="order_file_options">Options for %1$s</string>
+    <string name="order_file_rename">Rename</string>
+    <string name="order_file_save_to_device">Save to device</string>
+    <string name="order_file_name">File name</string>
+    <string name="order_file_name_empty">Give the file a name.</string>
+    <string name="order_file_rename_gone">This file was deleted somewhere else, so it can\'t be renamed.</string>
+    <string name="order_file_not_here">This file hasn\'t reached this device yet. It comes when you\'re online and signed in.</string>
+    <string name="order_file_copied">Copy saved.</string>
+    <string name="order_file_copy_failed">Could not save the copy. Try again.</string>
 </resources>

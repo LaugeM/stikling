@@ -93,7 +93,7 @@ private fun WaterPage(
             catch (_: Exception) { book = null; issue = R.string.problems_app_read_failed }
         }
     }
-    OnTimePassing(owner) { if (book?.day != records?.day()) retry++ }
+    OnTimePassing(owner, checkOnStart = true) { if (book?.day != records?.day()) retry++ }
     val shown = book
     val picked = visit
     val reader = records

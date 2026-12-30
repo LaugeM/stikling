@@ -4,6 +4,9 @@ import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
 import app.stikling.awaitNode
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -11,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -34,6 +38,7 @@ import app.stikling.plantform.UnsavedForms
 import app.stikling.pressBackInSheet
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
@@ -55,6 +60,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowActivity
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -123,6 +129,142 @@ class OrdersScreenTest {
         tap("Orders")
     }
 
+    private fun receipt(name: String = "Receipt.pdf", space: RecordSpace = MainSpaces.collection) = put("files" to
+        """{"id":"${id(7)}","subjectType":"Order","subjectId":"${id(1)}","name":"$name","contentType":"application/pdf","size":8,"future":17}""", space = space)
+
+    private fun awaitDocumentPicker(): ShadowActivity.IntentForResult {
+        var request: ShadowActivity.IntentForResult? = null
+        awaitState { request = shadowOf(ui.activity).nextStartedActivityForResult; request != null }
+        return checkNotNull(request)
+    }
+
+    private fun fileMenu(name: String) {
+        val options = hasContentDescription(ui.activity.getString(R.string.order_file_options, name))
+        await(options)
+        ui.onNode(options).performScrollTo().performClick()
+    }
+
+    @Test
+    fun renameSurvivesRecreationAndAsksWhenAnotherDeviceAlsoRenamedTheReceipt() {
+        parcel(); receipt()
+        openOrders(); tap("Leaf shop"); fileMenu("Receipt.pdf"); tap("Rename")
+        ui.onNode(box("File name")).performTextClearance()
+        press("Save")
+        await(hasText("Give the file a name."))
+        type("File name", "My invoice")
+        ui.runOnUiThread { ui.activity.viewModelStore.clear() }
+        ui.activityRule.scenario.recreate()
+        await(box("My invoice"))
+        receipt("Changed elsewhere")
+        press("Save")
+        await(hasText("There is a newer version"))
+        assertEquals("Changed elsewhere", live("files").single().getValue("name").jsonPrimitive.content)
+        tap("What you typed")
+        val save = checkNotNull(ui.onNode(button("Save")).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        ui.runOnUiThread { save(); save() }
+        awaitGone(box("File name"))
+        await(hasText("My invoice"))
+        assertEquals("17", live("files").single().getValue("future").jsonPrimitive.content)
+    }
+
+    @Test
+    fun saveToDeviceAsksOnceAndTheChosenContentUriReceivesTheBytesAfterRecreation() {
+        parcel(); receipt("Invoice 42")
+        val bytes = "%PDF-1.7".encodeToByteArray()
+        runBlocking { app.media.putFile(MainSpaces.collection, id(7), bytes) }
+        openOrders(); tap("Leaf shop"); fileMenu("Invoice 42")
+        val save = button("Save to device")
+        await(save)
+        val click = checkNotNull(ui.onNode(save).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        ui.runOnUiThread { click(); click() }
+        val pick = awaitDocumentPicker()
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, pick.intent.action)
+        assertEquals("application/pdf", pick.intent.type)
+        assertEquals("Invoice 42.pdf", pick.intent.getStringExtra(Intent.EXTRA_TITLE))
+        assertTrue(pick.intent.hasCategory(Intent.CATEGORY_OPENABLE))
+        assertEquals(null, shadowOf(ui.activity).nextStartedActivityForResult)
+        ui.runOnUiThread { ui.activity.viewModelStore.clear() }
+        ui.activityRule.scenario.recreate()
+        val uri = Uri.parse("content://documents.example/new-invoice")
+        val sink = ByteArrayOutputStream()
+        @Suppress("DEPRECATION")
+        shadowOf(app.contentResolver).registerOutputStream(uri, sink)
+        ui.activityRule.scenario.onActivity { it.activityResultRegistry.dispatchResult(pick.requestCode, Activity.RESULT_OK, Intent().setData(uri)) }
+        await(hasText("Copy saved."))
+        assertTrue(bytes.contentEquals(sink.toByteArray()))
+        assertEquals("Invoice 42", live("files").single().getValue("name").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aMissingReceiptDoesNotLeaveAnEmptyDocumentAndThePickerCanBeCancelled() {
+        parcel(); receipt()
+        openOrders(); tap("Leaf shop"); fileMenu("Receipt.pdf"); tap("Save to device")
+        await(hasText(ui.activity.getString(R.string.order_file_not_here)))
+        assertEquals(null, shadowOf(ui.activity).nextStartedActivityForResult)
+        runBlocking { app.media.putFile(MainSpaces.collection, id(7), "%PDF-test".encodeToByteArray()) }
+        fileMenu("Receipt.pdf"); tap("Save to device")
+        val pick = awaitDocumentPicker()
+        ui.activityRule.scenario.onActivity { it.activityResultRegistry.dispatchResult(pick.requestCode, Activity.RESULT_CANCELED, null) }
+        fileMenu("Receipt.pdf")
+        await(button("Save to device"))
+        ui.onNodeWithText("Copy saved.").assertDoesNotExist()
+        assertEquals(1, live("files").size)
+    }
+
+    @Test
+    fun aViewerAndAHelperCanSaveButAnOldPickerCannotCopyAnIdenticalIdFromTheirNextCollection() {
+        val login = Login("sample")
+        val viewer = ActiveRecords(login, id(91), id(92), CollectionRole.Viewer)
+        val helper = viewer.copy(collectionId = id(93), role = CollectionRole.Helper)
+        var active by mutableStateOf(viewer)
+        val models = listOf(viewer, helper).associateWith { membership ->
+            parcel(space = membership.space)
+            receipt(membership.role!!.name, membership.space)
+            runBlocking { app.media.putFetchedFile(membership.space, id(7), "%PDF-${membership.role}".encodeToByteArray()) }
+            OrdersViewModel(app, membership, "en", currentRecords = { active })
+        }
+        show {
+            val model = models.getValue(active)
+            androidx.compose.runtime.LaunchedEffect(model) { model.refresh() }
+            OrderPage(model, id(1), false, R.string.orders_list_title, {}, {}, {})
+        }
+        fileMenu("Viewer")
+        ui.onNode(button("Rename")).assertDoesNotExist()
+        ui.onNode(button("Delete")).assertDoesNotExist()
+        tap("Save to device")
+        val old = awaitDocumentPicker()
+        ui.runOnIdle { active = helper }
+        await(hasText("Helper"))
+        val uri = Uri.parse("content://documents.example/chosen-by-viewer")
+        val sink = ByteArrayOutputStream()
+        @Suppress("DEPRECATION")
+        shadowOf(app.contentResolver).registerOutputStream(uri, sink)
+        ui.activityRule.scenario.onActivity { it.activityResultRegistry.dispatchResult(old.requestCode, Activity.RESULT_OK, Intent().setData(uri)) }
+        fileMenu("Helper")
+        ui.onNode(button("Rename")).assertDoesNotExist()
+        ui.onNode(button("Delete")).assertDoesNotExist()
+        assertEquals(0, sink.size())
+        tap("Save to device")
+        val fresh = awaitDocumentPicker()
+        assertEquals("Helper.pdf", fresh.intent.getStringExtra(Intent.EXTRA_TITLE))
+        ui.activityRule.scenario.onActivity { it.activityResultRegistry.dispatchResult(fresh.requestCode, Activity.RESULT_OK, Intent().setData(uri)) }
+        await(hasText("Copy saved."))
+        assertTrue("%PDF-Helper".encodeToByteArray().contentEquals(sink.toByteArray()))
+    }
+
+    @Test @Config(qualifiers = "da-rDK-w907dp-h412dp-land", fontScale = 2f)
+    fun theDanishFileActionsAndRenameFieldRemainReachableAtDoubleTextSize() {
+        parcel(); receipt("Kvittering.pdf")
+        ui.onNodeWithText("Mere").performClick(); tap("Bestillinger")
+        scrollToOrder("Leaf shop", intro = "Planter du har købt, indtil kassen kommer.")
+        tap("Leaf shop"); fileMenu("Kvittering.pdf")
+        ui.onNode(button("Gem på enheden")).performScrollTo().assertIsDisplayed()
+        tap("Omdøb")
+        ui.onNode(box("Filnavn")).performScrollTo().performTextReplacement("Faktura til bregnen")
+        tap("Gem")
+        await(hasContentDescription("Valg for Faktura til bregnen"))
+    }
+
     @Test
     fun aReceiptArrivesWhileTheOrderIsOpenAndDeletionAsksBeforeFreeingItsBytes() {
         parcel()
@@ -133,6 +275,7 @@ class OrdersScreenTest {
         runBlocking { app.media.putFile(MainSpaces.collection, id(7), "%PDF-1.7".encodeToByteArray()) }
         app.sync.localWrite(checkNotNull(app.sync.state.value.active))
         await(hasText("Receipt.pdf"))
+        fileMenu("Receipt.pdf")
         tap("Delete")
         await(hasText("Delete this file?", substring = true))
         assertEquals(1, live("files").size)

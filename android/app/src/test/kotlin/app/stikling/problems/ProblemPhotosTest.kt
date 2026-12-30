@@ -13,6 +13,11 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.plants.DiaryText
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
 import app.stikling.plantform.FormPlace
@@ -147,6 +152,31 @@ class ProblemPhotosTest {
     }
 
     @Test
+    fun aSavedCasePhotoKeepsItsOwnDateAndCaptionWhenOpenedFromItsThumbnail() {
+        show("treat:${ProblemRecords.thrips}:$OPENING")
+        addPhoto("Log treatment")
+        save("Log treatment")
+        awaitClosed()
+        runBlocking {
+            val store = app.records.open()
+            val photo = store.list(MainSpaces.collection, "photos").single()
+            store.saveLocal(listOf(RawRecord.read(photo.key.space, photo.key.kind, JsonObject(photo.data + mapOf(
+                "takenAt" to JsonPrimitive("2026-03-16T12:00:00Z"), "description" to JsonPrimitive("Pale underside"),
+            )).toString())))
+        }
+        show("case:${ProblemRecords.thrips}")
+        val caption = "Fern · Pale underside"
+        val thumbnail = hasContentDescription(caption) and hasClickAction()
+        await(thumbnail)
+        ui.onAllNodes(thumbnail).onFirst().performScrollTo().performClick()
+        await(hasText(caption, substring = true))
+        // The date depends on the device's year; the view and the test both use its rules.
+        val today = LocalDate.parse(java.time.LocalDate.now().toString())
+        val day = DiaryText(app.resources, "en").date(LocalDate(2026, 3, 16), today)
+        ui.onNodeWithText("$day · $caption").assertExists()
+    }
+
+    @Test
     fun aPhotoOnANewCaseMarksThePlantThatWasPicked() {
         show("new::$OPENING")
         await(hasText("One room"))
@@ -167,6 +197,24 @@ class ProblemPhotosTest {
         assertEquals(ProblemRecords.fig, all("photos").single()["subjectId"]!!.jsonPrimitive.content)
         assertEquals(listOf(all("photos").single()["id"]), all("timeline").single()["photoIds"]!!.jsonArray.toList())
         assertTrue(app.photos.state.value.waiting.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aRestoredTreatmentWithAWaitingPhotoNeedsAPlantOrExplicitRemoval() {
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        runBlocking {
+            app.photos.add(listOf(address), target)?.join()
+            val store = app.records.open()
+            val left = store.list(MainSpaces.collection, "plants").map {
+                RawRecord.read(it.key.space, it.key.kind, JsonObject(it.data + ("status" to JsonPrimitive("Sold"))).toString())
+            }
+            store.saveLocal(left)
+        }
+        show("treat:${ProblemRecords.thrips}:$OPENING")
+        await(hasContentDescription("Photo to add"))
+        ui.onNode(hasText("Log treatment") and hasClickAction()).assertIsNotEnabled()
+        assertTrue(all("pestTreatments").isEmpty())
+        assertEquals(1, app.photos.state.value.waiting.orEmpty().size)
     }
 
     @Test

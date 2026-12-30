@@ -20,7 +20,7 @@ fun quickPlants(
     text: String, dictionary: PlantDictionary, everyday: Map<String, List<NameSuggestion>>,
     book: EverydayNameBook, language: String, stored: List<RawRecord>, reader: RecordReader,
 ): List<QuickPlant> {
-    val existing = stored.mapNotNull { row -> reader.decode<Plant>(row.data)?.let { FormPlant(it, row.data) } }
+    val existing = stored.mapNotNull { row -> reader.plantForList(row.data)?.let { FormPlant(it, row.data) } }
     return text.split('\n', '\r', ',', ';').map(String::trim).filter(String::isNotEmpty).mapIndexed { index, item ->
         val (fields, notes) = ImportPreview.readName(item, dictionary, everyday)
         if (notes != null) fields["notes"] = JsonPrimitive(notes)
