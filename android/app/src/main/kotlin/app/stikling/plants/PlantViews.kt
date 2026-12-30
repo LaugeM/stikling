@@ -19,6 +19,9 @@ import app.stikling.R
 import app.stikling.core.plants.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.latestSettings
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.saveWrites
@@ -125,7 +128,7 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
     }
 }
 
-internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews)
+internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews, val units: PlantFormUnits)
 
 internal suspend fun loadList(app: StiklingApplication, view: CollectionView, language: String, logs: Boolean): ListSnapshot {
     val store = app.records.open()
@@ -135,5 +138,6 @@ internal suspend fun loadList(app: StiklingApplication, view: CollectionView, la
     val reader = PlantReader(store, view.space, zone)
     val plants = reader.load(language)
     val order = PlantOrder(plants, language, zone, if (logs) reader.activity() else emptyMap(), everyday::of)
-    return ListSnapshot(plants, order, PlantViews(store.list(view.space, "savedViews"), language == "da"))
+    val units = SettingsReader(active?.let { store.latestSettings(it.person, zone)?.data }).units.copy(danish = language == "da")
+    return ListSnapshot(plants, order, PlantViews(store.list(view.space, "savedViews"), language == "da"), units)
 }

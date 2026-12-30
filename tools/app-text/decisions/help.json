@@ -452,7 +452,12 @@
     "can-look-at-just-one-plant": "same",
     "water-lot-plants-at-once": {
       "web": "3d72573070ac",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In <em>Plants</em>, tap <em>Select</em>. Pick the plants or tap <em>Select all shown</em>. Tap <em>Actions for selected plants</em>, then <em>Log care</em>. You can also add notes and tags, set a field, move plants or change their status. When you bring plants indoors, you can put them in quarantine or mark them as checked for pests.",
+          "da": "Tryk på <em>Vælg</em> i <em>Planter</em>. Vælg planterne, eller tryk på <em>Vælg alle viste</em>. Tryk på <em>Handlinger for valgte planter</em> og så på <em>Registrer pleje</em>. Du kan også tilføje noter og tags, udfylde et felt, flytte planter eller ændre deres status. Når du tager planter ind, kan du sætte dem i karantæne eller markere dem som tjekket for skadedyr."
+        }
+      ]
     },
     "dont-have-moisture-meter": {
       "web": "400e0e5cbf4f",
@@ -650,7 +655,12 @@
     },
     "log-without-opening-plant": {
       "web": "bef6f73617d8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In the list or photo grid, tap the three dots on a plant and choose <em>Water</em> or <em>Add a note</em>. You can choose another kind of care before you save.",
+          "da": "Tryk på de tre prikker ved planten i listen eller billedgitteret. Vælg <em>Vand</em> eller <em>Tilføj en note</em>. Du kan vælge en anden slags pleje, inden du gemmer."
+        }
+      ]
     },
     "log-watering-feeding": {
       "web": "b0b8c0e43951",
@@ -844,7 +854,12 @@
     },
     "cold-night": {
       "web": "58cc482be7c8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In <em>Plants</em>, tap <em>Cold night</em> and enter the forecast low. Plants that need it warmer appear by room, with outdoor plants first. Plants without a lowest temperature are counted separately. Tap a name to open the plant or tick plants to move them together.",
+          "da": "Tryk på <em>Kold nat</em> i <em>Planter</em>, og skriv nattens forventede laveste temperatur. Planter, der kræver mere varme, vises efter rum med udendørsplanterne først. Planter uden en laveste temperatur tælles for sig. Tryk på et navn for at åbne planten, eller sæt flueben ved flere planter for at flytte dem samlet."
+        }
+      ]
     },
     "frost": {
       "web": "97fcb24594c4",

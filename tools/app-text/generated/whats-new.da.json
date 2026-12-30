@@ -62,6 +62,9 @@
           "page": "rooms"
         },
         {
+          "text": "Planter kan have en laveste temperatur, og Kold nat på plantelisten viser hvilke der ikke tåler en kold nat."
+        },
+        {
           "text": "Sæt hvor du er i Indstillinger, så får du dagens dagslystimer i noten om korte dage.",
           "page": "settings?section=where"
         },

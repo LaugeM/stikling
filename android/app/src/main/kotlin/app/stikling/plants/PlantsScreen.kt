@@ -104,6 +104,7 @@ internal fun PlantsScreen(
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
         var batch by rememberSaveable(stateSaver = jsonSaver<PlantSelection>()) { mutableStateOf(PlantSelection(emptyMap())) }
+        var cold by rememberSaveable { mutableStateOf(false) }
         var updated by remember { mutableStateOf<Int?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
@@ -170,6 +171,8 @@ internal fun PlantsScreen(
                     viewsOpen = false
                     expanded = false
                 }
+                if (cold) ColdNightSheet(list, names, loaded.units, canEdit, { cold = false },
+                    { cold = false; pages = listOf("plant:$it") }, { cold = false; batch = it })
                 if (viewsOpen) ViewsDialog(app, view, loaded.views, query, display.with(settings), canEdit,
                     { viewsOpen = false }, ::applyView)
                 if (table && columnsOpen) ColumnDialog(cells, { columnsOpen = false }) { display = display.with(it) }
@@ -213,6 +216,8 @@ internal fun PlantsScreen(
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.r7_transfer_account_importtitle))
                                     }
+                                    if (!selecting && list.rows.any { it.active && it.plant.lowestTemperature != null })
+                                        TextButton({ cold = true }) { Text(stringResource(R.string.list_cold)) }
                                     // Picking rows for labels is for someone who can change plants, as on the web
                                     if (canEdit && list.rows.isNotEmpty()) TextButton(onClick = {
                                         selecting = !selecting

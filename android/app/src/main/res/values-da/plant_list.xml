@@ -68,8 +68,8 @@
     <string name="list_water">Vand</string>
     <string name="list_care">Registrer pleje</string>
     <string name="list_note">Tilføj en note</string>
-    <string name="list_tagsadd">Tilføj mærker</string>
-    <string name="list_taghint">Adskil mærker med kommaer</string>
+    <string name="list_tagsadd">Tilføj tags</string>
+    <string name="list_taghint">Adskil tags med kommaer</string>
     <string name="list_field">Udfyld et felt</string>
     <string name="list_move">Flyt planter</string>
     <string name="list_destination">Flyt til</string>

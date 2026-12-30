@@ -158,10 +158,7 @@
     "Dec2026WholeHome": "same",
     "Dec2026MapActions": "same",
     "Dec2026HomeMap": "same",
-    "Dec2026ColdNight": {
-      "web": "d94b7797c2b3",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026ColdNight": "same",
     "Dec2026Daylight": {
       "web": "39f80080cb1a",
       "en": "Set where you are in Settings to see today's daylight hours in the short days note.",

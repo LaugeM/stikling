@@ -371,6 +371,16 @@
           "title": "Vanding i dag",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "Hvordan vander jeg mange planter på én gang?",
+              "answer": [
+                "Tryk på <b>Vælg</b> i <b>Planter</b>. Vælg planterne, eller tryk på <b>Vælg alle viste</b>. Tryk på <b>Handlinger for valgte planter</b> og så på <b>Registrer pleje</b>. Du kan også tilføje noter og tags, udfylde et felt, flytte planter eller ændre deres status. Når du tager planter ind, kan du sætte dem i karantæne eller markere dem som tjekket for skadedyr."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "Jeg har ikke en fugtmåler",
               "answer": [
@@ -524,6 +534,16 @@
           "title": "Plejeloggen",
           "entries": [
             {
+              "id": "log-without-opening-plant",
+              "question": "Kan jeg logge noget uden at åbne en plante?",
+              "answer": [
+                "Tryk på de tre prikker ved planten i listen eller billedgitteret. Vælg <b>Vand</b> eller <b>Tilføj en note</b>. Du kan vælge en anden slags pleje, inden du gemmer."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
               "id": "log-watering-feeding",
               "question": "Hvordan logger jeg vanding og gødning?",
               "answer": [
@@ -531,7 +551,8 @@
                 "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
               ],
               "related": [
-                "logged-care-wrong-fix"
+                "logged-care-wrong-fix",
+                "log-without-opening-plant"
               ]
             },
             {
@@ -632,6 +653,13 @@
               "question": "Hvad skal jeg bruge lysindstillingen til?",
               "answer": [
                 "<b>Lys hvor den står</b> noterer hvor meget lys planten får der hvor den står: lidt lys, moderat lys, lyst uden direkte sol eller lidt direkte sol. Den er valgfri, og du kan sætte den under <b>Flere detaljer</b> når du tilføjer eller redigerer planten. Det lys planten kan lide, er en anden indstilling under <b>Hvad den kan lide</b>."
+              ]
+            },
+            {
+              "id": "cold-night",
+              "question": "Hvordan ser jeg hvilke planter der ikke tåler en kold nat?",
+              "answer": [
+                "Tryk på <b>Kold nat</b> i <b>Planter</b>, og skriv nattens forventede laveste temperatur. Planter, der kræver mere varme, vises efter rum med udendørsplanterne først. Planter uden en laveste temperatur tælles for sig. Tryk på et navn for at åbne planten, eller sæt flueben ved flere planter for at flytte dem samlet."
               ]
             },
             {

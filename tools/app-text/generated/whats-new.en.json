@@ -62,6 +62,9 @@
           "page": "rooms"
         },
         {
+          "text": "Plants can have a lowest temperature, and Cold night on the Plants list shows which ones mind a cold night."
+        },
+        {
           "text": "Set where you are in Settings to see today's daylight hours in the short days note.",
           "page": "settings?section=where"
         },

@@ -371,6 +371,16 @@
           "title": "Watering on the day",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "How do I water a lot of plants at once?",
+              "answer": [
+                "In <b>Plants</b>, tap <b>Select</b>. Pick the plants or tap <b>Select all shown</b>. Tap <b>Actions for selected plants</b>, then <b>Log care</b>. You can also add notes and tags, set a field, move plants or change their status. When you bring plants indoors, you can put them in quarantine or mark them as checked for pests."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "I don't have a moisture meter",
               "answer": [
@@ -524,6 +534,16 @@
           "title": "Logging care",
           "entries": [
             {
+              "id": "log-without-opening-plant",
+              "question": "Can I log something without opening a plant?",
+              "answer": [
+                "In the list or photo grid, tap the three dots on a plant and choose <b>Water</b> or <b>Add a note</b>. You can choose another kind of care before you save."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
               "id": "log-watering-feeding",
               "question": "How do I log watering and feeding?",
               "answer": [
@@ -531,7 +551,8 @@
                 "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
               ],
               "related": [
-                "logged-care-wrong-fix"
+                "logged-care-wrong-fix",
+                "log-without-opening-plant"
               ]
             },
             {
@@ -632,6 +653,13 @@
               "question": "What is the light setting for?",
               "answer": [
                 "<b>Light where it stands</b> notes how much light the plant gets where it stands: low, medium, bright indirect or some direct sun. It is optional, and you can set it under <b>More details</b> when you add or edit the plant. The light the plant likes is a separate setting, under <b>What it likes</b>."
+              ]
+            },
+            {
+              "id": "cold-night",
+              "question": "How do I see which plants mind a cold night?",
+              "answer": [
+                "In <b>Plants</b>, tap <b>Cold night</b> and enter the forecast low. Plants that need it warmer appear by room, with outdoor plants first. Plants without a lowest temperature are counted separately. Tap a name to open the plant or tick plants to move them together."
               ]
             },
             {
