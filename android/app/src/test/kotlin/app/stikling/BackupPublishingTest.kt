@@ -27,6 +27,8 @@ class BackupPublishingTest {
         var closeFails = false
         var endFails = false
         var shortReads = 0
+        var failsAfterShort = false
+        private var shortened = false
         var nameFailsWhenFinished = false
         var size: Long? = null
         var renameAnswer: ((String) -> String)? = null
@@ -52,11 +54,12 @@ class BackupPublishingTest {
             return actual
         }
         override fun read(document: String): InputStream {
-            if (readFails) throw IOException("synthetic read failure")
+            if (readFails || failsAfterShort && shortened) throw IOException("synthetic read failure")
             val bytes = files.getValue(document).copyOf()
             if (corruptRead && bytes.isNotEmpty()) bytes[0] = (bytes[0] + 1).toByte()
             if (emptyRead) return byteArrayOf().inputStream()
             val short = bytes.isNotEmpty() && shortReads-- > 0
+            if (short) shortened = true
             val stream = (if (short) bytes.copyOf(bytes.size - 2) else bytes).inputStream()
             return object : InputStream() {
                 override fun read(): Int = stream.read().also { if (it < 0 && endFails) throw IOException("synthetic connection lost") }
@@ -256,6 +259,12 @@ class BackupPublishingTest {
         val docs = Documents().apply { shortReads = 1 }
         assertTrue(publishBackupParts(docs, null, listOf(file)) {})
         assertArrayEquals(file.readBytes(), docs.files[file.name])
+    }
+
+    @Test fun aCopyThatWasTooShortIsNotKeptWhenItCannotBeReadAgain() = withExport { file ->
+        val docs = Documents().apply { shortReads = 1; failsAfterShort = true }
+        assertTrue(runCatching { publishBackupParts(docs, null, listOf(file)) {} }.exceptionOrNull() is IOException)
+        assertTrue(docs.files.isEmpty())
     }
 
     @Test fun aCopyWhoseEndCannotBeReadIsNotCheckedButKept() = withExport { file ->
