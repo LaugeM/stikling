@@ -35,12 +35,12 @@
     <string name="growing_past_end_before">Blomstringen kan ikke slutte før den begyndte.</string>
     <string name="growing_leaves">Blade</string>
     <string name="growing_leaf_new">Nyt blad</string>
-    <string name="growing_leaf_menu_hint">Skriv et blad op, og hvor broget det er</string>
+    <string name="growing_leaf_menu_hint">Skriv ned hvor broget et nyt blad er</string>
     <string name="growing_this_leaf">Dette blad</string>
     <string name="growing_leaf_how">Hvor broget er det?</string>
     <string name="growing_leaf_day">Dag</string>
     <string name="growing_leaf_in_future">Dagen kan ikke ligge i fremtiden.</string>
-    <string name="growing_leaf_no_rating">Vælg, hvor broget bladet er.</string>
+    <string name="growing_leaf_no_rating">Vælg hvor broget bladet er.</string>
     <string name="growing_leaf_add_note">Tilføj en note</string>
     <string name="growing_leaf_remove_confirm">Fjern dette blad? Billederne bliver i historikken.</string>
     <string name="growing_leaf_newest_reverted">Det nyeste blad er grønt igen.</string>
