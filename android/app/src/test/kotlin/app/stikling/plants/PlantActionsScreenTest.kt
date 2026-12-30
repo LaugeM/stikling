@@ -224,8 +224,8 @@ class PlantActionsScreenTest {
         val local = java.time.Instant.parse("${day(-1)}T10:00:00Z").atZone(java.time.ZoneId.systemDefault())
         val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US).format(local)
         try {
-            Look(dates = DateStyle.YearFirst, clock = ClockStyle.TwelveHour).applyFormats()
             show()
+            turn { Look(dates = DateStyle.YearFirst, clock = ClockStyle.TwelveHour).applyFormats() }
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(day(-1).toString()))
             shown(day(-1).toString())
             shown(time)
