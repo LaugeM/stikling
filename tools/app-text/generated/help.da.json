@@ -43,7 +43,7 @@
               "id": "where-settings",
               "question": "Hvor er indstillingerne?",
               "answer": [
-                "Under <b>Mere</b> nederst på skærmen, sammen med login og alt det andet der ikke er I dag, Planter eller Stiklinger. <b>Indstillinger</b> har enheder, notifikationer, valgene til I dag og din sikkerhedskopi. Rum, tags og udstyr har deres egne rækker under Mere."
+                "Under <b>Mere</b> nederst på skærmen, sammen med login og alt det andet der ikke er I dag, Planter eller Stiklinger. <b>Indstillinger</b> har tema, tekststørrelse, enheder, notifikationer, valgene til I dag og din sikkerhedskopi. Rum, tags og udstyr har deres egne rækker under Mere."
               ]
             },
             {
@@ -71,7 +71,8 @@
               "id": "bigger-text",
               "question": "Kan teksten være større?",
               "answer": [
-                "Appen følger den tekststørrelse du har valgt i Androids indstillinger, under Tilgængelighed eller Skærm. Mørkt tema følger også telefonen."
+                "Ja. Under <b>Udseende</b> i Indstillinger kan du vælge <b>Større</b> eller <b>Størst</b> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen.",
+                "Valgene gemmes med dine indstillinger, så de følger med til alle de enheder du er logget ind på."
               ],
               "related": [
                 "screen-reader"
@@ -81,7 +82,8 @@
               "id": "screen-reader",
               "question": "Virker Stikling med en skærmlæser?",
               "answer": [
-                "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <b>Meld en fejl</b> under Mere."
+                "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <b>Meld en fejl</b> under Mere.",
+                "Tekststørrelsen står under <b>Udseende</b> i Indstillinger, se svaret ovenfor."
               ],
               "related": [
                 "bigger-text"
@@ -310,7 +312,7 @@
               "id": "your-year",
               "question": "Hvad er \"Dit år\"?",
               "answer": [
-                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
               ],
               "opens": [
                 "year"
@@ -321,7 +323,8 @@
               "question": "Hvordan går jeg runde i et rum?",
               "answer": [
                 "Tryk på <b>Start runden</b> i I dag for at gå runden hos de planter der skal tjekkes nu. Vil du gå runden i ét rum, åbner du rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
-                "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd."
+                "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd.",
+                "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <b>Hold skærmen tændt under en runde</b> i Indstillinger."
               ]
             },
             {
@@ -422,7 +425,7 @@
               "id": "week-ahead",
               "question": "Kan jeg se, hvad der kommer i denne uge?",
               "answer": [
-                "Ja, på <b>Ugen, der kommer</b> under Mere. Hver dag viser de planter der er værd at tjekke for vand, og pleje fra dine intervaller. Hver ting står der kun én gang, på den næste dag den er aktuel. Dagene er skønnet ud fra det du har logget, og flytter sig når du logger mere, så det er ikke en plan at vande efter.",
+                "Ja, på <b>Ugen, der kommer</b> under Mere. Når du bruger vandingspåmindelsen eller plejeintervaller, er den også øverst i I dag. Hver dag viser de planter der er værd at tjekke for vand, og pleje fra dine intervaller. Hver ting står der kun én gang, på den næste dag den er aktuel. Dagene er skønnet ud fra det du har logget, og flytter sig når du logger mere, så det er ikke en plan at vande efter.",
                 "<b>Markér dagen som klaret</b> viser alt på dagen og spørger før der bliver logget noget. Fjern fluebenet ved det du ikke har gjort. Det bliver logget som klaret i dag, også for en senere dag, så sæt kun flueben ved en plante der skal tjekkes, når du har tjekket den og givet den vand."
               ],
               "related": [
@@ -496,7 +499,8 @@
               "id": "why-didnt-notification-come",
               "question": "Hvorfor fik jeg ikke en notifikation?",
               "answer": [
-                "Der kommer ingen notifikation på en dag hvor der ikke er noget at gøre, eller på en dag du ikke har valgt. Listen bliver regnet ud fra det der ligger på telefonen, så noget du har ændret på en anden enhed, tæller først med når telefonen har synkroniseret. Notifikationer kan også være slået fra for Stikling i Androids indstillinger, og en batterisparer kan holde dem tilbage til du tager telefonen op."
+                "Der kommer ingen notifikation på en dag hvor der ikke er noget at gøre, eller på en dag du ikke har valgt. Listen bliver regnet ud fra det der ligger på telefonen, så noget du har ændret på en anden enhed, tæller først med når telefonen har synkroniseret. Notifikationer kan også være slået fra for Stikling i Androids indstillinger, og en batterisparer kan holde dem tilbage til du tager telefonen op.",
+                "Du kan tjekke at de når frem, med <b>Send en testbesked</b> under Notifikationer i Indstillinger."
               ]
             },
             {
@@ -876,6 +880,21 @@
               "answer": [
                 "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side. På en plante vælger du <b>Del og udskriv</b> og så <b>Udskriv en etiket</b>, og på en stikling <b>Print en etiket</b>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
                 "<b>Etiketmaskine-app</b> er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så bliver etiketterne delt som billeder med maskinens app. <b>Tapeprinter</b> er til en printer som en Brother P-touch eller en Dymo. <b>Ark</b> er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter, lange strimler til plantepinde eller klistermærker."
+              ],
+              "related": [
+                "label-qr"
+              ]
+            },
+            {
+              "id": "label-qr",
+              "question": "Kan en etiket åbne planten når jeg scanner den?",
+              "answer": [
+                "Ja. På siden Etiketter sætter du hak ved <b>QR-kode der åbner den</b>. Du kommer til Etiketter fra <b>Vælg</b> på Planter eller Stiklinger, eller fra menuen på en plantes side med <b>Udskriv en etiket</b> og på en stiklings side med <b>Print en etiket</b>. Størrelserne til etiketmaskiner, tape fra 12 mm, potteetiketterne, plantepindene og klistermærkearkene kan alle få en kode.",
+                "Klistermærkearkene findes til A4 med 21 etiketter og Letter med 30. Udskriv dem i faktisk størrelse. Med <b>Start ved klistermærke</b> kan du bruge resten af et ark du allerede er begyndt på.",
+                "Åbn <b>Scan en etiket</b> under Mere, og ret kameraet mod koden, eller vælg et billede af etiketten, så åbner planten eller stiklingen. Telefonens eget kamera åbner koden i browseren, ikke i denne app."
+              ],
+              "related": [
+                "labels"
               ]
             }
           ]

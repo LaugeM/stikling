@@ -27,8 +27,8 @@
       "web": "0d9b0c694c8a",
       "answer": [
         {
-          "en": "Under <em>More</em> at the bottom of the screen, together with signing in and everything else that isn't Today, Plants or Propagate. <em>Settings</em> has units, notifications, the choices for Today and your backup. Rooms, tags and supplies have rows of their own under More.",
-          "da": "Under <em>Mere</em> nederst på skærmen, sammen med login og alt det andet der ikke er I dag, Planter eller Stiklinger. <em>Indstillinger</em> har enheder, notifikationer, valgene til I dag og din sikkerhedskopi. Rum, tags og udstyr har deres egne rækker under Mere."
+          "en": "Under <em>More</em> at the bottom of the screen, together with signing in and everything else that isn't Today, Plants or Propagate. <em>Settings</em> has the theme, text size, units, notifications, the choices for Today and your backup. Rooms, tags and supplies have rows of their own under More.",
+          "da": "Under <em>Mere</em> nederst på skærmen, sammen med login og alt det andet der ikke er I dag, Planter eller Stiklinger. <em>Indstillinger</em> har tema, tekststørrelse, enheder, notifikationer, valgene til I dag og din sikkerhedskopi. Rum, tags og udstyr har deres egne rækker under Mere."
         }
       ]
     },
@@ -71,9 +71,10 @@
       },
       "answer": [
         {
-          "en": "The app follows the text size you have set in Android's settings, under Accessibility or Display. Dark mode follows the phone too.",
-          "da": "Appen følger den tekststørrelse du har valgt i Androids indstillinger, under Tilgængelighed eller Skærm. Mørkt tema følger også telefonen."
-        }
+          "en": "Yes. Under <em>Appearance</em> in Settings you can pick <em>Larger</em> or <em>Largest</em> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone.",
+          "da": "Ja. Under <em>Udseende</em> i Indstillinger kan du vælge <em>Større</em> eller <em>Størst</em> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen."
+        },
+        "A2"
       ]
     },
     "screen-reader": {
@@ -82,6 +83,10 @@
         {
           "en": "Yes, with TalkBack. Everything you can tap has a name, and nothing has to be done by dragging: the maps and the order for going round have buttons for it. If something reads badly, tell me with <em>Report a problem</em> under More.",
           "da": "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <em>Meld en fejl</em> under Mere."
+        },
+        {
+          "en": "The text size is under <em>Appearance</em> in Settings, see the answer above.",
+          "da": "Tekststørrelsen står under <em>Udseende</em> i Indstillinger, se svaret ovenfor."
         }
       ]
     },
@@ -351,8 +356,8 @@
       "web": "254f5fda9210",
       "answer": [
         {
-          "en": "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <em>Your year</em> under More. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card.",
-          "da": "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <em>Dit år</em> under Mere. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+          "en": "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <em>Your year</em> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card.",
+          "da": "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <em>Dit år</em> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
         }
       ]
     },
@@ -366,6 +371,10 @@
         {
           "en": "<em>Looked over</em> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
           "da": "<em>Tjekket</em> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd."
+        },
+        {
+          "en": "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <em>Keep the screen on during a round</em> in Settings.",
+          "da": "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <em>Hold skærmen tændt under en runde</em> i Indstillinger."
         }
       ]
     },
@@ -514,8 +523,8 @@
       "web": "e315382c2d14",
       "answer": [
         {
-          "en": "Yes, on <em>The week ahead</em> under More. Each day shows the plants worth a check for water and the care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by.",
-          "da": "Ja, på <em>Ugen, der kommer</em> under Mere. Hver dag viser de planter der er værd at tjekke for vand, og pleje fra dine intervaller. Hver ting står der kun én gang, på den næste dag den er aktuel. Dagene er skønnet ud fra det du har logget, og flytter sig når du logger mere, så det er ikke en plan at vande efter."
+          "en": "Yes, on <em>The week ahead</em> under More. Once you use the watering reminder or care intervals, it is also at the top of Today. Each day shows the plants worth a check for water and the care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by.",
+          "da": "Ja, på <em>Ugen, der kommer</em> under Mere. Når du bruger vandingspåmindelsen eller plejeintervaller, er den også øverst i I dag. Hver dag viser de planter der er værd at tjekke for vand, og pleje fra dine intervaller. Hver ting står der kun én gang, på den næste dag den er aktuel. Dagene er skønnet ud fra det du har logget, og flytter sig når du logger mere, så det er ikke en plan at vande efter."
         },
         {
           "en": "<em>Mark day as done</em> lists everything on that day and asks before logging anything. Untick what you didn't do. It is logged as done today, also for a later day, so tick a plant that is due a check only once you have checked it and given it water.",
@@ -619,6 +628,10 @@
         {
           "en": "A day with nothing due sends nothing, and neither does a day you haven't picked. The list is worked out from what is on this phone, so a change made on another device only counts once this phone has synced. Notifications can also be turned off for Stikling in Android's settings, and a battery saver can hold them back until you pick the phone up.",
           "da": "Der kommer ingen notifikation på en dag hvor der ikke er noget at gøre, eller på en dag du ikke har valgt. Listen bliver regnet ud fra det der ligger på telefonen, så noget du har ændret på en anden enhed, tæller først med når telefonen har synkroniseret. Notifikationer kan også være slået fra for Stikling i Androids indstillinger, og en batterisparer kan holde dem tilbage til du tager telefonen op."
+        },
+        {
+          "en": "To check that they get through, tap <em>Send a test notification</em> under Notifications in Settings.",
+          "da": "Du kan tjekke at de når frem, med <em>Send en testbesked</em> under Notifikationer i Indstillinger."
         }
       ]
     },
@@ -1180,7 +1193,17 @@
     },
     "label-qr": {
       "web": "7524622a5055",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. On the Labels page, tick <em>QR code that opens it</em>. You get to Labels from <em>Select</em> on Plants or Propagate, or from <em>Print a label</em> in the menu on a plant's or a propagation's page. The label maker sizes, tape from 12 mm, the pot tags, the stakes and the sticker sheets all take a code.",
+          "da": "Ja. På siden Etiketter sætter du hak ved <em>QR-kode der åbner den</em>. Du kommer til Etiketter fra <em>Vælg</em> på Planter eller Stiklinger, eller fra menuen på en plantes side med <em>Udskriv en etiket</em> og på en stiklings side med <em>Print en etiket</em>. Størrelserne til etiketmaskiner, tape fra 12 mm, potteetiketterne, plantepindene og klistermærkearkene kan alle få en kode."
+        },
+        "A2",
+        {
+          "en": "Open <em>Scan a label</em> under More and point the camera at the code, or choose a photo of the label, and the plant or cutting opens. The phone's own camera opens the code in the browser, not in this app.",
+          "da": "Åbn <em>Scan en etiket</em> under Mere, og ret kameraet mod koden, eller vælg et billede af etiketten, så åbner planten eller stiklingen. Telefonens eget kamera åbner koden i browseren, ikke i denne app."
+        }
+      ]
     },
     "plant-link": {
       "web": "3f6fce88d440",

@@ -43,7 +43,7 @@
               "id": "where-settings",
               "question": "Where are the settings?",
               "answer": [
-                "Under <b>More</b> at the bottom of the screen, together with signing in and everything else that isn't Today, Plants or Propagate. <b>Settings</b> has units, notifications, the choices for Today and your backup. Rooms, tags and supplies have rows of their own under More."
+                "Under <b>More</b> at the bottom of the screen, together with signing in and everything else that isn't Today, Plants or Propagate. <b>Settings</b> has the theme, text size, units, notifications, the choices for Today and your backup. Rooms, tags and supplies have rows of their own under More."
               ]
             },
             {
@@ -71,7 +71,8 @@
               "id": "bigger-text",
               "question": "Can the text be bigger?",
               "answer": [
-                "The app follows the text size you have set in Android's settings, under Accessibility or Display. Dark mode follows the phone too."
+                "Yes. Under <b>Appearance</b> in Settings you can pick <b>Larger</b> or <b>Largest</b> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone.",
+                "The choices are kept with your settings, so every device you sign in on follows them."
               ],
               "related": [
                 "screen-reader"
@@ -81,7 +82,8 @@
               "id": "screen-reader",
               "question": "Does Stikling work with a screen reader?",
               "answer": [
-                "Yes, with TalkBack. Everything you can tap has a name, and nothing has to be done by dragging: the maps and the order for going round have buttons for it. If something reads badly, tell me with <b>Report a problem</b> under More."
+                "Yes, with TalkBack. Everything you can tap has a name, and nothing has to be done by dragging: the maps and the order for going round have buttons for it. If something reads badly, tell me with <b>Report a problem</b> under More.",
+                "The text size is under <b>Appearance</b> in Settings, see the answer above."
               ],
               "related": [
                 "bigger-text"
@@ -310,7 +312,7 @@
               "id": "your-year",
               "question": "What is Your year?",
               "answer": [
-                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
+                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
               ],
               "opens": [
                 "year"
@@ -321,7 +323,8 @@
               "question": "How do I go round a room?",
               "answer": [
                 "Tap <b>Start the round</b> on Today for the plants to check now. To go round one room, open it from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
-                "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand."
+                "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
+                "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <b>Keep the screen on during a round</b> in Settings."
               ]
             },
             {
@@ -422,7 +425,7 @@
               "id": "week-ahead",
               "question": "Can I see what's coming up this week?",
               "answer": [
-                "Yes, on <b>The week ahead</b> under More. Each day shows the plants worth a check for water and the care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by.",
+                "Yes, on <b>The week ahead</b> under More. Once you use the watering reminder or care intervals, it is also at the top of Today. Each day shows the plants worth a check for water and the care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by.",
                 "<b>Mark day as done</b> lists everything on that day and asks before logging anything. Untick what you didn't do. It is logged as done today, also for a later day, so tick a plant that is due a check only once you have checked it and given it water."
               ],
               "related": [
@@ -496,7 +499,8 @@
               "id": "why-didnt-notification-come",
               "question": "Why didn't a notification come?",
               "answer": [
-                "A day with nothing due sends nothing, and neither does a day you haven't picked. The list is worked out from what is on this phone, so a change made on another device only counts once this phone has synced. Notifications can also be turned off for Stikling in Android's settings, and a battery saver can hold them back until you pick the phone up."
+                "A day with nothing due sends nothing, and neither does a day you haven't picked. The list is worked out from what is on this phone, so a change made on another device only counts once this phone has synced. Notifications can also be turned off for Stikling in Android's settings, and a battery saver can hold them back until you pick the phone up.",
+                "To check that they get through, tap <b>Send a test notification</b> under Notifications in Settings."
               ]
             },
             {
@@ -876,6 +880,21 @@
               "answer": [
                 "Tap <b>Select</b> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <b>Print a label</b>, which is under <b>Share and print</b> on a plant. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
                 "<b>Label maker app</b> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <b>Tape printer</b> is for a printer like a Brother P-touch or a Dymo. <b>Sheet</b> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers."
+              ],
+              "related": [
+                "label-qr"
+              ]
+            },
+            {
+              "id": "label-qr",
+              "question": "Can a label open the plant when I scan it?",
+              "answer": [
+                "Yes. On the Labels page, tick <b>QR code that opens it</b>. You get to Labels from <b>Select</b> on Plants or Propagate, or from <b>Print a label</b> in the menu on a plant's or a propagation's page. The label maker sizes, tape from 12 mm, the pot tags, the stakes and the sticker sheets all take a code.",
+                "The sticker sheets are A4 with 21 labels and Letter with 30. Print them at actual size, and <b>Start at sticker</b> lets you use the rest of a sheet you have already started.",
+                "Open <b>Scan a label</b> under More and point the camera at the code, or choose a photo of the label, and the plant or cutting opens. The phone's own camera opens the code in the browser, not in this app."
+              ],
+              "related": [
+                "labels"
               ]
             }
           ]
