@@ -2367,14 +2367,29 @@
     },
     "share-plant-or-cutting": {
       "web": "78b5894765f8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On a plant’s page open the menu, tap <em>Share and print</em> and then <em>Share</em>. On a propagation tap <em>Share</em> at the top. Choose the size and photo, edit the name and caption and tap <em>Make picture</em>. Then tap <em>Share</em> or <em>Save</em>. You can do this offline without making a public link.",
+          "da": "Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så på <em>Del</em>. På en stikling trykker du på <em>Del</em> øverst. Vælg størrelse og billede, ret navnet og teksten og tryk på <em>Lav billede</em>. Tryk så på <em>Del</em> eller <em>Gem</em>. Det virker uden net, og du opretter ikke et offentligt link."
+        },
+        {
+          "en": "Choose <em>No photo</em> to show a number instead, like the days to first roots. Changes to the words only apply to the card.",
+          "da": "Vælg <em>Uden billede</em> for at vise et tal i stedet, fx antal dage til de første rødder. Når du retter teksten, gælder det kun for kortet."
+        },
+        "A3",
+        {
+          "en": "With at least three photos on this device, choose <em>Time-lapse</em>. Pick a speed and size. Tap photos to leave them out or put them back. Keep between 2 and 60. Tap <em>Make a video</em> to make a silent MP4 on the phone. You can cancel while it runs, then share or save the finished video.",
+          "da": "Med mindst tre billeder på telefonen kan du vælge <em>Timelapse</em>. Vælg hastighed og størrelse. Tryk på billederne for at tage dem ud eller med igen. Behold mellem 2 og 60. Tryk på <em>Lav en video</em> for at lave en MP4 uden lyd på telefonen. Du kan afbryde undervejs og dele eller gemme den færdige video."
+        },
+        "A6"
+      ]
     },
     "share-link-plants-page": {
       "web": "ab6a76e3e888",
       "answer": [
         {
-          "en": "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <em>Share and print</em> and then <em>Share a link</em>. On a propagation, tap <em>Share</em> at the top. Then tap <em>Make link</em>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
-          "da": "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så <em>Del et link</em>. På en stikling trykker du på <em>Del</em> øverst. Tryk så på <em>Lav link</em>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering."
+          "en": "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <em>Share and print</em> and then <em>Share</em>. On a propagation, tap <em>Share</em> at the top. Then tap <em>Share a link</em> and <em>Make link</em>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+          "da": "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så <em>Del</em>. På en stikling trykker du på <em>Del</em> øverst. Tryk så på <em>Del et link</em> og <em>Lav link</em>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering."
         },
         {
           "en": "You choose what is on it. Your notes are only shown if you turn on <em>Show my notes</em>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
@@ -2401,7 +2416,12 @@
     },
     "share-list": {
       "web": "060bb783f47a",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Tap <em>Share as text</em> on the Plants page. Check the preview. It includes the plants you selected, or those shown by your search and filters. It groups identical names and includes collection numbers and swap marks. A plant without a botanical name uses its nickname. Other nicknames are optional, as is the last line about Stikling. Rooms, prices, sources and tags stay private.",
+          "da": "Tryk på <em>Del som tekst</em> på siden Planter. Tjek listen før du deler. Den viser de planter du har valgt, eller dem du ser med din søgning og dine filtre. Ens navne samles, og numre og byttemærker kommer med. En plante uden botanisk navn står med sit kælenavn. Du vælger selv om andre kælenavne og den sidste linje om Stikling skal med. Rum, priser, hvor planterne kommer fra og tags kommer aldrig med."
+        }
+      ]
     },
     "can-i-show-my-whole-collection": {
       "web": "84313570661d",

@@ -1,0 +1,144 @@
+package app.stikling.share
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.ActiveRecords
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.stats.YearPhoto
+import app.stikling.numbers.YearFiles
+import app.stikling.numbers.YearSaveController
+import app.stikling.numbers.rememberYearSaveController
+import app.stikling.numbers.YearMediaAccess
+import app.stikling.problems.Page
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CardScreenTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    private val owner = ActiveRecords()
+    private val media get() = YearMediaAccess(app.activity.application as StiklingApplication, owner) { owner }
+
+    @Test fun pictureCanBeEditedWithoutPublishing() {
+        val access = media
+        val source = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val export = CardExport()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page { CardEditor(source, access, owner, export, rememberYearSaveController(access.ownerIdentity), null) } } }
+        }
+        app.onNodeWithText("A gift").performScrollTo().performTextReplacement("New words")
+        app.onNodeWithText("2:3").performScrollTo().performClick()
+        app.onNodeWithText("New words").assertExists()
+        app.onNodeWithText("Make picture").performScrollTo().performClick()
+        app.waitUntil("Picture ready", 10000) { app.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+        val plan = source.plan(CardMode.Picture, "2:3", Speed.Normal, "Mint", "New words", emptyList())
+        val file = checkNotNull(export.file(plan))
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        assertEquals(1000, bounds.outWidth)
+        assertEquals(1500, bounds.outHeight)
+        assertEquals("image/jpeg", bounds.outMimeType)
+        app.onNodeWithText("Save").assertIsEnabled()
+        app.onNodeWithText("Share").assertIsEnabled()
+        app.runOnIdle { export.clear() }
+        assertFalse(file.exists())
+        app.onNodeWithText("Time-lapse").assertDoesNotExist()
+    }
+
+    @Test fun aSavedMessageGoesWhenTheCardIsAnother() {
+        val access = media
+        val source = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val export = CardExport()
+        val message = mutableStateOf<Int?>(null)
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page {
+                CardEditor(source, access, owner, export,
+                    YearSaveController(false, message.value, {}, {}, { message.value = null }, { _, _, _ -> }), null)
+            } } }
+        }
+        app.waitForIdle()
+        app.runOnIdle { message.value = R.string.numbers_year_saved }
+        val saved = app.activity.getString(R.string.numbers_year_saved)
+        app.onNodeWithText(saved).assertExists()
+        app.onNodeWithText("2:3").performScrollTo().performClick()
+        app.onNodeWithText(saved).assertDoesNotExist()
+    }
+
+    @Test fun turningThePhoneIsNotAnotherCardButOpeningAgainIs() {
+        val source = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val plan = source.plan(CardMode.Picture, "1:1", Speed.Normal, "Mint", "A gift", emptyList())
+        val export = CardExport()
+        assertTrue(export.isNew(plan))
+        assertFalse(export.isNew(plan))
+        assertTrue(export.isNew(plan.copy(speed = Speed.Fast)))
+        export.leave()
+        assertTrue(export.isNew(plan.copy(speed = Speed.Fast)))
+    }
+
+    @Test fun aPhotoThatComesWhileThePageIsOpenIsUsed() {
+        val access = media
+        val before = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val source = mutableStateOf(before)
+        val export = CardExport()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page {
+                CardEditor(source.value, access, owner, export, rememberYearSaveController(access.ownerIdentity), null)
+            } } }
+        }
+        app.waitForIdle()
+        app.runOnIdle {
+            source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
+        }
+        app.onNodeWithText("No photo").performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
+        app.onNodeWithText("No photo").performClick().assertIsNotSelected()
+    }
+
+    @Test fun aPhotoThatComesAfterTheCardIsMadeDoesNotChangeIt() {
+        val access = media
+        val before = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val source = mutableStateOf(before)
+        val export = CardExport()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page {
+                CardEditor(source.value, access, owner, export, rememberYearSaveController(access.ownerIdentity), null)
+            } } }
+        }
+        app.onNodeWithText("Make picture").performScrollTo().performClick()
+        app.waitUntil("Picture ready", 10000) { app.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+        app.runOnIdle {
+            source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
+        }
+        app.onNodeWithText("No photo").assertIsSelected()
+        app.onNodeWithText("Save").assertExists()
+    }
+
+    @Test fun cancellingAnIncompleteFileRemovesItsFolder(): Unit = runBlocking {
+        var folder: File? = null
+        try {
+            YearFiles(media).export("stikling.mp4") {
+                folder = it.parentFile
+                it.writeText("partial")
+                throw CancellationException()
+            }
+            fail()
+        } catch (_: CancellationException) {
+            assertFalse(checkNotNull(folder).exists())
+        }
+    }
+}

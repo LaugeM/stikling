@@ -1984,13 +1984,30 @@
           "title": "Sharing a plant",
           "entries": [
             {
+              "id": "share-plant-or-cutting",
+              "question": "How do I share a plant or a cutting?",
+              "answer": [
+                "On a plant’s page open the menu, tap <b>Share and print</b> and then <b>Share</b>. On a propagation tap <b>Share</b> at the top. Choose the size and photo, edit the name and caption and tap <b>Make picture</b>. Then tap <b>Share</b> or <b>Save</b>. You can do this offline without making a public link.",
+                "Choose <b>No photo</b> to show a number instead, like the days to first roots. Changes to the words only apply to the card.",
+                "With two or more photos you can also make a before and after. Tap <b>Share</b>, then <b>Before and after</b>. It puts two photos side by side with the date on each and how long apart they were. It starts on the first and the newest photo, and you can change either one.",
+                "With at least three photos on this device, choose <b>Time-lapse</b>. Pick a speed and size. Tap photos to leave them out or put them back. Keep between 2 and 60. Tap <b>Make a video</b> to make a silent MP4 on the phone. You can cancel while it runs, then share or save the finished video.",
+                "On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. The card starts with the first photo, the one taken nearest the first roots and the newest. Tap a photo to take it off the card or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller."
+              ],
+              "related": [
+                "share-link-plants-page"
+              ]
+            },
+            {
               "id": "share-link-plants-page",
               "question": "Can I share a link to a plant's page?",
               "answer": [
-                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share a link</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Share a link</b> and <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
                 "You choose what is on it. Your notes are only shown if you turn on <b>Show my notes</b>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
                 "<b>Turn off the link</b> stops the page within a few minutes, and so does deleting the plant, and anyone who opens the link sees that it is gone. Turning it on again makes a new link. A link needs an account because the page is shown from the Stikling server, using the photos your device has uploaded.",
                 "A plant that was potted up from a propagation shows the rooting it came from at the start of its page, up to the day it was potted up. When you have marked a plant or a cutting as given away or sold, whoever has the link can keep a copy of its history in their own Stikling."
+              ],
+              "related": [
+                "share-plant-or-cutting"
               ]
             },
             {
@@ -1998,6 +2015,13 @@
               "question": "How do I compare lists with a friend?",
               "answer": [
                 "Open <b>Compare with a friend</b> under More and paste their link or a list they sent. You'll see what they have from your wishlist and what you have from theirs, and you can send them a reply from there. Nothing about your friend is saved."
+              ]
+            },
+            {
+              "id": "share-list",
+              "question": "How do I share my plant list?",
+              "answer": [
+                "Tap <b>Share as text</b> on the Plants page. Check the preview. It includes the plants you selected, or those shown by your search and filters. It groups identical names and includes collection numbers and swap marks. A plant without a botanical name uses its nickname. Other nicknames are optional, as is the last line about Stikling. Rooms, prices, sources and tags stay private."
               ]
             }
           ]
