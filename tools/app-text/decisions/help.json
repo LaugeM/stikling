@@ -204,6 +204,10 @@
           "da": "Åbn Indstillinger under Mere, så <em>Sikkerhedskopi</em>, og tryk på <em>Lav en sikkerhedskopi</em>. Du får en ZIP-fil med det hele, også billederne. Gem den et andet sted end på telefonen, fx i skyen eller på din computer. En meget stor samling bliver gemt som flere ZIP-filer, så gem dem alle."
         },
         {
+          "en": "You can choose a folder for this collection and include a page you can read by opening index.html. A small backup keeps only thumbnails. Leave that option off to keep full-size photos.",
+          "da": "Du kan vælge en mappe til samlingen og tage en side med som du kan læse ved at åbne index.html. En lille sikkerhedskopi gemmer kun miniaturebilleder. Lad feltet stå tomt hvis du vil gemme billederne i fuld størrelse."
+        },
+        {
           "en": "To put it back, tap <em>Restore a backup</em> on the same page and pick all the files. A restore adds to what is already there instead of replacing it.",
           "da": "Vil du hente den ind igen, trykker du på <em>Gendan en sikkerhedskopi</em> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det."
         },
@@ -215,11 +219,43 @@
     },
     "get-photos-out-app": {
       "web": "28933964e6d0",
-      "leave": "Saving photos and spreadsheets out of the collection is only on the web."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Backup and storage",
+              "<em>Backup</em>"
+            ]
+          ],
+          "da": [
+            [
+              "Sikkerhedskopi og lager",
+              "<em>Sikkerhedskopi</em>"
+            ]
+          ]
+        }
+      ]
     },
     "get-plants-into-spreadsheet": {
       "web": "f7fbd20e10d7",
-      "leave": "Saving photos and spreadsheets out of the collection is only on the web."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Backup and storage",
+              "<em>Backup</em>"
+            ]
+          ],
+          "da": [
+            [
+              "Sikkerhedskopi og lager",
+              "<em>Sikkerhedskopi</em>"
+            ]
+          ]
+        }
+      ]
     },
     "move-new-phone": {
       "web": "d2fdc27f6a97",

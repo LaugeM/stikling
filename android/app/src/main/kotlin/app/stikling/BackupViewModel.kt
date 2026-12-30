@@ -25,8 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -50,24 +48,33 @@ internal data class BackupSummary(
     val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int,
     /** The file has lists a newer version added, which a restore leaves out. */
     val unknown: Boolean = false,
+    val noOriginals: Boolean = false,
 )
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
-internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false)
+internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false,
+    val added: Int = 0, val skipped: Int = 0,
+    /** Saved, but nobody could read it back. Said on its own, below what the message says. */
+    val unchecked: Boolean = false)
 
 /**
  * What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one.
  * As on the web, a photo is missing when its full size or its thumbnail is.
  */
 internal fun BackupWriteResult.outcome() = when {
+    small -> BackupOutcome(R.string.backup_small_saved, missingThumbnails, missingFiles)
     complete -> BackupOutcome(R.string.backup_saved)
     else -> BackupOutcome(R.string.backup_partial, missingPhotos + missingThumbnails, missingFiles)
 }
 
+/** The same outcome when nobody could read the copy back. What is missing is still said. */
+internal fun BackupOutcome.notChecked() =
+    if (photos == 0 && files == 0) copy(message = R.string.backup_unchecked) else copy(unchecked = true)
+
 internal sealed interface BackupState {
     data class Idle(val outcome: BackupOutcome? = null) : BackupState
     data class Busy(val message: Int) : BackupState
-    class Destination(val names: List<String>) : BackupState {
+    class Destination(val names: List<String>, val fallback: Boolean = false) : BackupState {
         val picked = CompletableDeferred<Uri?>()
         var launched = false
     }
@@ -81,6 +88,7 @@ internal class BackupViewModel(
     private val app: StiklingApplication,
     private val active: ActiveRecords,
 ) : ViewModel() {
+    val choices = BackupChoices(app, active.space.id)
     private val mutable = MutableStateFlow<BackupState>(BackupState.Idle())
     val state = mutable.asStateFlow()
     private var work: Job? = null
@@ -100,22 +108,61 @@ internal class BackupViewModel(
         else mutable.value = BackupState.Idle(BackupOutcome(R.string.backup_read_failed))
     }
 
-    fun make() = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
-        val (result, day) = app.sync.export(active, folder)
-        val destination = BackupState.Destination(result.fileNames)
+    fun folderFailed() {
+        mutable.value = BackupState.Idle(BackupOutcome(R.string.backup_folder_failed))
+    }
+
+    fun chooseFolder(uri: Uri?) = run(R.string.backup_folder_busy, R.string.backup_folder_failed) {
+        check(app.sync.state.value.active == active)
+        choices.folder(uri)
+        BackupOutcome(if (uri == null) R.string.backup_folder_stopped else R.string.backup_folder_set)
+    }
+
+    /** False when the files are saved but could not be read back. */
+    private suspend fun save(folder: File, names: List<String>, tree: Uri? = null): Boolean {
+        val parts = names.map { File(folder, it) }
+        fun checkActive() = check(app.sync.state.value.active == active)
+        checkActive()
+        if (tree != null) {
+            mutable.value = BackupState.Busy(R.string.backup_saving)
+            try {
+                return app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                checkActive()
+                choices.folder(null)
+            }
+        }
+        val destination = BackupState.Destination(names, fallback = tree != null)
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
         mutable.value = BackupState.Busy(R.string.backup_saving)
-        app.contentResolver.saveBackup(uri, result.fileNames.map { File(folder, it) }) {
-            check(app.sync.state.value.active == active)
+        if (parts.size > 1) return app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+        return app.pickedCopies.saving {
+            app.contentResolver.saveBackup(uri, parts, warning = app.getString(R.string.backup_csv_incomplete), checkActive = ::checkActive)
         }
+    }
+
+    fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
+        run(R.string.backup_export_busy, R.string.backup_export_failed) { folder ->
+            val (names, result) = app.prepareExport(active, folder, type, gone, references)
+            if (names.isEmpty() || save(folder, names)) result else BackupOutcome(R.string.backup_export_unchecked)
+        }
+
+    fun make(pages: BackupPages? = null) = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
+        val options = choices.options.value
+        val readable = if (options.readable) pages ?: BackupPages(app.resources) else null
+        val (result, day) = app.sync.export(active, folder, options.small, readable)
+        val checked = save(folder, result.fileNames, options.folder)
         // As on the web, an incomplete backup is saved anyway but isn't the last one, so the date and
         // the reminder stay as they were.
-        if (result.complete) {
+        // Neither is one nobody could read back.
+        if (result.complete && checked) {
             app.backupDays.save(active.space, day)
             app.sync.backupSaved(active)
         }
-        result.outcome()
+        result.outcome().let { if (checked) it else it.notChecked() }
     }
 
     fun read(uris: List<Uri>) {
@@ -141,10 +188,15 @@ internal class BackupViewModel(
             fun count(list: BackupList) =
                 file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
             val unknown = file.unknown.values.any { it is JsonArray && it.isNotEmpty() }
+            val noOriginals = count(BackupLists.photos) > 0 && parts.none { part ->
+                java.util.zip.ZipFile(part).use { zip ->
+                    zip.entries().asSequence().any { it.name.startsWith("photos/") && "-small" !in it.name && !it.isDirectory }
+                }
+            }
             val confirmation = BackupState.Confirm(
                 BackupSummary(
                     file.exportedAt.toLocalDateTime(zone).date, count(BackupLists.plants),
-                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown,
+                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown, noOriginals,
                 ),
             )
             mutable.value = confirmation
@@ -170,6 +222,8 @@ internal class BackupViewModel(
                 }
             } catch (_: CancellationException) {
                 // A cancelled picker or operation returns to the backup choices.
+            } catch (_: UnsafeBackupDestination) {
+                result = BackupOutcome(R.string.backup_choose_safe_destination)
             } catch (_: RestoreNeedsConnection) {
                 result = BackupOutcome(R.string.backup_connection)
             } catch (_: RestoreAccessDenied) {
@@ -205,69 +259,46 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 
 private const val WORK_FOLDER = "backup-"
 
-// Only ever delete documents created for this export. The ZIP directory is copied last.
-internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, checkActive: () -> Unit) {
-    val created = mutableListOf<Uri>()
-    val parent = if (parts.size == 1) {
-        created += uri
-        null
-    } else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
-    try {
-        val publish = mutableMapOf<Int, String>()
-        for (part in parts) {
-            currentCoroutineContext().ensureActive()
-            checkActive()
-            val target = if (parent == null) uri else {
-                // Ask about the new file itself. A folder may be fixed while its children can be renamed.
-                val child = checkNotNull(DocumentsContract.createDocument(this, parent, "application/zip", part.name))
-                val index = created.size
-                created += child
-                val name = renameableName(child)
-                if (name != null) {
-                    created[index] = checkNotNull(DocumentsContract.renameDocument(this, child, "$name.partial"))
-                    publish[index] = name
-                }
-                created[index]
-            }
-            checkNotNull(openOutputStream(target, "wt")).use { output ->
-                part.inputStream().use { input -> input.copyPart(output) }
+// The public copy is separate from making/validating the private cache ZIPs.
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, warning: String? = null, checkActive: () -> Unit): Boolean {
+    val resolver = this
+    val parent = if (useTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else null
+    return publishBackupParts(object : BackupDocuments<Uri> {
+        override val csvWarning = warning
+        override fun create(name: String): Uri =
+            checkNotNull(DocumentsContract.createDocument(resolver, checkNotNull(parent), "application/octet-stream", name))
+        override fun names(): Set<String> {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+            return checkNotNull(resolver.query(children, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)).use { cursor ->
+                buildSet { while (cursor.moveToNext()) cursor.getString(0)?.let(::add) }
             }
         }
-        for ((index, name) in publish) {
-            currentCoroutineContext().ensureActive()
-            checkActive()
-            created[index] = checkNotNull(DocumentsContract.renameDocument(this, created[index], name))
+        override fun name(document: Uri): BackupDocumentName? =
+            if (document.scheme == ContentResolver.SCHEME_FILE) {
+                val file = File(checkNotNull(document.path))
+                BackupDocumentName(file.name, true, file.length())
+            } else resolver.backupDocumentName(document)
+        override fun rename(document: Uri, name: String): Uri {
+            if (document.scheme != ContentResolver.SCHEME_FILE)
+                return checkNotNull(DocumentsContract.renameDocument(resolver, document, name))
+            val source = File(checkNotNull(document.path)).toPath()
+            return Uri.fromFile(Files.move(source, source.resolveSibling(name)).toFile())
         }
-        currentCoroutineContext().ensureActive()
-        checkActive()
-    } catch (failure: Throwable) {
-        for (target in created) {
-            try {
-                DocumentsContract.deleteDocument(this, target)
-            } catch (_: Exception) {
-                // Some document providers do not support deletion.
-            }
+        override fun open(document: Uri): OutputStream = checkNotNull(resolver.openOutputStream(document, "wt"))
+        override fun read(document: Uri): InputStream = checkNotNull(resolver.openInputStream(document))
+        override fun remove(document: Uri) {
+            if (document.scheme == ContentResolver.SCHEME_FILE) Files.deleteIfExists(File(checkNotNull(document.path)).toPath())
+            else check(DocumentsContract.deleteDocument(resolver, document))
         }
-        throw failure
-    }
+    }, if (useTree) null else uri, parts, checkActive)
 }
 
-private fun ContentResolver.renameableName(document: Uri): String? {
-    val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME)
+private fun ContentResolver.backupDocumentName(document: Uri): BackupDocumentName? {
+    val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
     return query(document, columns, null, null, null)?.use {
-        if (it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0) {
-            // Keep the unique name the provider chose if an earlier backup was already there.
-            it.getString(1)
-        } else null
-    }
-}
-
-private suspend fun InputStream.copyPart(output: OutputStream) {
-    val buffer = ByteArray(64 * 1024)
-    while (true) {
-        currentCoroutineContext().ensureActive()
-        val count = read(buffer)
-        if (count < 0) break
-        output.write(buffer, 0, count)
+        if (!it.moveToFirst()) null else it.getString(1)?.let { name ->
+            val size = if (it.isNull(2)) null else it.getLong(2)
+            BackupDocumentName(name, it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0, size)
+        }
     }
 }

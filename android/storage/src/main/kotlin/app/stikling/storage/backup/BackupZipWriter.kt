@@ -35,12 +35,13 @@ data class BackupWriteResult(
     val missingPhotos: Int,
     val missingFiles: Int,
     val missingThumbnails: Int = 0,
+    val small: Boolean = false,
 ) {
     /**
      * False when a full-size photo, a thumbnail or a file is missing or damaged on this device, so the
      * backup can't bring everything back. [missingPhotos] counts photos without a full-size image.
      */
-    val complete: Boolean get() = missingPhotos == 0 && missingFiles == 0 && missingThumbnails == 0
+    val complete: Boolean get() = !small && missingPhotos == 0 && missingFiles == 0 && missingThumbnails == 0
 }
 
 /**
@@ -54,7 +55,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
      * [maxPartBytes]. Each file is asked for with [open] by its name, streamed to it and closed, so a
      * part is never held in memory. The writing blocks, so call this on an IO dispatcher.
      *
-     * Every photo is saved full size with its thumbnail. When a full image or a file isn't on this
+     * Unless [small] is set, every photo is saved full size with its thumbnail. When a full image or a file isn't on this
      * device or can't be read, [fetchFullPhoto] or [fetchFile] is called once to get it. One that still
      * can't be had is left out and counted, and its record stays in data.json. The two calls should return
      * normally in that case. A backup that isn't [BackupWriteResult.complete] must not be treated as
@@ -75,9 +76,12 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         fetchFile: suspend (fileId: String) -> Unit = {},
         fetchThumbnail: suspend (photoId: String) -> Unit = {},
         maxZipBytes: Long = WEB_PICKER_LIMIT,
+        small: Boolean = false,
+        readable: ReadableBackup? = null,
     ): BackupWriteResult {
         val file = BackupExport.export(store, collection, person, exportedAt)
-        val plan = BackupParts.plan(file, maxPartBytes)
+        val plan = if (small) BackupParts.plan(file, minOf(maxPartBytes, 75_000_000L)) { 40_000L }
+            else BackupParts.plan(file, maxPartBytes)
         val data = file.json().encodeToByteArray()
 
         require(data.size <= 100 * 1024 * 1024)
@@ -114,9 +118,10 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     if (!media.readsPhoto(collection, id, type)) fetch(id)
                     return media.photoBytes(collection, id, type)
                 }
-                val full = size(PhotoSize.Full, fetchFullPhoto)
+                val full = if (small) null else size(PhotoSize.Full, fetchFullPhoto)
                 val thumb = size(PhotoSize.Thumbnail, fetchThumbnail)
-                reserve((full ?: 0) + (thumb ?: 0) + 2 * ENTRY_OVERHEAD)
+                // Allow for the inline copy of each thumbnail in index.html.
+                reserve((full ?: 0) + (thumb ?: 0) * (if (readable == null) 1 else 3) + 2 * ENTRY_OVERHEAD)
                 photos += id
             }
             for (id in liveIds(file, BackupLists.files, part.fileIds)) {
@@ -142,16 +147,16 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     currentCoroutineContext().ensureActive()
                     // A restore skips bytes of no known format, so they are left out and count as
                     // missing. An image that was cut off goes in, since it can be the only one left.
-                    val fullHere = media.photo(collection, id, PhotoSize.Full)
+                    val fullHere = if (small) null else media.photo(collection, id, PhotoSize.Full)
                     val full = fullHere?.takeIf { PhotoRules.formatOf(it) != null }
                     if (full != null) zip.putImage(id, thumbnail = false, full)
                     val fullReads = full != null && PhotoRules.reads(full)
                     val doubtful = id in maybeDeletedPhotos
-                    if (!fullReads && !(doubtful && fullHere == null)) missingPhotos += id
+                    if (!small && !fullReads && !(doubtful && fullHere == null)) missingPhotos += id
                     val thumbHere = media.photo(collection, id, PhotoSize.Thumbnail)
                     val thumb = thumbHere?.takeIf { PhotoRules.formatOf(it) != null }
                     if (thumb != null) zip.putImage(id, thumbnail = true, thumb)
-                    if (fullReads && (thumb == null || !PhotoRules.reads(thumb)) && !(doubtful && thumbHere == null)) {
+                    if ((small || fullReads) && (thumb == null || !PhotoRules.reads(thumb)) && !(doubtful && thumbHere == null)) {
                         missingThumbnails += id
                     }
                 }
@@ -163,10 +168,23 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     val notMissed = bytes == null && id in maybeDeletedFiles
                     if ((bytes == null || !FileRules.reads(bytes)) && !notMissed) missingFiles += id
                 }
+                if (readable != null) {
+                    zip.putNextEntry(ZipEntry("READ ME.txt"))
+                    zip.write(readable.instructions.encodeToByteArray())
+                    zip.closeEntry()
+                    zip.putNextEntry(ZipEntry("index.html"))
+                    val writer = zip.bufferedWriter()
+                    readable.write(writer, file, part, parts.size, small) { id ->
+                        currentCoroutineContext().ensureActive()
+                        media.photo(collection, id, PhotoSize.Thumbnail)
+                    }
+                    writer.flush()
+                    zip.closeEntry()
+                }
             }
             names += name
         }
-        return BackupWriteResult(names, missingPhotos.size, missingFiles.size, missingThumbnails.size)
+        return BackupWriteResult(names, missingPhotos.size, missingFiles.size, missingThumbnails.size, small)
     }
 
     private companion object {
@@ -255,4 +273,13 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
 
         override fun close() = out.close()
     }
+}
+
+/** The app supplies the translated page. Stream it so only one image is needed at a time. */
+interface ReadableBackup {
+    val instructions: String
+    suspend fun write(
+        out: java.io.Writer, file: BackupFile, part: BackupPart, count: Int, small: Boolean,
+        thumbnail: suspend (String) -> ByteArray?,
+    )
 }

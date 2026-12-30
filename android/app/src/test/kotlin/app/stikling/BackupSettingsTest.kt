@@ -72,6 +72,9 @@ class BackupSettingsTest {
         assertEquals(BackupOutcome(R.string.backup_partial, 3, 0), BackupWriteResult(listOf("a.zip"), 0, 0, 3).outcome())
         assertTrue(BackupWriteResult(listOf("a.zip"), 0, 0).complete)
         assertEquals(BackupOutcome(R.string.backup_saved), BackupWriteResult(listOf("a.zip"), 0, 0).outcome())
+        // A copy nobody could read back says so, also when something is missing
+        assertEquals(BackupOutcome(R.string.backup_unchecked), BackupOutcome(R.string.backup_saved).notChecked())
+        assertEquals(missing.outcome().copy(unchecked = true), missing.outcome().notChecked())
         app.activityRule.scenario.onActivity { it.setContent { StiklingTheme { Outcome(missing.outcome()) } } }
         app.onNodeWithText("isn't complete", substring = true).assertIsDisplayed()
         app.onNodeWithText("1 photo couldn't be found", substring = true).assertIsDisplayed()

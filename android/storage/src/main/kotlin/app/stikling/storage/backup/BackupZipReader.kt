@@ -119,16 +119,16 @@ object BackupZipReader {
         return media.withSpaceLock(collection) {
             val plan = BackupRestore.plan(store, file, collection, person, now, zone)
             media.duringRestore(collection) { batch ->
-                var photos = 0
+                // ZIP parts repeat the records. The original and thumbnail of one photo may
+                // arrive in different parts, in either order; it is still one recovered photo.
+                val photos = mutableSetOf<String>()
                 var files = 0
                 for (part in parts) {
                     currentCoroutineContext().ensureActive()
                     checkActive()
                     open(part).use { archive ->
                         checkSizes(archive, photoIds, fileIds)
-                        val result = restoreMedia(archive, plan.result, photoIds, fileIds, media, collection)
-                        photos += result.photos
-                        files += result.files
+                        files += restoreMedia(archive, plan.result, photoIds, fileIds, media, collection, photos)
                     }
                 }
                 for (record in plan.records) {
@@ -146,7 +146,7 @@ object BackupZipReader {
                         checkActive()
                     }
                 }
-                ZipRestoreResult(plan.result.counts, photos, files)
+                ZipRestoreResult(plan.result.counts, photos.size, files)
             }
         }
     }
@@ -158,18 +158,20 @@ object BackupZipReader {
         fileIds: List<String>,
         media: MediaStore,
         collection: RecordSpace,
-    ): ZipRestoreResult {
+        recoveredPhotos: MutableSet<String>,
+    ): Int {
         // Every photo in the backup gets its image back when it's missing here, not only the ones saved
         // just now. A restore that stopped halfway has already saved the records, so restoring again
         // would otherwise leave those photos blank.
         val broughtBack = merged.restoredPhotoIds.toSet()
-        var photos = 0
         for (id in photoIds) {
             currentCoroutineContext().ensureActive()
             if (media.readsPhoto(collection, id, PhotoSize.Full)) {
-                restoreThumbnail(archive, media, collection, id)
-                // A photo deleted here kept its bytes, while the server dropped its copy
-                if (id in broughtBack) media.queuePhotoUpload(collection, id)
+                // The full image can already be here when a small backup (or a later part) supplies
+                // the one missing thumbnail. Count that recovery and queue it just like a full image.
+                val recovered = restoreThumbnail(archive, media, collection, id)
+                if (recovered) recoveredPhotos += id
+                if (recovered || id in broughtBack) media.queuePhotoUpload(collection, id)
                 continue
             }
             // Only bytes the app can read as an image are stored, so a damaged entry isn't kept
@@ -181,7 +183,7 @@ object BackupZipReader {
                 val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
                 if (thumbnail != null && !media.readsPhoto(collection, id, PhotoSize.Thumbnail)) {
                     media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, thumbnail)
-                    photos++
+                    recoveredPhotos += id
                 }
                 if (thumbnail != null || id in broughtBack) media.queuePhotoUpload(collection, id)
                 continue
@@ -190,7 +192,7 @@ object BackupZipReader {
             val thumbnail = if (media.readsPhoto(collection, id, PhotoSize.Thumbnail)) null
             else archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
             media.putPhoto(collection, id, full, thumbnail, queue = true)
-            photos++
+            recoveredPhotos += id
         }
 
         val filesBroughtBack = merged.restoredFileIds.toSet()
@@ -207,13 +209,14 @@ object BackupZipReader {
             files++
         }
 
-        return ZipRestoreResult(merged.counts, photos, files)
+        return files
     }
 
-    private suspend fun restoreThumbnail(archive: ZipFile, media: MediaStore, collection: RecordSpace, id: String) {
-        if (media.readsPhoto(collection, id, PhotoSize.Thumbnail)) return
-        val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null } ?: return
+    private suspend fun restoreThumbnail(archive: ZipFile, media: MediaStore, collection: RecordSpace, id: String): Boolean {
+        if (media.readsPhoto(collection, id, PhotoSize.Thumbnail)) return false
+        val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null } ?: return false
         media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, thumbnail)
+        return true
     }
 
     private fun open(zip: File): ZipFile = undamaged { ZipFile(zip) }
