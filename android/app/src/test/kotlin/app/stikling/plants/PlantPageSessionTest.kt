@@ -12,6 +12,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
@@ -59,6 +60,23 @@ class PlantPageSessionTest {
     private fun PlantPageSession.entry(id: String): DiaryEntry = state.page!!.diary.flatMap { it.entries }.first { it.id == id }
     private suspend fun pending() = store.pending(MainSpaces.collection, setOf("timeline", "careLogs", "photos", "measurements", "plants"), 100, null)
         .mapNotNull { it.record?.key?.kind }
+
+    @Test
+    fun aPlantLeftOpenAcrossATimezoneChangeUsesTheNewLocalDay() = runBlocking {
+        store.put("plants", fern)
+        val fixed = object : Clock { override fun now() = Instant.parse("2026-03-16T23:30:00Z") }
+        var zone = TimeZone.of("America/New_York")
+        val page = PlantPageSession(store, fixed, zone, "en", id(1), ActiveRecords(), { true }, {},
+            currentZone = { zone })
+        page.load()
+        assertEquals(LocalDate.parse("2026-03-16"), page.state.today)
+        zone = TimeZone.of("Europe/Copenhagen")
+        page.load()
+        val dayInCopenhagen = LocalDate.parse("2026-03-17")
+        assertEquals(dayInCopenhagen, page.state.today)
+        assertTrue(page.logCare(PlantCareEntry(page.state.today, CareKind.Rotated)))
+        assertEquals(dayInCopenhagen.toString(), rows("careLogs").single().text("occurredOn"))
+    }
 
     @Test
     fun aNoteForTodayAndForAnEarlierDayIsSavedAsTheWebSavesIt() = runBlocking {
@@ -194,6 +212,67 @@ class PlantPageSessionTest {
         assertTrue(page.addNote("Doing well there.", day(0)))
 
         assertTrue(rows("careLogs").isEmpty())
+    }
+
+    @Test
+    fun aRestoredWateringStillOffersUndoOfTheOriginalWritingAndItsFeed() = runBlocking {
+        for (kind in listOf(CareKind.Watered, CareKind.ToppedUp)) {
+            for (withFeed in listOf(false, true)) {
+                val records = MemoryRecordStore()
+                val base = if (withFeed) ""","wateringFeedId":"${id(21)}","wateringFeedEvery":1""" else ""
+                records.put("plants", """{"id":"${id(1)}","nickname":"Fern"$base}""")
+                records.put("products", """{"id":"${id(20)}","name":"Silica"}""")
+                records.put("feeds", """{"id":"${id(21)}","name":"Aroid feed","products":[{"productId":"${id(20)}","name":"Silica","amount":0.5}]}""")
+                val entry = PlantCareEntry(day(0), kind)
+                val oldPage = page(records)
+                assertTrue(oldPage.logCare(entry, id(71)))
+                val expected = oldPage.state.saved as JustSaved.Watering
+                assertEquals(JustSaved.Watering(id(71), if (withFeed) "Aroid feed" else null), expected)
+                val before = records.list(MainSpaces.collection, "careLogs")
+                val restored = page(records)
+                assertTrue(restored.logCare(entry, id(71)))
+                assertEquals(before, records.list(MainSpaces.collection, "careLogs"))
+                assertEquals(expected, restored.state.saved)
+                assertTrue(restored.undoWatering(id(71)))
+                assertTrue(records.list(MainSpaces.collection, "careLogs").all { it.isDeleted() })
+                assertTrue(restored.logCare(entry, id(71)))
+                assertFalse(restored.state.saved is JustSaved.Watering)
+                assertTrue(records.list(MainSpaces.collection, "careLogs").all { it.isDeleted() })
+            }
+        }
+    }
+
+    @Test
+    fun aHelperDoesNotReceiveUndoForAnotherPersonsAlreadyStoredWatering() = runBlocking {
+        store.saveLocal(listOf(
+            RawRecord.read(helper.space, "plants", fern),
+            RawRecord.read(helper.space, "careLogs", """{"id":"${id(71)}","plantId":"${id(1)}","createdBy":"${id(55)}","kind":"Watered","occurredOn":"${day(0)}"}"""),
+        ))
+        val page = page(active = helper)
+        val entry = PlantCareEntry(day(0), CareKind.Watered)
+        assertTrue(page.logCare(entry, id(71)))
+        assertFalse(page.state.saved is JustSaved.Watering)
+        assertEquals(1, rows("careLogs", helper.space).size)
+        assertTrue(page.logCare(entry, id(72)))
+        assertTrue(page.logCare(entry, id(72)))
+        assertEquals(JustSaved.Watering(id(72), null), page.state.saved)
+        assertEquals(2, rows("careLogs", helper.space).size)
+    }
+
+    @Test
+    fun lostReceiptCannotDuplicateCareEvenWhenItsOriginalWasDeletedSince() = runBlocking {
+        store.put("plants", fern)
+        val entry = PlantCareEntry(day(0), CareKind.Rotated, notes = "One turn")
+        val key = id(71)
+        assertTrue(page().logCare(entry, key))
+        assertTrue(page().logCare(entry, key))
+        assertEquals(1, rows("careLogs").size)
+        val row = rows("careLogs").single()
+        store.put("careLogs", JsonObject(row + ("deletedAt" to JsonPrimitive(TodayRecords.now.toString()))).toString())
+        assertTrue(page().logCare(entry, key))
+        assertTrue(live(rows("careLogs")).isEmpty())
+        assertTrue(page().logCare(entry, id(72)))
+        assertEquals(1, live(rows("careLogs")).size)
     }
 
     @Test

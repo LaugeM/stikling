@@ -9,10 +9,13 @@
     <string name="order_file_unavailable">Filen kunne ikke åbnes. Tjek din forbindelse, og om du har en app til filtypen.</string>
     <string name="order_file_delete_failed">Filen kunne ikke slettes. Prøv igen.</string>
     <string name="order_file_full">Der er plads til 20 filer på en ordre. Slet en fil for at tilføje en ny.</string>
-    <string name="order_file_copy">Gem en kopi</string>
+    <string name="order_file_options">Valg for %1$s</string>
     <string name="order_file_rename">Omdøb</string>
+    <string name="order_file_save_to_device">Gem på enheden</string>
     <string name="order_file_name">Filnavn</string>
-    <string name="order_file_changed">Navnet er ændret til “%1$s”. Tryk på Gem for at bruge dit navn i stedet.</string>
-    <string name="order_file_copy_failed">Kunne ikke gemme en kopi. Tjek at filen er tilgængelig, og at der er plads på enheden.</string>
-    <string name="order_file_rename_failed">Kunne ikke omdøbe filen. Tjek at den stadig ligger på ordren.</string>
+    <string name="order_file_name_empty">Giv filen et navn.</string>
+    <string name="order_file_rename_gone">Filen er slettet et andet sted, så den kan ikke få et nyt navn.</string>
+    <string name="order_file_not_here">Filen er ikke nået frem til denne enhed endnu. Den kommer når du er online og logget ind.</string>
+    <string name="order_file_copied">Kopien er gemt.</string>
+    <string name="order_file_copy_failed">Kunne ikke gemme kopien. Prøv igen.</string>
 </resources>

@@ -10,10 +10,24 @@ interface StatsWords {
     fun medium(code:Int):String
     fun date(day:LocalDate,pattern:String):String
 }
-data class YearFigure(val value:Int,val caption:String)
+data class YearFigure(val value:Int,val caption:String) {
+    val label: String get() = "$value $caption"
+}
 data class YearCardWords(val id:String,val title:String,val line:String?,val figures:List<YearFigure>,
     val spoken:String,val heading:String?=null,val subject:YearSubject?=null,
     val before:String?=null,val after:String?=null)
+
+fun YearPage.titleWords(w: StatsWords): YearCardWords {
+    val title = w.text("plant_stats_year_title", year)
+    fun figure(id: String, n: Int) = YearFigure(n, w.plural("plant_stats_year_figure_" + id, n))
+    val figures = buildList {
+        if (added > 0) add(figure("added", added))
+        if (rooted > 0) add(figure(if (rootedCuttingsOnly) "cutting" else "propagation", rooted))
+        if (photos > 0) add(figure("photo", photos))
+    }
+    return YearCardWords("title", title, null, figures, title + "." + if (figures.isEmpty()) "" else
+        " " + figures.joinToString(", ") { "${it.value} ${it.caption}" } + ".")
+}
 
 /** The visible words and their accessible reading, in web card order. Lost plants never appear as a card. */
 fun YearPage.words(w:StatsWords):List<YearCardWords> {
@@ -24,14 +38,7 @@ fun YearPage.words(w:StatsWords):List<YearCardWords> {
     fun days(n:Int) = w.plural("plant_page_days",n,n)
     fun medium(code:Int) = w.medium(code).let { if (it.any(Char::isLowerCase)) it.lowercase() else it }
     return buildList {
-        val title=t("title",year)
-        val figures=buildList {
-            if (added>0) add(fig("added",added))
-            if (rooted>0) add(fig(if (rootedCuttingsOnly) "cutting" else "propagation",rooted))
-            if (photos>0) add(fig("photo",photos))
-        }
-        add(YearCardWords("title",title,null,figures,title+"."+if (figures.isEmpty()) "" else
-            " "+figures.joinToString(", ") { "${it.value} ${it.caption}" }+"."))
+        add(titleWords(w))
         if (added>0) {
             val h=t("kicker_added",year)
             val lines=origins.map { (code,n)->when(code) {

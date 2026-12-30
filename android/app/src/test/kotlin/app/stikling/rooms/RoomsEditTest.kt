@@ -180,6 +180,22 @@ class RoomsEditTest {
     }
 
     @Test
+    fun aRemoveQuestionForStudyNeverTurnsIntoAnOfferToDeleteOffice() {
+        show(room(1, "Study"), room(2, "Office"))
+        openPage("Study")
+        openMenu("Study")
+        app.onNodeWithText("Remove the room").performClick()
+        waitFor("Remove Study?")
+
+        sync(room(1, "Study", ""","mergedIntoId":"${id(2)}","deletedAt":"2026-10-25T10:00:00Z" """))
+
+        waitForGone("Remove")
+        app.onNodeWithText("Remove Office?").assertDoesNotExist()
+        assertNull(named("Office").text("deletedAt"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
     fun anOldRoomWithNoSpotsOrPlantsCanBeRemoved() {
         show(room(1, "Office", ""","leftOn":"2026-12-03" """))
         openPage("Office")
@@ -374,6 +390,19 @@ class RoomsEditTest {
         waitFor("Couldn't remove it: Office still has something in it.")
         assertNull(named("Office").text("deletedAt"))
         assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun aWindowChipKeepsTheOtherDevicesDirectionsEvenBeforeTheScreenRedraws() {
+        show(room(1, "Office", ""","windows":["North"] """))
+        openPage("Office")
+        openAbout()
+        waitFor("North window")
+        // The pull has finished, but its notification has not reached the open page.
+        runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","windows":["West","Skylight"] """))) }
+        app.onNodeWithText("East").performScrollTo().performClick()
+        waitFor("East and west windows")
+        assertEquals("""["East","West","Skylight"]""", named("Office")["windows"].toString())
     }
 
     @Test

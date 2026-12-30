@@ -1706,7 +1706,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="KeepTrackWhenPlantFlowersA1" xml:space="preserve">
-    <value>Open the plant's page, tap the three dots and choose &lt;em&gt;Flowering&lt;/em&gt;. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under &lt;em&gt;Add a past flowering&lt;/em&gt;. While a plant is in bud or in flower, a badge shows on it in your list.</value>
+    <value>Open the plant's page, tap the three dots and choose &lt;em&gt;Flowering&lt;/em&gt;. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under &lt;em&gt;Add a past flowering&lt;/em&gt;. If you enter only a month or year, the reminder asking whether the plant is still in flower won't give a specific day. While a plant is in bud or in flower, a badge shows on it in your list.</value>
     <comment>Answer to "How do I keep track of when a plant flowers?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="KeepListPlantsWantQ" xml:space="preserve">

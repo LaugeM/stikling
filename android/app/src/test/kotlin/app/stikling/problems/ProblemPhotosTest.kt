@@ -13,6 +13,11 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.plants.DiaryText
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
 import app.stikling.plantform.FormPlace
@@ -56,13 +61,13 @@ class ProblemPhotosTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun show(page: String) = ui.activityRule.scenario.onActivity {
+    private fun show(page: String, revision: Long = 0) = ui.activityRule.scenario.onActivity {
         it.setContent {
             StiklingTheme {
                 val forms = rememberUnsavedForms()
                 UnsavedFormsDialog(forms)
                 CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Problems) {
-                    ProblemsRoute(page, ActiveRecords(), CollectionView()) { closed = true }
+                    ProblemsRoute(page, ActiveRecords(), CollectionView(revision = revision)) { closed = true }
                 }
             }
         }
@@ -147,6 +152,34 @@ class ProblemPhotosTest {
     }
 
     @Test
+    fun aSavedCasePhotoKeepsItsOwnDateAndCaptionWhenOpenedFromItsThumbnail() {
+        show("treat:${ProblemRecords.thrips}:$OPENING")
+        addPhoto("Log treatment")
+        save("Log treatment")
+        awaitClosed()
+        runBlocking {
+            val store = app.records.open()
+            val photo = store.list(MainSpaces.collection, "photos").single()
+            store.saveLocal(listOf(RawRecord.read(photo.key.space, photo.key.kind, JsonObject(photo.data + mapOf(
+                "takenAt" to JsonPrimitive("2026-03-16T12:00:00Z"), "description" to JsonPrimitive("Pale underside"),
+            )).toString())))
+        }
+        // The direct fixture write bypasses the app's normal collection revision notification.
+        // Reopening the case with its changed revision makes the retained model reload the actual photo.
+        assertEquals(JsonPrimitive("Pale underside"), all("photos").single()["description"])
+        show("case:${ProblemRecords.thrips}", revision = 1)
+        val caption = "Fern · Pale underside"
+        val thumbnail = hasContentDescription(caption) and hasClickAction()
+        await(thumbnail)
+        ui.onAllNodes(thumbnail).onFirst().performScrollTo().performClick()
+        await(hasText(caption, substring = true))
+        // The date depends on the device's year; the view and the test both use its rules.
+        val today = LocalDate.parse(java.time.LocalDate.now().toString())
+        val day = DiaryText(app.resources, "en").date(LocalDate(2026, 3, 16), today)
+        ui.onNodeWithText("$day · $caption").assertExists()
+    }
+
+    @Test
     fun aPhotoOnANewCaseMarksThePlantThatWasPicked() {
         show("new::$OPENING")
         await(hasText("One room"))
@@ -166,8 +199,29 @@ class ProblemPhotosTest {
         assertEquals(listOf(ProblemRecords.fig), case["foundOnPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(ProblemRecords.fig, all("photos").single()["subjectId"]!!.jsonPrimitive.content)
         assertEquals(listOf(all("photos").single()["id"]), all("timeline").single()["photoIds"]!!.jsonArray.toList())
-        // The photo leaves the waiting list just after its records are saved.
-        ui.waitUntil(20_000) { app.photos.state.value.waiting.orEmpty().isEmpty() }
+        // The photo leaves the form after the case is saved
+        ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            app.photos.state.value.waiting.orEmpty().isEmpty()
+        }
+    }
+
+    @Test
+    fun aRestoredTreatmentWithAWaitingPhotoNeedsAPlantOrExplicitRemoval() {
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        runBlocking {
+            app.photos.add(listOf(address), target)?.join()
+            val store = app.records.open()
+            val left = store.list(MainSpaces.collection, "plants").map {
+                RawRecord.read(it.key.space, it.key.kind, JsonObject(it.data + ("status" to JsonPrimitive("Sold"))).toString())
+            }
+            store.saveLocal(left)
+        }
+        show("treat:${ProblemRecords.thrips}:$OPENING")
+        await(hasContentDescription("Photo to add"))
+        ui.onNode(hasText("Log treatment") and hasClickAction()).assertIsNotEnabled()
+        assertTrue(all("pestTreatments").isEmpty())
+        assertEquals(1, app.photos.state.value.waiting.orEmpty().size)
     }
 
     @Test

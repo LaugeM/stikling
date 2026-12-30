@@ -215,7 +215,10 @@ class EmulatorCheckTests(unittest.TestCase):
         walk.pages()
         self.assertEqual(rows, [row for row in opened if row in rows])
         self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
-        self.assertEqual([walk.text["plants_back"]], [top for top in tops if top != walk.text["account"]])
+        self.assertEqual([walk.text["wp_water_title"], walk.text["plants_back"]],
+                         [top for top in tops if top != walk.text["account"]])
+        water = [walk.text["wp_water_title"], walk.text["wp_water_all_rooms"]]
+        self.assertEqual(water, [node for node in opened if node in water])
         self.assertEqual([
             walk.text["plant_form_actions"], walk.text["story_share_and_print"], walk.text["plant_story_menu_title"], walk.text["story_family_tree_link"],
             walk.text["rooms_more_about"].replace("%1$s", check.ROOM), walk.text["plant_story_spot_history_page_title"],

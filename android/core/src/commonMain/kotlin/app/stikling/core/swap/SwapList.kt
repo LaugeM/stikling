@@ -3,12 +3,17 @@ package app.stikling.core.swap
 import app.stikling.core.care.SubjectType
 import app.stikling.core.model.*
 import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.plantform.PlantFormChecks
 import app.stikling.core.plantform.SpareName
 import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.stats.YearPhoto
 import app.stikling.core.stats.yearPhoto
+import app.stikling.core.tags.TagPageRules
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
 import app.stikling.core.today.displayName
 import kotlinx.serialization.json.*
 
@@ -34,6 +39,12 @@ private fun List<Held>.distinctNames() = distinctBy { DotNetText.ignoreCaseKey(i
 class SwapList internal constructor(val rows: List<SwapRow>, val tagged: List<RawRecord>, private val language: String) {
     fun pictures(unnamed: String, nicknames: Boolean) = group(unnamed, nicknames, picture = true, details = false)
     fun text(unnamed: String, nicknames: Boolean, details: Boolean) = group(unnamed, nicknames, picture = false, details)
+
+    /** Called with the live list inside the write lock; the button can convert only the reviewed plants. */
+    fun convertTagged(shown: SwapList, mark: String, role: CollectionRole, ctx: WriteContext): List<RecordWrite> {
+        check(tagged.map { it.key }.toSet() == shown.tagged.map { it.key }.toSet())
+        return PlantActionWrites.setSpare(tagged, mark, role, ctx)
+    }
 
     private fun group(unnamed: String, nicknames: Boolean, picture: Boolean, details: Boolean): List<SharedOffer> {
         val offered = rows.filter { it.count > 0 && (it.kind == Offer.Cutting || !it.reserved || details) }
@@ -89,18 +100,19 @@ suspend fun loadSwap(
                 (!batch && photo.subjectType == SubjectType.Propagation &&
                     photo.subjectId == guid(raw.value("fromPropagationId")))
         }
-        rows += SwapRow(kind, subject.id, subject.displayName(language, list = batch),
+        rows += SwapRow(kind, subject.id, subject.displayName(language),
             if (nick != null && botanical != null) botanical else called, left, (subject as? Propagation)?.stage,
             cover?.second, names, held.isNotEmpty(), botanical, nick, called,
             if (batch) null else PlantFormChecks.number(raw.value("collectionNumber")))
     }
     for (raw in store.list(space, "plants")) {
-        val plant = reader.decode<Plant>(raw.data)?.takeIf { it.inCollection } ?: continue
+        val plant = reader.plantForList(raw.data)?.takeIf { it.inCollection } ?: continue
         val mark = raw.value("spare")
-        when (mark?.let { DotNetEnum.parse(it, SpareName.entries) }) {
+        when (mark?.let { DotNetEnum.parse(it, SpareName.entries, ignoreCase = true) }) {
             SpareName.CuttingsToSpare -> add(raw, plant, Offer.OnRequest, 1)
             SpareName.UpForSwap -> add(raw, plant, Offer.Plant, 1)
-            null -> if (mark == null && plant.tags.any { it.trim().equals("For swap", true) }) tagged += raw
+            // Converting is a write, not a way to restore a plant deleted by sync.
+            null -> if (mark == null && raw.isLiveForLinks() && plant.tags.any { TagPageRules.same(it, "For swap") }) tagged += raw
         }
     }
     for (raw in store.list(space, "propagations")) {

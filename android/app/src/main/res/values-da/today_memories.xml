@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_half_year">For et halvt år siden i dag</string>
+    <string name="memory_year">For et år siden i dag</string>
+    <string name="memory_years">For %1$s år siden i dag</string>
+    <string name="memory_alt">%1$s den %2$s</string>
+    <string name="memory_before_after">Før og efter</string>
+    <string name="memory_anniversary_one">%1$s har årsdag</string>
+    <string name="memory_anniversary_other">%1$s planter har årsdag</string>
+    <string name="memory_more">og %1$s flere</string>
+    <string name="memory_dismissed">Årsdagene er skjult.</string>
+    <string name="memory_dismiss">Skjul</string>
+    <string name="memory_promo">Dit %1$s med planterne</string>
+    <string name="memory_see">Se dit år</string>
+    <string name="memory_hide">Skjul resten af sæsonen</string>
+    <string name="memory_only_on_device">Årskortet er kun skjult på denne enhed.</string>
+    <string name="memory_so_far">Dit år indtil nu</string>
+    <string name="memory_first_day">første dag</string>
+    <string name="memory_months">%1$s md.</string>
+    <string name="memory_age_years">%1$s år</string>
+    <string name="memory_years_months">%1$s år %2$s md.</string>
+    <plurals name="memory_years_with">
+        <item quantity="one">%1$s år</item>
+        <item quantity="other">%1$s år</item>
+    </plurals>
+    <plurals name="memory_age_days">
+        <item quantity="one">%1$s dag</item>
+        <item quantity="other">%1$s dage</item>
+    </plurals>
+</resources>

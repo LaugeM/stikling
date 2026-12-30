@@ -15,6 +15,9 @@ import app.stikling.core.care.WateringMode
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.LightLevel
 import app.stikling.core.model.Plant
+import app.stikling.core.plantform.HumidityName
+import app.stikling.core.plantform.WaterNeedName
+import app.stikling.core.storage.webField
 import app.stikling.core.today.PestService
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.WateringRound
@@ -25,15 +28,20 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** What a stored plant says about where it stands and what it likes, as far as only this check and its form use it. */
 internal class PlantNeeds(val stands: LightLevel?, val dryOut: Boolean, val highHumidity: Boolean) {
     companion object {
         fun of(row: JsonObject) = PlantNeeds(
-            row.string("light")?.let { DotNetEnum.parse(it, LightLevel.entries, ignoreCase = true) },
-            row.string("likesWater").equals("DryOut", ignoreCase = true),
-            row.string("likesHumidity").equals("High", ignoreCase = true),
+            row.choice("light", LightLevel.entries),
+            row.choice("likesWater", WaterNeedName.entries) == WaterNeedName.DryOut,
+            row.choice("likesHumidity", HumidityName.entries) == HumidityName.High,
         )
+
+        private fun <T : Enum<T>> JsonObject.choice(field: String, values: List<T>): T? =
+            (webField(field) as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, values, ignoreCase = true) }
     }
 }
 

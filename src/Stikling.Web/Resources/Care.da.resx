@@ -1485,6 +1485,9 @@
   <data name="TodaySeeYear" xml:space="preserve">
     <value>Se dit år</value>
   </data>
+  <data name="TodayYearHiddenOnDevice" xml:space="preserve">
+    <value>Årskortet er kun skjult på denne enhed.</value>
+  </data>
   <data name="TodayHideYear" xml:space="preserve">
     <value>Skjul resten af sæsonen</value>
   </data>

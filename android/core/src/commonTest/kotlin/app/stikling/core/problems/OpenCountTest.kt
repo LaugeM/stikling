@@ -29,6 +29,22 @@ class OpenCountTest {
     }
 
     @Test
+    fun webReadablePlantListsDoNotHideTheOpenProblemBadge() = runTest {
+        val records = """{"plants":[{"id":"${id(1)}","tags":[null,"keep"],"NeedsAHand":null,
+            "goodMonths":{"Repotted":[null,7]},"notLogged":[null],"future":{"keep":true}}],
+            "problems":[{"id":"${id(20)}","subjectId":"${id(1)}"}]}"""
+        assertEquals(1, count(records))
+    }
+
+    @Test
+    fun aDeletedUnreadablePlantNeverBlanksTheBadgeForAnotherPlant() = runTest {
+        val records = """{"plants":[{"id":"${id(1)}"},{"id":"${id(2)}",
+            "deletedAt":"2026-04-02T03:00:00Z","notLogged":{"unknown":true}}],
+            "problems":[{"id":"${id(20)}","subjectId":"${id(1)}"}]}"""
+        assertEquals(1, count(records))
+    }
+
+    @Test
     fun nothingOpenIsZero() = runTest {
         assertEquals(0, count("""{"pestCases":[{"id":"${id(12)}","status":"Resolved"}]}"""))
     }

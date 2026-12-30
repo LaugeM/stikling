@@ -32,6 +32,7 @@ internal class ProblemWords(private val resources: Resources) {
     private val language = resources.getString(R.string.today_language)
     private val locale: Locale = Locale.forLanguageTag(language)
     private val dates = DateTimeFormatter.ofPattern(resources.getString(R.string.today_format_date), locale)
+    private val months = DateTimeFormatter.ofPattern(resources.getString(R.string.problems_short_month_year), locale)
     private val names = SubjectNames(resources)
 
     fun text(id: Int): String = resources.getString(id)
@@ -43,6 +44,8 @@ internal class ProblemWords(private val resources: Resources) {
     fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ")
 
     fun date(day: LocalDate): String = dates.format(java.time.LocalDate.ofEpochDay(day.toEpochDays()))
+
+    fun monthYear(day: LocalDate): String = months.format(java.time.LocalDate.ofEpochDay(day.toEpochDays()))
 
     fun name(plant: Plant) = names.plant(plant)
 

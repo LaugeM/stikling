@@ -63,7 +63,7 @@ public sealed record ShareCardText(string Name, string? Latin, string? Cultivar,
         var sign = PropagationOutcome.DaysToFirstSign(p);
         var ran = p.FinishedOn is { } end ? Math.Max(0, end.DayNumber - p.StartedOn.DayNumber) : (int?)null;
 
-        string what;
+        string? what = null;
         if (p.IsActive)
         {
             // A first root that was noted says "first roots on day 18", while a propagation that only
@@ -80,18 +80,35 @@ public sealed record ShareCardText(string Name, string? Latin, string? Cultivar,
         else if (sign is { } d)
         {
             what = Format(seed ? Strings.Propagations.ShareCameUpIn : Strings.Propagations.ShareRootedIn, Days(d), medium);
-            if (p.PottedUpCount > 0 && p.StartedCount > 1)
-                what += Format(Strings.Propagations.ShareSomePottedUp, p.PottedUpCount, p.StartedCount);
-            else if (p.Stage == PropagationStage.Failed)
-                what += Strings.Propagations.ShareItDidntMakeIt;
+            if (p.Stage == PropagationStage.Failed)
+                what = (p.StartedCount > 1 || seed) && p.FailedCount > 0
+                    ? AddCardSentence(what, Format(Strings.Propagations.ShareSomeFailed, p.FailedCount, p.StartedCount))
+                    : what + Strings.Propagations.ShareItDidntMakeIt;
         }
         else if (p.Stage == PropagationStage.Failed)
             what = ran is { } n ? Format(Strings.Propagations.ShareDidntMakeItAfter, Days(n), medium) : Format(Strings.Propagations.ShareDidntMakeIt, medium);
-        else
+        else if (p.PottedUpCount == 1 && p.StartedCount == 1)
             what = ran is { } n2 ? Format(Strings.Propagations.SharePottedUpAfter, Days(n2), medium) : Format(Strings.Propagations.SharePottedUp, medium);
 
-        return Format(Strings.Propagations.ShareLine, origin, what);
+        // FinishedOn is the last event for the whole batch, not the potting or handover day of each unit.
+        // Say how many when outcomes are shared; a stage alone is not a record of what happened.
+        if (p.StartedCount > 1 && p.PottedUpCount > 0 && (!p.IsActive || p.GivenAwayCount > 0))
+            what = AddCardSentence(what, Format(Strings.Propagations.ShareSomePottedUp, p.PottedUpCount, p.StartedCount));
+        if (p.GivenAwayCount > 0)
+        {
+            // GivenAwayCount includes units sold, not just gifts. Their separate history is not part of the card.
+            var handover = p.StartedCount > 1 ? Format(Strings.Propagations.ShareSomeGivenAway, p.GivenAwayCount, p.StartedCount)
+                : what is null && ran is { } days ? Format(Strings.Propagations.ShareGivenAwayAfter, Days(days))
+                : Strings.Propagations.ShareGivenAway;
+            what = AddCardSentence(what, handover);
+            if (p.FailedCount > 0 && p.StartedCount > 1)
+                what = AddCardSentence(what, Format(Strings.Propagations.ShareSomeFailed, p.FailedCount, p.StartedCount));
+        }
+        return what is null ? null : Format(Strings.Propagations.ShareLine, origin, what);
     }
+
+    private static string AddCardSentence(string? first, string next) =>
+        first is null ? next : first + ". " + Capital(next);
 
     private static ShareFigure? PropagationFigure(Propagation p, DateOnly today)
     {
@@ -102,12 +119,17 @@ public sealed record ShareCardText(string Name, string? Latin, string? Cultivar,
 
         if (!p.IsActive)
         {
+            if (p.GivenAwayCount > 0)
+                return new ShareFigure(p.GivenAwayCount, Strings.Propagations.ShareGivenAway);
+            if (p.PottedUpCount > 0 && p.StartedCount > 1)
+                return new ShareFigure(p.PottedUpCount, Format(Strings.Propagations.SharePottedUp, ""));
             if (p.FinishedOn is not { } end)
                 return null;
             var ranDays = Math.Max(0, end.DayNumber - p.StartedOn.DayNumber);
-            return p.Stage == PropagationStage.Done
-                ? Counted(ranDays, Strings.Propagations.FigureToPotUp_One, Strings.Propagations.FigureToPotUp_Other)
-                : Counted(ranDays, Strings.Propagations.FigureItRan_One, Strings.Propagations.FigureItRan_Other);
+            if (p.Stage == PropagationStage.Failed)
+                return Counted(ranDays, Strings.Propagations.FigureItRan_One, Strings.Propagations.FigureItRan_Other);
+            return p.PottedUpCount == 1 && p.StartedCount == 1
+                ? Counted(ranDays, Strings.Propagations.FigureToPotUp_One, Strings.Propagations.FigureToPotUp_Other) : null;
         }
 
         var started = p.DaysSinceStart(today);

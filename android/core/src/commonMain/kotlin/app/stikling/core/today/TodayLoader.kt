@@ -47,7 +47,7 @@ class TodayLoader(
                 (changes + timeline.filter { it.occurredAt >= since } + latest.values).distinctBy { it.id }
             }
         val photos = reader.read<Photo>(space, kinds.photos).filterNot { it.isReference }
-            .groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
+        val newest = photos.groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
         val pollen = reader.read<Pollen>(space, kinds.pollen)
         // The flowerings and crosses are only read when there is pollen to offer, as on the web
         val anyPollen = pollen.any { !it.isUsedUp }
@@ -65,7 +65,8 @@ class TodayLoader(
             careLogs = reader.read(space, kinds.careLogs),
             ownCareKinds = reader.read<OwnCareKind>(space, kinds.ownCareKinds),
             feeds = reader.read(space, kinds.feeds),
-            newestPhotos = photos,
+            newestPhotos = newest,
+            photos = photos,
             stretches = stretches,
             lastActivity = activity,
             comingBack = timeline.filter { it.isWaiting },
@@ -113,16 +114,23 @@ class TodayLoader(
     suspend fun timeline(space: RecordSpace, zone: TimeZone): List<TimelineEntry> =
         Reading(store, zone, kept).read(space, RecordKinds.timeline)
 
+    data class WateringInputs(val form: WateringForm, val feed: Feed?)
+
     /**
      * Throws when the care log of a watering, or the feed with it, would be worked out from a record
-     * that can't be read. Call it right before the write, under the pull lock.
+     * that can't be read. Returns the current form and recipe, not the ones loaded when the round opened.
+     * Call it right before the write, under the pull lock.
      */
-    suspend fun checkWatering(space: RecordSpace, plant: Plant, zone: TimeZone) {
+    suspend fun checkWatering(space: RecordSpace, plant: Plant, zone: TimeZone): WateringInputs {
         val reader = RecordReader(zone)
-        reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
-        val feed = plant.wateringFeedId ?: return
-        reader.mustRead<Feed>(space, RecordKinds.feeds) { it.key.id == feed }
+        val pots = listOfNotNull(plant.innerPotId, plant.outerPotId).distinct().mapNotNull { id ->
+            store.find(RecordKey(space, RecordKinds.pots.name, id))?.let { reader.decode<Pot>(it.data) }
+        }.associateBy { it.id }
+        val form = WateringForms.of(plant, pots)
+        val id = plant.wateringFeedId ?: return WateringInputs(form, null)
+        val feed = store.find(RecordKey(space, RecordKinds.feeds.name, id))?.let { reader.decode<Feed>(it.data) }
         reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.dataAsRead()["plantId"].string) == plant.id }
+        return WateringInputs(form, feed)
     }
 
     /** The same for the wait after Looked over, which is worked out from the plant's history. */

@@ -1,10 +1,14 @@
 package app.stikling.core.moving
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditShape
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.displayNameOrder
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.*
+import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.RecordWrite
@@ -33,6 +37,22 @@ enum class FileSubject { Plant, Propagation, Order }
 
 data class OrderFile(val id: String, val name: String, val contentType: String?, val size: Long, val addedAt: kotlin.time.Instant?)
 
+/** A name shown on a file is metadata; the extension offered to the document picker describes the actual bytes. */
+object AttachmentName {
+    const val MAX_LENGTH = 200
+    fun valid(name: String) = DotNetText.trim(name).length in 1..MAX_LENGTH
+
+    private val imageExtension = Regex("\\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$", RegexOption.IGNORE_CASE)
+
+    fun forDevice(name: String, format: ImageFormat): String {
+        // The title is a single suggested filename, never a path from a synced attachment.
+        val leaf = name.map { if (it == '/' || it == '\\' || it.code < 32 || it.code == 127) '_' else it }.joinToString("")
+        val clean = DotNetText.trim(DotNetText.trim(leaf).take(MAX_LENGTH)).ifEmpty { "File" }
+        val base = if (format == ImageFormat.Pdf) clean else clean.replace(imageExtension, "").ifEmpty { "File" }
+        return if (base.endsWith("." + format.extension, ignoreCase = true)) base else "$base.${format.extension}"
+    }
+}
+
 data class FileRename(val renamed: Boolean, val writes: List<RecordWrite>)
 
 /** Plans writes to attachment metadata only. File bytes do not enter these actions. */
@@ -43,10 +63,11 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
     }
 
     /** Reading a file does not require the right to edit it. */
-    fun forOrder(rows: List<RawRecord>, order: String): List<OrderFile> =
+    fun forOrder(rows: List<RawRecord>, order: String, language: String = "en"): List<OrderFile> =
         rows.scoped(c, "files").filter {
             it.live(c) && it.data.idAt("subjectId") == id(order) && subject(it.data) == FileSubject.Order.ordinal
-        }.sortedByDescending { it.data.instant("addedAt", c) }.map {
+        }.sortedWith(compareByDescending<RawRecord> { it.data.instant("addedAt", c) }
+            .thenBy(displayNameOrder(language)) { it.data.text("name").orEmpty() }).map {
             OrderFile(it.key.id, it.data.text("name").orEmpty(), it.data.text("contentType"), size(it.data),
                 it.data.text("addedAt")?.let { stamp -> app.stikling.core.sync.timestamp(stamp, c.zone) })
         }
@@ -80,8 +101,8 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
         }
         require(size >= 0)
         val trimmed = DotNetText.trim(name.orEmpty())
-        val clean = if (trimmed.isEmpty()) "File" else if (trimmed.length <= 200) trimmed
-            else trimmed.take(200).dropLastWhile(DotNetText::isWhiteSpace)
+        val clean = if (trimmed.isEmpty()) "File" else if (trimmed.length <= AttachmentName.MAX_LENGTH) trimmed
+            else trimmed.take(AttachmentName.MAX_LENGTH).dropLastWhile(DotNetText::isWhiteSpace)
         val fresh = makeRecord("files", {
             put("subjectType", type.name); put("subjectId", owner); put("name", clean.toWireText())
             put("contentType", contentType); put("size", size); put("addedAt", formStamp(c.now))
@@ -113,13 +134,27 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
         val all = scoped(rows)
         val key = id(fileId)
         val clean = DotNetText.trim(proposed.orEmpty())
-        if (clean.length !in 1..200) return FileRename(false, emptyList())
+        if (!AttachmentName.valid(clean)) return FileRename(false, emptyList())
         val row = all.firstOrNull { it.key.id == key } ?: return FileRename(false, emptyList())
         checkReadable(row)
         if (!row.live(c)) return FileRename(false, emptyList())
         if (row.data.text("name") == clean) return FileRename(true, emptyList())
         require(row.data.idAt("subjectId")?.let { it != EMPTY } == true && size(row.data) >= 0)
         return FileRename(true,listOf(edit(row,buildJsonObject { put("name",clean.toWireText()) },c)))
+    }
+
+    /** Renaming an existing order attachment changes only its name. Deleted or moved files never come back without bytes. */
+    fun renameOnOrder(rows: List<RawRecord>, order: String, fileId: String, openedName: String, proposed: String,
+                      answers: EditAnswers): FileRename {
+        val all = scoped(rows)
+        val clean = DotNetText.trim(proposed)
+        require(AttachmentName.valid(clean))
+        val current = forOrder(all, order).firstOrNull { it.id == id(fileId) } ?: return FileRename(false, emptyList())
+        fun field(name: String) = buildJsonObject { put("name", name) }
+        val merged = EditShape().merge(field(openedName), field(clean), field(current.name), answers)
+        val chosen = merged.getValue("name").jsonPrimitive.content
+        // Taking the newer choice (or saving a second time) must not mark the record for upload.
+        return if (chosen == current.name) FileRename(true, emptyList()) else rename(all, fileId, chosen)
     }
 
     fun delete(rows: List<RawRecord>, fileId: String): List<RecordWrite> {

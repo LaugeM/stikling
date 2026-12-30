@@ -16,7 +16,11 @@
     <string name="card_words_came_up_in">came up in %1$s%2$s</string>
     <string name="card_words_started_today">started today%1$s</string>
     <string name="card_words_day_n">day %1$d%2$s</string>
-    <string name="card_words_some_potted_up">. %1$d of %2$d potted up</string>
+    <string name="card_words_some_potted_up">%1$d of %2$d potted up</string>
+    <string name="card_words_given_away">passed on</string>
+    <string name="card_words_given_away_after">passed on after %1$s</string>
+    <string name="card_words_some_given_away">%1$d of %2$d passed on</string>
+    <string name="card_words_some_failed">%1$d of %2$d didn\'t make it</string>
     <string name="card_words_it_didnt_make_it">. It didn\'t make it</string>
     <string name="card_words_didnt_make_it_after">didn\'t make it after %1$s%2$s</string>
     <string name="card_words_didnt_make_it">didn\'t make it%1$s</string>

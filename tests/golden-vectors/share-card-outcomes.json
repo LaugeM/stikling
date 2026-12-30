@@ -1,0 +1,867 @@
+{
+  "description": "Share card sentence and figure for synthetic cutting and seed outcomes, in both languages.",
+  "cases": [
+    {
+      "name": "one cutting handed on (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-03"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, passed on after 1 day.",
+        "number": 1,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "one cutting handed on (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-03"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, givet videre efter 1 dag.",
+        "number": 1,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "seeds handed on (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, passed on after 12 days.",
+        "number": 1,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "seeds handed on (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, givet videre efter 12 dage.",
+        "number": 1,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "seeds after first shoot (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": "2026-10-05",
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, came up in 3 days in water. Passed on.",
+        "number": 3,
+        "caption": "days to come up"
+      }
+    },
+    {
+      "name": "seeds after first shoot (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": "2026-10-05",
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, spirede på 3 dage i vand. Givet videre.",
+        "number": 3,
+        "caption": "dage om at spire"
+      }
+    },
+    {
+      "name": "handover without a finish date (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": null
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, passed on.",
+        "number": 1,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "handover without a finish date (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": null
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, givet videre.",
+        "number": 1,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "a split is not a handover (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Rooting",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 1,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": null
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, day 30 in water. 1 of 3 passed on.",
+        "number": 30,
+        "caption": "days so far"
+      }
+    },
+    {
+      "name": "a split is not a handover (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Rooting",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 1,
+          "failedCount": 0,
+          "splitOffCount": 1,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": null
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, dag 30 i vand. 1 af 3 er givet videre.",
+        "number": 30,
+        "caption": "dage indtil nu"
+      }
+    },
+    {
+      "name": "a mixed finish is not a potting date (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 1,
+          "givenAwayCount": 2,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, 1 of 4 potted up. 2 of 4 passed on. 1 of 4 didn't make it.",
+        "number": 2,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "a mixed finish is not a potting date (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 1,
+          "givenAwayCount": 2,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, 1 af 4 er pottet op. 2 af 4 er givet videre. 1 af 4 klarede den ikke.",
+        "number": 2,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "rooted batch partly handed on and partly lost (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": "2026-10-04",
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, rooted in 2 days in water. 2 of 3 passed on. 1 of 3 didn't make it.",
+        "number": 2,
+        "caption": "days to root"
+      }
+    },
+    {
+      "name": "rooted batch partly handed on and partly lost (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 3,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": "2026-10-04",
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, slog rødder på 2 dage i vand. 2 af 3 er givet videre. 1 af 3 klarede den ikke.",
+        "number": 2,
+        "caption": "dage om at slå rødder"
+      }
+    },
+    {
+      "name": "all the seeds were handed on (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 4,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, 4 of 4 passed on.",
+        "number": 4,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "all the seeds were handed on (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Seed",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 4,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, 4 af 4 er givet videre.",
+        "number": 4,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "one rooted cutting lost (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": "2026-10-07",
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, rooted in 5 days in water. It didn't make it.",
+        "number": 5,
+        "caption": "days to root"
+      }
+    },
+    {
+      "name": "one rooted cutting lost (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": "2026-10-07",
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, slog rødder på 5 dage i vand. Den klarede den ikke.",
+        "number": 5,
+        "caption": "dage om at slå rødder"
+      }
+    },
+    {
+      "name": "two seedlings lost after coming up (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Seed",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 2,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": "2026-10-06",
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, came up in 4 days in water. 2 of 2 didn't make it.",
+        "number": 4,
+        "caption": "days to come up"
+      }
+    },
+    {
+      "name": "two seedlings lost after coming up (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Seed",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 2,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": "2026-10-06",
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, spirede på 4 dage i vand. 2 af 2 klarede den ikke.",
+        "number": 4,
+        "caption": "dage om at spire"
+      }
+    },
+    {
+      "name": "failed sowing (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Seed",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 4,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, didn't make it after 12 days in water.",
+        "number": 12,
+        "caption": "days it ran"
+      }
+    },
+    {
+      "name": "failed sowing (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Seed",
+          "stage": "Failed",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 4,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 4,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, klarede den ikke efter 12 dage i vand.",
+        "number": 12,
+        "caption": "dage den klarede sig"
+      }
+    },
+    {
+      "name": "one potted up (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 1,
+          "givenAwayCount": 0,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, potted up after 12 days in water.",
+        "number": 12,
+        "caption": "days to pot up"
+      }
+    },
+    {
+      "name": "one potted up (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 1,
+          "givenAwayCount": 0,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, pottet op efter 12 dage i vand.",
+        "number": 12,
+        "caption": "dage til den blev pottet op"
+      }
+    },
+    {
+      "name": "partly potted up, partly lost (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 2,
+          "pottedUpCount": 1,
+          "givenAwayCount": 0,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, 1 of 2 potted up.",
+        "number": 1,
+        "caption": "potted up"
+      }
+    },
+    {
+      "name": "partly potted up, partly lost (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 2,
+          "pottedUpCount": 1,
+          "givenAwayCount": 0,
+          "failedCount": 1,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, 1 af 2 er pottet op.",
+        "number": 1,
+        "caption": "pottet op"
+      }
+    },
+    {
+      "name": "only the old done stage is known (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": null,
+        "number": null,
+        "caption": null
+      }
+    },
+    {
+      "name": "only the old done stage is known (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "stage": "Done",
+          "medium": "Water",
+          "startedOn": "2026-10-02",
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "givenAwayCount": 0,
+          "failedCount": 0,
+          "splitOffCount": 0,
+          "firstRootOn": null,
+          "firstGerminatedOn": null,
+          "finishedOn": "2026-10-14"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": null,
+        "number": null,
+        "caption": null
+      }
+    },
+    {
+      "name": "older numeric seed and mixed-case fields (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "TYPE": 3,
+          "Stage": "dOnE",
+          "StartedOn": "2026-10-02",
+          "GivenAwayCount": "1",
+          "FinishedOn": "2026-10-03"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Seeds, passed on after 1 day.",
+        "number": 1,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "older numeric seed and mixed-case fields (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "TYPE": 3,
+          "Stage": "dOnE",
+          "StartedOn": "2026-10-02",
+          "GivenAwayCount": "1",
+          "FinishedOn": "2026-10-03"
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Frø, givet videre efter 1 dag.",
+        "number": 1,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "whole batch sold (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "medium": "Water",
+          "stage": "Done",
+          "startedOn": "2026-10-02",
+          "finishedOn": "2026-11-01",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 0,
+          "splitOffCount": 0
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, 2 of 2 passed on.",
+        "number": 2,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "whole batch sold (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "medium": "Water",
+          "stage": "Done",
+          "startedOn": "2026-10-02",
+          "finishedOn": "2026-11-01",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 0,
+          "splitOffCount": 0
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, 2 af 2 er givet videre.",
+        "number": 2,
+        "caption": "givet videre"
+      }
+    },
+    {
+      "name": "whole batch given as a gift (en)",
+      "input": {
+        "lang": "en",
+        "data": {
+          "type": "Cutting",
+          "medium": "Water",
+          "stage": "Done",
+          "startedOn": "2026-10-02",
+          "finishedOn": "2026-11-01",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 0,
+          "splitOffCount": 0
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Cutting, 2 of 2 passed on.",
+        "number": 2,
+        "caption": "passed on"
+      }
+    },
+    {
+      "name": "whole batch given as a gift (da)",
+      "input": {
+        "lang": "da",
+        "data": {
+          "type": "Cutting",
+          "medium": "Water",
+          "stage": "Done",
+          "startedOn": "2026-10-02",
+          "finishedOn": "2026-11-01",
+          "initialCount": 2,
+          "pottedUpCount": 0,
+          "givenAwayCount": 2,
+          "failedCount": 0,
+          "splitOffCount": 0
+        },
+        "today": "2026-11-01"
+      },
+      "expected": {
+        "line": "Stikling, 2 af 2 er givet videre.",
+        "number": 2,
+        "caption": "givet videre"
+      }
+    }
+  ]
+}

@@ -278,6 +278,7 @@ internal fun LazyListScope.careIntervalCard(
                         tickModifier = if (move != null && item == focusRow) Modifier.takesFocus(move.focus) else Modifier,
                         onDone = { careActions?.logCare(group, listOf(item), all = false) },
                     )
+                    app.stikling.today.ReminderButton("care", item.row, shownItems.getOrNull(index + 1)?.let { "care:${it.row.key}" })
                 }
             }
         }

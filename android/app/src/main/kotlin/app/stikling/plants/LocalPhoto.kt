@@ -1,6 +1,13 @@
 package app.stikling.plants
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -41,6 +48,7 @@ internal fun LocalPhoto(
     revision: Long = 0,
     /** Shown in place of the default icon while there is no image. */
     instead: (@Composable () -> Unit)? = null,
+    fitted: (@Composable BoxScope.() -> Unit)? = null,
     /** Drawn on top of the image once it is there. */
     over: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -96,8 +104,23 @@ internal fun LocalPhoto(
             Box(Modifier.background(background), contentAlignment = Alignment.Center) {
                 if (photo != null) {
                     val named = if (inRow) null else stringResource(R.string.plants_photo, name)
-                    Image(photo, picture?.description ?: named,
-                        Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+                    val frame = picture?.crop.takeIf { crop }
+                    val label = picture?.description ?: named
+                    if (frame == null) {
+                        Image(photo, label, Modifier.matchParentSize(),
+                            contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
+                    } else {
+                        Canvas(Modifier.matchParentSize().semantics { if (label != null) contentDescription = label }) {
+                            val scale = maxOf(size.width / photo.width, size.height / photo.height) * frame.zoom
+                            val w = (photo.width * scale).roundToInt().coerceAtLeast(size.width.toInt())
+                            val h = (photo.height * scale).roundToInt().coerceAtLeast(size.height.toInt())
+                            fun offset(side: Float, pixels: Int, centre: Double) =
+                                (side / 2 - pixels * centre).roundToInt().coerceIn(side.toInt() - pixels, 0)
+                            drawImage(photo, dstOffset = IntOffset(offset(size.width, w, frame.x), offset(size.height, h, frame.y)),
+                                dstSize = IntSize(w, h))
+                        }
+                    }
+                    if (fitted != null) Box(Modifier.aspectRatio(photo.width.toFloat() / photo.height), content = fitted)
                     over?.invoke(this)
                 } else if (instead != null) {
                     instead()

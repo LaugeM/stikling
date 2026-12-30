@@ -3,6 +3,16 @@ package app.stikling.problems
 import android.app.Application
 import android.os.Looper
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusManager
+import app.stikling.Restart
+import app.stikling.settle
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -116,6 +126,82 @@ class ProblemsScreenTest {
     }
 
     @Test
+    fun theCaseOpensItsOfflinePestGuideAndReturnsToTheSameCase() {
+        show(model())
+        waitFor("Thrips")
+        tap("Thrips")
+        waitFor("About thrips")
+        tap("About thrips")
+        waitFor("Mistaken for")
+        app.onNode(hasText("Back") and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        waitFor("About thrips")
+        app.onNodeWithText("Delete case").assertExists()
+    }
+
+    @Test
+    fun aProblemOpensTheHistoryItHasSignsInCommonWith() {
+        runBlocking {
+            store.put("problems", """{"id":"${id(802)}","subjectId":"${ProblemRecords.fig}","startedOn":"2026-03-01",
+              "closedOn":"2026-03-18","outcome":"GotBetter","signs":["YellowLeaves"],"note":"From the previous problem"}""")
+            store.put("problemUpdates", """{"id":"${id(803)}","problemId":"${id(802)}","occurredOn":"2026-03-10","did":["MovedIt"]}""")
+        }
+        show(model())
+        waitFor("Yellow leaves · 5 days")
+        tap("Yellow leaves · 5 days")
+        waitFor("Before, with yellow leaves")
+        val previous = "Mar 2026 · Moved it · got better"
+        tap(previous)
+        waitFor("From the previous problem")
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Before, with yellow leaves")
+        app.onNodeWithText(previous).assertExists()
+    }
+
+    @Test
+    fun aPartlyFilledFormKeepsItsOffsetThroughAColdStartAndASlowReload() {
+        val restart = Restart(app)
+        var current = model()
+        lateinit var focus: FocusManager
+        restart.show {
+            focus = LocalFocusManager.current
+            ProblemsScreen("", current, onClose = {})
+        }
+        current.load()
+        waitFor("Yellow leaves · 5 days")
+        tap("Yellow leaves · 5 days")
+        waitFor("Change what you saw")
+        tap("Change what you saw")
+        waitFor("Two old leaves")
+        app.onNodeWithText("Two old leaves").performScrollTo().performTextReplacement("Still typing")
+        app.runOnIdle { focus.clearFocus() }
+        app.onNodeWithText("Cancel").performScrollTo()
+        app.settle()
+        val formScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText("Cancel"))
+        fun offset() = app.onNode(formScroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val before = offset()
+        assertTrue("The form was scrolled below the fold", before > 0f)
+        restart.stop()
+        val gate = CompletableDeferred<Unit>()
+        val delayed = object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                gate.await()
+                return store.list(space, kind)
+            }
+        }
+        restart.start { current = model(delayed) }
+        current.load()
+        waitFor("Back")
+        app.onNodeWithText("Still typing").assertDoesNotExist()
+        // The small loading layout has been measured before the records arrive.
+        app.settle()
+        gate.complete(Unit)
+        waitFor("Still typing")
+        app.settle()
+        assertEquals(before, offset(), 1f)
+        assertEquals("Two old leaves", all("problems").single()["note"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun aTreatmentLoggedOnACaseIsSavedAndShownInItsHistory() {
         show(model())
         waitFor("Thrips")
@@ -134,6 +220,17 @@ class ProblemsScreenTest {
         assertEquals("2026-12-17", saved["occurredOn"]!!.jsonPrimitive.content)
         // Nothing else was picked, so the next one follows the case's interval
         assertEquals("null", saved["nextDueOn"].toString())
+    }
+
+    @Test
+    fun aStaleNoSignsFormDoesNotCreateACheckOnAPlantThatHasLeft() {
+        show(model(), Pages.checkPlant(ProblemRecords.fig))
+        waitFor("Check for pests")
+        app.onNodeWithText("Notes (optional)").performScrollTo().performTextInput("Under the leaves")
+        runBlocking { store.put("plants", """{"id":"${ProblemRecords.fig}","nickname":"Fig","status":"Sold"}""") }
+        tap("No signs")
+        waitFor("That plant isn't in the collection any more.")
+        assertEquals(0, all("pestTreatments").size)
     }
 
     @Test
@@ -292,6 +389,7 @@ class ProblemsScreenTest {
         show(model(active = viewer), "case:${ProblemRecords.thrips}")
 
         waitFor("Treatments")
+        app.onNodeWithText("About thrips").assertExists()
         app.onNodeWithText("Log treatment").assertDoesNotExist()
         app.onNodeWithText("Edit").assertDoesNotExist()
         app.onNodeWithText("Delete case").assertDoesNotExist()

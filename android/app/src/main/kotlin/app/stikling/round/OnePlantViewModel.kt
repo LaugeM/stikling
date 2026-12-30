@@ -129,6 +129,8 @@ internal class OnePlantViewModel(
 
     override fun water() = answer { water() }
 
+    fun refreshIfNewDay() = answer { refreshIfNewDay() }
+
     override fun oneMore() = answer { oneMore() }
 
     companion object {

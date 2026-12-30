@@ -14,6 +14,7 @@ import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
+import java.io.ByteArrayOutputStream
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.async
@@ -65,11 +66,6 @@ class OrderSessionTest {
         val backup = app.stikling.core.backup.BackupFile(exportedAt = TodayRecords.now, lists = mapOf("files" to listOf(record.data)))
         assertEquals(record.data, app.stikling.core.backup.BackupFile.read(backup.json(), TimeZone.UTC).records("files").single())
         store.put("files", record.json.dropLast(1) + ""","future":{"field":12}}""")
-        assertEquals(null, files.rename(id(1), receipt.id, receipt.name, "New.pdf"))
-        assertEquals("New.pdf", files.rename(id(1), receipt.id, receipt.name, "Mine.pdf"))
-        assertEquals("New.pdf", files.list(id(1)).single().name)
-        assertEquals(null, files.rename(id(1), receipt.id, "New.pdf", "Mine.pdf"))
-        assertTrue(files.read(id(1), receipt.id) { error("Already here") }!!.contentEquals(pdf))
         fails = true
         assertTrue(runCatching { files.delete(id(1), receipt.id) }.isFailure)
         assertTrue(media.hasFile(space, receipt.id))
@@ -81,7 +77,7 @@ class OrderSessionTest {
         val deleted = rows("files").single()
         assertTrue(deleted.data.containsKey("future"))
         assertTrue(app.stikling.core.sync.RecordStamp.read(deleted.json, TimeZone.UTC)?.deletedAt != null)
-        assertEquals(4, sent)
+        assertEquals(2, sent)
     }
 
     @Test
@@ -97,10 +93,83 @@ class OrderSessionTest {
         }
         assertTrue(fetched!!.contentEquals(pdf))
         assertTrue(media.fileUploads(space, null, 10).isEmpty())
-        assertTrue(runCatching { reader.rename(id(1), receipt.id, receipt.name, "Other.pdf") }.isFailure)
         assertTrue(runCatching { reader.delete(id(1), receipt.id) }.isFailure)
         assertTrue(media.hasFile(space, receipt.id))
         assertEquals(receipt, reader.list(id(1)).single())
+    }
+
+    @Test
+    fun editorRenamesOnlyMetadataAndEveryRoleCanSaveTheSameOfflineCopy() = runBlocking<Unit> {
+        parcel()
+        val local = files()
+        local.add(id(1), "Invoice", pdf)
+        val file = local.list(id(1)).single()
+        val editor = files(ActiveRecords(login = Login("sample"), role = CollectionRole.Editor))
+        editor.rename(id(1), file.id, "Invoice", "  Receipt  ", EditAnswers())
+        editor.rename(id(1), file.id, "Invoice", "Receipt", EditAnswers())
+        assertEquals(2, sent) // Add and one rename.
+        val before = rows("files").single()
+        for (role in CollectionRole.entries) {
+            val reader = files(ActiveRecords(login = Login("sample"), role = role))
+            val copy = checkNotNull(reader.prepareCopy(id(1), file.id) { error("Offline copy must not fetch") })
+            assertEquals("Receipt.pdf", copy.title)
+            assertEquals("application/pdf", copy.mime)
+            val out = ByteArrayOutputStream()
+            reader.writeCopy(id(1), file.id, copy.fingerprint) { out }
+            assertTrue(pdf.contentEquals(out.toByteArray()))
+            if (role != CollectionRole.Editor) {
+                assertTrue(runCatching { reader.rename(id(1), file.id, "Receipt", "Other", EditAnswers()) }.isFailure)
+            }
+        }
+        assertEquals(before, rows("files").single())
+        assertEquals(2, sent)
+    }
+
+    @Test
+    fun repeatedDeliveryWritesOnceButAnInterruptedCopyCanBeRetried() = runBlocking<Unit> {
+        val copies = OrderFileCopies()
+        var writes = 0
+        assertTrue(runCatching { copies.once("request A") { throw java.io.IOException() } }.isFailure)
+        List(2) { async { copies.once("request A") { kotlinx.coroutines.yield(); writes++ } } }.awaitAll()
+        assertEquals(1, writes)
+        copies.once("request B") { writes++ }
+        assertEquals(2, writes)
+    }
+
+    @Test
+    fun aReturnedPickerCannotWriteAnotherFileOrCollectionOrAnUnavailableAttachment() = runBlocking<Unit> {
+        parcel()
+        val files = files()
+        files.add(id(1), "Invoice", pdf)
+        val file = files.list(id(1)).single()
+        val expected = checkNotNull(files.prepareCopy(id(1), file.id) { false }).fingerprint
+        val out = ByteArrayOutputStream()
+        var opens = 0
+        suspend fun refused() {
+            assertTrue(runCatching { files.writeCopy(id(1), file.id, expected) { opens++; out } }.isFailure)
+            assertEquals(0, opens)
+        }
+        current = false
+        refused()
+        current = true
+        media.removeFile(space, file.id)
+        assertEquals(null, files.prepareCopy(id(1), file.id) { false })
+        refused()
+        var downloads = 0
+        val replacement = checkNotNull(files.prepareCopy(id(1), file.id) {
+            downloads++
+            media.putFetchedFile(space, file.id, "%PDF-new".encodeToByteArray())
+            true
+        })
+        assertEquals(1, downloads)
+        assertTrue(replacement.fingerprint != expected)
+        refused()
+        media.putFetchedFile(space, file.id, pdf)
+        files.delete(id(1), file.id)
+        refused()
+        assertTrue(runCatching { files.rename(id(1), file.id, "Invoice", "New", EditAnswers(bringBack = true)) }
+            .exceptionOrNull() is OrderGoneException)
+        assertTrue(!media.hasFile(space, file.id))
     }
 
     @Test

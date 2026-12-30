@@ -39,11 +39,9 @@ import app.stikling.R
 import app.stikling.RecordsPage
 import app.stikling.StiklingApplication
 import app.stikling.core.catalogueprint.*
-import app.stikling.core.model.Plant
 import androidx.compose.runtime.saveable.Saver
 import kotlinx.serialization.json.Json
 import app.stikling.core.model.displayNameOrder
-import app.stikling.core.model.Place
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.RecordReader
 import app.stikling.core.money.showMoney
@@ -52,7 +50,6 @@ import app.stikling.core.settings.DateStyle
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.today.Places
 import app.stikling.plants.LocalPhoto
@@ -96,31 +93,6 @@ private fun JsonObject.flagOrFalse(name: String): Boolean =
 private fun JsonObject.deleted(): Boolean =
     webField("deletedAt")?.let { it != JsonNull } == true
 
-private fun readPlant(plant: Plant, data: JsonObject): CataloguePlant {
-    return CataloguePlant(
-        id = plant.id,
-        nickname = plant.nickname,
-        genus = plant.genus,
-        species = plant.species,
-        cultivar = plant.cultivar,
-        nameQualifier = plant.nameQualifier,
-        nameNote = plant.nameNote,
-        placeId = plant.placeId,
-        status = plant.status,
-        statusSince = data.textOrNull("statusSince")?.let {
-            try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
-        },
-        pottedWithPlantId = plant.pottedWithPlantId,
-        livesElsewhere = plant.livesElsewhere,
-        collectionNumber = data.textOrNull("collectionNumber"),
-        acquiredOn = plant.acquiredOn?.text,
-        pricePaid = (data.webField("pricePaid") as? JsonPrimitive)?.contentOrNull
-            ?.trim()?.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }?.toPlainString(),
-        coverPhotoId = guid(data.textOrNull("coverPhotoId")),
-        isDeleted = data.deleted(),
-    )
-}
-
 private suspend fun loadCatalogue(app: StiklingApplication, space: RecordSpace, language: String): CatalogueData {
     val store = app.records.open()
     val zone = TimeZone.currentSystemDefault()
@@ -129,12 +101,8 @@ private suspend fun loadCatalogue(app: StiklingApplication, space: RecordSpace, 
     val placeRecords = store.list(space, RecordKinds.places.name)
     val photoRecords = store.list(space, RecordKinds.photos.name)
 
-    val plants = plantRecords.mapNotNull { record ->
-        try { reader.decode<Plant>(record.data)?.let { readPlant(it, record.data) } } catch (_: Exception) { null }
-    }
-    val placeList = placeRecords.mapNotNull { record ->
-        try { reader.decode<Place>(record.data, keepMerges = true) } catch (_: IllegalArgumentException) { null }
-    }
+    val plants = cataloguePlants(plantRecords, reader)
+    val places = cataloguePlaces(placeRecords, reader)
     val photoDescriptions = mutableMapOf<String, String>()
     val referenceIds = mutableSetOf<String>()
     for (record in photoRecords) {
@@ -147,7 +115,7 @@ private suspend fun loadCatalogue(app: StiklingApplication, space: RecordSpace, 
     val person = app.sync.state.value.active?.person
     val settings = if (person != null) store.latestSettings(person, zone)?.data else null
     val dates = StoryDates.fromSettings(language, settings)
-    return CatalogueData(plants, Places(placeList), photoDescriptions, referenceIds, dates)
+    return CatalogueData(plants, places, photoDescriptions, referenceIds, dates)
 }
 
 /** Open from More or from a room. This is a private paper draft, not an edit of any plant. */

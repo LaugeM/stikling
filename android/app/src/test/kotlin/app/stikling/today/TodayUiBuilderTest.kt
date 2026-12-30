@@ -165,6 +165,21 @@ class TodayUiBuilderTest {
     }
 
     @Test
+    fun onlyEditorsAreToldHowToStartAPropagation() = runBlocking {
+        store.put("plants", monstera())
+        val day = LocalDate(2026, 12, 17)
+        val resources = RuntimeEnvironment.getApplication().resources
+        val data = TodayLoader(store, MainSpaces.person).load(MainSpaces.collection, day, TimeZone.UTC)
+        val sections = TodaySections.forDay(data, day, TimeZone.UTC)
+        fun empty(role: CollectionRole) =
+            (TodayUiBuilder(resources, "en").build(data, sections, role = role) as TodayUi.Ready).worthALook!!.empty
+        assertTrue(empty(CollectionRole.Editor)!!.contains("Start a propagation"))
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            assertEquals("No propagations on the go.", empty(role))
+        }
+    }
+
+    @Test
     fun aPropagationGoingIsWorthALookWithItsDays() = runBlocking {
         store.put(
             "propagations",

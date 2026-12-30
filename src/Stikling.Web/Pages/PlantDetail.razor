@@ -193,7 +193,7 @@ else
                 @if (floweringNow is { Stale: true } stale && plant.InCollection && Access.CanEdit)
                 {
                     <div class="still-card">
-                        <p>@F(stale.Stage == FloweringStage.Buds ? Strings.PlantDetail.StillInBud : Strings.PlantDetail.StillInFlower, Labels.Date(stale.Period.LastMarked))</p>
+                        <p>@StillFloweringQuestion(stale)</p>
                         <div class="still-actions">
                             <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="StillFloweringAsync">@Strings.Common.Yes</button>
                             <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="OpenFlowering">@Strings.Common.Done</button>
@@ -3082,6 +3082,16 @@ else
         {
             busy = false;
         }
+    }
+
+    private static string StillFloweringQuestion(FloweringNow stale)
+    {
+        var date = stale.Period.LastMarkedOn;
+        var buds = stale.Stage == FloweringStage.Buds;
+        if (date.Precision == DatePrecision.Day)
+            return F(buds ? Strings.PlantDetail.StillInBud : Strings.PlantDetail.StillInFlower, Labels.Date(date));
+        var when = date.Month is { } month ? FloweringText.MonthName(month) : date.Text();
+        return F(buds ? Strings.PlantDetail.StillInBudIn : Strings.PlantDetail.StillInFlowerIn, when);
     }
 
     private async Task StillFloweringAsync()

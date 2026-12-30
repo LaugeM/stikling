@@ -16,7 +16,11 @@
     <string name="card_words_came_up_in">spirede på %1$s%2$s</string>
     <string name="card_words_started_today">startet i dag%1$s</string>
     <string name="card_words_day_n">dag %1$d%2$s</string>
-    <string name="card_words_some_potted_up">. %1$d af %2$d er pottet op</string>
+    <string name="card_words_some_potted_up">%1$d af %2$d er pottet op</string>
+    <string name="card_words_given_away">givet videre</string>
+    <string name="card_words_given_away_after">givet videre efter %1$s</string>
+    <string name="card_words_some_given_away">%1$d af %2$d er givet videre</string>
+    <string name="card_words_some_failed">%1$d af %2$d klarede den ikke</string>
     <string name="card_words_it_didnt_make_it">. Den klarede den ikke</string>
     <string name="card_words_didnt_make_it_after">klarede den ikke efter %1$s%2$s</string>
     <string name="card_words_didnt_make_it">klarede den ikke%1$s</string>

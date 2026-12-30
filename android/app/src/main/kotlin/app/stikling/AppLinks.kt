@@ -45,6 +45,7 @@ internal fun appPage(address: String): MoreEntry? {
     val page = address.substringBefore('?').substringBefore('#')
     menuRows[page]?.let { title -> return moreEntries.first { it.title == title } }
     return when {
+        page == "water" -> MoreEntry(MoreGroup.Care, R.string.wp_water_title, logOnly = true) { WaterHelpPage }
         page == "settings" -> MoreEntry(MoreGroup.Settings, R.string.settings) { MoreDestination.Settings }
         page == "backup" -> MoreEntry(MoreGroup.Settings, R.string.backup_title) { MoreDestination.Backup }
         page == "photos" -> MoreEntry(MoreGroup.Collection, R.string.all_photos_title, AllPhotosPage)

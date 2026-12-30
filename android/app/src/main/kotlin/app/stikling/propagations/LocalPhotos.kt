@@ -38,6 +38,11 @@ internal class LocalPhotos(
 
     @Composable
     fun Show(photo: BatchPhoto, name: String, modifier: Modifier, thumbnail: Boolean = false) {
+        if (thumbnail && photo.crop != null) {
+            pages.Show(app.stikling.core.plants.PlantPicture(photo.id, photo.takenAt, photo.description, photo.crop),
+                name, modifier, shape = MaterialTheme.shapes.medium)
+            return
+        }
         val cache = rememberPhotoCache()
         key(photo.id, thumbnail) {
             BoxWithConstraints(

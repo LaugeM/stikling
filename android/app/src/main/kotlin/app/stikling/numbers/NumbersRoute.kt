@@ -60,9 +60,9 @@ private fun defaultPageParent(page: NumbersPage): Int = when (page) {
 /** A clock reading at one local day and zone. Tests can advance it without changing the device clock. */
 internal data class NumbersDay(val date: kotlinx.datetime.LocalDate, val zone: TimeZone)
 
-private fun currentNumbersDay(): NumbersDay {
+private fun currentNumbersDay(clock: Clock): NumbersDay {
     val zone = TimeZone.currentSystemDefault()
-    return NumbersDay(Clock.System.todayIn(zone), zone)
+    return NumbersDay(clock.todayIn(zone), zone)
 }
 
 /** Register only while the page is visible. A minute tick reads the clock, not the database. */
@@ -87,7 +87,7 @@ private fun visibleNumbersDays(context: Context, readDay: () -> NumbersDay, user
 @Composable
 internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (NumbersPage) -> Unit, more: () -> Unit,
     addPlant: () -> Unit, addBatch: () -> Unit, onSeedLot: ((String) -> Unit)? = null,
-    onPollen: ((String) -> Unit)? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
+    onPollen: ((String) -> Unit)? = null, initialYear: Int? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val owner = sync.active?.takeIf { it.space == view.space }
@@ -99,7 +99,7 @@ internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (Numbe
             SideEffect { saveController.publish(null) }
             Loading(Modifier.padding(24.dp))
         } else NumbersForOwner(view, app, owner, first, exit, more, addPlant, addBatch,
-            onSeedLot = onSeedLot, onPollen = onPollen, saveController = saveController, namedParent = namedParent)
+            onSeedLot = onSeedLot, onPollen = onPollen, saveController = saveController, initialYear = initialYear, namedParent = namedParent)
     }
 }
 
@@ -108,9 +108,9 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
     exit: (NumbersPage) -> Unit, more: () -> Unit, addPlant: () -> Unit, addBatch: () -> Unit,
     currentOwner: () -> ActiveRecords? = { app.sync.state.value.active },
     open: suspend () -> RecordStore = { app.records.open() },
-    readDay: () -> NumbersDay = ::currentNumbersDay,
+    readDay: () -> NumbersDay = { currentNumbersDay(app.todayClock) },
     onSeedLot: ((String) -> Unit)? = null, onPollen: ((String) -> Unit)? = null,
-    saveController: YearSaveController? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
+    saveController: YearSaveController? = null, initialYear: Int? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     RecordsPage(owner) { key(first.name) {
         var page by rememberSaveable { mutableStateOf(first) }
         var detail by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -129,7 +129,7 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
             if (page == NumbersPage.Money) R.string.money_title else R.string.plant_stats_stats_year_link) { detail = it }
         else if (supply != null) SuppliesScreen(view, { supply = null }, initialPage = supply)
         else holder.SaveableStateProvider(page.name) {
-            var year by rememberSaveable { mutableStateOf<Int?>(null) }
+            var year by rememberSaveable(initialYear) { mutableStateOf(initialYear) }
             val language = stringResource(R.string.today_language)
             val resources = LocalContext.current.resources
             val dates = remember(language, resources) { DiaryText(resources, language) }

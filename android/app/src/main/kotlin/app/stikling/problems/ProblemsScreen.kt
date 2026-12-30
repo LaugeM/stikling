@@ -36,6 +36,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.CaseRead
+import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.care.SubjectType
@@ -53,10 +54,15 @@ internal object Pages {
     /** The form for a new case, which can start from a plant. */
     fun newCase(plantId: String = "") = "$NEW_CASE:$plantId:${Uuid.random()}"
     fun case(id: String) = "case:$id"
+    /** Keep the step and round the person tapped, even across a refresh or process restart. */
+    fun move(caseId: String, stepId: String, round: Int) = "move:$caseId:$stepId:$round"
     fun treat(caseId: String) = "treat:$caseId:${Uuid.random()}"
 
     /** The same form as [treat], for the step the plan is at. */
-    fun step(caseId: String) = "step:$caseId:${Uuid.random()}"
+    fun step(caseId: String, stepId: String, round: Int) = "step:$caseId:${Uuid.random()}:$stepId:$round"
+
+    fun stepId(page: String) = page.split(':').getOrNull(3)
+    fun stepRound(page: String) = page.split(':').getOrNull(4)?.toIntOrNull()
     fun problem(id: String) = "problem:$id"
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
@@ -217,7 +223,10 @@ internal fun ProblemsScreen(
                     if (page.startsWith("${Pages.CHECK}:")) Toast.makeText(context, R.string.problems_check_saved, Toast.LENGTH_SHORT).show()
                     back(saved = true)
                 }
-                is After.Then -> open(after.page)
+                is After.TreatIfActive -> {
+                    val case = ui.book?.cases?.firstOrNull { it.id == after.caseId }
+                    if (case?.view?.case?.status == PestCaseStatus.Active) open(Pages.treat(after.caseId))
+                }
                 // The form gives way to the page of what it made
                 is After.Open -> {
                     // A form for a new problem that led here is done with too, so Back doesn't return to it
@@ -259,7 +268,7 @@ internal fun ProblemsScreen(
             CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
                 plantPage(page.substringAfter(':'), nav.back)
             }
-        } else Page(modifier) {
+        } else Page(modifier, ready = ui.book != null) {
             val book = ui.book
             // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
             BackButton(stringResource(R.string.back), nav.back)

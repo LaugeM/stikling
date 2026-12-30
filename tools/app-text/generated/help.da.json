@@ -318,7 +318,7 @@
               "id": "shows-up-on-today",
               "question": "Hvad viser \"I dag\"?",
               "answer": [
-                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
+                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
                 "En stikling uden kaldenavn står som fx <b>Stikling af Monstera deliciosa</b>, så den ikke forveksles med den plante den kom fra. Linjen øverst tæller dine planter og de stiklinger der er i gang."
               ]
             },
@@ -333,7 +333,7 @@
               "id": "your-year",
               "question": "Hvad er \"Dit år\"?",
               "answer": [
-                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. I december dukker det også op af sig selv på I dag, indtil midten af januar. Du kan skjule det for denne sæson. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
               ],
               "opens": [
                 "year"
@@ -343,7 +343,7 @@
               "id": "go-round-room",
               "question": "Hvordan går jeg runde i et rum?",
               "answer": [
-                "Tryk på <b>Start runden</b> i I dag for at gå runden hos de planter der skal tjekkes nu. Vil du gå runden i ét rum, åbner du rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
+                "Tryk på <b>Start runden</b> i I dag og vælg et rum og <b>Én plante ad gangen</b>. Du kan også åbne rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
                 "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd.",
                 "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <b>Hold skærmen tændt under en runde</b> i Indstillinger."
               ]
@@ -359,7 +359,7 @@
               "id": "daily-round",
               "question": "Hvad er den daglige runde?",
               "answer": [
-                "Slå den til under <b>Daglig runde</b> i Indstillinger. Så foreslår I dag det rum der er gået længst uden at noget er logget på dets planter og stiklinger, så du kommer hele hjemmet rundt med et rum om dagen. Går du runden i et rum og springer alle planterne over, bliver det ved med at blive foreslået, for der blev ikke logget noget. Har du sat rundedage, vises den kun på de dage."
+                "Slå den til under <b>Daglig runde</b> i Indstillinger. Så foreslår I dag det rum der er gået længst uden at noget er logget på dets planter og stiklinger, så du kommer hele hjemmet rundt med et rum om dagen. Udskyd det for at få et andet rum, eller spring det over i dag. Går du runden i et rum og springer alle planterne over, bliver det ved med at blive foreslået, for der blev ikke logget noget. Har du sat rundedage, vises den kun på de dage."
               ]
             },
             {
@@ -392,17 +392,36 @@
           "title": "Vanding i dag",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "Hvordan vander jeg mange planter på én gang?",
+              "answer": [
+                "Tryk på <b>Vand planter</b> i Planter. På I dag kan du også trykke på <b>Start runden</b> og vælge alle planter, ét rum eller dem du vil tjekke nu. Har du flere rum, kan du vælge <b>Alle rum</b> eller trykke på rummene i den rækkefølge du vil gå igennem dem.",
+                "Vælg <b>Fugtmåler</b> eller <b>Mærk jorden</b>. Målingen eller svaret fortæller hvordan jorden føles. Først når du har vandet, trykker du på <b>Vandet</b>. Stiklinger i jord eller bark kommer efter planterne. Har planten et reservoir, tjekker du vandstanden før du logger en opfyldning.",
+                "<b>Gødning til de andre</b> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <b>Fortryd</b> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <b>Færdig</b> for at se hvad du har vandet."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "Jeg har ikke en fugtmåler",
               "answer": [
-                "Den behøver du ikke. På runden stikker du en finger et par centimeter ned i jorden. Er den tør, og vander du planten, trykker du på <b>Vandet</b>. Er den stadig fugtig, trykker du på <b>Tjekket</b>, så ved vandingspåmindelsen at den ikke er klar endnu. Fugtmålingen på kortet er kun til dem der har en måler."
+                "Vælg <b>Mærk jorden</b> under <b>Vand planter</b>. Stik en finger et par centimeter ned i jorden og vælg <b>Tør</b> eller <b>Stadig fugtig</b>. Kan du redigere samlingen, udskyder Stadig fugtig også vandingspåmindelsen. En hjælpers svar bliver på telefonen. Et tjek logger aldrig en vanding af sig selv."
               ]
             },
             {
               "id": "check-pot-by-weight",
               "question": "Kan jeg tjekke en potte på vægten?",
               "answer": [
-                "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på."
+                "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på. På <b>Vand planter</b> kan du se tørvægten mens du tjekker potten."
+              ]
+            },
+            {
+              "id": "lost-track-watering",
+              "question": "Jeg har ikke logget vanding i lang tid. Forvirrer det påmindelserne?",
+              "answer": [
+                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
               ]
             },
             {
@@ -472,7 +491,7 @@
               "id": "get-propagation-off-worth-look",
               "question": "Hvordan får jeg en stikling væk fra \"Værd at se på\"?",
               "answer": [
-                "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den."
+                "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den. Du kan også trykke på <b>Udskyd</b> på rækken og vælge i morgen, om tre dage eller om en uge."
               ]
             },
             {
@@ -490,14 +509,28 @@
               "id": "photo-reminder",
               "question": "Hvad er billedpåmindelsen?",
               "answer": [
-                "En gang om måneden får I dag en række, fx <b>5 billeder at tage</b>, for de planter og stiklinger der ikke har fået et billede den måned. Sådan bliver historikken ved med at vokse. Den er slået fra til du slår <b>Månedlig billedpåmindelse</b> til i Indstillinger."
+                "En gang om måneden kommer der en række på listen i I dag, fx <b>5 billeder at tage</b>. Dens <b>Start</b>-knap åbner de planter og stiklinger der ikke har fået et billede den måned, rum for rum, med en kameraknap på hver. Sådan bliver historikken ved med at vokse. Påmindelsen er slået fra til du slår den til i Indstillinger."
+              ]
+            },
+            {
+              "id": "why-is-there-an-old-photo",
+              "question": "Hvorfor er der et gammelt billede i I dag?",
+              "answer": [
+                "Når en plante har et billede taget på samme dag for et år siden (eller to eller tre) eller for seks måneder siden, viser I dag det ved siden af plantens nyeste billede, så du kan se hvor meget den er vokset. Det nyeste billede skal være mindst 30 dage nyere, og der vises kun én plante, nemlig den med længst tid imellem. Tryk på <b>Før og efter</b> for at lave et kort med de to billeder som du kan dele. Kortet viser hvor længe siden det var, fx <b>For et år siden i dag</b>. Det forsvinder af sig selv i morgen."
+              ]
+            },
+            {
+              "id": "what-anniversary-on-today",
+              "question": "Hvad er årsdagen i I dag?",
+              "answer": [
+                "Når en plante har været hos dig endnu et år, viser I dag én linje med planterne og hvor mange år i en uge. Den går efter den dag du fik planten (<b>Hvornår du fik den</b> i dens formular), så en plante med kun et årstal aldrig får en, og en med en måned uden dag får den i månedens første uge. Skjul skjuler linjen til næste år. Den er ikke noget der skal gøres, så den tæller ikke med i tallet på appens ikon."
               ]
             },
             {
               "id": "why-today-ask-if-plant",
               "question": "Hvorfor spørger I dag om en plante hviler?",
               "answer": [
-                "Når en plantes vækstsæson er sat under <b>Hvad den kan lide</b> i dens formular, spørger I dag omkring det tidspunkt hvor den plejer at gå i hvile. Det er fra november for en plante der hviler om vinteren (maj på den sydlige halvkugle), og fra juni for en der hviler om sommeren (december på den sydlige halvkugle). Gik den i hvile tidligere end det, spørger I dag tidligere året efter. Planter uden sæson bliver aldrig spurgt, for de fleste stueplanter hviler ikke."
+                "Når en plantes vækstsæson er sat under <b>Hvad den kan lide</b> i dens formular, spørger I dag omkring det tidspunkt hvor den plejer at gå i hvile. Det er fra november for en plante der hviler om vinteren (maj på den sydlige halvkugle), og fra juni for en der hviler om sommeren (december på den sydlige halvkugle). Gik den i hvile tidligere end det, spørger I dag tidligere året efter. <b>Ikke i år</b> stopper spørgsmålet indtil næste sæson. Planter uden sæson bliver aldrig spurgt, for de fleste stueplanter hviler ikke."
               ],
               "related": [
                 "flag-something-later"
@@ -583,7 +616,7 @@
               "question": "Kan appen minde mig om at gøde eller ompotte?",
               "answer": [
                 "Ja, med et plejeinterval. Åbn <b>Plejeintervaller</b> under Mere. Vælg hvad det er, fx gødning, ompotning, beskæring eller en af dine egne plejetyper, og hvor tit: hver så mange dage, uger, måneder eller år. Med <b>Kun en del af året</b> kan du begrænse det, fx fra april til oktober eller fra oktober til marts hen over nytår. Vælg så hvilke planter det gælder: udvalgte planter, et rum, et tag som det på dine semi-hydro-planter, planterne i LECA eller PON eller dem alle. Et rum, et tag eller planterne i LECA eller PON følger planterne, så en plante der bliver flyttet, får tagget eller kommer i LECA eller PON senere, er med fra da af.",
-                "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres.",
+                "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres. Du kan udskyde plejen for én plante til i morgen, om tre dage eller en uge uden at logge den.",
                 "Vanding har aldrig et interval. Vandingspåmindelsen lærer hvor tit hver plante skal have vand, ud fra de vandinger du logger, og en fast plan ville vande en plante der ikke er klar."
               ],
               "opens": [
@@ -615,7 +648,7 @@
               "id": "why-today-say-empty-outer",
               "question": "Hvorfor siger I dag at jeg skal tømme yderpotten?",
               "answer": [
-                "En plante i en yderpotte står i det vand der løber igennem når den bliver vandet, og rødder der står i vand i flere dage, kan rådne. En time efter du har logget en vanding, beder I dag dig om at hælde det ud, for planter med en yderpotte hvor du ikke har vand med vilje (potten står i det, eller med en væge). Under <b>Mind mig om at tømme yderpotten</b> i Indstillinger kan du ændre ventetiden eller slå det fra."
+                "En plante i en yderpotte står i det vand der løber igennem når den bliver vandet, og rødder der står i vand i flere dage, kan rådne. En time efter du har logget en vanding, beder I dag dig om at hælde det ud, for planter med en yderpotte hvor du ikke har vand med vilje (potten står i det, eller med en væge). Tryk på <b>Tømt</b> på planten eller på <b>Alle tømt</b> for dem alle. Under <b>Mind mig om at tømme yderpotten</b> i Indstillinger kan du ændre ventetiden eller slå det fra."
               ]
             }
           ]
@@ -634,7 +667,7 @@
               "id": "keep-track-semi-hydro-reservoir",
               "question": "Hvordan holder jeg styr på reservoiret hos en semi-hydro-plante?",
               "answer": [
-                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
+                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også under <b>Vand planter</b> og på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
                 "Vil du mindes om at skylle, tilføjer du et interval under <b>Plejeintervaller</b> i Mere og vælger <b>Planter i LECA eller PON</b>. Planter der kommer i LECA eller PON senere, er med fra da af."
               ],
               "guides": [
@@ -687,7 +720,7 @@
               "id": "flowering",
               "question": "Hvordan holder jeg styr på, hvornår en plante blomstrer?",
               "answer": [
-                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Hvis du kun angiver måneden eller året, vises der ingen bestemt dag når du bliver spurgt om planten stadig blomstrer. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
               ]
             },
             {
@@ -1123,7 +1156,20 @@
               "id": "reference-photos",
               "question": "Hvad er et referencebillede?",
               "answer": [
-                "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+                "Et referencebillede viser noget andet end din egen plante, fx sælgerens billede. Billeder fra et ønske bliver til referencebilleder når du får planten. Åbn et billede og tryk på <b>Flyt til referencebilleder</b> for at holde det ude af historikken og undgå at det bliver profilbillede. <b>Flyt til historikken</b> sætter det tilbage."
+              ],
+              "related": [
+                "describe-photo"
+              ]
+            },
+            {
+              "id": "describe-photo",
+              "question": "Kan jeg skrive hvad et billede viser?",
+              "answer": [
+                "Åbn billedet og tryk på <b>Beskriv billedet</b>. Skriv en linje om det du ser, fx et nyt blad med brun spids. Beskrivelsen står under billedet, og en skærmlæser læser den op."
+              ],
+              "related": [
+                "reference-photos"
               ]
             },
             {
@@ -1145,7 +1191,7 @@
               "id": "attach-files",
               "question": "Kan jeg gemme en kvittering eller et plantemærke?",
               "answer": [
-                "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side.",
+                "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side. Tryk på en fil for at åbne den, eller brug menuen ud for den til at omdøbe den, gemme en kopi på enheden eller slette den.",
                 "Tryk på <b>Gem en kopi</b> under en fil for at gemme den på telefonen. Hvis du kan redigere bestillingen, kan du også trykke på <b>Omdøb</b>.",
                 "Filerne synkroniseres til dine andre enheder, bruger af de samme 1 GB som dine billeder og er med i sikkerhedskopier."
               ]
@@ -1162,6 +1208,26 @@
                 "På den daglige runde kan du trykke på <b>Samme vinkel</b> ved siden af <b>Billede</b> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken.",
                 "<b>Spøgelse</b> skjuler eller viser den svage kopi, og skyderen ved siden af bestemmer hvor tydelig den er. Stikling husker styrken. Er der flere billeder, kan du trykke på et i rækken over for at stille op efter det til netop dette billede. Det ændrer ikke noget i historikken.",
                 "Kan kameraet ikke starte, kan du trykke på <b>Brug den almindelige billedvælger</b> og vælge et billede, eller lukke kameraet og fortsætte runden."
+              ],
+              "related": [
+                "compare-photos"
+              ]
+            },
+            {
+              "id": "compare-photos",
+              "question": "Hvordan sammenligner jeg to billeder?",
+              "answer": [
+                "Åbn et billede på en plante eller stikling og tryk på <b>Sammenlign billeder</b>. Du ser det ældste billede og det du åbnede, eller det nyeste hvis du åbnede det ældste. Tryk på en dato og vælg et andet billede i rækken. Tryk på <b>Skub mellem billederne</b> og flyt skyderen for at se hvad der har ændret sig."
+              ],
+              "related": [
+                "same-angle"
+              ]
+            },
+            {
+              "id": "mark-up-photos",
+              "question": "Kan jeg markere noget på et billede?",
+              "answer": [
+                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
               ]
             },
             {
@@ -1170,6 +1236,13 @@
               "answer": [
                 "Tryk på <b>Note</b> på siden for en plante eller stikling og så på <b>Mål</b>. Skriv det du har målt: højde, bredde, blade og rodlængde. Det du ikke har målt, lader du bare stå tomt, og du kan godt gemme målinger uden en note. Vil du måle noget andet, fx knuder, tilføjer du en type under <b>Målinger</b> i Mere.",
                 "Når der er tre målinger af en type, kommer dens vækstkurve frem. Længder står i cm eller tommer, alt efter hvad du har valgt i Indstillinger. Er en måling forkert, retter du den post den blev skrevet sammen med."
+              ]
+            },
+            {
+              "id": "change-photo-at-top-or",
+              "question": "Hvordan skifter jeg billedet øverst, eller får planten pænt med i billedet?",
+              "answer": [
+                "Åbn et billede og vælg <b>Brug som profilbillede</b> for at vise det øverst. Med <b>Tilpas udsnittet</b> kan du trække og zoome for at vælge den del der vises når billedet bliver beskåret. Åbn billedet i fuld skærm for at se det hele. Vil du kun slette ét billede, trykker du på <b>Slet billede</b> og bekræfter."
               ]
             }
           ]
@@ -1292,7 +1365,7 @@
               "id": "water-change-reminder",
               "question": "Kan jeg få en påmindelse om at skifte vandet?",
               "answer": [
-                "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <b>Skift vandet</b> i I dag. Lader du feltet stå tomt, bliver du ikke mindet om det."
+                "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <b>Skift vandet</b> i I dag. Tryk på <b>Skiftet</b> for at logge det. Lader du feltet stå tomt, bliver du ikke mindet om det."
               ],
               "guides": [
                 "taking-a-cutting"
@@ -1362,7 +1435,7 @@
               "id": "pollen-today",
               "question": "Hvorfor viser I dag en plante i blomst sammen med pollen?",
               "answer": [
-                "Når en plante har knopper eller er i blomst, og du har ubrugt pollen fra en anden plante af samme slægt, viser I dag begge dele. <b>Registrer en krydsning</b> starter en krydsning med planten som frøforælder og det nyeste pollen udfyldt. Markér pollenet som brugt op når det er væk, så bliver det ikke vist mere."
+                "Når en plante har knopper eller er i blomst, og du har ubrugt pollen fra en anden plante af samme slægt, viser I dag begge dele. <b>Registrer en krydsning</b> starter en krydsning med planten som frøforælder og det nyeste pollen udfyldt. <b>Ikke denne blomstring</b> skjuler kortet til planten blomstrer igen. Markér pollenet som brugt op når det er væk, så bliver det ikke vist mere."
               ]
             },
             {
@@ -1516,7 +1589,7 @@
               "id": "where-pests-when-have-nothing",
               "question": "Hvor finder jeg skadedyr?",
               "answer": [
-                "Under <b>Skadedyr og problemer</b> i Mere, sammen med dine gamle sager. Der kan du også oprette en ny sag for én plante, et rum eller dem alle."
+                "Under <b>Skadedyr og problemer</b> i Mere, sammen med dine gamle sager. Et tal viser hvor mange sager og problemer der ikke er løst endnu. Der kan du også oprette en ny sag for én plante, et rum eller dem alle."
               ]
             },
             {

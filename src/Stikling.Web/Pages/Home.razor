@@ -1808,17 +1808,11 @@ else
         await Badge.SetAsync(DueCount);
     }
 
-    // From 1 December the year is this one, and until 15 January it is the one just gone
-    private static int? SeasonYear(DateOnly today) =>
-        today.Month == 12 ? today.Year
-        : today is { Month: 1, Day: <= 15 } ? today.Year - 1
-        : null;
-
     // The photos of propagations and the plant changes are only read when there is a season to show
     private async Task FindYearAsync(UserSettings settings, IReadOnlyList<Photo> plantPhotos)
     {
         yearTitle = null;
-        if (SeasonYear(Today) is not { } season || settings.YearHiddenFor == season)
+        if (YearSeason.For(Today, settings.YearHiddenFor) is not { } season)
             return;
 
         var photos = plantPhotos.Concat(await PhotoRepository.GetOfKindAsync(SubjectType.Propagation)).ToList();
