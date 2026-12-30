@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -70,7 +72,10 @@ internal fun LinkScreen(
 ) {
     val space = active.space
     val canEdit = active.canEdit
-    val media: MediaStore? = (LocalContext.current.applicationContext as? StiklingApplication)?.media
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val media: MediaStore = app.media
+    val revision by app.collectionView.collectAsStateWithLifecycle()
+    val sync by app.sync.state.collectAsStateWithLifecycle()
     val unnamed = stringResource(
         if (propagation) R.string.link_screen_unnamed_propagation else R.string.link_screen_unnamed_plant
     )
@@ -79,7 +84,7 @@ internal fun LinkScreen(
     // The preview is read from the device, so it can be shown before anything is published
     var preview by remember(space, subjectId, propagation) { mutableStateOf<LinkPreview?>(null) }
     var loadFailed by remember(space, subjectId, propagation) { mutableStateOf(false) }
-    LaunchedEffect(store, space, subjectId, propagation, language, link, unnamed, nameUnknown) {
+    LaunchedEffect(store, space, subjectId, propagation, language, link, unnamed, nameUnknown, revision) {
         loadFailed = false
         try {
             preview = loadLinkPreview(
@@ -90,6 +95,17 @@ internal fun LinkScreen(
             throw e
         } catch (_: Exception) {
             loadFailed = true
+        }
+    }
+
+    var uploading by remember(space, subjectId, propagation) { mutableIntStateOf(0) }
+    LaunchedEffect(media, space, preview, sync.pending, sync.running) {
+        uploading = try {
+            preview?.let { waitingPhotos(media, space, it) } ?: 0
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            0
         }
     }
 
@@ -140,6 +156,7 @@ internal fun LinkScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                UploadingNote(uploading)
                 if (confirmingCreate && page != null) {
                     ConfirmCard(
                         text = stringResource(
@@ -174,6 +191,7 @@ internal fun LinkScreen(
                         stringResource(R.string.link_screen_on_page, shown.size, page.photos.size),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    UploadingNote(uploading)
                 }
 
                 OutlinedTextField(
@@ -234,6 +252,12 @@ internal fun LinkScreen(
             }
         }
     }
+}
+
+/** The page can't show a photo before the server has it. */
+@Composable
+private fun UploadingNote(count: Int) {
+    if (count > 0) Hint(pluralStringResource(R.plurals.link_screen_uploading, count, count))
 }
 
 /** What the public page would show: cover, name, the link's own line and the photo count. */

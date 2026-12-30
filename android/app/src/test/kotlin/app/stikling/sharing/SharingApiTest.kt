@@ -71,8 +71,61 @@ class SharingApiTest {
             assertEquals(HttpMethod.Get, request.method)
             respond(if (request.url.encodedPath.endsWith("filtered")) "[]" else Json.encodeToString(page.copy(searchable = true)))
         })
-        assertTrue(runCatching { client.save(page, page.copy(title = "New")) }.isFailure)
+        assertTrue(runCatching { client.save(page, page.copy(title = "New"), "en") }.isFailure)
         assertTrue(runCatching { client.remove(page) }.isFailure)
+    }
+
+    @Test fun everySaveSendsTheLanguageOfTheApp() = runBlocking {
+        var sent: JsonObject? = null
+        val client = api(MockEngine { request ->
+            when {
+                request.method == HttpMethod.Put -> {
+                    sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+                    respond(Json.encodeToString(page.copy(title = "New", language = "en")))
+                }
+                request.url.encodedPath.endsWith("filtered") -> respond("[]")
+                else -> respond(Json.encodeToString(page))
+            }
+        })
+        assertEquals("en", client.save(page, page.copy(title = "New"), "en").language)
+        assertEquals(JsonPrimitive("en"), sent!!["language"])
+        assertEquals(JsonPrimitive("New"), sent!!["title"])
+    }
+
+    @Test fun aConflictSaysWhatIsInTheWay() = runBlocking {
+        fun answering(links: Int, read: HttpStatusCode = HttpStatusCode.OK) = api(MockEngine { request ->
+            val path = request.url.encodedPath
+            when {
+                request.method != HttpMethod.Get -> respond("", HttpStatusCode.Conflict)
+                path.endsWith("/shares") -> respond(List(links) { share }.toString(), read)
+                path.endsWith("/filtered") -> respond("[${Json.encodeToString(page)}]")
+                else -> respond(Json.encodeToString(page))
+            }
+        })
+        suspend fun reason(call: suspend () -> Unit): Conflict? {
+            val failure = runCatching { call() }.exceptionOrNull() as SharingFailure
+            assertEquals(409, failure.status)
+            return failure.conflict
+        }
+        // One page for a tag is on as well, and counts towards the same limit.
+        assertEquals(Conflict.TooManyPages, reason { answering(49).createLink(id, true, false) })
+        assertEquals(Conflict.NotSynced, reason { answering(48).createLink(id, true, false) })
+        assertNull(reason { answering(49, HttpStatusCode.InternalServerError).createLink(id, true, false) })
+        assertEquals(Conflict.TooManyPages, reason { answering(0).create(PageFilter("Tag", "Trade"), "en") })
+        val named = api(MockEngine { request ->
+            when {
+                request.method == HttpMethod.Put -> respond("", HttpStatusCode.Conflict)
+                request.url.encodedPath.endsWith("filtered") -> respond("[]")
+                else -> respond(Json.encodeToString(page))
+            }
+        })
+        assertEquals(Conflict.NameTaken, reason { named.name(page, "hoyas") })
+    }
+
+    @Test fun onlyADefiniteAnswerHasItsOwnWords() {
+        for (code in listOf(400, 401, 403, 409, 429)) assertNotNull(SharingFailure(code).words())
+        for (code in listOf(404, 408, 500, 503)) assertNull(SharingFailure(code).words())
+        assertEquals(app.stikling.R.string.publish_full, SharingFailure(409, Conflict.TooManyPages).words())
     }
 
     @Test fun unknownDeleteAndLateReplyAreFailures() = runBlocking {
@@ -100,6 +153,8 @@ class SharingApiTest {
         var calls = 0
         assertTrue(runCatching { queue.send(home) { calls++; throw SharingFailure(503) } }.isFailure)
         assertEquals(1, calls)
+        assertEquals(2, queue.waiting(home).size)
+        assertEquals(1, queue.waiting(work).size)
         val posted = mutableListOf<String>()
         PageRenames(folder.root).send(home) {
             assertEquals(JsonPrimitive(time.toString()), it["at"])
@@ -107,6 +162,7 @@ class SharingApiTest {
         }
         assertEquals(listOf("b", "c"), posted)
         queue.forget(work)
+        assertTrue(queue.waiting(home).isEmpty() && queue.waiting(work).isEmpty())
         queue.send(home) { fail() }
         queue.send(work) { fail() }
     }

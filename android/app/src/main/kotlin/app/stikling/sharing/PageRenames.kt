@@ -11,6 +11,12 @@ import kotlinx.serialization.json.*
 internal class PageRenames(private val base: File) {
     private fun folder(space: RecordSpace) = File(File(base, "page-renames"), UUID.nameUUIDFromBytes(space.id.toByteArray()).toString())
 
+    /** A mark for each rename that hasn't been sent. */
+    @Synchronized
+    fun waiting(space: RecordSpace): Set<String> =
+        folder(space).listFiles().orEmpty().filter { it.name.toLongOrNull() != null }
+            .mapTo(mutableSetOf()) { "${it.name} ${it.readText()}" }
+
     @Synchronized
     fun forget(space: RecordSpace) = check(folder(space).deleteRecursively())
 
@@ -39,7 +45,7 @@ internal class PageRenames(private val base: File) {
             } catch (e: SharingFailure) {
                 if (e.status !in 400..499 || e.status in listOf(401, 408, 426, 429)) throw e
             }
-            check(file.delete())
+            synchronized(this) { check(file.delete()) }
         }
     }
 }

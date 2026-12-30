@@ -101,6 +101,9 @@ class AppSyncTest {
     private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
     private var refused = ""
+    /** Tag renames waiting for the main collection, and what happens when they are sent. */
+    private var renames = setOf<String>()
+    private var sendRenames: () -> Unit = {}
     /** The cursor of each pull of the main collection. */
     private val pulls = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
@@ -205,6 +208,8 @@ class AppSyncTest {
                 freeFailed = { freeFailures += it },
                 adoptFailed = { adoptFailures += it },
                 forget = { choices.remove(it.id) },
+                sendPageRenames = { _, _, id -> if (id == home) sendRenames() },
+                pageRenames = { if (it == own) renames else emptySet() },
             )
             try {
                 sync.block()
@@ -366,6 +371,21 @@ class AppSyncTest {
         assertEquals(pushes.first(), pushes.last())
         assertFalse(store.isPending(plant.key))
         assertTrue(store.onlyHere(own).records.isEmpty())
+    }
+
+    @Test
+    fun aRefusedRecordDoesNotHoldTagRenamesBackAndOneNotSentCountsAsWaiting() = exercise {
+        renames = setOf("1 a")
+        sendRenames = { throw IOException("offline") }
+        shown()
+        finished()
+        assertEquals(1, state.value.pending)
+        store.saveLocal(listOf(record("plants", raw, own)))
+        refused = """{"index":0,"reason":"Not this one."}"""
+        sendRenames = { renames = emptySet() }
+        refreshed()
+        assertEquals(1, pushes.size)
+        assertTrue(renames.isEmpty())
     }
 
     @Test

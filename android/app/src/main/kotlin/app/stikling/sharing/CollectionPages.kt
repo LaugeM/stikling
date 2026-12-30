@@ -54,19 +54,20 @@ internal fun CollectionPages(
     SecondaryButton(stringResource(R.string.publish_visibility), true, visibility)
     val app = LocalContext.current.applicationContext as StiklingApplication
     val revision by app.collectionView.collectAsState()
-    var items by remember(revision) { mutableStateOf<List<PublicItem>?>(null) }
-    var failed by remember(revision) { mutableStateOf(false) }
+    // The list from before a sync stays until the new one is read, so the form below never starts over.
+    var items by remember { mutableStateOf<List<PublicItem>?>(null) }
+    var failed by remember { mutableStateOf(false) }
     LaunchedEffect(revision) {
         try {
             items = withContext(Dispatchers.Default) { publicItems(store, active, language, SubjectNames(app.resources)) }
+            failed = false
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            items = null
             failed = true
         }
     }
-    if (failed) ErrorLine(stringResource(R.string.publish_preview_error))
-    val all = items ?: return
     val options = buildList {
         if (pages.none { it.filter == null }) add("All" to whole)
         add("Genus" to genus)
@@ -75,16 +76,21 @@ internal fun CollectionPages(
     }
     var chosen by rememberSaveable { mutableStateOf(options.first().first) }
     val kind = chosen.takeIf { choice -> options.any { it.first == choice } } ?: options.first().first
+    // A choice that is gone stays gone. The whole collection must not be picked again by itself.
+    LaunchedEffect(kind) { chosen = kind }
     var value by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    if (failed) ErrorLine(stringResource(R.string.publish_preview_error))
+    val all = items ?: return
     Heading(stringResource(R.string.publish_new))
-    Chips(options, { it == kind }, { chosen = it; value = "" })
+    Chips(options, { it == kind }, { chosen = it; value = ""; confirm = false })
     if (kind == "Tag" || kind == "Genus") {
         val choices = remember(all, kind) {
             (if (kind == "Tag") all.flatMap { it.tags } else all.mapNotNull { it.genus })
                 .filter { it.isNotBlank() && it.length <= 100 }.distinctBy { it.lowercase() }.sorted()
         }
-        Field(if (kind == "Tag") tag else genus, value, { value = it })
-        Chips(choices.filter { it.contains(value.trim(), true) }.take(12).map { it to it }, { it == value }, { value = it })
+        Field(if (kind == "Tag") tag else genus, value, { value = it; confirm = false })
+        Chips(choices.filter { it.contains(value.trim(), true) }.take(12).map { it to it }, { it == value }, { value = it; confirm = false })
         if (choices.none { it.equals(value.trim(), true) }) return
     }
     val filter = if (kind == "All") null else PageFilter(kind, value.trim().takeIf { kind != "Swap" })
@@ -115,7 +121,6 @@ internal fun CollectionPages(
         Body(item.name)
     }
     if (preview.size > limit) SecondaryButton(stringResource(R.string.more), true, { limit += 24 })
-    var confirm by remember { mutableStateOf(false) }
     PrimaryButton(stringResource(R.string.publish_on), true, { confirm = true })
     if (confirm) Confirm(label(filter) + "\n" + stringResource(R.string.publish_warning), stringResource(R.string.publish_on),
         { confirm = false; publish(filter) }, { confirm = false })

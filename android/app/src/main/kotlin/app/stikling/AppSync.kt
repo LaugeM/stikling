@@ -160,6 +160,8 @@ internal class AppSync(
     },
     private val clearViewerCopies: () -> Unit = {},
     private val sendPageRenames: suspend (Login, String, String) -> Unit = { _, _, _ -> },
+    /** The tag renames [sendPageRenames] still has to send for a collection. */
+    private val pageRenames: suspend (RecordSpace) -> Set<String> = { emptySet() },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -700,6 +702,8 @@ internal class AppSync(
             .fetchFile(collection, id)
     }
 
+    private suspend fun removal() = LocalRemoval(open(), media(), forget, pageRenames)
+
     /** What each person has on this phone from a sign-in, whoever is signed in now. */
     suspend fun beforeLeaving(active: ActiveRecords): Waiting {
         val expected = checkNotNull(active.login)
@@ -711,7 +715,7 @@ internal class AppSync(
         if (active != state.value.active || state.value.memberships.none { it.id == active.collectionId && !it.isOwner }) {
             throw SyncHttpException(409)
         }
-        return LocalRemoval(open(), media(), forget).beforeLeaving(checkNotNull(active.personId), active.space)
+        return removal().beforeLeaving(checkNotNull(active.personId), active.space)
     }
 
     /** Keep this copy for the usual removal warning, even if it was the main collection. */
@@ -745,7 +749,7 @@ internal class AppSync(
         null
     }
 
-    suspend fun onPhone(): List<OnPhone> = LocalRemoval(open(), media(), forget).people()
+    suspend fun onPhone(): List<OnPhone> = removal().people()
 
     /**
      * Removes what [person] has on this phone, unless they are signed in or something is only here
@@ -759,7 +763,7 @@ internal class AppSync(
             fetches.withLock {
                 withContext(NonCancellable) {
                     check(isAway(person)) { "This person is signed in." }
-                    LocalRemoval(open(), media(), forget).remove(person, accepted)
+                    removal().remove(person, accepted)
                 }
             }
         }
@@ -846,7 +850,8 @@ internal class AppSync(
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
             for (member in me.collections) {
                 val result = run.collections[member.id] ?: continue
-                if (member.role != CollectionRole.Editor || result.more || result.refused != 0) continue
+                // A record the server refuses can stay refused, and the web sends the renames then too.
+                if (member.role != CollectionRole.Editor || result.more) continue
                 try {
                     sendPageRenames(expected, me.personId, member.id)
                 } catch (e: CancellationException) {
@@ -978,6 +983,7 @@ internal class AppSync(
             val files = media()
             // What the role doesn't let a sync send isn't waiting for one.
             if (member.role.sendsPhotos) total += files.photoUploads(space, null, Int.MAX_VALUE).size
+            if (member.role == CollectionRole.Editor) total += pageRenames(space).size
             if (member.role.sendsFiles) total += files.fileUploads(space, null, Int.MAX_VALUE).size
         }
         return total

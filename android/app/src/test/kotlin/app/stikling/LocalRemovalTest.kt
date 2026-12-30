@@ -207,6 +207,27 @@ class LocalRemovalTest {
     }
 
     @Test
+    fun aTagRenameThePublicPagesWaitForStopsTheRemoval() = runBlocking {
+        synced()
+        val renames = mutableMapOf(home to setOf("1 a"))
+        val removal = LocalRemoval(store, images(), forgotten::add) { renames[it].orEmpty() }
+        val editor = removal.check(person).waiting
+        assertEquals(1, editor.changes)
+        assertTrue(editor.canSend)
+        assertEquals(editor, removal.remove(person, editor))
+        // Only an editor can send it, so now it can only be lost.
+        directory(Membership(id(3), "Home", CollectionRole.Viewer), Membership(id(4), "Work", CollectionRole.Viewer))
+        val viewer = removal.check(person).waiting
+        assertFalse(viewer.canSend)
+        assertEquals(viewer, removal.remove(person))
+        renames[home] = setOf("1 a", "2 b")
+        assertEquals(2, removal.remove(person, viewer).changes)
+        checkEverythingIsHere()
+        assertTrue(removal.remove(person, removal.check(person).waiting).nothing)
+        checkOnlySignedOutIsLeft()
+    }
+
+    @Test
     fun whatTheServerTurnedAwayStopsTheRemovalWhileItIsHere() = runBlocking {
         synced()
         directory(Membership(id(3), "Home", CollectionRole.Viewer), Membership(id(4), "Work", CollectionRole.Viewer))

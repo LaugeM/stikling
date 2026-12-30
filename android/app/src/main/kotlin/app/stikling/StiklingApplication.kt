@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
@@ -76,6 +77,7 @@ open class StiklingApplication : Application() {
                     app.stikling.sharing.sharingApi(account, login, collection) { true }.rename(data)
                 }
             },
+            pageRenames = { space -> withContext(Dispatchers.IO) { pageRenames.waiting(space) } },
             refreshWidgets = { clear -> TodayWidgetReceiver.refresh(this, clear) },
             forget = ::forget,
             clearViewerCopies = {

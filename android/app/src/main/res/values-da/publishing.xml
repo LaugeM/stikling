@@ -8,7 +8,11 @@
     <string name="publish_login">Log ind for at administrere links og offentlige sider.</string>
     <string name="publish_sync">Nogle ændringer findes kun på telefonen. Vent på synkronisering, og prøv igen.</string>
     <string name="publish_invalid">Serveren afviste indstillingerne. Tjek siden, før du prøver igen.</string>
-    <string name="publish_conflict">Navnet kan være optaget, eller der mangler en synkronisering. Tjek igen.</string>
+    <string name="publish_conflict">Planten eller stiklingen er måske ikke på serveren endnu, eller samlingen har for mange delte sider. Vent på synkronisering, og prøv igen.</string>
+    <string name="publish_name_taken">Det navn er optaget. Prøv et andet.</string>
+    <string name="publish_full">Samlingen har allerede %1$d delte sider. Slå en af dem fra for at dele en ny.</string>
+    <string name="publish_not_synced">Planten eller stiklingen er ikke på serveren endnu. Vent på synkronisering, og prøv igen.</string>
+    <string name="publish_waiting">Kontakter serveren…</string>
     <string name="publish_limit">Du har nået grænsen. Tjek igen senere.</string>
     <string name="publish_unknown">Vi kunne ikke bekræfte, om siden er offentlig. Opret forbindelse til internettet, og tjek igen.</string>
     <string name="publish_retry">Tjek igen</string>

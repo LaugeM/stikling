@@ -10,6 +10,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
@@ -32,7 +33,13 @@ internal data class ShareLink(
     val showNotes: Boolean, val name: String?, val line: String?, val leftOutPhotoIds: List<String>,
 )
 
-internal class SharingFailure(val status: Int) : Exception()
+/** Why the server answered 409. */
+internal enum class Conflict { NameTaken, TooManyPages, NotSynced }
+
+internal class SharingFailure(val status: Int, val conflict: Conflict? = null) : Exception()
+
+/** How many links and pages for part of a collection can be on at once, as in ShareLinkRules. */
+internal const val MAX_SHARED_PAGES = 50
 
 private val sharingHttp by lazy {
     HttpClient(Android) {
@@ -105,25 +112,46 @@ internal class SharingApi(
     }
 
     private fun PublicPage.path() = if (filter == null) "public-page" else "public-page/filtered/${Uuid.parse(id)}"
+    private suspend fun <T> conflictMeans(reason: suspend () -> Conflict?, request: suspend () -> T): T = try {
+        request()
+    } catch (e: SharingFailure) {
+        throw if (e.status == 409) SharingFailure(409, reason()) else e
+    }
+
+    // The server answers 409 both for a full collection and for a plant it doesn't have yet.
+    private suspend fun linkConflict(): Conflict? = try {
+        val shared = listOf("shares", "public-page/filtered").sumOf {
+            json.parseToJsonElement(call(HttpMethod.Get, it)!!).jsonArray.size
+        }
+        if (shared >= MAX_SHARED_PAGES) Conflict.TooManyPages else Conflict.NotSynced
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     private fun JsonObjectBuilder.zone() = put("timeZone", TimeZone.currentSystemDefault().id)
 
-    suspend fun create(filter: PageFilter?, language: String) = page(call(HttpMethod.Post,
-        if (filter == null) "public-page" else "public-page/filtered", buildJsonObject {
+    suspend fun create(filter: PageFilter?, language: String) = page(conflictMeans({ Conflict.TooManyPages }) {
+        call(HttpMethod.Post, if (filter == null) "public-page" else "public-page/filtered", buildJsonObject {
             zone()
             put("language", language)
             if (filter != null) {
                 put("kind", filter.kind)
                 put("value", filter.value)
             }
-        })!!, filter != null)
+        })!!
+    }, filter != null)
 
-    suspend fun save(before: PublicPage, draft: PublicPage): PublicPage {
+    /** Every save also sends the app's [language], which the page is then written in, as on the web. */
+    suspend fun save(before: PublicPage, draft: PublicPage, language: String): PublicPage {
         check(before in pages())
         val fields = json.encodeToJsonElement(draft).jsonObject
         val body = buildJsonObject {
             zone()
             for (key in listOf("title", "line", "layout", "order", "showPropagations", "showSwap",
-                "showWishlist", "showStories", "searchable", "language", "swapRequests")) put(key, fields.getValue(key))
+                "showWishlist", "showStories", "searchable", "swapRequests")) put(key, fields.getValue(key))
+            put("language", language)
             put("swapContact", draft.swapContact.orEmpty())
         }
         return page(call(HttpMethod.Put, before.path(), body)!!, before.filter != null).also { check(it.id == before.id) }
@@ -131,8 +159,9 @@ internal class SharingApi(
 
     suspend fun name(before: PublicPage, name: String?): PublicPage {
         check(before.filter == null && before in pages())
-        return page(call(HttpMethod.Put, "public-page/name", buildJsonObject { put("name", name) })!!, false)
-            .also { check(it.id == before.id) }
+        return page(conflictMeans({ Conflict.NameTaken }) {
+            call(HttpMethod.Put, "public-page/name", buildJsonObject { put("name", name) })!!
+        }, false).also { check(it.id == before.id) }
     }
 
     suspend fun remove(before: PublicPage) {
@@ -164,12 +193,14 @@ internal class SharingApi(
     }
 
     suspend fun createLink(id: String, propagation: Boolean, notes: Boolean) =
-        link(json.parseToJsonElement(call(HttpMethod.Post, "shares", buildJsonObject {
-            zone()
-            put("subjectType", if (propagation) "Propagation" else "Plant")
-            put("subjectId", id)
-            put("showNotes", notes)
-        })!!).jsonObject).also { check(it.subjectId == id && it.subjectType == (if (propagation) 1 else 0)) }
+        link(json.parseToJsonElement(conflictMeans(::linkConflict) {
+            call(HttpMethod.Post, "shares", buildJsonObject {
+                zone()
+                put("subjectType", if (propagation) "Propagation" else "Plant")
+                put("subjectId", id)
+                put("showNotes", notes)
+            })!!
+        }).jsonObject).also { check(it.subjectId == id && it.subjectType == (if (propagation) 1 else 0)) }
 
     suspend fun saveLink(before: ShareLink, draft: ShareLink): ShareLink {
         check(before == link(before.subjectId, before.subjectType == 1))

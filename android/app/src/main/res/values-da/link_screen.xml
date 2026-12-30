@@ -26,5 +26,9 @@
     <string name="link_screen_unnamed_plant">Plante uden navn</string>
     <string name="link_screen_unnamed_propagation">Stikling uden navn</string>
     <string name="link_screen_name_unknown">Navn ukendt</string>
-    <string name="link_screen_load_failed">Forhåndsvisningen kunne ikke indlæses. Luk fanen og åbn den igen.</string>
+    <string name="link_screen_load_failed">Forhåndsvisningen kunne ikke indlæses. Gå tilbage, og åbn siden igen.</string>
+    <plurals name="link_screen_uploading">
+        <item quantity="one">%1$d billede er ved at blive uploadet. Det vises på siden, når det er klar.</item>
+        <item quantity="other">%1$d billeder er ved at blive uploadet. De vises på siden, når de er klar.</item>
+    </plurals>
 </resources>

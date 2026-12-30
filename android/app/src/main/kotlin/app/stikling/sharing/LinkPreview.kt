@@ -1,5 +1,6 @@
 package app.stikling.sharing
 
+import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -60,6 +61,12 @@ internal fun LinkPreview.coverPhoto(leftOut: Set<String>): LinkPhoto? {
     val shown = shownPhotos(leftOut)
     return shown.firstOrNull { it.id == coverPhotoId }
         ?: shown.maxWithOrNull(compareBy<LinkPhoto> { it.takenAt })
+}
+
+/** How many of the photos are still waiting to be uploaded, also those left off the page, as the web counts them. */
+internal suspend fun waitingPhotos(media: MediaStore, space: RecordSpace, preview: LinkPreview): Int {
+    val waiting = media.photoUploads(space, null, Int.MAX_VALUE).mapTo(mutableSetOf()) { it.id }
+    return preview.photos.count { it.id in waiting }
 }
 
 /**

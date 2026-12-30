@@ -4,8 +4,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -14,9 +18,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +95,22 @@ class PageFormTest {
             }
         }
         app.waitForIdle()
+    }
+
+    /** The page as the server has it, which changes under the form. */
+    private fun showChanging(first: PublicPage): (PublicPage) -> Unit {
+        var page by mutableStateOf(first)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        PageForm(page, { saved = it }, { savedName = it; nameCalled = true })
+                    }
+                }
+            }
+        }
+        app.waitForIdle()
+        return { next -> app.runOnIdle { page = next }; app.waitForIdle() }
     }
 
     private fun tap(text: String) = app.onNodeWithText(text).performScrollTo().performClick()
@@ -186,6 +208,55 @@ class PageFormTest {
         tap("Save")
         assertEquals("my-hoyas", savedName)
         assertEquals(true, nameCalled)
+    }
+
+    @Test
+    fun savingTheNameKeepsUnsavedSettings() {
+        val change = showChanging(wholePage())
+        box("Title").performScrollTo().performTextReplacement("My Hoya collection")
+        tap("Plant stories")
+        tap("Pick a name")
+        box("Name").performScrollTo().performTextReplacement("my-hoyas")
+        tap("Save")
+        change(wholePage(name = "my-hoyas"))
+        app.onNodeWithText("@my-hoyas").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("Change name").performScrollTo().assertIsDisplayed()
+        tap("Save page settings")
+        assertEquals("My Hoya collection", saved?.title)
+        assertEquals(false, saved?.showStories)
+        assertEquals("my-hoyas", saved?.name)
+        // Removing it is a change to the name too.
+        change(wholePage())
+        box("Title").performScrollTo().assertTextContains("My Hoya collection")
+    }
+
+    @Test
+    fun savingTheSettingsKeepsATypedName() {
+        val change = showChanging(wholePage())
+        tap("Pick a name")
+        box("Name").performScrollTo().performTextReplacement("my-hoyas")
+        box("Title").performScrollTo().performTextReplacement("My Hoya collection ")
+        tap("Save page settings")
+        change(checkNotNull(saved))
+        box("Name").performScrollTo().assertTextContains("my-hoyas")
+        app.onNodeWithText("Save page settings").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun whatAnotherDeviceChangedIsFollowedUnlessItWasChangedHere() {
+        val before = wholePage(title = "Old", searchable = true)
+        val now = before.copy(line = "From the other phone", searchable = false, title = "Theirs")
+        val draft = before.copy(title = "Mine", showWishlist = true)
+        assertEquals(now.copy(title = "Mine", showWishlist = true), now.keepingEdits(before, draft))
+    }
+
+    @Test
+    fun theKeptFormFollowsThePageAndNotItsSettings() {
+        val space = ActiveRecords().space
+        val page = wholePage()
+        assertEquals(sharingDraftKey(space, null, page, null),
+            sharingDraftKey(space, null, page.copy(name = "hoyas", title = "New"), null))
+        assertNotEquals(sharingDraftKey(space, null, page, null), sharingDraftKey(space, null, page.copy(id = "page-2"), null))
     }
 
     @Test

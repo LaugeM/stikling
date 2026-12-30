@@ -8,7 +8,11 @@
     <string name="publish_login">Sign in to manage links and public pages.</string>
     <string name="publish_sync">Some changes are still on this phone. Wait for sync and try again.</string>
     <string name="publish_invalid">The server rejected the settings. Check the page before trying again.</string>
-    <string name="publish_conflict">The name may be taken or the item may need to sync. Check again.</string>
+    <string name="publish_conflict">The plant or cutting may not be on the server yet, or the collection may have too many shared pages. Wait for sync and try again.</string>
+    <string name="publish_name_taken">That name is taken. Try another.</string>
+    <string name="publish_full">This collection already has %1$d shared pages. Turn one off to share another.</string>
+    <string name="publish_not_synced">This plant or cutting isn\'t on the server yet. Wait for sync and try again.</string>
+    <string name="publish_waiting">Contacting the server…</string>
     <string name="publish_limit">You have reached the limit. Check again later.</string>
     <string name="publish_unknown">We could not confirm whether the page is public. Connect to the internet and check again.</string>
     <string name="publish_retry">Check again</string>

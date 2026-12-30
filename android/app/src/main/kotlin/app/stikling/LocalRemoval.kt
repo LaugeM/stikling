@@ -45,11 +45,14 @@ internal data class Waiting(
     val items: Set<WaitingItem> = emptySet(),
     /** The entries on the upload lists. */
     val uploads: Set<WaitingItem> = emptySet(),
+    /** Tag renames the public pages haven't followed yet, each with its collection. They are among the [changes]. */
+    val renames: Set<Pair<RecordSpace, String>> = emptySet(),
 ) {
     val nothing: Boolean get() = this == Waiting()
 
     /** Something changed again since has a new mark, so it counts as new. */
     fun isWithin(accepted: Waiting) = accepted.items.containsAll(items) && accepted.uploads.containsAll(uploads) &&
+        accepted.renames.containsAll(renames) &&
         gone.size <= accepted.gone.size && accepted.gone.containsAll(gone)
 }
 
@@ -63,6 +66,8 @@ internal class LocalRemoval(
     private val media: MediaStore,
     /** Drops what the phone keeps about a space outside the database. */
     private val forget: (RecordSpace) -> Unit,
+    /** The tag renames still to be sent for a collection. */
+    private val renames: suspend (RecordSpace) -> Set<String> = { emptySet() },
 ) {
     suspend fun people(): List<OnPhone> {
         val images = media.spaces()
@@ -98,6 +103,13 @@ internal class LocalRemoval(
                 items = waiting.items + here.records,
             )
             if (space.owner != RecordOwner.Collection) continue
+            // Only an editor can send them, and a collection the account can't open is counted as a whole.
+            val renamed = if (unknown || role != null) renames(space) else emptySet()
+            waiting = waiting.copy(
+                changes = waiting.changes + renamed.size,
+                canSend = waiting.canSend || renamed.isNotEmpty() && (unknown || role == CollectionRole.Editor),
+                renames = waiting.renames + renamed.map { space to it },
+            )
             val uploads = media.photoUploads(space, null, Int.MAX_VALUE).mapNotNull { it.item(space, SyncKinds.PHOTOS) } +
                 media.fileUploads(space, null, Int.MAX_VALUE).mapNotNull { it.item(space, SyncKinds.FILES) }
             val listed = uploads.map { it.key }.toSet()

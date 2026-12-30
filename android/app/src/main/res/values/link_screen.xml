@@ -26,5 +26,9 @@
     <string name="link_screen_unnamed_plant">Unnamed plant</string>
     <string name="link_screen_unnamed_propagation">Unnamed propagation</string>
     <string name="link_screen_name_unknown">Name unknown</string>
-    <string name="link_screen_load_failed">The preview couldn\'t be loaded. Close the tab and open it again.</string>
+    <string name="link_screen_load_failed">The preview couldn\'t be loaded. Go back and open this page again.</string>
+    <plurals name="link_screen_uploading">
+        <item quantity="one">%1$d photo is still uploading. It shows on the page once it\'s up.</item>
+        <item quantity="other">%1$d photos are still uploading. They show on the page once they\'re up.</item>
+    </plurals>
 </resources>

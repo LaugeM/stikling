@@ -126,6 +126,30 @@ internal object PublicPageRules {
     }
 }
 
+/** This page with the settings from the form. Its name, address and language stay the server's. */
+internal fun PublicPage.withSettings(draft: PublicPage) = copy(
+    title = PublicPageRules.clean(draft.title), line = PublicPageRules.clean(draft.line),
+    layout = draft.layout, order = draft.order, showPropagations = draft.showPropagations,
+    showSwap = draft.showSwap, showWishlist = draft.showWishlist, showStories = draft.showStories,
+    searchable = draft.searchable, swapRequests = draft.swapRequests,
+    swapContact = if (draft.swapRequests) PublicPageRules.clean(draft.swapContact) else swapContact,
+)
+
+/** The form for this newer page: what was changed in [draft] since [from] stays, and the rest follows the page. */
+internal fun PublicPage.keepingEdits(from: PublicPage, draft: PublicPage): PublicPage {
+    val page = this
+    fun <T> pick(of: (PublicPage) -> T): T = if (of(draft) == of(from)) of(page) else of(draft)
+    fun words(of: (PublicPage) -> String?): String? =
+        if (PublicPageRules.clean(of(draft)) == PublicPageRules.clean(of(from))) of(page) else of(draft)
+    return copy(
+        title = words { it.title }, line = words { it.line }, layout = pick { it.layout }, order = pick { it.order },
+        showPropagations = pick { it.showPropagations }, showSwap = pick { it.showSwap },
+        showWishlist = pick { it.showWishlist }, showStories = pick { it.showStories },
+        searchable = pick { it.searchable }, swapRequests = pick { it.swapRequests },
+        swapContact = words { it.swapContact },
+    )
+}
+
 /** Whether a filter kind has cuttings to show. A tag is only on plants, so a tag page has none. */
 internal fun PageFilter.hasCuttings(): Boolean = kind != FilterKinds.Tag
 
@@ -138,7 +162,13 @@ internal fun PageFilter.hasCuttings(): Boolean = kind != FilterKinds.Tag
 @Composable
 internal fun PageForm(page: PublicPage, onSave: (PublicPage) -> Unit, onName: (String?) -> Unit) {
     val saver = Saver<PublicPage, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
-    var draft by rememberSaveable(page, stateSaver = saver) { mutableStateOf(page) }
+    var draft by rememberSaveable(page.id, stateSaver = saver) { mutableStateOf(page) }
+    // The page the draft was last compared with. Saving the name or another device can change it.
+    var base by rememberSaveable(page.id, stateSaver = saver) { mutableStateOf(page) }
+    if (base != page) {
+        draft = page.keepingEdits(base, draft)
+        base = page
+    }
     val update: (PublicPage) -> Unit = { draft = it }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (page.filter == null) NameSection(page, onName)
@@ -161,9 +191,8 @@ internal fun PageForm(page: PublicPage, onSave: (PublicPage) -> Unit, onName: (S
                 error = if (invalid) stringResource(R.string.page_form_contact_invalid) else null)
         }
         SearchSection(draft, update)
-        PrimaryButton(stringResource(R.string.page_form_apply), !invalid && draft != page, {
-            onSave(draft.copy(title = PublicPageRules.clean(draft.title), line = PublicPageRules.clean(draft.line),
-                swapContact = if (draft.swapRequests) contact else page.swapContact))
+        PrimaryButton(stringResource(R.string.page_form_apply), !invalid && page.withSettings(draft) != page, {
+            onSave(page.withSettings(draft))
         })
     }
 }
@@ -174,6 +203,13 @@ private fun NameSection(page: PublicPage, onName: (String?) -> Unit) {
     var editing by rememberSaveable(page.id) { mutableStateOf(false) }
     var confirmingRemove by rememberSaveable(page.id) { mutableStateOf(false) }
     var nameText by rememberSaveable(page.id) { mutableStateOf("") }
+    var shownName by rememberSaveable(page.id) { mutableStateOf(page.name) }
+    if (shownName != page.name) {
+        shownName = page.name
+        confirmingRemove = false
+        // The typed name was saved. Another name can come from another device, and then the typing stays.
+        if (PublicPageRules.normalizeName(nameText) == page.name) editing = false
+    }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.page_form_name_heading), Modifier.semantics { heading() },

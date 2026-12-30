@@ -19,6 +19,8 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.problems.*
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Composable
 internal fun VisibilityScreen(
@@ -29,29 +31,46 @@ internal fun VisibilityScreen(
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf(emptyList<PublicItem>()) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
+    var readFailed by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
+    var again by remember { mutableIntStateOf(0) }
+    val revision by app.collectionView.collectAsState()
+    val turns = remember { Mutex() }
     var search by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    fun refresh(row: RawRecord? = null, visible: Boolean = false) {
+    suspend fun read() {
+        list = withContext(Dispatchers.Default) { publicItems(store, active, language, SubjectNames(app.resources)) }
+        readFailed = false
+    }
+    fun save(row: RawRecord, visible: Boolean) {
         if (busy || !isCurrent()) return
         busy = true
-        error = false
+        saveFailed = false
         scope.launch {
             try {
-                list = withContext(Dispatchers.Default) {
-                    if (row != null) setVisibility(store, active, isCurrent, saved, row, visible)
-                    publicItems(store, active, language, SubjectNames(app.resources))
+                turns.withLock {
+                    withContext(Dispatchers.Default) { setVisibility(store, active, isCurrent, saved, row, visible) }
+                    read()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                error = true
+                saveFailed = true
             } finally {
                 busy = false
             }
         }
     }
-    LaunchedEffect(active) { refresh() }
+    // A sync can bring newer versions, and only the version that is shown can be saved over.
+    LaunchedEffect(active, revision, again) {
+        try {
+            turns.withLock { read() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            readFailed = true
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -60,16 +79,16 @@ internal fun VisibilityScreen(
             Muted(stringResource(R.string.publish_visibility_hint))
             Field(stringResource(R.string.publish_find), search, { search = it })
         }
-        if (error) stickyHeader {
+        if (readFailed || saveFailed) stickyHeader {
             Panel {
                 ErrorLine(stringResource(R.string.publish_visibility_error))
-                PrimaryButton(stringResource(R.string.publish_retry), !busy, { refresh() })
+                PrimaryButton(stringResource(R.string.publish_retry), !busy, { saveFailed = false; again++ })
             }
         }
         items(list.filter { it.name.contains(search.trim(), true) }, key = { it.row.key.kind + it.row.key.id }) { item ->
             Panel {
                 val id = item.row.key.id
-                CheckRow(item.name, !item.hidden, { refresh(item.row, it) },
+                CheckRow(item.name, !item.hidden, { save(item.row, it) },
                     stringResource(if (item.propagation) R.string.publish_cutting else R.string.publish_plant))
                 if (item.photos.isNotEmpty()) {
                     SecondaryButton(stringResource(R.string.publish_photos, item.photoIds.size, item.photos.size),
@@ -77,7 +96,7 @@ internal fun VisibilityScreen(
                     if (expanded == id) for ((index, photo) in item.photos.withIndex()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             LocalPhoto(app.media, active.space, PlantPicture(photo.key.id, null, null), item.name, Modifier.size(88.dp))
-                            CheckRow(stringResource(R.string.publish_photo, index + 1), !photo.hidden(), { refresh(photo, it) })
+                            CheckRow(stringResource(R.string.publish_photo, index + 1), !photo.hidden(), { save(photo, it) })
                         }
                     }
                 }
