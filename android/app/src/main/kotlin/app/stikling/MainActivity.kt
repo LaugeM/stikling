@@ -818,7 +818,7 @@ internal fun StiklingApp(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
                                             addPlant = { selectTab(Tab.Plants, newPlant = true) },
                                             addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
-                                            fromToday = returnToToday && more.previous == null,
+                                            rootFromToday = returnToToday && more.previous == null,
                                             showPlants = { selectTab(Tab.Plants, figure = true) },
                                             showPropagations = { selectTab(Tab.Propagate, figure = true) },
                                         ))
