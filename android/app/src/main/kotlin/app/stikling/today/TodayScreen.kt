@@ -295,7 +295,14 @@ private fun LazyListScope.ready(
             }
         }
     }
-    state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
+    state.upcoming?.let { message ->
+        item(key = "upcoming") {
+            Column {
+                Reminder(message)
+                if (canEdit && awayActions?.canEdit == true) awayActions.sitter?.let { SitterButton(it) }
+            }
+        }
+    }
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) {
@@ -463,6 +470,13 @@ private fun EasyDayAnnouncer(state: TodayUi.Ready?) {
         before = easy
     }
     Announced { said?.let { text -> Box(Modifier.size(1.dp).semantics { contentDescription = text }) } }
+}
+
+@Composable
+private fun SitterButton(open: () -> Unit) {
+    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.sitter_sheet_away_sitter_sheet))
+    }
 }
 
 @Composable
@@ -834,11 +848,7 @@ private fun AwayBlock(away: AwayUi, actions: TodayAwayActions?) {
                 ) {
                     Text(stringResource(R.string.away_today_change))
                 }
-                actions.sitter?.let { open ->
-                    TextButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.sitter_sheet_away_sitter_sheet))
-                    }
-                }
+                actions.sitter?.let { SitterButton(it) }
             }
             if (actions.state.failed) {
                 Message(
