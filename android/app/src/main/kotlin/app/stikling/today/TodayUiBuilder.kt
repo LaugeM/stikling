@@ -701,7 +701,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         meta = meta,
         thumb = thumb,
         subjectId = subjectId,
-        open = subjectId?.takeIf { thumb.kind != ThumbKind.Propagation }?.let { "plant:$it" },
+        open = subjectId?.let { if (thumb.kind == ThumbKind.Propagation) "propagation:$it" else "plant:$it" },
         details = details,
         description = (listOfNotNull(name, badge, alert, meta.ifEmpty { null }, thumb.days?.let(::days)) + details).joinToString(", "),
     )

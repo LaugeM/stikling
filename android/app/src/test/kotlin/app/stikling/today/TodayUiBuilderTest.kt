@@ -255,6 +255,7 @@ class TodayUiBuilderTest {
         assertEquals("${row.name}, Fertilise · last 30 days ago", row.description)
         val change = ui.section("changeWater").rows.single()
         assertEquals("Jar", change.name)
+        assertEquals("propagation:${id(4)}", change.open)
         assertEquals("Water not changed yet", change.meta)
         assertEquals(12, change.thumb.days)
     }
