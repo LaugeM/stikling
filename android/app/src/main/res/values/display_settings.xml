@@ -1,4 +1,7 @@
 <resources>
+    <string name="display_arrived">Arrived %1$s</string>
+    <string name="display_repotted">Repotted %1$s</string>
+    <string name="display_moved">Moved %1$s</string>
     <string name="display_contrast">Higher contrast</string>
     <string name="display_contrast_hint">Make text and edges easier to see.</string>
     <string name="display_motion">Reduce motion</string>

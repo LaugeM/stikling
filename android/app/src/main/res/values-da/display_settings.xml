@@ -1,4 +1,7 @@
 <resources>
+    <string name="display_arrived">Kom hjem %1$s</string>
+    <string name="display_repotted">Ompottet %1$s</string>
+    <string name="display_moved">Flyttet %1$s</string>
     <string name="display_contrast">Højere kontrast</string>
     <string name="display_contrast_hint">Gør tekst og kanter tydeligere.</string>
     <string name="display_motion">Mindre bevægelse</string>
