@@ -1,0 +1,18 @@
+<resources>
+    <string name="all_photos_title">Alle billeder</string>
+    <string name="all_photos_plant_label">Plante</string>
+    <string name="all_photos_all_plants">Alle planter</string>
+    <string name="all_photos_room_label">Rum</string>
+    <string name="all_photos_all_rooms">Alle rum</string>
+    <string name="all_photos_tag_label">Tag</string>
+    <string name="all_photos_all_tags">Alle tags</string>
+    <string name="all_photos_empty">Billeder du tilføjer til planter og stiklinger, vises her.</string>
+    <string name="all_photos_empty_link">Se dine planter</string>
+    <string name="all_photos_no_match">Ingen billeder passer.</string>
+    <string name="all_photos_tile_label">%1$s, %2$s</string>
+    <string name="all_photos_show_earlier">Vis tidligere</string>
+    <string name="all_photos_read_failed">Kunne ikke læse billederne.</string>
+    <string name="all_photos_filter_value">%1$s: %2$s</string>
+    <string name="all_photos_format_month">LLLL yyyy</string>
+    <string name="all_photos_format_day">d. MMM yyyy</string>
+</resources>

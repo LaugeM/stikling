@@ -61,6 +61,8 @@ internal class ProfileActions(
 internal fun BatchProfile(
     batch: Batch, history: BatchHistory, text: PropagationText, photos: LocalPhotos, actions: ProfileActions,
     list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
+    /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
+    openPhoto: String? = null,
 ) = Column(Modifier.fillMaxSize()) {
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
@@ -83,10 +85,24 @@ internal fun BatchProfile(
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
     val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description) } }
+    val pictures = remember(batch) { batch.photos.map { PlantPicture(it.id, it.takenAt, it.description) } }
     val reference = stringResource(R.string.prop_reference)
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
-    viewer?.takeIf { id -> references.any { it.id == id } }?.let {
-        PhotoViewer(references, it, batch.displayName, text.diary, batch.today, photos.pages, reference) { viewer = null }
+    // A photo asked for from All photos opens once the profile is read, and not again once it is closed,
+    // so a closed viewer stays closed through a turn of the phone
+    var photoOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openPhoto) {
+        val wanted = openPhoto ?: return@LaunchedEffect
+        if (photoOpened == wanted) return@LaunchedEffect
+        photoOpened = wanted
+        // As on the web, nothing happens when the photo isn't on this page
+        if (pictures.any { it.id == wanted } || references.any { it.id == wanted }) viewer = wanted
+    }
+    viewer?.let { id ->
+        // A photo removed while its viewer was open closes with it
+        val others = references.any { it.id == id }
+        val row = if (others) references else pictures
+        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others }) { viewer = null }
     }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {

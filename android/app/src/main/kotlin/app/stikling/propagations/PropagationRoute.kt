@@ -72,7 +72,10 @@ internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace
 internal fun PropagationRoute(
     view: CollectionView,
     /** The propagation to show without the list, from another page that [onBack] goes back to. */
-    start: String? = null, onBack: () -> Unit = {}, backLabel: Int = R.string.back,
+    start: String? = null,
+    /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
+    startPhoto: String? = null,
+    onBack: () -> Unit = {}, backLabel: Int = R.string.back,
     /** Opens a plant that was potted up, or null to show it on top of this page. */
     openPlant: ((String) -> Unit)? = null,
     /** Opens the form for a propagation, or null to show it on top of this page. */
@@ -298,7 +301,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), growth = growth)
+                                            ), growth = growth, openPhoto = startPhoto)
                                         }
                                     }
                                 }
