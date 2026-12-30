@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.serialization.json.Json
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -85,10 +87,14 @@ import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.MissingPhotosCard
 import app.stikling.photos.PhotoLaunchers
+import app.stikling.photos.PhotoTarget
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
+import app.stikling.plantform.ExternalFormExit
+import app.stikling.plantform.UnsavedForm
+import app.stikling.plantform.UnsavedForms
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -104,6 +110,8 @@ import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
+import app.stikling.round.OnePlantUi
+import app.stikling.round.rememberOnePlantModel
 import app.stikling.maps.LocalMapRound
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
@@ -252,43 +260,69 @@ class MainActivity : StiklingActivity() {
                 // The counts come back when the activity is recreated, so only one that has grown is a new tap
                 var seenToday by rememberSaveable { mutableIntStateOf(0) }
                 var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
-                // A round saves each answer at once, but these two can hold a note or choices that would be lost.
-                // Saved, since Add photos can cover the note, and then nothing tells of it again when the phone is turned.
-                var noteTyped by rememberSaveable(onePlant) { mutableStateOf(false) }
+                val unsaved = rememberUnsavedForms()
+                var external by rememberSaveable(stateSaver = ExternalFormExit.saver) { mutableStateOf(ExternalFormExit()) }
                 var photosChosen by rememberSaveable(addPhotos) { mutableStateOf(false) }
-                var askToLeave by rememberSaveable { mutableStateOf(false) }
-                // Counts only the taps that weren't declined, so the tabs don't jump to Today for one that was
-                var goToToday by rememberSaveable { mutableIntStateOf(0) }
+                val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
+                // Read the same draft and submission even when Add photos is on top of Just one plant.
+                val one = onePlantOpen?.let { rememberOnePlantModel(it, checkNotNull(active)) }
+                val oneState = one?.state?.collectAsStateWithLifecycle()?.value
+                val photoState = if (one != null || addPhotos) app.photos.state.collectAsStateWithLifecycle().value else null
+                fun writing(state: OnePlantUi?, busyPhotos: Set<PhotoTarget?>): Boolean {
+                    val plant = state as? OnePlantUi.Showing
+                    return unsaved.isSaving || addPhotos && null in busyPhotos || plant?.busy == true ||
+                        plant != null && busyPhotos.any { it?.space == active?.space && it?.id == plant.key }
+                }
+                val saving = writing(oneState, photoState?.busy?.keys.orEmpty())
+                fun savingNow() = writing(one?.state?.value, app.photos.state.value.busy.keys)
+                val noteTyped = one?.draft?.leftBehind(null) != null
+                val hasCover = addPhotos || onePlant != null || visit != null
+                fun lost() = unsaved.remaining(external.tabs, view.space.id, received != null)
+                fun beforeCover() {
+                    // Capture the tab while its actual forms are still drawn, not after a Scaffold subcomposition is disposed.
+                    unsaved.beforeCover?.invoke()?.let { external = external.copy(tabs = it) }
+                }
+                fun showPhotos() {
+                    beforeCover()
+                    addPhotos = true
+                }
                 fun uncover() {
                     round = null
                     onePlant = null
                     addPhotos = false
-                    // A link that waits opens a page of its own, which Today would close again
-                    if (received == null) goToToday++
                 }
                 fun tapped() {
-                    if (noteTyped || photosChosen) askToLeave = true else uncover()
+                    val dirty = hasCover && (noteTyped || photosChosen || lost().isNotEmpty())
+                    external = external.tap(view.space.id, received, dirty, savingNow(), ::uncover)
                 }
-                // After Android has stopped the app, the pages only know what was typed once the records are here
-                val ready = active != null || sync.localLoaded
+                val ready = active != null || sync.localLoaded && onePlant == null && visit == null
                 LaunchedEffect(openToday.intValue, ready) {
                     if (ready && openToday.intValue != seenToday) {
                         seenToday = openToday.intValue
                         tapped()
                     }
                 }
-                LaunchedEffect(received, ready) { if (ready && received != null) tapped() }
+                // Links wait for a write. Widget taps during a write don't abandon its result or run later.
+                LaunchedEffect(received, active, saving) {
+                    if (received != null && active != null && hasCover && !saving) tapped()
+                }
                 LaunchedEffect(openPhotos.intValue) {
                     if (openPhotos.intValue != seenPhotos) {
                         seenPhotos = openPhotos.intValue
-                        addPhotos = true
+                        // Shared files still wait in the inbox if the form must stay to hear how its save went.
+                        if (!savingNow() && unsaved.asked.isEmpty()) showPhotos()
                     }
                 }
-                val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
+                LaunchedEffect(active, external.questionIn) {
+                    if (active != null && external.questionIn != null && external.questionIn != active.space.id) {
+                        external = external.stay()
+                        received = null
+                    }
+                }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
                 }
-                val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
+                val startOnePlant = { beforeCover(); onePlant = "$scope|${System.nanoTime()}" }
                 if (addPhotos) {
                     AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
                 } else if (open != null) {
@@ -300,11 +334,14 @@ class MainActivity : StiklingActivity() {
                         today.refresh(active)
                     }
                 } else if (onePlantOpen != null) {
-                    OnePlantRoute(onePlantOpen, checkNotNull(active), { noteTyped = it }) {
+                    OnePlantRoute(onePlantOpen, checkNotNull(active)) {
                         onePlant = null
                         today.refresh(active)
                     }
-                } else tabs.SaveableStateProvider("tabs") {
+                } else if (onePlant != null || visit != null) {
+                    // Its collection isn't ready yet. Do not mount the covered tabs and replace their saved exit information.
+                    CollectionUnavailable(sync)
+                } else tabs.KeepPage("tabs") {
                     StiklingApp(
                         account,
                         if (active == null) TodayUi.Loading else todayState,
@@ -315,23 +352,30 @@ class MainActivity : StiklingActivity() {
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
                         forgetPlants = { plants.removeState(view.space.id) },
-                        onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
+                        onStartRound = { beforeCover(); round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
                         awayState = todayAwayState,
                         onImBack = { owner -> today.imBack(owner) },
                         comingBackState = todayComingBackState,
                         onAnswerNote = { owner, note, again -> today.answerComingBack(owner, note, again) },
-                        photos = { AddPhotosRow(app, active) { addPhotos = true } },
-                        missingPhotos = { open -> MissingPhotosCard(app, active, open) { addPhotos = true } },
+                        photos = { AddPhotosRow(app, active, ::showPhotos) },
+                        missingPhotos = { open -> MissingPhotosCard(app, active, open, ::showPhotos) },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
                             appearance.systemColours = enabled
                             systemColours = enabled
                         },
-                        openToday = goToToday,
-                        receivedLink = received, onReceived = { received = null },
+                        openToday = external.today,
+                        receivedLink = received.takeIf { external.questionIn == null },
+                        onReceived = { received = null },
+                        unsaved = unsaved,
+                        takeApproval = { destination ->
+                            val answer = external.approved(view.space.id, destination)
+                            external = external.handled(destination)
+                            answer
+                        },
                         removal = app.removal,
                         peopleSync = app.sync,
                         personalSettings = personalSettings,
@@ -368,12 +412,27 @@ class MainActivity : StiklingActivity() {
                         }
                     }
                 }
-                if (askToLeave) LeaveDialog(stay = {
-                    askToLeave = false
-                    received = null
-                }) {
-                    askToLeave = false
-                    uncover()
+                if (external.questionIn == view.space.id && ready && !saving) {
+                    val shownLink = received
+                    val forms = lost()
+                    val count = forms.size + (if (noteTyped) 1 else 0) + (if (photosChosen) 1 else 0)
+                    val here = count == 1 && (addPhotos && photosChosen || !addPhotos && noteTyped)
+                    if (count == 0) {
+                        // Only a model-only sheet may have been lost. An unanswered question is never permission to navigate.
+                        if (!addPhotos || photoState?.waiting != null) LaunchedEffect(Unit) {
+                            external = external.stay()
+                            received = null
+                        }
+                    } else LeaveDialog(photos = forms.any { it.photos }, elsewhere = if (here) 0 else count, stay = {
+                        external = external.stay()
+                        received = null
+                    }) {
+                        val current = app.collectionView.value.space.id
+                        if (current != view.space.id) {
+                            external = external.stay()
+                            received = null
+                        } else if (received == shownLink) external = external.leave(current, shownLink, forms, savingNow(), ::uncover)
+                    }
                 }
             } }
         }
@@ -458,6 +517,8 @@ internal fun StiklingApp(
     /** Drops the filters and pages the list of plants was left with. */
     forgetPlants: () -> Unit = {},
     receivedLink: String? = null, onReceived: () -> Unit = {},
+    unsaved: UnsavedForms = rememberUnsavedForms(),
+    takeApproval: (String) -> List<String>? = { null },
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -499,7 +560,6 @@ internal fun StiklingApp(
     LaunchedEffect(problems == null) { if (problems == null) problemPages.removeState("problems") }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
-    val unsaved = rememberUnsavedForms()
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     // The list on screen was opened from a figure on Your collection, so Back leads there again
@@ -523,23 +583,31 @@ internal fun StiklingApp(
             current = Tab.Today
         }
     }
-    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
+    fun startsOver(tab: Tab) = tab != current || searchOpen || problems != null
+    fun dropsOnTab(tab: Tab, resume: Boolean = false, replacesPlants: Boolean = false): (UnsavedForm, Boolean) -> Boolean =
+        { form, drawn ->
+            startsOver(tab) && drawn || when (form.place) {
+                // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
+                FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
+                FormPlace.Propagate -> startsOver(tab) && !resume && (tab == Tab.Propagate ||
+                    current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
+                // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
+                FormPlace.Plants -> replacesPlants && form.space == collection.space.id
+            }
+        }
+    fun selectTab(
+        tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false,
+        page: MoreDestination? = null, agreed: List<String>? = null,
+    ) {
         val allPlants = figure && tab == Tab.Plants
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
         val resume = tab == Tab.Propagate && !newPropagation &&
             unsaved.hasCoveredPropagation(collection.space.id)
-        val startsOver = tab != current || searchOpen || problems != null
-        unsaved.ask({ form, drawn ->
-            startsOver && drawn || when (form.place) {
-                // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
-                FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
-                FormPlace.Propagate -> startsOver && !resume && (tab == Tab.Propagate ||
-                    current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
-                // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
-                FormPlace.Plants -> (newPlant || allPlants) && form.space == collection.space.id
-            }
-        }) {
+        val startsOver = startsOver(tab)
+        val drops = dropsOnTab(tab, resume, newPlant || allPlants)
+        // External taps belong to the collection now on screen, also when a previous tab is only just being restored.
+        unsaved.ask(agreed, { form, drawn -> (agreed == null || form.space == collection.space.id) && drops(form, drawn) }) {
             if (startsOver && !resume) covered.removeState(tab.name)
             if (allPlants) forgetPlants()
             if (newPlant) addPlant = true
@@ -554,13 +622,21 @@ internal fun StiklingApp(
             current = tab
         }
     }
+    fun dropsOnLink(form: UnsavedForm, drawn: Boolean) = form.space == collection.space.id && (drawn ||
+        searchOpen && form.place == FormPlace.Search || problems != null && form.place == FormPlace.Problems ||
+        current != Tab.More && form.place == FormPlace.More)
     fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
+    val snapshot by rememberUpdatedState { unsaved.coveredTabs(collection.space.id, dropsOnTab(Tab.Today), ::dropsOnLink) }
+    DisposableEffect(unsaved) {
+        unsaved.beforeCover = { snapshot() }
+        onDispose { unsaved.beforeCover = null }
+    }
     LaunchedEffect(receivedLink, sync.active) {
         if (receivedLink != null && sync.active != null) {
             // The question does nothing during a save or while another one is open, and the link would be lost.
             while (unsaved.isSaving || unsaved.asked.isNotEmpty()) delay(200)
             val token = receivedToken(receivedLink)
-            unsaved.ask({ _, drawn -> drawn }) {
+            unsaved.ask(takeApproval("link:$receivedLink"), ::dropsOnLink) {
                 searchOpen = false
                 problems = null
                 openMore(ReceivePage(token, receivedLink.takeIf { token == null }))
@@ -572,7 +648,7 @@ internal fun StiklingApp(
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
         seenToday = openToday
-        if (tapped) selectTab(Tab.Today)
+        if (tapped) selectTab(Tab.Today, agreed = takeApproval("today:$openToday").orEmpty())
     }
     BackHandler(enabled = searchOpen || problems != null || current != Tab.Today) {
         when {
