@@ -73,7 +73,7 @@ internal fun goneSpots(view: RoomPageView, had: Boolean) =
 
 /** What can be done with the setup of a place. Null on the whole when the person may only look. */
 internal class AboutActions(
-    val onWindows: (List<WindowDirection>) -> Unit,
+    val onWindow: (WindowDirection, Boolean) -> Unit,
     val onLightCheck: () -> Unit,
     val onOutdoors: (Boolean) -> Unit,
     val onFrostFree: (Boolean) -> Unit,
@@ -261,11 +261,7 @@ private fun WindowsSection(view: RoomPageView, actions: AboutActions?, busy: Boo
                 PickChip(
                     stringResource(windowName(direction)),
                     on,
-                    {
-                        actions.onWindows(
-                            if (on) view.details.windows - direction else view.details.windows + direction,
-                        )
-                    },
+                    { actions.onWindow(direction, !on) },
                     enabled = !busy,
                 )
             }

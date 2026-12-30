@@ -191,6 +191,78 @@ class ProblemsSessionTest {
         assertEquals(day(0).toString(), data("pestCases", ProblemRecords.thrips).text("planStoppedOn"))
     }
 
+    /** Device A opened Move on the shown step; the second session finishes it before Save. */
+    @Test
+    fun aMoveDoesNotPostponeEitherStepAfterAnotherDeviceCompletesTheShownOne() = runBlocking {
+        val one = id(7020)
+        val two = id(7021)
+        val caseId = id(702)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planSteps":[{"id":"$one","what":"Spray"},{"id":"$two","daysAfter":5,"what":"Rinse"}]}""",
+        )
+        val phone = session()
+        val shown = phone.load().cases.single { it.id == caseId }.view
+        val first = requireNotNull(shown.step).id
+        val otherDevice = session()
+        otherDevice.treat(caseId, TreatInput(PestTreatmentKind.Treated, day(0), stepId = first, round = shown.round))
+        assertEquals(two, phone.load().cases.single { it.id == caseId }.view.step?.id)
+        val savesBefore = saves
+        assertTrue("The open Move no longer names a current step",
+            runCatching { phone.moveStep(caseId, first, shown.round, day(9)) }.isFailure)
+        assertTrue("Neither the completed nor the next step was moved", all("putOffs").isEmpty())
+        assertEquals(savesBefore, saves)
+        assertEquals(day(5), phone.load().cases.single { it.id == caseId }.view.nextDue)
+    }
+
+    /** In a repeating plan the id can be unchanged but Move is for one round, not the next. */
+    @Test
+    fun anOldMoveCannotDelayANewRoundOrAStoppedOrDeletedCase() = runBlocking {
+        val caseId = id(705)
+        val first = id(7050)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planRepeatAfterDays":5,"planSteps":[{"id":"$first","what":"Spray"}]}""",
+        )
+        val phone = session()
+        val other = session()
+        other.skip(caseId, first, 1)
+        assertEquals(2, phone.load().cases.single { it.id == caseId }.view.round)
+        assertTrue("The identity includes the round", runCatching { phone.moveStep(caseId, first, 1, day(9)) }.isFailure)
+        phone.moveStep(caseId, first, 2, day(7)) // A newly opened Move for round two still works.
+        val before = all("putOffs")
+        other.stopPlan(caseId)
+        assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(11)) }.isFailure)
+        other.deleteCase(caseId)
+        assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(12)) }.isFailure)
+        assertEquals(before, all("putOffs"))
+    }
+
+    /** A late tap or a delayed screen write must not log the same plan step for two devices. */
+    @Test
+    fun aStepAlreadyLoggedByAnotherDeviceCannotBeLoggedOrSkippedAgain() = runBlocking {
+        val caseId = id(706)
+        val first = id(7060)
+        val second = id(7061)
+        store.put(
+            "pestCases", """{"id":"$caseId","startedOn":"${day(-3)}","planStartedOn":"${day(-3)}","planSteps":[{"id":"$first","what":"Spray"},{"id":"$second","what":"Rinse"}]}""",
+        )
+        val phone = session()
+        val secondDevice = session()
+        val input = TreatInput(PestTreatmentKind.Treated, day(0), what = "Soap", stepId = first, round = 1)
+        secondDevice.treat(caseId, input)
+        val oldLog = runCatching { phone.treat(caseId, input.copy(note = "Stale form")) }
+        val oldSkip = runCatching { phone.skip(caseId, first, 1) }
+        assertEquals("Stale log and skip must not append more treatments", 1, all("pestTreatments").size)
+        assertTrue(oldLog.isFailure && oldSkip.isFailure)
+        // The next step, or a treatment deliberately off plan, can still be recorded.
+        phone.treat(caseId, input.copy(stepId = null, round = 0, note = "Extra treatment"))
+        val extra = all("pestTreatments").single { it.text("notes") == "Extra treatment" }
+        assertEquals(JsonNull, extra["planStepId"])
+        assertEquals("0", extra.text("planRound"))
+        assertEquals(second, phone.load().cases.single { it.id == caseId }.view.step?.id)
+        phone.skip(caseId, second, 1)
+        assertEquals(3, all("pestTreatments").size)
+    }
+
     @Test
     fun aCaseIsEditedCountedMarkedAndDeleted() = runBlocking {
         val session = session()

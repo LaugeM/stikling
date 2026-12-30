@@ -190,6 +190,7 @@ internal fun RoomsScreen(
     var draft by rememberSaveable(open) { mutableStateOf("") }
     // Null while it is the name that is saved, so it follows one that is changed on another device
     var renamed by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var removeTarget by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var sheetMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinId by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinName by rememberSaveable(open) { mutableStateOf("") }
@@ -493,8 +494,8 @@ internal fun RoomsScreen(
                             hadSpots = hadSpots,
                         ),
                         actions = if (access == null || view == null) null else AboutActions(
-                            onWindows = { windows ->
-                                submit(Saving.Switch) { change { setWindows(view.place.id, windows) } }
+                            onWindow = { direction, on ->
+                                submit(Saving.Switch) { change { setWindow(view.place.id, direction, on) } }
                             },
                             onLightCheck = {
                                 light = LightDraft()
@@ -584,7 +585,7 @@ internal fun RoomsScreen(
                 ActionRow(
                     stringResource(if (spot) R.string.rooms_remove_spot else R.string.rooms_remove_room),
                     stringResource(R.string.rooms_remove_hint),
-                    { show(Sheet.Remove) },
+                    { removeTarget = id; show(Sheet.Remove) },
                 )
             }
         }
@@ -644,7 +645,13 @@ internal fun RoomsScreen(
                 onCancel = { show(null) },
             )
         }
-        Sheet.Remove -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+        Sheet.Remove -> if (removeTarget != id) {
+            // A live update or a restored old dialog cannot rename the target of a destructive action.
+            LaunchedEffect(removeTarget, id) {
+                show(null)
+                pageMessage = resources.getString(R.string.garden_changed)
+            }
+        } else PlaceSheet(here.name, onDismiss = { show(null) }) {
             Question(
                 stringResource(R.string.rooms_remove_ask, here.name),
                 stringResource(R.string.rooms_remove_hint),

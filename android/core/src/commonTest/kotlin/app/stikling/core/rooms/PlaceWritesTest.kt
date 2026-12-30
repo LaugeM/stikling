@@ -80,6 +80,32 @@ class PlaceWritesTest {
     }
 
     @Test
+    fun aRemovalConfirmedForARoomCannotDeleteTheRoomItWasMergedIntoOnAnotherDevice() {
+        val source = place(1, "Study", ""","mergedIntoId":"${id(2)}","deletedAt":"2026-10-25T10:00:00Z" """)
+        val kept = place(2, "Office")
+        val sill = place(3, "Sill", ""","roomId":"${id(2)}" """)
+        val afterThePull = writes(listOf(source, kept, sill))
+
+        val refusal = assertFailsWith<PlaceRefused> { afterThePull.remove(id(1), emptyList(), emptyList()) }
+
+        assertEquals(PlaceRefusal.Gone, refusal.reason)
+        // The kept room is not permanently protected: a genuinely new confirmation for it still works.
+        assertEquals(setOf(id(2), id(3)), afterThePull.remove(id(2), emptyList(), emptyList()).map { it.key.id }.toSet())
+    }
+
+    @Test
+    fun pressingOneDirectionCannotLoseAnotherDevicesWindowChange() {
+        // The room page still shows North. A pull has removed North and added West before the tap on East saves.
+        val current = place(1, "Office", ""","windows":["West","Skylight"] """)
+        val edited = writes(listOf(current)).setWindow(id(1), WindowDirection.East, true).single()
+        val windows = edited.data.webField("windows")!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+        assertEquals(setOf("West", "East", "Skylight"), windows)
+
+        // The same old page's request to take North off is already satisfied. It should not queue any write.
+        assertTrue(writes(listOf(current)).setWindow(id(1), WindowDirection.North, false).isEmpty())
+    }
+
+    @Test
     fun aRemovalIsWrittenInEverySpelling() {
         val office = place(1, "Office", ""","deletedAt":null,"DeletedAt":null""")
 

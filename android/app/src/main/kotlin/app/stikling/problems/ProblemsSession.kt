@@ -3,7 +3,12 @@ package app.stikling.problems
 import app.stikling.ActiveRecords
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
+import app.stikling.core.model.PestCase
+import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.webField
+import app.stikling.core.today.PestService
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.problems.TreatmentPlanDraft
@@ -38,6 +43,8 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** A treatment or check as the form on a case holds it. */
 internal data class TreatInput(
@@ -100,6 +107,7 @@ internal class ProblemsSession(
         val case = record(RecordKinds.pestCases, caseId)
         val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
         val check = input.kind == PestTreatmentKind.Checked
+        if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
         val log = ProblemWrites.log(
             case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
             what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
@@ -113,13 +121,14 @@ internal class ProblemsSession(
     }
 
     suspend fun skip(caseId: String, stepId: String, round: Int) = write {
+        requireCurrentStep(caseId, stepId, round)
         listOf(CaseWrites.skip(record(RecordKinds.pestCases, caseId), it, role, stepId, round))
     }
 
     /** A step moved to another day, which is stored as a put-off of the step. */
     suspend fun moveStep(caseId: String, stepId: String, round: Int, to: LocalDate) = write {
         require(to >= today())
-        record(RecordKinds.pestCases, caseId)
+        requireCurrentStep(caseId, stepId, round)
         val key = PutOffs.planStep(caseId, stepId, round)
         val existing = store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
         listOf(RoundWrites.putOff(key, to, existing, it))
@@ -282,6 +291,16 @@ internal class ProblemsSession(
 
     private suspend fun record(kind: RecordKind, id: String): RawRecord =
         store.find(RecordKey(space, kind.name, id)) ?: throw ProblemGoneException()
+
+    /** Called under the same pull lock as the write, so a last-moment completion cannot retarget the tap. */
+    private suspend fun requireCurrentStep(caseId: String, stepId: String, round: Int) {
+        val reader = RecordReader(zone)
+        val case = reader.decode<PestCase>(record(RecordKinds.pestCases, caseId).data) ?: throw ProblemGoneException()
+        val treatments = all(RecordKinds.pestTreatments)
+            .filter { (it.data.webField("caseId") as? JsonPrimitive)?.contentOrNull.equals(caseId, ignoreCase = true) }
+            .mapNotNull { reader.decode<PestTreatment>(it.data) }
+        if (!PestService.isCurrentStep(case, treatments, stepId, round)) throw ProblemGoneException()
+    }
 
     private suspend fun all(kind: RecordKind) = store.list(space, kind.name)
 

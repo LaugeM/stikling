@@ -53,10 +53,15 @@ internal object Pages {
     /** The form for a new case, which can start from a plant. */
     fun newCase(plantId: String = "") = "$NEW_CASE:$plantId:${Uuid.random()}"
     fun case(id: String) = "case:$id"
+    /** Keep the step and round the person tapped, even across a refresh or process restart. */
+    fun move(caseId: String, stepId: String, round: Int) = "move:$caseId:$stepId:$round"
     fun treat(caseId: String) = "treat:$caseId:${Uuid.random()}"
 
     /** The same form as [treat], for the step the plan is at. */
-    fun step(caseId: String) = "step:$caseId:${Uuid.random()}"
+    fun step(caseId: String, stepId: String, round: Int) = "step:$caseId:${Uuid.random()}:$stepId:$round"
+
+    fun stepId(page: String) = page.split(':').getOrNull(3)
+    fun stepRound(page: String) = page.split(':').getOrNull(4)?.toIntOrNull()
     fun problem(id: String) = "problem:$id"
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
