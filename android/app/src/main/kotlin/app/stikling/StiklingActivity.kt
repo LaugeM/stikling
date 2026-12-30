@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -28,6 +31,13 @@ abstract class StiklingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Dialogs and sheets inherit the parent composition. Otherwise keep Android’s own animator scale.
+        if (shown.reduceMotion) {
+            val root = window.decorView
+            root.compositionContext = root.createLifecycleAwareWindowRecomposer(
+                context = object : MotionDurationScale { override val scaleFactor = 0f }, lifecycle = lifecycle,
+            )
+        }
         val look = (application as StiklingApplication).look
         // Made again as when the phone is turned, so the open page and what was typed stay
         lifecycleScope.launch {

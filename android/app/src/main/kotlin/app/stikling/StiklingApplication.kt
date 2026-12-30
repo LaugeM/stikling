@@ -4,9 +4,6 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.content.res.Resources
-import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.platform.WindowRecomposerPolicy
-import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import java.util.Locale
 import androidx.core.content.edit
 import app.stikling.account.Accounts
@@ -157,12 +154,6 @@ open class StiklingApplication : Application() {
         super.onCreate()
         useLanguage(look.state.value.language)
         look.state.value.applyFormats()
-        // Each window has its own recomposer. Keep Android's animator scale unless motion was turned off here.
-        WindowRecomposerPolicy.setFactory { view ->
-            if (look.state.value.reduceMotion) view.createLifecycleAwareWindowRecomposer(object : MotionDurationScale {
-                override val scaleFactor = 0f
-            }) else view.createLifecycleAwareWindowRecomposer()
-        }
         fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync
