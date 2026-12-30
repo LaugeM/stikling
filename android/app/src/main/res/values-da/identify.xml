@@ -17,7 +17,7 @@
     <string name="identify_unavailable">Plantegenkendelse er ikke tilgængelig lige nu.</string>
     <string name="identify_person">Du har brugt dagens 10 forsøg. Prøv igen i morgen.</string>
     <string name="identify_no_match">Ingen match. Et nærbillede af et blad eller en blomst virker bedst.</string>
-    <string name="identify_missing">Billedet er ikke på denne enhed endnu. Åbn det en gang, og prøv igen.</string>
+    <string name="identify_missing">Billedet er ikke på denne enhed endnu, og det kunne ikke hentes. Tjek din forbindelse, og prøv igen.</string>
     <string name="identify_failed">Det lykkedes ikke at genkende planten. Prøv igen om lidt.</string>
     <string name="identify_account">Log ind for at genkende en plante på et billede.</string>
     <string name="identify_total">Dagens forsøg er brugt op for alle. Prøv igen i morgen.</string>

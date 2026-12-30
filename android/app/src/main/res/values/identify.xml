@@ -17,7 +17,7 @@
     <string name="identify_unavailable">Identification isn’t available right now.</string>
     <string name="identify_person">You’ve used today’s 10 identifications. Try again tomorrow.</string>
     <string name="identify_no_match">No match found. A close-up of a leaf or a flower works best.</string>
-    <string name="identify_missing">This photo isn’t on this device yet. Open it once, then try again.</string>
+    <string name="identify_missing">This photo isn’t on this device yet, and it couldn’t be fetched. Check your connection and try again.</string>
     <string name="identify_failed">Identification failed. Try again in a moment.</string>
     <string name="identify_account">Sign in to find a plant’s name from a photo.</string>
     <string name="identify_total">Today’s identifications for everyone are used up. Try again tomorrow.</string>
