@@ -668,7 +668,8 @@ internal fun StiklingApp(
                 when {
                     searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
                     else CompositionLocalProvider(LocalFormPlace provides FormPlace.Search) {
-                        SearchScreen(collection, onClose = { searchOpen = false })
+                        SearchScreen(collection, onClose = { searchOpen = false },
+                            onPage = { selectTab(Tab.More, page = it) })
                     }
                     page != null -> {
                         val active = sync.active

@@ -123,6 +123,7 @@ open class StiklingApplication : Application() {
         }
         if (space.owner == RecordOwner.Person) {
             look.forget(space)
+            app.stikling.search.RecentSearchPreferences(this).clear(space.id)
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
             choices.edit(commit = true) { remove(space.id) }

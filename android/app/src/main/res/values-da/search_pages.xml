@@ -1,0 +1,6 @@
+<resources>
+    <!-- Siderne en søgning finder på navn, og de tidligere søgninger der gemmes på enheden. Ordlyden følger Shared.da.resx. -->
+    <string name="search_pages">Sider</string>
+    <string name="search_recent">Seneste søgninger</string>
+    <string name="search_recent_clear">Ryd</string>
+</resources>
