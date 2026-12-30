@@ -91,6 +91,17 @@ class TodayAwayNavigationTest {
     }
 
     @Test
+    fun openTheWeekWhenThereIsACareInterval() {
+        seed(plant(), record("careIntervals",
+            """{"id":"${id(2)}","kind":"Fertilised","every":2,"unit":"Weeks","startsOn":"${day(-60)}"}"""))
+        waitFor("The week ahead")
+        app.onNodeWithText("The week ahead").performClick()
+        waitFor("Back")
+        app.onNodeWithText("Back").performClick()
+        waitFor("Away and quiet time")
+    }
+
+    @Test
     fun planTimeAwayFromToday() {
         seed(plant())
         waitFor("Away and quiet time")

@@ -143,6 +143,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
+            showWeek = reminders && role != CollectionRole.Viewer && (sections.wateringOn || data.careIntervals.isNotEmpty()),
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
             comingBack = if (sections.isEasyDay) emptyList() else comingBack(data, day, role, personId, zone),
         )

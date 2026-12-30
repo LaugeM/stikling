@@ -519,7 +519,7 @@ internal fun StiklingApp(
     fun openMore(page: MoreDestination) {
         fromCollection = false
         if (current != Tab.More) {
-            returnToToday = current == Tab.Today && page == MoreDestination.Sitter
+            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage)
             covered.removeState(Tab.More.name)
         }
         if (page is MoreDestination.Away) awayNavId++
@@ -712,6 +712,9 @@ internal fun StiklingApp(
                                     todayPagesIn = collection.space.id
                                     todayPages = listOf("place-after-move:")
                                 }) else null
+                                val openWeek: (() -> Unit)? = if (sync.active?.canLog == true) ({
+                                    openMore(WeekPage(kotlin.uuid.Uuid.random().toString()))
+                                }) else null
                                 val canEdit = sync.active?.canEdit != false
                                 val awayActions = sync.active?.let { owner ->
                                     onImBack?.let { imBack ->
@@ -754,7 +757,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove)
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -763,7 +766,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove)
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)

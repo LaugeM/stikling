@@ -250,6 +250,7 @@ class TodayUiBuilderTest {
 
         val ui = ready()
 
+        assertTrue(ui.showWeek)
         val row = ui.section("care").care.single().rows.single()
         assertEquals("last 30 days ago", row.meta)
         assertEquals("${row.name}, Fertilise · last 30 days ago", row.description)

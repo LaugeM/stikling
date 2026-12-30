@@ -144,6 +144,7 @@ internal fun TodayScreen(
     comingBack: TodayComingBackActions? = null,
     onStocktake: (() -> Unit)? = null,
     onPlaceAfterMove: (() -> Unit)? = null,
+    onWeek: (() -> Unit)? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -223,7 +224,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek)
             }
         }
     }
@@ -251,13 +252,23 @@ private fun LazyListScope.ready(
     comingBack: TodayComingBackActions?,
     canEdit: Boolean, onStocktake: (() -> Unit)?,
     onPlaceAfterMove: (() -> Unit)?,
+    onWeek: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
-    if (state.away == null && canEdit && awayActions?.canEdit == true) {
-        item(key = "plan-away") {
-            TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.away_title))
+    if (state.away == null) {
+        item(key = "planning") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.showWeek && onWeek != null) {
+                    TextButton(onClick = onWeek, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.week_flowering_week_title))
+                    }
+                }
+                if (canEdit && awayActions?.canEdit == true) {
+                    TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.away_title))
+                    }
+                }
             }
         }
     }

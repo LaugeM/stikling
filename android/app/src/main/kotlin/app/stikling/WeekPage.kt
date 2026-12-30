@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class WeekPage(val visit: String) : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
-        WeekRoute(collection, active, flowers = false, visit, back,
+        WeekRoute(collection, active, flowers = false, visit, back, fromToday = fromToday,
             away = { open(MoreDestination.Away()) },
             intervals = { open(MoreDestination.CareIntervals) })
     }
