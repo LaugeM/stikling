@@ -77,6 +77,7 @@ open class StiklingApplication : Application() {
                 appScope.launch(Dispatchers.IO) {
                     app.stikling.orders.cleanOrderCopies(cacheDir, changed)
                     app.stikling.labels.cleanLabelCopies(cacheDir, changed)
+                    app.stikling.identify.cleanIdentificationFiles(cacheDir, changed)
                     // A save still waiting for the document picker has a copy of its own, and is left alone.
                     app.stikling.numbers.cleanYearCopies(cacheDir, changed)
                 }
@@ -93,6 +94,7 @@ open class StiklingApplication : Application() {
         app.stikling.imports.forgetImportFiles(java.io.File(noBackupFilesDir, "transfer-drafts"), space)
         app.stikling.orders.cleanOrderCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.labels.cleanLabelCopies(cacheDir, Long.MAX_VALUE)
+        app.stikling.identify.cleanIdentificationFiles(cacheDir, Long.MAX_VALUE)
         app.stikling.numbers.cleanYearCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.numbers.cleanYearSaves(noBackupFilesDir, Long.MAX_VALUE)
         if (space.owner == RecordOwner.Collection) {

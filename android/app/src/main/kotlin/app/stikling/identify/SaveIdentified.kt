@@ -39,7 +39,7 @@ internal suspend fun saveIdentified(
         if (subject is Propagation && subject.genus.isNullOrBlank()) {
             val parent = guid((row.data.webField("parentPlantId") as? JsonPrimitive)?.contentOrNull)
             if (parent != null) {
-                val plant = store.find(RecordKey(active.space, "plants", parent))?.let { reader.decode<Plant>(it.data) }
+                val plant = store.find(RecordKey(active.space, "plants", parent))?.takeUnless { it.isDeleted() }?.let { reader.decode<Plant>(it.data) }
                 check(plant?.genus.isNullOrBlank())
             }
         }

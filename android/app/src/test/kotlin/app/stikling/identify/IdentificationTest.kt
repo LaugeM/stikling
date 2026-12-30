@@ -1,6 +1,10 @@
 package app.stikling.identify
 
+import app.stikling.account.Login
 import app.stikling.core.plantform.PlantFormDraft
+import app.stikling.photos.OriginalPhoto
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
@@ -17,12 +21,16 @@ class IdentificationTest {
         val session = IdentificationSession()
         val job = Job()
         session.request = job
-        session.fresh.value = byteArrayOf(1)
+        val file = java.io.File.createTempFile("photo", ".jpg")
+        session.fresh.value = OriginalPhoto(file, null, Instant.fromEpochSeconds(1), taken = true)
+        session.picked.value = Suggestion("Aloe", "vera", 0.9)
         session.answer.value = Answer(listOf(Suggestion("Aloe", "vera", 0.9)))
         session.keep.value = true
         session.discard()
         assertTrue(job.isCancelled)
         assertNull(session.fresh.value)
+        assertNull(session.picked.value)
+        assertFalse(file.exists())
         assertNull(session.answer.value)
         assertFalse(session.keep.value)
     }
@@ -78,9 +86,63 @@ class IdentificationTest {
         assertEquals(Problem.Offline, request(0, "").problem)
         assertEquals(Problem.Person, request(429, """{"reason":"person"}""").problem)
         assertEquals(Problem.Total, request(429, """{"reason":"total"}""").problem)
+        assertEquals(Problem.Failed, request(429, "{}").problem)
+        assertEquals(Problem.Failed, request(429, "Too many requests").problem)
+        assertEquals(Problem.Failed, request(403, "").problem)
         assertEquals(Problem.Unavailable, request(503, "").problem)
         assertEquals(Problem.Account, request(401, "").problem)
         assertEquals(Problem.Failed, request(200, "{}").problem)
         assertEquals(Answer(), request(200, """{"suggestions":[]}"""))
+    }
+
+    private fun renewing(accepted: String?): Triple<Answer, List<String?>, List<Pair<String, Boolean>>> = runBlocking {
+        val sent = mutableListOf<String?>()
+        val refused = mutableListOf<Pair<String, Boolean>>()
+        val answer = HttpClient(MockEngine { request ->
+            sent += request.headers[HttpHeaders.Authorization]
+            if (request.headers[HttpHeaders.Authorization] == "Bearer $accepted") respond("""{"suggestions":[]}""")
+            else respond("", HttpStatusCode.Unauthorized)
+        }).use {
+            identify(byteArrayOf(1), "en", it, { token, retried ->
+                refused += token to retried
+                if (retried) null else "new"
+            }) { "old" }
+        }
+        Triple(answer, sent, refused)
+    }
+
+    @Test
+    fun aRefusedTokenIsRenewedOnlyOnce() {
+        assertEquals(Triple(Answer(), listOf("Bearer old", "Bearer new"), listOf("old" to false)), renewing("new"))
+        assertEquals(Triple(Answer(problem = Problem.Account), listOf("Bearer old", "Bearer new"), listOf("old" to false, "new" to true)),
+            renewing(null))
+    }
+
+    @Test
+    fun aLimitHoldsForItsDayAndThePersonalOneOnlyForThatPerson() {
+        var time = Instant.parse("2026-05-03T23:59:00Z")
+        val limits = IdentificationLimits(object : Clock { override fun now() = time })
+        val one = Login(null)
+        val other = Login(null)
+        limits.note(one, Answer(problem = Problem.Offline))
+        assertNull(limits.reached(one))
+        limits.note(one, Answer(problem = Problem.Person))
+        assertEquals(Problem.Person, limits.reached(one))
+        assertNull(limits.reached(other))
+        limits.note(one, Answer(problem = Problem.Total))
+        assertEquals(Problem.Total, limits.reached(other))
+        time = Instant.parse("2026-05-04T00:00:00Z")
+        assertNull(limits.reached(one))
+    }
+
+    @Test
+    fun aPhotoThatIsntHereInFullIsFetchedFirst() = runBlocking {
+        var here: ByteArray? = null
+        var fetches = 0
+        val full = byteArrayOf(1)
+        assertNull(fullPhoto({ here }) { fetches++; false })
+        assertSame(full, fullPhoto({ here }) { fetches++; here = full; true })
+        assertSame(full, fullPhoto({ here }) { fetches++; true })
+        assertEquals(2, fetches)
     }
 }

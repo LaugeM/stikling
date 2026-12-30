@@ -24,6 +24,8 @@ import app.stikling.core.wishes.WishWrites
 import app.stikling.storage.saveWrites
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -64,6 +67,9 @@ internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, v
 
     }, id)
 }
+
+/** A photo as the camera or another app gave it, with what is needed to date it if it is kept. */
+internal class OriginalPhoto(val file: File, val name: String?, val date: Instant, val taken: Boolean)
 
 /** Why photos that are safe on the phone couldn't be added. They stay waiting. */
 internal enum class PhotoFailure { NotAllowed, OtherCollection, SubjectGone, NoSpace, NotSaved }
@@ -241,17 +247,35 @@ internal class Photos(
         return File(inbox.camera, "${newId()}.jpg").apply { createNewFile() }
     }
 
-    /** Only after the person chose both a suggestion and the option to keep its photo. */
-    fun keepIdentification(jpeg: ByteArray, target: PhotoTarget): Job = work(target) {
-        val file = newCameraFile()
-        val id = file.nameWithoutExtension
+    /** Copies a photo from the gallery to [file], so it can be named. It isn't taken in and waits nowhere. */
+    suspend fun fetchOriginal(uri: Uri, file: File): OriginalPhoto = withContext(Dispatchers.IO) {
+        // What the last process left is cleared away first, or it would take this copy with it
+        inTurn { }
+        val fetched = inbox.fetch(newId(), uri)
         try {
-            file.writeBytes(jpeg)
-            val problem = takeIn(file, id, target.draftId, target.type)
-            finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem))
+            Files.move(fetched.copy.toPath(), file.toPath(), REPLACE_EXISTING)
         } finally {
-            file.delete()
+            fetched.copy.delete()
         }
+        OriginalPhoto(file, fetched.name, fetched.date, taken = false)
+    }
+
+    /**
+     * Takes in a photo that was named, only after the person chose both a suggestion and to keep the photo. For a form it
+     * waits for Save like the form's other photos. False when it can't be taken in.
+     */
+    suspend fun keepIdentification(photo: OriginalPhoto, target: PhotoTarget): Boolean {
+        var kept = false
+        work(target) {
+            val id = newId()
+            val problem = attempt {
+                if (photo.taken) inbox.addTaken(id, photo.file, target.draftId, target.type)
+                else inbox.add(id, PhotoInbox.Fetched(photo.file, photo.name, photo.date), target.draftId, target.type)
+            }
+            kept = problem == null
+            finish(target, if (kept) listOf(id) else emptyList(), listOfNotNull(problem))
+        }.join()
+        return kept
     }
 
     fun taken(file: File, target: PhotoTarget?): Job = work(target) {

@@ -43,13 +43,15 @@ internal typealias SaveSuggestion = suspend (ActiveRecords, RawRecord, Suggestio
 
 @Composable
 internal fun IdentifyButton(
-    id: String, type: SubjectType, draft: Boolean = false,
+    id: String, type: SubjectType,
+    /** Where the photos of the form it is on wait until that is saved. */
+    formPhotos: PhotoTarget? = null,
     save: SaveSuggestion? = null, fill: ((Suggestion) -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as? StiklingApplication ?: return
     val status by app.sync.state.collectAsStateWithLifecycle()
     val active = status.active?.takeIf { it.canEdit } ?: return
-    val target = PhotoTarget(active.space, type, id, draft)
+    val target = PhotoTarget(active.space, type, id)
     var open by rememberSaveable(id, active.space.id) { mutableStateOf(false) }
     TextButton(onClick = { open = true }) {
         Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(20.dp))
@@ -57,7 +59,7 @@ internal fun IdentifyButton(
         Text(stringResource(R.string.identify_button))
     }
     if (open) key(target, active) {
-        IdentifySheet(app, active, target, save, fill) { open = false }
+        IdentifySheet(app, active, target, formPhotos, save, fill) { open = false }
     }
 }
 
@@ -66,28 +68,46 @@ internal class IdentificationSession : ViewModel() {
     val busy = mutableStateOf(false)
     val answer = mutableStateOf<Answer?>(null)
     val opened = mutableStateOf<RawRecord?>(null)
-    val fresh = mutableStateOf<ByteArray?>(null)
+    /** The new photo the answer is about. Its file goes with it. */
+    val fresh = mutableStateOf<OriginalPhoto?>(null)
     val keep = mutableStateOf(false)
+    val keepFailed = mutableStateOf(false)
+    val saving = mutableStateOf(false)
+    /** What was chosen, once everything about it is saved and the sheet can close. */
+    val picked = mutableStateOf<Suggestion?>(null)
     var request: Job? = null
+    /** Counts the times the sheet was closed, so what ends after that doesn't change the next opening. */
+    var closings = 0
+        private set
+
+    fun forgetPhoto() {
+        fresh.value?.file?.delete()
+        fresh.value = null
+    }
+
+    override fun onCleared() = discard()
 
     fun discard() {
+        closings++
         request?.cancel()
         request = null
+        saving.value = false
+        picked.value = null
+        keepFailed.value = false
         busy.value = false
         answer.value = null
         opened.value = null
-        fresh.value = null
+        forgetPhoto()
         keep.value = false
     }
 }
 
 @Composable
 private fun IdentifySheet(
-    app: StiklingApplication, active: ActiveRecords, target: PhotoTarget,
+    app: StiklingApplication, active: ActiveRecords, target: PhotoTarget, formPhotos: PhotoTarget?,
     save: SaveSuggestion?, fill: ((Suggestion) -> Unit)?, close: () -> Unit,
 ) {
     val login = active.login
-    val scope = rememberCoroutineScope()
     val language = stringResource(R.string.today_language)
     val activity = LocalActivity.current
     val session: IdentificationSession = viewModel(key = "identify|$target|${active.hashCode()}")
@@ -95,29 +115,43 @@ private fun IdentifySheet(
         onDispose { if (activity?.isChangingConfigurations != true) session.discard() }
     }
     var busy by session.busy
-    var saving by remember { mutableStateOf(false) }
+    var saving by session.saving
     var answer by session.answer
     var opened by session.opened
-    var fresh by session.fresh
+    val fresh by session.fresh
     var keep by session.keep
+    var keepFailed by session.keepFailed
+    // The form of a propagation has no such choice, as on the web
+    val keepOn = if (fill == null) target else formPhotos?.takeIf { it.type == SubjectType.Plant }
     var camera by rememberSaveable { mutableStateOf<String?>(null) }
     val current = { app.sync.state.value.active == active }
     fun failed(problem: Problem = Problem.Failed) {
         answer = Answer(problem = problem)
-        fresh = null
+        session.forgetPhoto()
     }
-    fun send(new: Boolean, cleanup: () -> Unit = {}, read: suspend () -> ByteArray?) {
-        if (busy || saving || login == null || !current()) return cleanup()
-        busy = true
+    // [file] is this sheet's own copy of a new photo. It is gone afterwards unless the photo can be kept.
+    fun send(file: File?, read: suspend () -> ReadPhoto?) {
+        if (busy || saving || login == null || !current()) {
+            file?.delete()
+            return
+        }
         answer = null
-        fresh = null
+        session.forgetPhoto()
         keep = false
+        keepFailed = false
+        identificationLimits.reached(login)?.let {
+            file?.delete()
+            return failed(it)
+        }
+        busy = true
         session.request = session.viewModelScope.launch {
             try {
                 if (fill == null) opened = checkNotNull(app.records.open().find(target.key))
-                val jpeg = withContext(Dispatchers.IO) { read() }
-                if (jpeg == null) return@launch failed(Problem.Missing)
-                val result = identify(jpeg, language) { if (current()) app.account.accessToken(login) else null }
+                val photo = withContext(Dispatchers.IO) { read() } ?: return@launch failed(Problem.Missing)
+                val result = identify(photo.jpeg, language, unauthorized = { token, retried -> app.account.unauthorized(login, token, retried) }) {
+                    if (current()) app.account.accessToken(login) else null
+                }
+                identificationLimits.note(login, result)
                 ensureActive()
                 if (result.suggestions.isEmpty()) answer = result else {
                     val names = app.names.dictionary()
@@ -128,38 +162,61 @@ private fun IdentifySheet(
                         it.copy(genus = g ?: it.genus, species = s ?: it.species,
                             commonNames = common?.let(::listOf) ?: it.commonNames)
                     })
-                    if (new && (fill == null || target.type == SubjectType.Plant)) fresh = jpeg
+                    if (keepOn != null) session.fresh.value = photo.original
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 failed()
             } finally { if (isActive) busy = false }
-        }.also { job -> job.invokeOnCompletion { cleanup() } }
+        }.also { job -> job.invokeOnCompletion { if (session.fresh.value?.file != file) file?.delete() } }
     }
     val take = rememberLauncherForActivityResult(TakeOnePicture()) { ok ->
         val file = camera?.let(::File) ?: return@rememberLauncherForActivityResult
         camera = null
-        if (!ok || !current()) file.delete() else send(true, { file.delete() }) {
-            try { PhotoConverter.identification(file) } finally { file.delete() }
-        }
+        if (ok) send(file) { takenPhoto(file) } else file.delete()
     }
     val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) send(true) { app.galleryJpeg(uri) }
+        if (uri != null) try {
+            val file = cameraFile(app.cacheDir)
+            send(file) { app.galleryPhoto(uri, file) }
+        } catch (_: Exception) { failed() }
     }
     fun pick(suggestion: Suggestion) {
         if (busy || saving || !current()) return
         saving = true
-        scope.launch {
-            try {
-                if (fill != null) fill(suggestion) else {
-                    checkNotNull(save)(active, checkNotNull(opened), suggestion)
+        keepFailed = false
+        val photo = fresh
+        val kept = photo.takeIf { keep }
+        val row = opened
+        session.fresh.value = null
+        val opening = session.closings
+        // The name and its photo are saved together, also when the page behind the sheet is drawn anew or left meanwhile
+        session.viewModelScope.launch {
+            withContext(NonCancellable) {
+                var failure = false
+                var lost = false
+                try {
+                    if (fill == null) checkNotNull(save)(active, checkNotNull(row), suggestion)
+                    if (kept != null && keepOn != null) lost = !app.photos.keepIdentification(kept, keepOn)
+                } catch (_: Exception) {
+                    failure = true
+                } finally { photo?.file?.delete() }
+                if (session.closings != opening) return@withContext
+                saving = false
+                keep = false
+                when {
+                    failure -> failed(Problem.Save)
+                    // The form shows nothing about it, so the name is chosen again without the photo. A page says it itself.
+                    lost && fill != null -> keepFailed = true
+                    else -> session.picked.value = suggestion
                 }
-                fresh?.takeIf { keep }?.let { jpeg ->
-                    app.photos.keepIdentification(jpeg, target)
-                }
-                close()
-            } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                failed(Problem.Save)
-            } finally { saving = false }
+            }
+        }
+    }
+    val picked by session.picked
+    LaunchedEffect(picked) {
+        picked?.let {
+            fill?.invoke(it)
+            close()
         }
     }
     FormSheet(close, saving = saving) {
@@ -174,6 +231,7 @@ private fun IdentifySheet(
             } else {
                 Text(stringResource(R.string.identify_consent))
                 if (busy) Status(R.string.identify_busy)
+                if (keepFailed) Status(R.string.identify_keep_failed)
                 answer?.let { result ->
                     IdentificationResults(result, fresh != null, keep, { keep = it }, !saving, ::pick)
                 }
@@ -193,7 +251,7 @@ private fun IdentifySheet(
                         try { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
                         catch (_: Exception) { failed() }
                     }) { Text(stringResource(R.string.identify_choose)) }
-                    ExistingPictures(app, target) { read -> send(false, read = read) }
+                    ExistingPictures(app, target, formPhotos) { read -> send(null) { read()?.let { ReadPhoto(it) } } }
                 }
             }
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
@@ -205,11 +263,11 @@ private fun IdentifySheet(
 }
 
 @Composable
-private fun ExistingPictures(app: StiklingApplication, target: PhotoTarget, choose: (suspend () -> ByteArray?) -> Unit) {
+private fun ExistingPictures(app: StiklingApplication, target: PhotoTarget, formPhotos: PhotoTarget?, choose: (suspend () -> ByteArray?) -> Unit) {
     val photos by app.photos.state.collectAsStateWithLifecycle()
-    val waiting = photos.waiting.orEmpty().filter { target.draft && it.draft == target.id && it.draftType == target.type }
+    val waiting = photos.waiting.orEmpty().filter { formPhotos != null && it.draft == formPhotos.id && it.draftType == formPhotos.type }
     val saved by produceState(emptyList<PlantPicture>(), target) {
-        if (!target.draft) try { value = app.savedPictures(target) }
+        try { value = app.savedPictures(target) }
         catch (e: CancellationException) { throw e } catch (_: Exception) { value = emptyList() }
     }
     if (waiting.isEmpty() && saved.isEmpty()) return

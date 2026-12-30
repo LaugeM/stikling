@@ -10,7 +10,8 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasurementEntries
 import app.stikling.core.measurements.MeasurementForm
-import app.stikling.core.model.NameQualifier
+import app.stikling.core.model.Plant
+import app.stikling.core.model.RecordReader
 import app.stikling.core.names.NameWrites
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.plantAsRead
@@ -362,9 +363,7 @@ internal class PlantPageSession(
         val plants = list(RecordKinds.plants)
         val plant = plants.firstOrNull { it.key == key && !it.isDeleted() } ?: throw RecordGoneException()
         // The name can have become sure since the page was read
-        val qualifier = (plant.data.webField("nameQualifier") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-            ?.let { stored -> NameQualifier.entries.firstOrNull { it.name.equals(stored, ignoreCase = true) } }
-        if (!NameChecks.needsChecking(qualifier)) throw NameChangedException()
+        if (!NameChecks.needsChecking(RecordReader(zone).decode<Plant>(plant.data)?.nameQualifier)) throw NameChangedException()
         val check = NameWrites.appendCheck(plants, list(RecordKinds.photos), plantId, day, how, photoId, context, role)
         val kept = (check.record.data.webField("photoId") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
         listOf<RecordWrite>(check) to JustSaved.NameCheck(photoId != null && kept == null)

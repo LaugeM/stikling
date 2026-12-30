@@ -31,6 +31,17 @@ class SaveIdentifiedTest {
     }
 
     @Test
+    fun aDeletedParentNamesNothing() = runBlocking {
+        store.saveLocal(listOf(row("plants", ""","genus":"Aloe","deletedAt":"2025-02-03T10:00:00+00:00"""")))
+        val batch = row("propagations", ""","parentPlantId":"${id(1)}"""")
+        store.saveLocal(listOf(batch))
+        saveIdentified(store, active, batch, "Ficus", "elastica") { true }
+        val saved = store.find(batch.key)!!.data
+        assertEquals("Ficus", saved.getValue("genus").jsonPrimitive.content)
+        assertEquals(batch.data["parentPlantId"], saved["parentPlantId"])
+    }
+
+    @Test
     fun pagePicksSaveAGuessAndKeepNewerUnrelatedFields() = runBlocking {
         for (kind in listOf("plants", "propagations")) {
             val opened = row(kind)

@@ -151,7 +151,7 @@ internal fun BotanicalBoxes(
     val draft = ui.draft
     NameBoxes(
         identify = { clearSearch ->
-            if (identify != null) IdentifyButton(draft.id, identify, draft.isNew) { suggestion ->
+            if (identify != null) IdentifyButton(draft.id, identify, LocalFormPhotos.current) { suggestion ->
                 clearSearch()
                 ui.update(suggestion::fill)
             }

@@ -60,7 +60,7 @@ class IdentifySheetTest {
     fun aSignedOutFormExplainsBeforeAnyPhotoIsChosen() {
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                StiklingTheme { IdentifyButton(app.stikling.today.TodayRecords.id(1), SubjectType.Plant, draft = true) {} }
+                StiklingTheme { IdentifyButton(app.stikling.today.TodayRecords.id(1), SubjectType.Plant) {} }
             }
         }
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Find the name from a photo").fetchSemanticsNodes().isNotEmpty() }

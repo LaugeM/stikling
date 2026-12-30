@@ -845,7 +845,7 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
-            if (row.active && links.edit != null) app.stikling.identify.ProfileIdentification(row.plant)
+            if (row.plant.status == PlantStatus.Active && links.edit != null) app.stikling.identify.ProfileIdentification(row.plant)
             if (page.hasFamily) links.family?.let {
                 app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
             }

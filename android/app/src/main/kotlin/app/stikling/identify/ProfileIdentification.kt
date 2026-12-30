@@ -8,6 +8,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.model.RecordReader
 import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.CancellationException
@@ -21,19 +22,18 @@ internal fun ProfileIdentification(subject: Subject, parentId: String? = null) {
         val known by produceState(true, parentId, view) {
             value = try {
                 val parent = app.records.open().find(RecordKey(view.space, "plants", parentId))
-                val plant = parent?.let { RecordReader(TimeZone.currentSystemDefault()).decode<Plant>(it.data) }
+                // A deleted parent stays on the phone for a while, but no name comes from it
+                val plant = parent?.takeUnless { it.isDeleted() }?.let { RecordReader(TimeZone.currentSystemDefault()).decode<Plant>(it.data) }
                 !plant?.genus.isNullOrBlank()
             } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
         }
         if (known) return
     }
     val type = if (subject is Plant) SubjectType.Plant else SubjectType.Propagation
-    key(subject.genus, subject.species, subject.cultivar, subject.nameQualifier) {
-        IdentifyButton(subject.id, type, save = { active, opened, suggestion ->
-            saveIdentified(app.records.open(), active, opened, suggestion.genus, suggestion.species) {
-                app.sync.state.value.active == active
-            }
-            app.sync.localWrite(active)
-        })
-    }
+    IdentifyButton(subject.id, type, save = { active, opened, suggestion ->
+        saveIdentified(app.records.open(), active, opened, suggestion.genus, suggestion.species) {
+            app.sync.state.value.active == active
+        }
+        app.sync.localWrite(active)
+    })
 }

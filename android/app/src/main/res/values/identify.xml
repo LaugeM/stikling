@@ -23,4 +23,7 @@
     <string name="identify_total">Today’s identifications for everyone are used up. Try again tomorrow.</string>
     <string name="identify_consent">When you take or choose a photo, Stikling sends it without location data through its server to Pl@ntNet. Neither keeps the photo. You have 10 tries a day, with 500 a day for everyone together.</string>
     <string name="identify_save">Couldn’t save the name. Check whether it changed and try again.</string>
+    <string name="identify_keep_failed">Couldn’t keep the photo. You can still choose the name without it.</string>
+    <string name="identify_kept_photo">Photo to keep on the plant</string>
+    <string name="identify_kept_hint">The photo is added when you save the form.</string>
 </resources>
