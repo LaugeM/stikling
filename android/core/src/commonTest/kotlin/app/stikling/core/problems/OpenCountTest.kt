@@ -19,7 +19,7 @@ class OpenCountTest {
     @Test
     fun openCasesAndOpenProblemsOnPlantsInTheCollectionCount() = runTest {
         assertEquals(3, count("""
-            {"plants":[{"id":"${id(1)}"},{"id":"${id(2)}","status":"Dead"},{"id":"${id(3)}","deletedAt":"2026-12-01T00:00:00Z"}],
+            {"plants":[{"id":"${id(1)}"},{"id":"${id(2)}","status":"Died"},{"id":"${id(3)}","deletedAt":"2026-12-01T00:00:00Z"}],
              "pestCases":[{"id":"${id(10)}","status":"Active"},{"id":"${id(11)}","status":"Monitoring"},{"id":"${id(12)}","status":"Resolved"},
                {"id":"${id(13)}","status":"Active","deletedAt":"2026-12-01T00:00:00Z"}],
              "problems":[{"id":"${id(20)}","subjectId":"${id(1).uppercase()}"},{"id":"${id(21)}","subjectId":"${id(1)}","closedOn":"2026-12-02"},

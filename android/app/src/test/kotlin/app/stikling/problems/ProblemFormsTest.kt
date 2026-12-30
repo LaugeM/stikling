@@ -258,6 +258,7 @@ class ProblemFormsTest {
         tapTab("More")
         await("4 open")
         tap("Pests and problems")
+        await("Thrips")
         ui.onNodeWithText("Yellow leaves", substring = true).performScrollTo().performClick()
         await("What happened")
         tap("It's over")

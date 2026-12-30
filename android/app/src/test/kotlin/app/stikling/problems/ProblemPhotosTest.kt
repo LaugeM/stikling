@@ -37,6 +37,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private const val OPENING = "00000000-0000-4000-8000-000000000950"
+
 /** Photos on the forms of a problem, with the app's own store and photo parts. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
@@ -44,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 class ProblemPhotosTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
-    private val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, "opening-1", draft = true)
+    private val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, OPENING, draft = true)
     private val address = Uri.parse("content://gallery.test/leaf")
     private var closed = false
 
@@ -94,7 +96,7 @@ class ProblemPhotosTest {
 
     @Test
     fun aPhotoAloneIsAnUpdate() {
-        show("update:${ProblemRecords.yellow}:opening-1")
+        show("update:${ProblemRecords.yellow}:$OPENING")
         addPhoto()
 
         save()
@@ -109,7 +111,7 @@ class ProblemPhotosTest {
 
     @Test
     fun aPhotoOnANewProblemIsOnItsFirstLine() {
-        show("report:${ProblemRecords.fig}:opening-1")
+        show("report:${ProblemRecords.fig}:$OPENING")
         addPhoto()
         ui.onNodeWithText("Spots on leaves").performScrollTo().performClick()
 
@@ -123,7 +125,7 @@ class ProblemPhotosTest {
 
     @Test
     fun leavingAFormAsksAboutItsPhotoAndThenDropsIt() {
-        show("update:${ProblemRecords.yellow}:opening-1")
+        show("update:${ProblemRecords.yellow}:$OPENING")
         addPhoto()
 
         ui.onNode(hasText("Cancel") and hasClickAction()).performScrollTo().performClick()

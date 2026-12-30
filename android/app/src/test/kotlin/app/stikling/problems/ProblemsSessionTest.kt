@@ -408,7 +408,7 @@ class ProblemsSessionTest {
     @Test
     fun photosOnAnUpdateGoOnItsLineAndStayOnTheHistoryWhenItIsRemoved() = runBlocking {
         val photo = StoredPhoto(id(77), 400, 300, null, null, TodayRecords.now)
-        val target = PhotoTarget(space, SubjectType.Plant, "form", draft = true)
+        val target = PhotoTarget(space, SubjectType.Plant, id(950), draft = true)
         var goesTo = ""
         val session = ProblemsSession(store, ActiveRecords(), clock, TimeZone.UTC, "en", newId = { id(9000 + ++made) },
             saveWithPhotos = { _, plantId, plan ->
