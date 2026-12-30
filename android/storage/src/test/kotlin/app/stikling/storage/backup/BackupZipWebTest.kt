@@ -71,6 +71,33 @@ class BackupZipWebTest : TempFolders() {
     }
 
     @Test
+    fun smallKeepsTheWebRecordsAndAttachmentsAndOnlyTheThumbnails() = runTest {
+        val device = Device()
+        restore(webZip, device)
+        val into = folder()
+        val exported = Instant.parse(expectedData.jsonObject.getValue("exportedAt").jsonPrimitive.content)
+        val result = BackupZipWriter(device.store, device.media).export(
+            collection, person, exported, day, { File(into, it).outputStream() }, small = true,
+            fetchFullPhoto = { error("A small backup never fetches full images") },
+        )
+        assertEquals(false, result.complete)
+        assertEquals(0, result.missingThumbnails)
+        val written = File(into, result.fileNames.single())
+        assertEquals(JsonObject(expectedData.jsonObject - "counts"),
+            Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString()))
+        val names = entryNames(webZip).filter { !it.startsWith("photos/") || "-small." in it }
+        assertEquals(names, entryNames(written))
+        for (name in names.drop(1)) assertContentEquals(entryBytes(webZip, name), entryBytes(written, name))
+        val next = Device()
+        restore(written, next)
+        for (id in expected.getValue("photos").jsonObject.keys) {
+            assertNull(next.media.photo(collection, id, PhotoSize.Full))
+            assertContentEquals(device.media.photo(collection, id, PhotoSize.Thumbnail),
+                next.media.photo(collection, id, PhotoSize.Thumbnail))
+        }
+    }
+
+    @Test
     fun writesWhatTheWebWrites() = runTest {
         val device = Device()
         restore(webZip, device)
