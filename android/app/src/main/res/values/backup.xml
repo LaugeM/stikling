@@ -60,4 +60,18 @@
     <string name="backup_part">Part %1$d of %2$d. Open the other parts to see the rest of the photos.</string>
     <string name="backup_elsewhere">Lives elsewhere</string>
     <string name="backup_children">Grown from this plant</string>
+    <string name="backup_archive">Photos in folders</string>
+    <string name="backup_gone">Include plants that are gone and finished propagations</string>
+    <string name="backup_references">Include reference photos in a separate folder</string>
+    <string name="backup_download">Download photos</string>
+    <string name="backup_spreadsheets">Spreadsheets</string>
+    <string name="backup_csv_intro">Use these files to sort and read your data. Make a backup to keep photos and history too.</string>
+    <string name="backup_plants_csv">Plants as CSV</string>
+    <string name="backup_prop_csv">Propagations as CSV</string>
+    <string name="backup_csv_saved">CSV file saved.</string>
+    <string name="backup_export_busy">Preparing files…</string>
+    <string name="backup_export_failed">Could not save the files. Check that the device has room.</string>
+    <string name="backup_no_photos">No photos match your choices.</string>
+    <string name="backup_no_local">No full-size photos were available. Check your connection and try again.</string>
+    <string name="backup_archive_saved">Photos saved: %1$d. Unavailable: %2$d.</string>
 </resources>

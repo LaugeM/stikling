@@ -28,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -102,6 +105,9 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) model.chooseFolder(uri)
     }
+    var gone by rememberSaveable { mutableStateOf(true) }
+    var references by rememberSaveable { mutableStateOf(true) }
+    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv"), model::picked)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"), model::picked)
     val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(), model::picked)
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), model::read)
@@ -110,7 +116,11 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
         if (!destination.launched) {
             destination.launched = true
             try {
-                if (destination.names.size == 1) create.launch(destination.names.single()) else tree.launch(null)
+                when {
+                    destination.names.size > 1 -> tree.launch(null)
+                    destination.names.single().endsWith(".csv") -> csv.launch(destination.names.single())
+                    else -> create.launch(destination.names.single())
+                }
             } catch (_: Exception) {
                 model.pickerFailed()
             }
@@ -160,6 +170,16 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 if (options.folder != null) TextButton(onClick = { model.chooseFolder(null) }) {
                     Text(stringResource(R.string.backup_stop))
                 }
+                SettingsTitle(R.string.backup_archive)
+                BackupCheck(R.string.backup_gone, gone) { gone = it }
+                BackupCheck(R.string.backup_references, references) { references = it }
+                OutlineButton(onClick = { model.export(Export.Photos, gone, references) }) {
+                    Text(stringResource(R.string.backup_download))
+                }
+                SettingsTitle(R.string.backup_spreadsheets)
+                Text(stringResource(R.string.backup_csv_intro))
+                OutlineButton(onClick = { model.export(Export.Plants) }) { Text(stringResource(R.string.backup_plants_csv)) }
+                OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
             }
             is BackupState.Confirm -> RestoreConfirmation(
                 current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
@@ -176,7 +196,8 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
 @Composable
 internal fun Outcome(outcome: BackupOutcome) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(outcome.message))
+        if (outcome.added > 0) Text(stringResource(outcome.message, outcome.added, outcome.skipped))
+        else Text(stringResource(outcome.message))
         if (outcome.photos > 0) {
             Text(pluralStringResource(R.plurals.backup_photos_left_out, outcome.photos, outcome.photos))
         }

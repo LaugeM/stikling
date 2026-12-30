@@ -53,7 +53,8 @@ internal data class BackupSummary(
 )
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
-internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false)
+internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false,
+    val added: Int = 0, val skipped: Int = 0)
 
 /**
  * What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one.
@@ -134,6 +135,13 @@ internal class BackupViewModel(
         mutable.value = BackupState.Busy(R.string.backup_saving)
         app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
     }
+
+    fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
+        run(R.string.backup_export_busy, R.string.backup_export_failed) { folder ->
+            val (names, result) = app.prepareExport(active, folder, type, gone, references)
+            if (names.isNotEmpty()) save(folder, names)
+            result
+        }
 
     fun make(pages: BackupPages? = null) = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
         val options = choices.options.value

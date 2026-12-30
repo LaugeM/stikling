@@ -60,4 +60,18 @@
     <string name="backup_part">Del %1$d af %2$d. Åbn de andre dele for at se resten af billederne.</string>
     <string name="backup_elsewhere">Bor et andet sted</string>
     <string name="backup_children">Fra denne plante</string>
+    <string name="backup_archive">Billeder i mapper</string>
+    <string name="backup_gone">Tag også planter der er væk, og afsluttede stiklinger med</string>
+    <string name="backup_references">Tag referencebilleder med i deres egen mappe</string>
+    <string name="backup_download">Download billeder</string>
+    <string name="backup_spreadsheets">Regneark</string>
+    <string name="backup_csv_intro">Du kan læse og sortere dine oplysninger i filerne. Lav en sikkerhedskopi hvis du også vil gemme billeder og historik.</string>
+    <string name="backup_plants_csv">Planter som CSV</string>
+    <string name="backup_prop_csv">Stiklinger som CSV</string>
+    <string name="backup_csv_saved">CSV-filen er gemt.</string>
+    <string name="backup_export_busy">Gør filerne klar…</string>
+    <string name="backup_export_failed">Kunne ikke gemme filerne. Tjek at der er plads på enheden.</string>
+    <string name="backup_no_photos">Der er ingen billeder der passer til dine valg.</string>
+    <string name="backup_no_local">Ingen billeder var tilgængelige i fuld størrelse. Tjek forbindelsen, og prøv igen.</string>
+    <string name="backup_archive_saved">Gemte billeder: %1$d. Ikke tilgængelige: %2$d.</string>
 </resources>
