@@ -4,8 +4,10 @@ import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -152,17 +154,16 @@ internal fun PropagationRoute(
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
         val swapAndBook: @Composable () -> Unit = {
             val shortcuts: @Composable () -> Unit = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
-                    TextButton(onClick = { pages = listOf("results:") }) { Text(stringResource(R.string.more_propagation_results)) }
-                    TextButton(onClick = { pages = listOf("scan-label:") }) { Text(stringResource(R.string.scan_title)) }
-                }
+                TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+                TextButton(onClick = { pages = listOf("results:") }) { Text(stringResource(R.string.more_propagation_results)) }
+                TextButton(onClick = { pages = listOf("scan-label:") }) { Text(stringResource(R.string.scan_title)) }
             }
+            // Side by side on one line on a wide screen, so a phone on its side still shows the first propagations.
             if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
-                Box(Modifier.weight(1f)) { shortcuts() }
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { shortcuts() }
             } else Column {
-                shortcuts()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { shortcuts() }
                 PropagateBookLinks(view) { openBook(it) }
             }
         }

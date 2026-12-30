@@ -120,13 +120,14 @@ class ScanLabelTest {
                 """{"id":"${id(1)}"}""")))
         }
         val opened = mutableListOf<String>()
+        val bytes = picture()
         val restart = Restart(ui)
         restart.show { ScanLabel(application, CollectionView(), {}) { opened += it } }
         val started = shadowOf(ui.activity)
         while (started.nextStartedActivityForResult != null) Unit
         ui.onNodeWithText("Choose a photo of the label").performScrollTo().performClick()
         val uri = Uri.parse("content://gallery.test/label")
-        shadowOf(application.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(picture()) }
+        shadowOf(application.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
         ui.activityRule.scenario.onActivity {
             val request = checkNotNull(started.nextStartedActivityForResult)
             assertTrue(it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri)))

@@ -108,6 +108,7 @@ class PropagationRouteTest {
             ui.onAllNodesWithText("A cutting is a piece of stem", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(hasScrollToIndexAction()).performScrollToKey("empty-help")
         ui.onNodeWithText(ui.activity.getString(R.string.prop_empty_help_link)).assertExists()
     }
@@ -159,7 +160,8 @@ class PropagationRouteTest {
             """{"id":"abcdef00-1234-4567-89ab-000000000005","everydayNames":"Danish","updatedAt":"2026-12-25T01:00:00Z"}""")
         val dracaena = RawRecord.read(main, "propagations",
             """{"id":"$id","genus":"Dracaena","species":"trifasciata","type":"Cutting","startedOn":"2026-03-01"}""")
-        runBlocking { app.records.open().saveLocal(listOf(settings, dracaena)) }
+        runBlocking { app.records.open().saveLocal(listOf(settings)) }
+        runBlocking { app.records.open().saveLocal(listOf(dracaena)) }
         ui.onNodeWithText("Propagate").performClick()
         waitFor("Svigermors tunge")
         ui.onNode(hasSetTextAction()).performTextInput("Svigermors")
