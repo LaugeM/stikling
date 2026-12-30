@@ -14,7 +14,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.PromiseOf
+import app.stikling.growing.FloweringMenuRow
+import app.stikling.growing.LeafMenuRow
 import app.stikling.promises.PromiseMenuRow
 import app.stikling.R
 import app.stikling.core.model.PlantStatus
@@ -123,6 +126,8 @@ private fun Top(doing: PlantDoing, standing: PlantStanding) {
     }
     Item(R.drawable.ic_place, R.string.plant_actions_move, doing.page.row.location ?: stringResource(R.string.plant_actions_move_hint)) { doing.open("act:move") }
     Item(R.drawable.ic_flag, R.string.plant_actions_health, stringResource(R.string.plant_actions_health_hint), more = true) { doing.open("menu:health") }
+    FloweringMenuRow(doing.page.row.plant.id, doing.close)
+    LeafMenuRow(SubjectType.Plant, doing.page.row.plant.id, doing.close)
     val resting = standing.dormantSince
     if (resting == null) Item(R.drawable.ic_moon, R.string.plants_dormant, stringResource(R.string.plant_actions_dormant_hint)) { doing.open("act:dormant") }
     else Item(R.drawable.ic_sun, R.string.plant_actions_woken,

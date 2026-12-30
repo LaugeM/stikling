@@ -75,6 +75,13 @@ import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
+import app.stikling.growing.FloweringBadge
+import app.stikling.growing.FloweringCard
+import app.stikling.growing.Growing
+import app.stikling.growing.GrowingSheets
+import app.stikling.growing.LeafCard
+import app.stikling.growing.StillFlowering
+import app.stikling.growing.rememberGrowing
 import app.stikling.promises.PromisesCard
 import app.stikling.promises.PromisesSheets
 import app.stikling.promises.rememberPromises
@@ -109,9 +116,11 @@ internal class PlantLinks(
     val roomMap: ((String) -> Unit)? = null,
     /** The notes on its name and its page in the dictionary. */
     val names: NameLinks? = null,
+    /** The calendar of when plants flower. */
+    val flowering: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering)
 }
 
 @Composable
@@ -391,6 +400,8 @@ private fun Ready(
     val promises = rememberPromises(PromiseOf.Plant, page.row.plant.id, asksCount = false,
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
     PromisesSheets(promises)
+    val growing = rememberGrowing(SubjectType.Plant, page.row.plant.id)
+    GrowingSheets(growing, checkName = openCheck.takeIf { links.edit != null && state.nameChecks?.needsChecking == true })
     val identify = if (page.row.plant.status == PlantStatus.Active && links.edit != null) {
         app.stikling.identify.profileIdentification(page.row.plant)
     } else null
@@ -418,7 +429,9 @@ private fun Ready(
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
+                item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -437,7 +450,9 @@ private fun Ready(
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
+                item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -866,7 +881,7 @@ private fun Place(row: PlantRow, links: PlantLinks, modifier: Modifier) {
 private fun LazyListScope.profile(
     page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
     large: Boolean, wide: Boolean, doing: PlantDoing, addPhoto: @Composable (Modifier) -> Unit,
-    identify: (@Composable () -> Unit)?, checks: NameCheckHistory?, openCheck: () -> Unit,
+    identify: (@Composable () -> Unit)?, checks: NameCheckHistory?, openCheck: () -> Unit, growing: Growing,
     openPhoto: (String) -> Unit,
 ) {
     val row = page.row
@@ -874,6 +889,7 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            if (row.plant.inCollection) FloweringBadge(growing, Modifier.padding(top = 8.dp))
             identify?.invoke()
             links.names?.let { NameNoteLines(row.plant, it) }
             if (page.hasFamily) links.family?.let {
@@ -881,6 +897,7 @@ private fun LazyListScope.profile(
             }
         }
     }
+    if (row.plant.inCollection) item(key = "still-flowering") { StillFlowering(growing, Modifier.padding(bottom = 14.dp)) }
     if (checks != null) item(key = "name-check") {
         NameCheckPanel(checks, row.pictures, names.plant(row.plant).text, photos, text, today,
             canEdit = links.edit != null, open = openCheck, openPhoto = openPhoto, modifier = Modifier.padding(top = 8.dp))

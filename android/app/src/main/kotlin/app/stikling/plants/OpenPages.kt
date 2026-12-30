@@ -70,6 +70,7 @@ import app.stikling.readings.RoomReadingsScreen
 import app.stikling.rooms.RoomsScreen
 import app.stikling.shelves.ShelfPhotoScreen
 import app.stikling.shelves.ShelfPhotosScreen
+import app.stikling.week.WeekRoute
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
@@ -209,8 +210,14 @@ internal fun OpenPages(
                         breeding = { open("breeding:$it") },
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, plantId)) },
-                        names = NameLinks(view, open)),
+                        names = NameLinks(view, open), flowering = { open("flowering:") }),
                     openPhoto = photoId)
+            }
+            "flowering" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else WeekRoute(view, active, flowers = true, visit = page, back = back)
             }
             "story" -> PlantStoryPage(view, id, back)
             "family" -> {
