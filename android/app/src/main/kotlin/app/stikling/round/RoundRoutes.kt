@@ -37,7 +37,6 @@ internal fun RoundRoute(
         RoundScreen(
             state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant, photo,
             fromMap = (request as? RoundRequest.Room)?.fromMap == true,
-            camera = { RoundCamera(active, it) },
         )
     }
 }

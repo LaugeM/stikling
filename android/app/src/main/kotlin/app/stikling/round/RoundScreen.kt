@@ -96,7 +96,6 @@ internal fun RoundScreen(
     onOnePlant: (() -> Unit)? = null,
     photo: ShowPhoto = { _, _, space -> Box(space) },
     fromMap: Boolean = false,
-    camera: @Composable (RoundUi.Going) -> Unit = {},
 ) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
@@ -149,10 +148,7 @@ internal fun RoundScreen(
                         )
                         Button(onClick = onClose, shape = Control) { Text(back) }
                     }
-                    is RoundUi.Going -> {
-                        Going(state, actions, onOnePlant, moved, photo)
-                        camera(state)
-                    }
+                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo)
                     is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved, back)
                 }
             }
