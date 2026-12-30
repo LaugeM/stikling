@@ -1,6 +1,7 @@
 package app.stikling.today
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -82,6 +83,45 @@ class TodayButtonScreenTest {
         ui.onAllNodesWithText(ui.activity.getString(R.string.td_button_photo_row_take_photo_of, "Paper")).assertCountEquals(0)
         ui.onAllNodesWithText(text(R.string.td_button_today_row_put_off)).assertCountEquals(0)
         assertTrue(a.commands.isEmpty())
+    }
+
+    @Test fun aRestoredFlowerChoiceBelongsToTheSameCollectionAndFlowering() {
+        val editor = ActiveRecords(Login(id(9)), id(9), id(8), CollectionRole.Editor)
+        val first = Actions(editor)
+        val second = Actions(editor.copy(collectionId = id(7)))
+        val active = mutableStateOf(first)
+        val data = flowerData()
+        val board = mutableStateOf(data.ready())
+        restart.show { CompositionLocalProvider(LocalTodayButtons provides active.value) {
+            TodayScreen(board.value, null, collection = active.value.owner.space.id)
+        } }
+        val list = ui.onNode(hasScrollToIndexAction())
+        val skip = text(R.string.td_button_skip_flowering)
+        val later = "Mint: " + text(R.string.td_button_today_row_put_off)
+        fun choices() {
+            list.performScrollToNode(hasContentDescription(later))
+            ui.onNodeWithContentDescription(later).performClick()
+            list.performScrollToNode(hasText(skip))
+        }
+        choices()
+        restart.now()
+        list.performScrollToNode(hasText(skip))
+        restart.stop()
+        active.value = second
+        restart.start()
+        list.performScrollToNode(hasContentDescription(later))
+        ui.onNodeWithText(skip).assertDoesNotExist()
+        choices()
+        restart.stop()
+        val mark = data.floweringMarks.single()
+        board.value = data.copy(floweringMarks = listOf(mark.copy(id = "next", on = LooseDate(today.toString())))).ready()
+        restart.start()
+        list.performScrollToNode(hasContentDescription(later))
+        ui.onNodeWithText(skip).assertDoesNotExist()
+        choices()
+        ui.onNodeWithText(skip).performClick()
+        assertTrue(first.commands.isEmpty())
+        assertEquals(PutOffs.pollen("p", today), (second.commands.single() as BoardAction.Delay).target.key)
     }
 
     @Test fun oneCareCardRowDefersThatIntervalAndPlantOnly() {

@@ -15,6 +15,7 @@ import app.stikling.collectionSpace
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.*
 import app.stikling.core.sync.*
+import app.stikling.core.today.PutOffs
 import app.stikling.photos.TestPhotos
 import app.stikling.reminders.reminderScope
 import app.stikling.today.TodayRecords.id
@@ -69,7 +70,13 @@ internal open class CombinedTodayApp(
             add("places", """{"id":"${id(11)}","name":"Small room"}""")
             add("plants", """{"id":"${id(6)}","nickname":"Room plant","placeId":"${id(11)}"}""")
             add("plants", """{"id":"${id(1)}","nickname":"Fern","placeId":"${id(10)}","acquiredOn":"2024-12-29"}""")
-            add("plants", """{"id":"${id(2)}","nickname":"Hoya","acquiredOn":"2026-03-08","outerPotId":"${id(19)}"}""")
+            add("plants", """{"id":"${id(2)}","nickname":"Hoya","genus":"Hoya","acquiredOn":"2026-03-08","outerPotId":"${id(19)}"}""")
+            val otherSpace = collectionSpace(person.id, other)
+            rows += record("plants", """{"id":"${id(2)}","nickname":"Other Hoya","genus":"Hoya"}""", otherSpace)
+            for (where in listOf(space, otherSpace)) {
+                rows += record("floweringMarks", """{"id":"${id(70)}","plantId":"${id(2)}","stage":"Buds","on":"2026-12-30"}""", where)
+                rows += record("pollen", """{"id":"${id(71)}","fromName":"Donor","genus":"Hoya","collectedOn":"2026-12-28"}""", where)
+            }
             add("careLogs", """{"id":"${id(20)}","plantId":"${id(2)}","kind":"Watered","occurredOn":"2027-01-03","createdAt":"2027-01-03T06:00:00Z"}""")
             val day = LocalDate(2027, 1, 3)
             for (week in 0..8) add("careLogs",
@@ -128,6 +135,9 @@ class CombinedTodayEntryTest {
         ui.onAllNodesWithText(text(R.string.round_start)).assertCountEquals(if (who.canLog) 1 else 0)
         reach("outerPot:${id(2)}")
         ui.onAllNodesWithContentDescription("Hoya: " + text(R.string.td_button_today_emptied)).assertCountEquals(if (who.canEdit) 1 else 0)
+        reach("flowers:${id(2)}")
+        ui.onAllNodesWithContentDescription("Hoya: " + text(R.string.td_button_today_row_put_off)).assertCountEquals(if (who.canEdit) 1 else 0)
+        ui.onAllNodesWithText(text(R.string.td_button_skip_flowering)).assertCountEquals(0)
         reach("anniversaries")
         ui.onAllNodesWithText(text(R.string.memory_dismiss)).assertCountEquals(if (who.canEdit) 1 else 0)
         reach("year")
@@ -175,10 +185,39 @@ class CombinedTodayEntryTest {
     fun easyDayKeepsTheWaterChangeButDoesNotDuplicateOrBringBackTheOtherSections() {
         reach("easy-end")
         assertTrue(index("changeWater:head") >= 0)
-        for (key in listOf("water:head", "outerPot:head", "photoRound:start", "memory", "anniversaries", "coming-back:head", "year"))
+        for (key in listOf("water:head", "outerPot:head", "photoRound:start", "flowers:head", "memory", "anniversaries", "coming-back:head", "year"))
             assertEquals(key, -1, index(key))
         ui.onNodeWithText(text(R.string.synced_settings_today_show_everything)).performClick()
         assertRolePage()
+    }
+
+    @Test @Config(qualifiers = "da-rDK-w360dp-h800dp", fontScale = 2.0f)
+    fun putOffOpensNotThisFloweringAndOnlyThisCollectionsBloomDisappears() {
+        val flower = "flowers:${id(2)}"
+        reach(flower)
+        val later = "Hoya: " + text(R.string.td_button_today_row_put_off)
+        list.performScrollToNode(hasContentDescription(later))
+        ui.onNodeWithContentDescription(later).performClick()
+        val skip = text(R.string.td_button_skip_flowering)
+        list.performScrollToNode(hasText(skip))
+        ui.activityRule.scenario.recreate()
+        reach(flower)
+        list.performScrollToNode(hasText(skip))
+        ui.onNodeWithText(skip).performClick()
+        val key = PutOffs.pollen(id(2), LocalDate(2026, 12, 30))
+        ui.waitUntil(20_000) { runBlocking { app.records.open().find(RecordKey(app.space, "putOffs", PutOffs.id(key))) != null } }
+        val record = runBlocking { app.records.open().list(app.space, "putOffs").single() }
+        assertEquals(JsonPrimitive("2028-01-03"), record.data.webField("until"))
+        ui.waitUntil(20_000) { index(flower) == -1 }
+        ui.activityRule.scenario.recreate()
+        reach("worthALook:head")
+        assertEquals(-1, index(flower))
+
+        ui.activityRule.scenario.onActivity { app.sync.choose(checkNotNull(app.sync.state.value.active), app.other) }
+        reach(flower)
+        ui.onNode(hasContentDescription("Other Hoya", substring = true) and hasContentDescription("Donor", substring = true)).assertExists()
+        ui.onAllNodesWithText(text(R.string.td_button_today_row_put_off)).assertCountEquals(0)
+        assertTrue(runBlocking { app.records.open().list(collectionSpace(app.person.id, app.other), "putOffs").isEmpty() })
     }
 
     @Test fun beforeAfterOpensTheExistingEditorWithTheShownPairUntilACollectionSwitch() {

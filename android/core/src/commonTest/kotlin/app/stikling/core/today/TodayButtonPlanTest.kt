@@ -51,6 +51,41 @@ class TodayButtonPlanTest {
         return TodayButtonTargets.of(data, TodaySections.forDay(data, day, TimeZone.UTC, now).shown())
     }
 
+    @Test fun notThisFloweringHidesOnlyThisPeriodWithoutChangingAMarkCrossOrPollen() = runTest {
+        val since = day.plusDays(-5)
+        for (n in 1..2) {
+            db.put("plants", n, """"nickname":"Flower $n","genus":"Hoya"""")
+            db.put("floweringMarks", 10 + n, """"plantId":"${id(n)}","stage":"Buds","on":"$since"""")
+        }
+        db.put("pollen", 40, """"fromName":"Donor","genus":"Hoya","collectedOn":"$since","future":"keep"""")
+        val key = PutOffs.pollen(id(1), since)
+        val item = "flowers:${id(1)}"
+        val target = targets().later.getValue(item)
+        assertEquals(Skip(SkipKind.Flowering, key, LocalDate(2027, 11, 1)), target.skip)
+        val skip = BoardAction.Delay(item, target, days = null)
+        val original = db.records.toMap()
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            assertFailsWith<IllegalArgumentException> { act(skip, role) }
+            assertEquals(original, db.records)
+        }
+        assertEquals(1, act(skip))
+        assertFailsWith<BoardChanged> { act(skip) }
+        val held = db.list(space, "putOffs").single()
+        assertEquals(PutOffs.id(key), held.key.id)
+        assertEquals(JsonPrimitive("2027-11-01"), held.data.webField("until"))
+        assertEquals(original, db.records - held.key)
+        assertNull(targets().later[item])
+        assertNotNull(targets().later["flowers:${id(2)}"])
+
+        db.put("floweringMarks", 21, """"plantId":"${id(1)}","stage":"InFlower","on":"${day.plusDays(-3)}"""")
+        assertNull(targets().later[item])
+        db.put("floweringMarks", 22, """"plantId":"${id(1)}","stage":"Done","on":"${day.plusDays(-2)}"""")
+        db.put("floweringMarks", 23, """"plantId":"${id(1)}","stage":"Buds","on":"$day"""")
+        assertEquals(PutOffs.pollen(id(1), day), targets().later.getValue(item).key)
+        assertFailsWith<BoardChanged> { act(skip) }
+        assertEquals(listOf(held), db.list(space, "putOffs"))
+    }
+
     @Test fun allEmptiedTouchesOnlyTheShownLogsAndRejectsAnAlreadyChangedGroup() = runTest {
         for (i in 1..2) {
             db.put("plants", i, """"nickname":"Pot $i","outerPotId":"${id(50+i)}"""".trimIndent())

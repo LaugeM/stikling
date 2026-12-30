@@ -1343,7 +1343,7 @@
               "id": "pollen-today",
               "question": "Hvorfor viser I dag en plante i blomst sammen med pollen?",
               "answer": [
-                "Når en plante har knopper eller er i blomst, og du har ubrugt pollen fra en anden plante af samme slægt, viser I dag begge dele. <b>Registrer en krydsning</b> starter en krydsning med planten som frøforælder og det nyeste pollen udfyldt. Markér pollenet som brugt op når det er væk, så bliver det ikke vist mere."
+                "Når en plante har knopper eller er i blomst, og du har ubrugt pollen fra en anden plante af samme slægt, viser I dag begge dele. <b>Registrer en krydsning</b> starter en krydsning med planten som frøforælder og det nyeste pollen udfyldt. <b>Ikke denne blomstring</b> skjuler kortet til planten blomstrer igen. Markér pollenet som brugt op når det er væk, så bliver det ikke vist mere."
               ]
             },
             {

@@ -68,7 +68,7 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
                     val count = try {
                         withContext(Dispatchers.IO) {
                             TodayButtonStore(app.records.open(), owner, { app.sync.state.value.active }, { app.sync.localWrite(owner) },
-                                language = app.getString(R.string.today_language)).perform(day, action)
+                                clock = app.todayClock, language = app.getString(R.string.today_language)).perform(day, action)
                         }
                     } catch (e: CancellationException) {
                         throw e

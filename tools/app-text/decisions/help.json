@@ -1698,26 +1698,7 @@
         }
       ]
     },
-    "pollen-today": {
-      "web": "cce047ac6737",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " <em>Not this flowering</em> hides the card until the plant flowers again.",
-              ""
-            ]
-          ],
-          "da": [
-            [
-              " <em>Ikke denne blomstring</em> skjuler kortet til planten blomstrer igen.",
-              ""
-            ]
-          ]
-        }
-      ]
-    },
+    "pollen-today": "same",
     "traits": "same",
     "hybrid-parents": "same",
     "not-sure-which-parent": {

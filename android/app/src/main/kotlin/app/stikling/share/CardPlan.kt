@@ -66,7 +66,7 @@ internal fun CardSource.plan(
             YearFigure(words.number, words.caption) else null
         val dates = if (mode == CardMode.Picture) null else
             group.map { if (mode == CardMode.Method) it.date.substringAfter(" · ") else it.date }.filter { it.isNotBlank() }.joinToString("  /  ").ifBlank { null }
-        val spoken = listOfNotNull(title, botanical, dates, sentence, figure?.let { "${it.value} ${it.caption}" }).joinToString(". ")
+        val spoken = listOfNotNull(title, botanical, dates, sentence, figure?.label).joinToString(". ")
         return YearArtwork(YearCardWords("subject", title, sentence, listOfNotNull(figure), spoken, heading = dates),
             group.map { it.photo }, format, botanical, "stikling.app", pin = size == "2:3", requirePhotos = true)
     }

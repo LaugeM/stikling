@@ -1343,7 +1343,7 @@
               "id": "pollen-today",
               "question": "Why does Today show a plant in flower with pollen?",
               "answer": [
-                "When a plant has buds or is in flower and you keep pollen that is not used up from another plant of the same genus, Today shows both. <b>Record a cross</b> starts a cross with that plant as pod parent and the newest pollen filled in. Mark the pollen as used up when it is gone, and it stops showing."
+                "When a plant has buds or is in flower and you keep pollen that is not used up from another plant of the same genus, Today shows both. <b>Record a cross</b> starts a cross with that plant as pod parent and the newest pollen filled in. <b>Not this flowering</b> hides the card until the plant flowers again. Mark the pollen as used up when it is gone, and it stops showing."
               ]
             },
             {
