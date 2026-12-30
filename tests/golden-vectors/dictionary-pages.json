@@ -1,0 +1,2431 @@
+{
+  "description": "Lay the names out by group, family, genus, species and cultivar.",
+  "cases": [
+    {
+      "name": "en",
+      "input": {
+        "language": "en",
+        "names": {
+          "sources": [
+            {
+              "name": "Made up",
+              "covers": "Everything",
+              "licence": "CC0",
+              "url": "https://example.org",
+              "version": "1"
+            }
+          ],
+          "genera": [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "pinnatum",
+                "aureum"
+              ],
+              "synonyms": {},
+              "cultivars": [
+                {
+                  "name": "neon",
+                  "species": "aureum"
+                },
+                {
+                  "name": "Marble Queen",
+                  "species": "aureum"
+                },
+                {
+                  "name": "Cebu Blue",
+                  "species": "pinnatum"
+                },
+                {
+                  "name": "Global Green",
+                  "species": null
+                }
+              ]
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "pictus"
+              ],
+              "synonyms": {
+                "aureus": "Epipremnum aureum",
+                "odd": "Nowhere"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "scandens"
+              ],
+              "synonyms": {
+                "Aureus": "Epipremnum aureum"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Rhaphidophora",
+              "family": "Araceae",
+              "now": "Epipremnum",
+              "species": [
+                "x"
+              ],
+              "synonyms": {
+                "korthalsii": "Epipremnum pinnatum"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "× evansii",
+                "hederaceum var. oxycardium",
+                "hederaceum",
+                "erubescens"
+              ],
+              "synonyms": {
+                "scandens": "Philodendron hederaceum"
+              },
+              "cultivars": [
+                {
+                  "name": "Brasil",
+                  "species": "hederaceum"
+                },
+                {
+                  "name": "Pink Princess",
+                  "species": "erubescens"
+                },
+                {
+                  "name": "Same",
+                  "species": "hederaceum"
+                },
+                {
+                  "name": "Same",
+                  "species": "erubescens"
+                }
+              ]
+            },
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "now": null,
+              "species": [
+                "trifasciata",
+                "fragrans"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Sansevieria",
+              "family": "Asparagaceae",
+              "now": "Dracaena",
+              "species": [],
+              "synonyms": {
+                "trifasciata": "Dracaena trifasciata"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": [
+                "pubicalyx",
+                "carnosa var. compacta",
+                "carnosa",
+                "carnosa subsp. x"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Pinguicula",
+              "family": null,
+              "now": null,
+              "species": [
+                "moranensis",
+                "vulgaris"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "now": null,
+              "species": [
+                "vera"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "now": null,
+              "species": [
+                "lizei"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            }
+          ]
+        },
+        "everyday": [
+          {
+            "language": "en",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Devil's ivy"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": "Marble Queen",
+                "names": [
+                  "Marble queen pothos"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": null,
+                "cultivar": null,
+                "names": [
+                  "Hoya",
+                  "Wax plant"
+                ]
+              },
+              {
+                "genus": "Philodendron",
+                "species": "hederaceum",
+                "cultivar": null,
+                "names": [
+                  "Heartleaf philodendron"
+                ]
+              }
+            ]
+          },
+          {
+            "language": "da",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Gyldenranke"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": null,
+                "cultivar": null,
+                "names": [
+                  "Voksblomst"
+                ]
+              }
+            ]
+          }
+        ],
+        "genera": [
+          "Epipremnum",
+          "Scindapsus",
+          "Pothos",
+          "Rhaphidophora",
+          "Philodendron",
+          "Dracaena",
+          "Sansevieria",
+          "Hoya",
+          "Pinguicula",
+          "Aloe",
+          "× Fatshedera",
+          "epipremnum",
+          " HOYA ",
+          "Fatshedera",
+          "Nothing",
+          ""
+        ],
+        "families": [
+          "Apocynaceae",
+          "Araceae",
+          "Araliaceae",
+          "Asparagaceae",
+          "Asphodelaceae",
+          "araceae",
+          "Nothing"
+        ],
+        "species": [
+          {
+            "genus": "Epipremnum",
+            "species": "aureum"
+          },
+          {
+            "genus": "epipremnum",
+            "species": "AUREUM"
+          },
+          {
+            "genus": "Epipremnum",
+            "species": "pinnatum"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "evansii"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "hederaceum"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "hederaceum var. oxycardium"
+          },
+          {
+            "genus": "Dracaena",
+            "species": "trifasciata"
+          },
+          {
+            "genus": "Scindapsus",
+            "species": "aureus"
+          },
+          {
+            "genus": "Rhaphidophora",
+            "species": "x"
+          },
+          {
+            "genus": "Nothing",
+            "species": "x"
+          },
+          {
+            "genus": "Hoya",
+            "species": ""
+          }
+        ],
+        "cultivars": [
+          {
+            "genus": "Epipremnum",
+            "name": "NEON",
+            "species": null
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "Global Green",
+            "species": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "same",
+            "species": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "erubescens"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "nothing"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Lost",
+            "species": null
+          },
+          {
+            "genus": "Nothing",
+            "name": "Neon",
+            "species": null
+          }
+        ],
+        "groups": [
+          {
+            "genus": "Haworthia",
+            "family": "Asphodelaceae"
+          },
+          {
+            "genus": "Haworthiopsis",
+            "family": null
+          },
+          {
+            "genus": "Aloiampelos",
+            "family": ""
+          },
+          {
+            "genus": "nepenthes",
+            "family": "Nepenthaceae"
+          },
+          {
+            "genus": "Triphyophyllum",
+            "family": "Dioncophyllaceae"
+          },
+          {
+            "genus": "Mammillaria",
+            "family": "cactaceae"
+          },
+          {
+            "genus": "Lithops",
+            "family": "Aizoaceae"
+          },
+          {
+            "genus": "Crassula",
+            "family": "Crassulaceae"
+          },
+          {
+            "genus": "Phalaenopsis",
+            "family": "Orchidaceae"
+          },
+          {
+            "genus": "Tillandsia",
+            "family": "Bromeliaceae"
+          },
+          {
+            "genus": "Goeppertia",
+            "family": "Marantaceae"
+          },
+          {
+            "genus": "Begonia",
+            "family": "Begoniaceae"
+          },
+          {
+            "genus": "Roridula",
+            "family": "Roridulaceae"
+          },
+          {
+            "genus": "Mystery",
+            "family": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "group": "Aroids",
+            "genera": 4,
+            "species": 8
+          },
+          {
+            "group": "PrayerPlants",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Begonias",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Carnivorous",
+            "genera": 1,
+            "species": 2
+          },
+          {
+            "group": "Cacti",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Succulents",
+            "genera": 1,
+            "species": 1
+          },
+          {
+            "group": "Orchids",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Bromeliads",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Other",
+            "genera": 3,
+            "species": 7
+          }
+        ],
+        "families": [
+          {
+            "name": "Apocynaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 4
+          },
+          {
+            "name": "Araceae",
+            "group": "Aroids",
+            "genera": 4,
+            "species": 8
+          },
+          {
+            "name": "Araliaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 1
+          },
+          {
+            "name": "Asparagaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 2
+          },
+          {
+            "name": "Asphodelaceae",
+            "group": "Succulents",
+            "genera": 1,
+            "species": 1
+          }
+        ],
+        "inGroup": [
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [],
+          [
+            {
+              "name": "Pinguicula",
+              "family": null,
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [],
+          [
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "species": 4,
+              "cultivars": 0,
+              "everyday": "Wax plant"
+            },
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ]
+        ],
+        "inFamily": [
+          [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "species": 4,
+              "cultivars": 0,
+              "everyday": "Wax plant"
+            }
+          ],
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          []
+        ],
+        "genera": [
+          {
+            "name": "Epipremnum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "aureum",
+                "everyday": "Devil's ivy"
+              },
+              {
+                "name": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              },
+              {
+                "name": "Global Green",
+                "species": null,
+                "everyday": null
+              },
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Devil's ivy"
+              }
+            ],
+            "oldNames": []
+          },
+          {
+            "name": "Scindapsus",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "pictus",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "aureus",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "aureum"
+              }
+            ]
+          },
+          {
+            "name": "Pothos",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "scandens",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "Aureus",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "aureum"
+              }
+            ]
+          },
+          {
+            "name": "Rhaphidophora",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": "Epipremnum",
+            "everyday": null,
+            "species": [
+              {
+                "name": "x",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "korthalsii",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "pinnatum"
+              }
+            ]
+          },
+          {
+            "name": "Philodendron",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "erubescens",
+                "everyday": null
+              },
+              {
+                "name": "× evansii",
+                "everyday": null
+              },
+              {
+                "name": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "hederaceum var. oxycardium",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Brasil",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Pink Princess",
+                "species": "erubescens",
+                "everyday": null
+              },
+              {
+                "name": "Same",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Same",
+                "species": "erubescens",
+                "everyday": null
+              }
+            ],
+            "oldNames": [
+              {
+                "old": "scandens",
+                "nowGenus": "Philodendron",
+                "nowSpecies": "hederaceum"
+              }
+            ]
+          },
+          {
+            "name": "Dracaena",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "fragrans",
+                "everyday": null
+              },
+              {
+                "name": "trifasciata",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Sansevieria",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "now": "Dracaena",
+            "everyday": null,
+            "species": [],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "trifasciata",
+                "nowGenus": "Dracaena",
+                "nowSpecies": "trifasciata"
+              }
+            ]
+          },
+          {
+            "name": "Hoya",
+            "family": "Apocynaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": "Wax plant",
+            "species": [
+              {
+                "name": "carnosa",
+                "everyday": null
+              },
+              {
+                "name": "carnosa subsp. x",
+                "everyday": null
+              },
+              {
+                "name": "carnosa var. compacta",
+                "everyday": null
+              },
+              {
+                "name": "pubicalyx",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Pinguicula",
+            "family": null,
+            "group": "Carnivorous",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "moranensis",
+                "everyday": null
+              },
+              {
+                "name": "vulgaris",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Aloe",
+            "family": "Asphodelaceae",
+            "group": "Succulents",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "vera",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "× Fatshedera",
+            "family": "Araliaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "lizei",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Epipremnum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "aureum",
+                "everyday": "Devil's ivy"
+              },
+              {
+                "name": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              },
+              {
+                "name": "Global Green",
+                "species": null,
+                "everyday": null
+              },
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Devil's ivy"
+              }
+            ],
+            "oldNames": []
+          },
+          {
+            "name": "Hoya",
+            "family": "Apocynaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": "Wax plant",
+            "species": [
+              {
+                "name": "carnosa",
+                "everyday": null
+              },
+              {
+                "name": "carnosa subsp. x",
+                "everyday": null
+              },
+              {
+                "name": "carnosa var. compacta",
+                "everyday": null
+              },
+              {
+                "name": "pubicalyx",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "× Fatshedera",
+            "family": "Araliaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "lizei",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          null,
+          null
+        ],
+        "species": [
+          {
+            "genus": "Epipremnum",
+            "name": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Devil's ivy",
+            "cultivars": [
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Devil's ivy"
+              }
+            ],
+            "oldNames": [
+              "Pothos Aureus",
+              "Scindapsus aureus"
+            ]
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Devil's ivy",
+            "cultivars": [
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Devil's ivy"
+              }
+            ],
+            "oldNames": [
+              "Pothos Aureus",
+              "Scindapsus aureus"
+            ]
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "pinnatum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "oldNames": [
+              "Rhaphidophora korthalsii"
+            ]
+          },
+          {
+            "genus": "Philodendron",
+            "name": "× evansii",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "genus": "Philodendron",
+            "name": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron",
+            "cultivars": [
+              {
+                "name": "Brasil",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Same",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              }
+            ],
+            "oldNames": [
+              "Philodendron scandens"
+            ]
+          },
+          {
+            "genus": "Philodendron",
+            "name": "hederaceum var. oxycardium",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "genus": "Dracaena",
+            "name": "trifasciata",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": [
+              "Sansevieria trifasciata"
+            ]
+          },
+          null,
+          {
+            "genus": "Rhaphidophora",
+            "name": "x",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          null,
+          null
+        ],
+        "cultivars": [
+          {
+            "genus": "Epipremnum",
+            "name": "neon",
+            "species": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Devil's ivy"
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "Global Green",
+            "species": null,
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "erubescens",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron"
+          },
+          null,
+          null
+        ],
+        "groupOf": [
+          "Succulents",
+          "Succulents",
+          "Succulents",
+          "Carnivorous",
+          "Carnivorous",
+          "Cacti",
+          "Succulents",
+          "Succulents",
+          "Orchids",
+          "Bromeliads",
+          "PrayerPlants",
+          "Begonias",
+          "Carnivorous",
+          "Other"
+        ]
+      }
+    },
+    {
+      "name": "da",
+      "input": {
+        "language": "da",
+        "names": {
+          "sources": [
+            {
+              "name": "Made up",
+              "covers": "Everything",
+              "licence": "CC0",
+              "url": "https://example.org",
+              "version": "1"
+            }
+          ],
+          "genera": [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "pinnatum",
+                "aureum"
+              ],
+              "synonyms": {},
+              "cultivars": [
+                {
+                  "name": "neon",
+                  "species": "aureum"
+                },
+                {
+                  "name": "Marble Queen",
+                  "species": "aureum"
+                },
+                {
+                  "name": "Cebu Blue",
+                  "species": "pinnatum"
+                },
+                {
+                  "name": "Global Green",
+                  "species": null
+                }
+              ]
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "pictus"
+              ],
+              "synonyms": {
+                "aureus": "Epipremnum aureum",
+                "odd": "Nowhere"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "scandens"
+              ],
+              "synonyms": {
+                "Aureus": "Epipremnum aureum"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Rhaphidophora",
+              "family": "Araceae",
+              "now": "Epipremnum",
+              "species": [
+                "x"
+              ],
+              "synonyms": {
+                "korthalsii": "Epipremnum pinnatum"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "now": null,
+              "species": [
+                "× evansii",
+                "hederaceum var. oxycardium",
+                "hederaceum",
+                "erubescens"
+              ],
+              "synonyms": {
+                "scandens": "Philodendron hederaceum"
+              },
+              "cultivars": [
+                {
+                  "name": "Brasil",
+                  "species": "hederaceum"
+                },
+                {
+                  "name": "Pink Princess",
+                  "species": "erubescens"
+                },
+                {
+                  "name": "Same",
+                  "species": "hederaceum"
+                },
+                {
+                  "name": "Same",
+                  "species": "erubescens"
+                }
+              ]
+            },
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "now": null,
+              "species": [
+                "trifasciata",
+                "fragrans"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Sansevieria",
+              "family": "Asparagaceae",
+              "now": "Dracaena",
+              "species": [],
+              "synonyms": {
+                "trifasciata": "Dracaena trifasciata"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": [
+                "pubicalyx",
+                "carnosa var. compacta",
+                "carnosa",
+                "carnosa subsp. x"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Pinguicula",
+              "family": null,
+              "now": null,
+              "species": [
+                "moranensis",
+                "vulgaris"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "now": null,
+              "species": [
+                "vera"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "now": null,
+              "species": [
+                "lizei"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            }
+          ]
+        },
+        "everyday": [
+          {
+            "language": "en",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Devil's ivy"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": "Marble Queen",
+                "names": [
+                  "Marble queen pothos"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": null,
+                "cultivar": null,
+                "names": [
+                  "Hoya",
+                  "Wax plant"
+                ]
+              },
+              {
+                "genus": "Philodendron",
+                "species": "hederaceum",
+                "cultivar": null,
+                "names": [
+                  "Heartleaf philodendron"
+                ]
+              }
+            ]
+          },
+          {
+            "language": "da",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Gyldenranke"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": null,
+                "cultivar": null,
+                "names": [
+                  "Voksblomst"
+                ]
+              }
+            ]
+          }
+        ],
+        "genera": [
+          "Epipremnum",
+          "Scindapsus",
+          "Pothos",
+          "Rhaphidophora",
+          "Philodendron",
+          "Dracaena",
+          "Sansevieria",
+          "Hoya",
+          "Pinguicula",
+          "Aloe",
+          "× Fatshedera",
+          "epipremnum",
+          " HOYA ",
+          "Fatshedera",
+          "Nothing",
+          ""
+        ],
+        "families": [
+          "Apocynaceae",
+          "Araceae",
+          "Araliaceae",
+          "Asparagaceae",
+          "Asphodelaceae",
+          "araceae",
+          "Nothing"
+        ],
+        "species": [
+          {
+            "genus": "Epipremnum",
+            "species": "aureum"
+          },
+          {
+            "genus": "epipremnum",
+            "species": "AUREUM"
+          },
+          {
+            "genus": "Epipremnum",
+            "species": "pinnatum"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "evansii"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "hederaceum"
+          },
+          {
+            "genus": "Philodendron",
+            "species": "hederaceum var. oxycardium"
+          },
+          {
+            "genus": "Dracaena",
+            "species": "trifasciata"
+          },
+          {
+            "genus": "Scindapsus",
+            "species": "aureus"
+          },
+          {
+            "genus": "Rhaphidophora",
+            "species": "x"
+          },
+          {
+            "genus": "Nothing",
+            "species": "x"
+          },
+          {
+            "genus": "Hoya",
+            "species": ""
+          }
+        ],
+        "cultivars": [
+          {
+            "genus": "Epipremnum",
+            "name": "NEON",
+            "species": null
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "Global Green",
+            "species": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "same",
+            "species": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "erubescens"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "nothing"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Lost",
+            "species": null
+          },
+          {
+            "genus": "Nothing",
+            "name": "Neon",
+            "species": null
+          }
+        ],
+        "groups": [
+          {
+            "genus": "Haworthia",
+            "family": "Asphodelaceae"
+          },
+          {
+            "genus": "Haworthiopsis",
+            "family": null
+          },
+          {
+            "genus": "Aloiampelos",
+            "family": ""
+          },
+          {
+            "genus": "nepenthes",
+            "family": "Nepenthaceae"
+          },
+          {
+            "genus": "Triphyophyllum",
+            "family": "Dioncophyllaceae"
+          },
+          {
+            "genus": "Mammillaria",
+            "family": "cactaceae"
+          },
+          {
+            "genus": "Lithops",
+            "family": "Aizoaceae"
+          },
+          {
+            "genus": "Crassula",
+            "family": "Crassulaceae"
+          },
+          {
+            "genus": "Phalaenopsis",
+            "family": "Orchidaceae"
+          },
+          {
+            "genus": "Tillandsia",
+            "family": "Bromeliaceae"
+          },
+          {
+            "genus": "Goeppertia",
+            "family": "Marantaceae"
+          },
+          {
+            "genus": "Begonia",
+            "family": "Begoniaceae"
+          },
+          {
+            "genus": "Roridula",
+            "family": "Roridulaceae"
+          },
+          {
+            "genus": "Mystery",
+            "family": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "group": "Aroids",
+            "genera": 4,
+            "species": 8
+          },
+          {
+            "group": "PrayerPlants",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Begonias",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Carnivorous",
+            "genera": 1,
+            "species": 2
+          },
+          {
+            "group": "Cacti",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Succulents",
+            "genera": 1,
+            "species": 1
+          },
+          {
+            "group": "Orchids",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Bromeliads",
+            "genera": 0,
+            "species": 0
+          },
+          {
+            "group": "Other",
+            "genera": 3,
+            "species": 7
+          }
+        ],
+        "families": [
+          {
+            "name": "Apocynaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 4
+          },
+          {
+            "name": "Araceae",
+            "group": "Aroids",
+            "genera": 4,
+            "species": 8
+          },
+          {
+            "name": "Araliaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 1
+          },
+          {
+            "name": "Asparagaceae",
+            "group": "Other",
+            "genera": 1,
+            "species": 2
+          },
+          {
+            "name": "Asphodelaceae",
+            "group": "Succulents",
+            "genera": 1,
+            "species": 1
+          }
+        ],
+        "inGroup": [
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [],
+          [
+            {
+              "name": "Pinguicula",
+              "family": null,
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [],
+          [],
+          [
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "species": 4,
+              "cultivars": 0,
+              "everyday": "Voksblomst"
+            },
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ]
+        ],
+        "inFamily": [
+          [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "species": 4,
+              "cultivars": 0,
+              "everyday": "Voksblomst"
+            }
+          ],
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "× Fatshedera",
+              "family": "Araliaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Dracaena",
+              "family": "Asparagaceae",
+              "species": 2,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Aloe",
+              "family": "Asphodelaceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          [
+            {
+              "name": "Epipremnum",
+              "family": "Araceae",
+              "species": 2,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Philodendron",
+              "family": "Araceae",
+              "species": 4,
+              "cultivars": 4,
+              "everyday": null
+            },
+            {
+              "name": "Pothos",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            },
+            {
+              "name": "Scindapsus",
+              "family": "Araceae",
+              "species": 1,
+              "cultivars": 0,
+              "everyday": null
+            }
+          ],
+          []
+        ],
+        "genera": [
+          {
+            "name": "Epipremnum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "aureum",
+                "everyday": "Gyldenranke"
+              },
+              {
+                "name": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              },
+              {
+                "name": "Global Green",
+                "species": null,
+                "everyday": null
+              },
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Gyldenranke"
+              }
+            ],
+            "oldNames": []
+          },
+          {
+            "name": "Scindapsus",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "pictus",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "aureus",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "aureum"
+              }
+            ]
+          },
+          {
+            "name": "Pothos",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "scandens",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "Aureus",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "aureum"
+              }
+            ]
+          },
+          {
+            "name": "Rhaphidophora",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": "Epipremnum",
+            "everyday": null,
+            "species": [
+              {
+                "name": "x",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "korthalsii",
+                "nowGenus": "Epipremnum",
+                "nowSpecies": "pinnatum"
+              }
+            ]
+          },
+          {
+            "name": "Philodendron",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "erubescens",
+                "everyday": null
+              },
+              {
+                "name": "× evansii",
+                "everyday": null
+              },
+              {
+                "name": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "hederaceum var. oxycardium",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Brasil",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Pink Princess",
+                "species": "erubescens",
+                "everyday": null
+              },
+              {
+                "name": "Same",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Same",
+                "species": "erubescens",
+                "everyday": null
+              }
+            ],
+            "oldNames": [
+              {
+                "old": "scandens",
+                "nowGenus": "Philodendron",
+                "nowSpecies": "hederaceum"
+              }
+            ]
+          },
+          {
+            "name": "Dracaena",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "fragrans",
+                "everyday": null
+              },
+              {
+                "name": "trifasciata",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Sansevieria",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "now": "Dracaena",
+            "everyday": null,
+            "species": [],
+            "cultivars": [],
+            "oldNames": [
+              {
+                "old": "trifasciata",
+                "nowGenus": "Dracaena",
+                "nowSpecies": "trifasciata"
+              }
+            ]
+          },
+          {
+            "name": "Hoya",
+            "family": "Apocynaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": "Voksblomst",
+            "species": [
+              {
+                "name": "carnosa",
+                "everyday": null
+              },
+              {
+                "name": "carnosa subsp. x",
+                "everyday": null
+              },
+              {
+                "name": "carnosa var. compacta",
+                "everyday": null
+              },
+              {
+                "name": "pubicalyx",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Pinguicula",
+            "family": null,
+            "group": "Carnivorous",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "moranensis",
+                "everyday": null
+              },
+              {
+                "name": "vulgaris",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Aloe",
+            "family": "Asphodelaceae",
+            "group": "Succulents",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "vera",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "× Fatshedera",
+            "family": "Araliaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "lizei",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "Epipremnum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "aureum",
+                "everyday": "Gyldenranke"
+              },
+              {
+                "name": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              },
+              {
+                "name": "Global Green",
+                "species": null,
+                "everyday": null
+              },
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Gyldenranke"
+              }
+            ],
+            "oldNames": []
+          },
+          {
+            "name": "Hoya",
+            "family": "Apocynaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": "Voksblomst",
+            "species": [
+              {
+                "name": "carnosa",
+                "everyday": null
+              },
+              {
+                "name": "carnosa subsp. x",
+                "everyday": null
+              },
+              {
+                "name": "carnosa var. compacta",
+                "everyday": null
+              },
+              {
+                "name": "pubicalyx",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "name": "× Fatshedera",
+            "family": "Araliaceae",
+            "group": "Other",
+            "now": null,
+            "everyday": null,
+            "species": [
+              {
+                "name": "lizei",
+                "everyday": null
+              }
+            ],
+            "cultivars": [],
+            "oldNames": []
+          },
+          null,
+          null
+        ],
+        "species": [
+          {
+            "genus": "Epipremnum",
+            "name": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Gyldenranke",
+            "cultivars": [
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Gyldenranke"
+              }
+            ],
+            "oldNames": [
+              "Pothos Aureus",
+              "Scindapsus aureus"
+            ]
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Gyldenranke",
+            "cultivars": [
+              {
+                "name": "Marble Queen",
+                "species": "aureum",
+                "everyday": "Marble queen pothos"
+              },
+              {
+                "name": "neon",
+                "species": "aureum",
+                "everyday": "Gyldenranke"
+              }
+            ],
+            "oldNames": [
+              "Pothos Aureus",
+              "Scindapsus aureus"
+            ]
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "pinnatum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [
+              {
+                "name": "Cebu Blue",
+                "species": "pinnatum",
+                "everyday": null
+              }
+            ],
+            "oldNames": [
+              "Rhaphidophora korthalsii"
+            ]
+          },
+          {
+            "genus": "Philodendron",
+            "name": "× evansii",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "genus": "Philodendron",
+            "name": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron",
+            "cultivars": [
+              {
+                "name": "Brasil",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              },
+              {
+                "name": "Same",
+                "species": "hederaceum",
+                "everyday": "Heartleaf philodendron"
+              }
+            ],
+            "oldNames": [
+              "Philodendron scandens"
+            ]
+          },
+          {
+            "genus": "Philodendron",
+            "name": "hederaceum var. oxycardium",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          {
+            "genus": "Dracaena",
+            "name": "trifasciata",
+            "family": "Asparagaceae",
+            "group": "Other",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": [
+              "Sansevieria trifasciata"
+            ]
+          },
+          null,
+          {
+            "genus": "Rhaphidophora",
+            "name": "x",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null,
+            "cultivars": [],
+            "oldNames": []
+          },
+          null,
+          null
+        ],
+        "cultivars": [
+          {
+            "genus": "Epipremnum",
+            "name": "neon",
+            "species": "aureum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Gyldenranke"
+          },
+          {
+            "genus": "Epipremnum",
+            "name": "Global Green",
+            "species": null,
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron"
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "erubescens",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": null
+          },
+          {
+            "genus": "Philodendron",
+            "name": "Same",
+            "species": "hederaceum",
+            "family": "Araceae",
+            "group": "Aroids",
+            "everyday": "Heartleaf philodendron"
+          },
+          null,
+          null
+        ],
+        "groupOf": [
+          "Succulents",
+          "Succulents",
+          "Succulents",
+          "Carnivorous",
+          "Carnivorous",
+          "Cacti",
+          "Succulents",
+          "Succulents",
+          "Orchids",
+          "Bromeliads",
+          "PrayerPlants",
+          "Begonias",
+          "Carnivorous",
+          "Other"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,697 @@
+{
+  "description": "Save what was written on a name after the note changed somewhere else.",
+  "cases": [
+    {
+      "name": "first note",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": null,
+        "stored": null,
+        "typed": "  Likes it warm \n",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Likes it warm",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "nothing typed",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": null,
+        "stored": null,
+        "typed": "  ",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": null
+      }
+    },
+    {
+      "name": "change",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "New",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "New",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "no change",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": " Old ",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "empty it",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "over one removed before",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "typed": "Back",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Back",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "removed again after that",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "Back",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "removed": true
+        }
+      }
+    },
+    {
+      "name": "removed again and brought back",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T13:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T13:00:00.1234567+00:00"
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "Back",
+        "answer": "BringBack"
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Gone",
+          "removed": true
+        }
+      }
+    },
+    {
+      "name": "removed while writing",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "New",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "removed": true
+        }
+      }
+    },
+    {
+      "name": "removed while writing, brought back",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "New",
+        "answer": "BringBack"
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "New",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "removed while emptying it",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": "2026-10-23T17:00:00.1234567+00:00"
+        },
+        "typed": "",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "removed": true
+        }
+      }
+    },
+    {
+      "name": "gone from the store",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": null,
+        "typed": "New",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Deleted",
+        "saved": false,
+        "note": null
+      }
+    },
+    {
+      "name": "changed elsewhere",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Mine",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Newer",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed elsewhere, mine",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Mine",
+        "answer": "Mine"
+      },
+      "expected": {
+        "asked": "Newer",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Mine",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed elsewhere, theirs",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Mine",
+        "answer": "Newer"
+      },
+      "expected": {
+        "asked": "Newer",
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed elsewhere only",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Old",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed to the same",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Same",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Same",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Same",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "changed elsewhere, emptied here",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Old",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T12:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Newer",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "written elsewhere first",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": null,
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "Mine",
+        "answer": null
+      },
+      "expected": {
+        "asked": "Newer",
+        "saved": false,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    },
+    {
+      "name": "written elsewhere, nothing typed",
+      "input": {
+        "genus": "Scindapsus",
+        "species": "aureus",
+        "before": null,
+        "stored": {
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "createdAt": "2026-10-23T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-23T17:00:00.1234567+00:00",
+          "deletedAt": null
+        },
+        "typed": "",
+        "answer": null
+      },
+      "expected": {
+        "asked": null,
+        "saved": true,
+        "note": {
+          "id": "2e8a6b1e-57a0-5681-baad-fa9a4c4b6581",
+          "level": "Species",
+          "key": "epipremnum aureum",
+          "text": "Theirs",
+          "removed": false
+        }
+      }
+    }
+  ]
+}
