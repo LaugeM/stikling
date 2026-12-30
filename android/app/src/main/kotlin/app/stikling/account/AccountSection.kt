@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.Announced
+import app.stikling.core.sync.PhotoUsage
+import app.stikling.StiklingApplication
 import app.stikling.OnPhone
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -103,8 +105,17 @@ internal fun Account(session: AccountSession, signIn: SignIn, sync: SyncStatus, 
     LaunchedEffect(removal, state, person, sync.running, sync.pending) { removal?.refresh() }
     val activity = LocalActivity.current
     DisposableEffect(removal) { onDispose { if (activity?.isChangingConfigurations != true) removal?.forgetResult() } }
+    val active = sync.active
+    val app = activity?.application as? StiklingApplication
+    var usage by androidx.compose.runtime.remember(active, state) { mutableStateOf<PhotoUsage?>(null) }
+    LaunchedEffect(active, state, sync.running, sync.lastSuccess, sync.unreachable) {
+        if (active != null && state is AccountState.SignedIn && !sync.running) {
+            usage = if (sync.unreachable) null else app?.sync?.photoUsage(active)
+        }
+    }
     AccountSection(
         state = state,
+        usage = usage,
         busy = signIn.busy,
         error = signIn.failed,
         onSignIn = signIn.start,
@@ -177,6 +188,7 @@ internal fun AccountSection(
     onSignOut: () -> Unit,
     here: OnPhone? = null,
     onRemove: () -> Unit = {},
+    usage: PhotoUsage? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -200,6 +212,7 @@ internal fun AccountSection(
                     if (who == null) stringResource(R.string.signed_in) else stringResource(R.string.signed_in_as, who),
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                AccountPhotoSpace(usage)
                 OutlineButton(onClick = { confirming = true }, shape = ButtonDefaults.outlinedShape) { Text(stringResource(R.string.sign_out)) }
             }
         }

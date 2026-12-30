@@ -1,0 +1,22 @@
+<resources>
+    <string name="numbering_title">Collection numbers</string>
+    <string name="numbering_detail">Number the plants you have, oldest first.</string>
+    <string name="numbering_hint">Nothing already numbered is changed, and you can edit any number afterwards.</string>
+    <string name="numbering_confirm">Number them</string>
+    <string name="numbering_empty">Every plant here has a number.</string>
+    <string name="numbering_one">Numbers 1 plant, %1$s</string>
+    <string name="numbering_plants">Numbers %1$d plants, %2$s to %3$s</string>
+    <string name="numbering_cutting">1 going cutting a letter</string>
+    <string name="numbering_cuttings">%1$d going cuttings a letter</string>
+    <string name="numbering_just_plants">%1$s.</string>
+    <string name="numbering_just_cuttings">Gives %1$s.</string>
+    <string name="numbering_both">%1$s, and gives %2$s.</string>
+    <string name="numbering_saved_plants">Numbered %1$s.</string>
+    <string name="numbering_saved_cuttings">Gave %1$s a letter.</string>
+    <string name="numbering_saved_both">Numbered %1$s and gave %2$s a letter.</string>
+    <string name="numbering_changed">Something changed since you opened the list. Check the numbers again before confirming.</string>
+    <string name="numbering_failed">Couldn\'t read the collection. Try again.</string>
+    <string name="numbering_refresh">The numbers are saved. Reopen the collection if they do not show up yet.</string>
+    <string name="numbering_full">The next collection number is not valid. No numbers were changed.</string>
+    <string name="numbering_line">#%1$s  %2$s</string>
+</resources>

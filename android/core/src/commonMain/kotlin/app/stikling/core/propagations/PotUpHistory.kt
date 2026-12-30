@@ -4,6 +4,7 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.Propagation
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.today.Mentions
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -23,8 +24,8 @@ internal class PotUpHistory(private val context: WriteContext) {
         return formStamp(at, context.zone.offsetAt(at))
     }
 
-    fun note(id: String, text: String, day: LocalDate?, comesBackOn: LocalDate? = null) =
-        entry("Propagation", id, day, note = text, comesBackOn = comesBackOn)
+    fun note(id: String, text: String, day: LocalDate?, comesBackOn: LocalDate? = null, picked: List<JsonObject> = emptyList()) =
+        entry("Propagation", id, day, note = text, comesBackOn = comesBackOn, picked = picked)
 
     fun created(id: String, batch: String, day: LocalDate) =
         entry("Plant", id, day, listOf(Line("PottedUpFromPropagation", "Potted up from a propagation")),
@@ -106,6 +107,7 @@ internal class PotUpHistory(private val context: WriteContext) {
         type: String, id: String, day: LocalDate?, lines: List<Line> = emptyList(),
         relatedType: String? = null, relatedId: String? = null, event: String? = null,
         note: String? = null, kind: String = if (note == null) "Change" else "Note", comesBackOn: LocalDate? = null,
+        picked: List<JsonObject> = emptyList(),
     ): RecordWrite.New {
         val data = buildJsonObject {
             put("createdBy", JsonPrimitive(context.createdBy))
@@ -125,8 +127,9 @@ internal class PotUpHistory(private val context: WriteContext) {
             put("photoIds", JsonArray(emptyList()))
             put("relatedType", JsonPrimitive(relatedType))
             put("relatedId", JsonPrimitive(relatedId))
-            for (field in listOf("pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn", "mentions"))
+            for (field in listOf("pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn"))
                 put(field, JsonNull)
+            put("mentions", Mentions.wire(note, picked))
             if (comesBackOn != null) put("comesBackOn", comesBackOn.toString())
             put("edits", JsonArray(emptyList()))
             put("id", context.newId())

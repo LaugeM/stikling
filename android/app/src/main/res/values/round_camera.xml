@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_camera_title">Camera</string>
+    <string name="round_camera_starting">Starting the camera</string>
+    <string name="round_camera_unavailable">The camera couldn\'t start.</string>
+    <string name="round_camera_retry">Try again</string>
+    <string name="round_camera_picker">Use the normal picker</string>
+    <string name="round_camera_ghost">Ghost</string>
+    <string name="round_camera_strength">Ghost strength</string>
+    <string name="round_camera_earlier">Photo from %1$s</string>
+    <string name="round_camera_shutter">Take photo</string>
+    <string name="round_camera_save_failed">The photo couldn\'t be saved. Try again.</string>
+    <string name="round_camera_same_angle">Same angle</string>
+    <string name="round_camera_close">Close</string>
+    <string name="round_camera_photo">Photo</string>
+    <string name="round_camera_added">(added today)</string>
+    <string name="round_camera_usage">Photos take %1$s of the %2$s they have on the server.</string>
+    <string name="round_camera_b">%1$s B</string>
+    <string name="round_camera_kb">%1$s KB</string>
+    <string name="round_camera_mb">%1$s MB</string>
+    <string name="round_camera_gb">%1$s GB</string>
+    <string name="round_camera_denied">Camera access is off for Stikling. You can allow it in Android settings.</string>
+    <plurals name="round_camera_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+</resources>

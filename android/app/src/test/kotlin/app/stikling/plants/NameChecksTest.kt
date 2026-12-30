@@ -235,14 +235,14 @@ class NameChecksScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) = Unit
         override fun undoWatering(logId: String) = Unit
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) = Unit
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) = Unit
         override fun checkName(day: LocalDate, how: String?, photoId: String?) { asked += "check $day $how $photoId" }
         override fun logCare(entry: PlantCareEntry) = Unit
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = Unit
         override val question = FormQuestion()
         override fun correcting(entryId: String?) = Unit
         override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) = Unit
-        override fun correctNote(entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = Unit
+        override fun correctNote(entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, picked: List<JsonObject>?, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = Unit
         override fun delete(entry: DiaryEntry) = Unit
         override fun setStatus(changes: JsonObject) = Unit
         override fun leaving(open: Boolean) = Unit

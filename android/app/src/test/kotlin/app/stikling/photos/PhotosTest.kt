@@ -61,9 +61,9 @@ class PhotosTest {
     private val saves = mutableListOf<ActiveRecords>()
     private val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
 
-    private fun photos(store: RecordStore = records, media: MediaStore = images) = Photos(
-        CoroutineScope(SupervisorJob() + Dispatchers.Default), PhotoInbox(context, clock), { store }, { media },
-        { active }, { synchronized(saves) { saves += it } }, clock, { TimeZone.UTC },
+    private fun photos(store: RecordStore = records, media: MediaStore = images, at: Clock = clock) = Photos(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default), PhotoInbox(context, at), { store }, { media },
+        { active }, { synchronized(saves) { saves += it } }, at, { TimeZone.UTC },
     )
 
     private fun plant(extra: String = "", who: ActiveRecords = ActiveRecords()) = runBlocking {
@@ -82,6 +82,83 @@ class PhotosTest {
     private fun RawRecord.text(name: String) = data.getValue(name).toString().trim('"')
     private fun uploads() = runBlocking { images.photoUploads(MainSpaces.collection, null, 100).map { it.id } }
     private fun images() = runBlocking { images.photosWithThumbnail(MainSpaces.collection) }
+
+    @Test
+    fun roundShotResumesForTheOriginalPlantOnceAfterTheProcessStops() = runBlocking {
+        plant()
+        val first = photos()
+        val (receipt, file) = first.prepareRoundShot(target)
+        assertTrue(runCatching { first.prepareRoundShot(target) }.isFailure)
+        file.writeBytes(TestPhotos.jpeg())
+        // Even after the month used for another app's URIs, this file is here and its destination still matters.
+        val nextMonth = object : Clock {
+            override fun now() = Instant.parse("2027-02-01T12:00:00Z")
+        }
+        photos(at = nextMonth).recoverCamera().join()
+        photos(at = nextMonth).load().join()
+        assertEquals(listOf(receipt.id), all("photos").map { it.key.id })
+        assertEquals(target.id, all("photos").single().text("subjectId"))
+        assertEquals(1, all("timeline").size)
+        assertEquals(listOf(receipt.id), uploads())
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun aRoundShotTheCameraNeverWroteEndsAtTheNextStart() = runBlocking {
+        plant()
+        val (receipt, file) = photos().prepareRoundShot(target)
+        assertFalse(file.exists())
+        val next = photos()
+        next.recoverCamera().join()
+        next.load().join()
+        assertTrue(all("photos").isEmpty())
+        assertTrue(next.state.value.waiting.orEmpty().isEmpty())
+        assertTrue("Nothing is left to try again", next.state.value.later.isEmpty())
+        assertTrue(next.state.value.missing.none { it.again })
+        assertEquals("The lost photo is told once", 1, next.state.value.missing.single { it.round == receipt.id }.count)
+    }
+
+    @Test
+    fun helperCanPhotographACuttingButAChangedCollectionAndAViewerCannotReceiveTheShot() = runBlocking {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        active = helper
+        val batch = PhotoTarget(helper.space, SubjectType.Propagation, id(2))
+        records.saveLocal(listOf(RawRecord.read(helper.space, "propagations", """{"id":"${batch.id}","nickname":"Pip"}""")))
+        val camera = photos()
+        val (first, file) = camera.prepareRoundShot(batch)
+        file.writeBytes(TestPhotos.jpeg())
+        camera.finishRoundShot(first, true).join()
+        camera.finishRoundShot(first, true).join() // A repeated callback is not a second capture.
+        assertEquals("Propagation", all("photos", helper).single().text("subjectType"))
+        assertEquals(batch.id, all("photos", helper).single().text("subjectId"))
+        assertEquals(1, all("timeline", helper).size)
+
+        val (second, next) = camera.prepareRoundShot(batch)
+        next.writeBytes(TestPhotos.jpeg())
+        val other = helper.copy(collectionId = id(100))
+        active = other
+        camera.finishRoundShot(second, true).join()
+        assertEquals(PhotoFailure.OtherCollection, camera.state.value.button?.failure)
+        assertTrue(all("photos", other).isEmpty())
+        assertEquals(1, all("photos", helper).size)
+        assertTrue(inbox.has(second.id))
+        active = helper.copy(role = CollectionRole.Viewer)
+        assertTrue(runCatching { camera.prepareRoundShot(batch) }.isFailure)
+    }
+
+    @Test
+    fun cancellingAShutterDropsOnlyThatShotAndReleasesTheButton() = runBlocking {
+        plant()
+        val camera = photos()
+        val (receipt, file) = camera.prepareRoundShot(target)
+        file.writeBytes(byteArrayOf(1, 2)) // Camera error part way through.
+        camera.finishRoundShot(receipt, false).join()
+        photos().load().join()
+        assertFalse(file.exists())
+        assertTrue(camera.state.value.busy.isEmpty())
+        assertTrue(inbox.list().isEmpty())
+        assertTrue(all("photos").isEmpty())
+    }
 
     @Test
     fun identificationNeverEntersCameraRecoveryOrTheUploadQueue() = runBlocking {
