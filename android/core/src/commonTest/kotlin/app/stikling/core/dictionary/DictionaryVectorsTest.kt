@@ -189,9 +189,11 @@ class DictionaryVectorsTest {
                 is EditQuestion.Merged -> error("Notes are not merged.")
                 null -> null
             }, case.name)
-            input.text("answer")?.let { answer ->
-                writes = save(if (answer == "BringBack") EditAnswers(bringBack = true)
-                    else EditAnswers().pick((asked as EditQuestion.Newer).conflicts.single(), EditChoice.valueOf(answer)))
+            var answers = EditAnswers()
+            for (answer in listOfNotNull(input.text("answer"), input.text("second"))) {
+                answers = if (answer == "BringBack") answers.copy(bringBack = true)
+                    else answers.pick((question as EditQuestion.Newer).conflicts.single(), EditChoice.valueOf(answer))
+                writes = save(answers)
             }
             assertEquals(expected.getValue("saved").jsonPrimitive.boolean, writes != null, case.name)
             val note = after(stored, writes.orEmpty())?.data

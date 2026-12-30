@@ -257,7 +257,7 @@ public partial class GoldenVectors
     public async Task Name_note_is_saved_or_asked_about_the_same()
     {
         var cases = new List<Case>();
-        async Task One(string name, string? opened, string? removedBefore, Func<NameNote, NameNote?>? elsewhere, string typed, string? answer = null)
+        async Task One(string name, string? opened, string? removedBefore, Func<NameNote, NameNote?>? elsewhere, string typed, string? answer = null, string? second = null)
         {
             var repo = new FakeNameNoteRepository();
             var names = new PlantNameService(new FakePlantNameSource(DictionaryNames), new FakePlantRepository(), new FakePropagationRepository(),
@@ -279,6 +279,9 @@ public partial class GoldenVectors
             var beforeJson = before is null ? null : (object)Json(before);
             // The old name finds the note on the one it goes by now
             var shown = await service.GetAsync(NameLevel.Species, "Scindapsus", "aureus");
+            // The browser gives a page a copy, so what the page shows is never the stored note itself
+            if (shown is not null)
+                shown = RecordMerge.FromJson<NameNote>(RecordMerge.ToJson(shown));
             var sheet = await service.EditAsync(shown, NameLevel.Species, "Scindapsus", "aureus", null);
             if (elsewhere is not null)
             {
@@ -290,17 +293,17 @@ public partial class GoldenVectors
             var stored = repo.Notes.Values.SingleOrDefault() is { } s ? (object)Json(s) : null;
             var outcome = await service.SaveAsync(sheet, typed);
             string? asked = sheet.Edit.IsGone ? "Deleted" : sheet.Edit.Conflicts.Count > 0 ? "Newer" : null;
-            if (answer is not null)
+            foreach (var given in new[] { answer, second }.OfType<string>())
             {
-                Assert.NotNull(asked);
-                if (answer == "BringBack")
+                Assert.True(sheet.Edit.IsAsking);
+                if (given == "BringBack")
                     sheet.Edit.BringBack();
                 else
-                    sheet.Edit.Conflicts.Single().Choice = Enum.Parse<EditChoice>(answer);
+                    sheet.Edit.Conflicts.Single().Choice = Enum.Parse<EditChoice>(given);
                 outcome = await service.SaveAsync(sheet, typed);
             }
             var after = repo.Notes.Values.SingleOrDefault();
-            cases.Add(new(name, new { genus = "Scindapsus", species = "aureus", before = beforeJson, stored, typed, answer }, new
+            cases.Add(new(name, new { genus = "Scindapsus", species = "aureus", before = beforeJson, stored, typed, answer, second }, new
             {
                 asked, outcome.Saved, note = after is null ? null : new { after.Id, after.Level, after.Key, after.Text, removed = after.IsDeleted },
             }));
@@ -323,8 +326,12 @@ public partial class GoldenVectors
         await One("over one removed before", null, "Gone", null, "Back");
         await One("removed again after that", null, "Gone", Removed, "Back");
         await One("removed again and brought back", null, "Gone", Removed, "Back", "BringBack");
+        await One("removed again, brought back as written here", null, "Gone", Removed, "Back", "BringBack", "Mine");
+        await One("removed again, brought back as it was", null, "Gone", Removed, "Back", "BringBack", "Newer");
         await One("removed while writing", "Old", null, Removed, "New");
         await One("removed while writing, brought back", "Old", null, Removed, "New", "BringBack");
+        await One("changed and removed while writing, brought back", "Old", null, n => Removed(With(n, "Theirs")), "New", "BringBack");
+        await One("changed and removed while writing, brought back as written here", "Old", null, n => Removed(With(n, "Theirs")), "New", "BringBack", "Mine");
         await One("removed while emptying it", "Old", null, Removed, "");
         await One("gone from the store", "Old", null, _ => null, "New");
         await One("changed elsewhere", "Old", null, n => With(n, "Theirs"), "Mine");

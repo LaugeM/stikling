@@ -81,20 +81,23 @@ class NameNotes(private val store: RecordStore, private val space: RecordSpace) 
             val mine = DotNetText.trim(typed)
             fun write(rows: List<RawRecord>, text: String) = NameWrites.writeNote(rows, name.level, name.key, text, context, role)
 
-            if (stored != null && !stored.data.isRemoved()) {
+            // What was changed only elsewhere stays, and what was changed in both places is asked about
+            fun merged(row: RawRecord): String {
                 fun fields(text: String) = JsonObject(mapOf("text" to JsonPrimitive(text)))
-                val merged = shape.merge(fields(opened.text), fields(mine), fields(stored.data.noteText()), answers)
-                return write(listOf(stored), merged["text"].string.orEmpty())
+                return shape.merge(fields(opened.text), fields(mine), fields(row.data.noteText()), answers)["text"].string.orEmpty()
             }
-            if (mine.isEmpty()) return write(listOfNotNull(stored), mine)
+
+            if (stored != null && !stored.data.isRemoved()) return write(listOf(stored), merged(stored))
+            if (mine.isEmpty()) return emptyList()
             if (opened.row != null) {
                 val base = EditBase.of(stored, RawRecord.read(context.space, RecordKinds.nameNotes.name, opened.row.toString()), answers, context)
-                return base.writes(write(listOf(base.row), mine), context)
+                return base.writes(write(listOf(base.row), merged(base.row)), context)
             }
             // The first note on a name also goes over one removed before the writing began
-            val seen = stored == null || at(stored.data.webField("updatedAt").string, context) == at(opened.removedAt, context)
-            if (!seen && !answers.bringBack) throw AskFirst(EditQuestion.Deleted)
-            return write(listOfNotNull(stored), mine)
+            if (stored == null || at(stored.data.webField("updatedAt").string, context) == at(opened.removedAt, context))
+                return write(listOfNotNull(stored), mine)
+            if (!answers.bringBack) throw AskFirst(EditQuestion.Deleted)
+            return write(listOf(stored), merged(stored))
         }
 
         private fun at(text: String?, context: WriteContext) = timestamp(text, context.zone)
