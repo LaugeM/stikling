@@ -11,4 +11,9 @@
     <string name="problems_update_look_again_after">Look again after the update.</string>
     <string name="newer_gone_problem">The problem was deleted too. It comes back together with this, but its other updates don\'t.</string>
     <string name="newer_gone_updates">Its updates were deleted with it and don\'t come back.</string>
+    <!-- Beside the pests and problems under More -->
+    <plurals name="problems_open_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
 </resources>

@@ -99,6 +99,7 @@ import app.stikling.plantform.rememberUnsavedForms
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages as ProblemPages
+import app.stikling.problems.PestsRow
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
@@ -755,7 +756,7 @@ internal fun StiklingApp(
                                         onOpen = ::openMore,
                                         removal = removal,
                                         photos = photos,
-                                        onOpenProblems = { problems = "" },
+                                        pests = { PestsRow(collection) { problems = "" } },
                                     )
                                 }
                                 MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)

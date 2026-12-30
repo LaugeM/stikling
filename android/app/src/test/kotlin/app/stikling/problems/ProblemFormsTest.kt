@@ -252,6 +252,23 @@ class ProblemFormsTest {
         },
     )
 
+    /** The two cases from here, the one that waits and the problem. The resolved case doesn't count. */
+    @Test
+    fun theRowUnderMoreSaysHowManyAreOpen() {
+        tapTab("More")
+        await("4 open")
+        tap("Pests and problems")
+        ui.onNodeWithText("Yellow leaves", substring = true).performScrollTo().performClick()
+        await("What happened")
+        tap("It's over")
+        aForm()
+        tap("Got better")
+        await("It came back")
+        back()
+        back()
+        await("3 open")
+    }
+
     @Test
     fun howAProblemLooks() = asksOnlyAfterAChange(
         reach = { problem(); tap("How does it look?"); aForm() },
