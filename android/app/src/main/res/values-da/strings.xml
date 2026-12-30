@@ -186,7 +186,8 @@
     </plurals>
     <string name="today_stocktake_remaining">%1$s af %2$s tilbage</string>
     <string name="today_worth_a_look">Værd at se på</string>
-    <string name="today_no_propagations">Ingen stiklinger i gang. Åbn en plante, tryk på de tre prikker, og vælg \"Start en stikling\" for at starte en.</string>
+    <string name="today_no_propagations_reader">Ingen stiklinger i gang.</string>
+    <string name="today_no_propagations">Ingen stiklinger i gang. Åbn en plante, tryk på de tre prikker (Mere om planten), og vælg \"Start en stikling\" for at starte en.</string>
     <string name="today_nothing_else">Intet andet venter. Dem du har udskudt, kommer selv tilbage.</string>
     <string name="today_nothing_waiting">Intet venter. Alle stiklinger er tjekket inden for den seneste uge.</string>
     <string name="today_last_seen">sidst set %1$s</string>
