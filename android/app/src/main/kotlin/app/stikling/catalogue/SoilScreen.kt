@@ -131,17 +131,23 @@ import kotlinx.serialization.json.*
         Action(R.string.soil_mixes_mixes_something_else,!ui.saving){ui.set(SoilMixPageRules.add(shape,null))}
     }
     FormField(ui,"notes",R.string.plant_page_notes)
-    val normalized=runCatching { tidyFields(FeedCatalogue.SoilMix,shape) }.getOrNull()
-    val mix=normalized?.let { runCatching { SoilMixDraft(it) }.getOrNull() }
+    val checked=checkNumbers(FeedCatalogue.SoilMix,shape)
+    val normalized=checked.fields.takeIf { checked.bad.isEmpty() }
+    val mix=runCatching { SoilMixDraft(checked.fields) }.getOrNull()
     val errors=mix?.let { SoilMixPageRules.problems(it) }
     if(shape!=ui.start) {
+        checked.bad.forEach { bad ->
+            val row=checked.fields.rows("ingredients")[requireNotNull(bad.row)]
+            val name=row.txt("name").ifEmpty{stringResource(R.string.soil_mixes_mixes_ingredient_n,bad.row+1)}
+            Feedback(stringResource(R.string.measure_not_a_number,stringResource(R.string.soil_mixes_mixes_how_much,name)))
+        }
         if(errors==null) Validation("InvalidNumber") else errors.forEach { err -> Feedback(stringResource(when(err){
             SoilFormProblem.NeedsName->R.string.soil_mixes_mix_needs_name;SoilFormProblem.NeedsIngredient->R.string.soil_mixes_mix_needs_ingredient
             SoilFormProblem.NegativeAmount->R.string.soil_mixes_mix_amount_negative
         }))}
     }
-    if(mix!=null && !mix.percentAddsUp) Text(stringResource(R.string.soil_mixes_percent_total,localDecimal(mix.total)))
-    val request=ui.request;val enabled=errors?.isEmpty()==true&&!ui.saving
+    if(mix!=null && checked.bad.isEmpty() && !mix.percentAddsUp) Text(stringResource(R.string.soil_mixes_percent_total,localDecimal(mix.total)))
+    val request=ui.request;val enabled=checked.bad.isEmpty()&&errors?.isEmpty()==true&&!ui.saving
     val copy=item?.showCopy==true
     if(copy) Text(pluralStringResource(R.plurals.soil_mixes_mixes_copy_hint,item.affected,item.affected))
     val label=if(source.isEmpty())R.string.soil_mixes_mixes_submit_add else R.string.feeds_save_changes
