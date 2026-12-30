@@ -176,8 +176,9 @@ class TodayButtonLaunchTest {
         ui.activityRule.scenario.recreate()
         // Today can still show its previous snapshot while it reads the saved change.
         ui.waitUntil("The saved water change leaves the due list", 20_000) {
-            ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()
-                ?.config?.get(SemanticsProperties.IndexForKey)?.invoke("changeWater:$id") == -1
+            val index = ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()
+                ?.config?.get(SemanticsProperties.IndexForKey)
+            index != null && index("counts") >= 0 && index("changeWater:$id") == -1
         }
         val rows = runBlocking { store.list(MainSpaces.collection, RecordKinds.propagationCareLogs.name) }
         assertEquals(1, rows.size)
