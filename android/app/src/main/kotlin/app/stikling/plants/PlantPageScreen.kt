@@ -147,7 +147,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         model.refresh()
         onStopOrDispose {}
     }
-    OnTimePassing(model, model::timePassed)
+    OnTimePassing(model, tick = model::timePassed)
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
