@@ -874,7 +874,7 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
                             ),
                             maxLines = 1,
                             softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(

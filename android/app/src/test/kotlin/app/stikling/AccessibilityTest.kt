@@ -194,6 +194,27 @@ class AccessibilityTest {
             .assertIsNotSelected()
     }
 
+    private fun tabsStayWhole(vararg labels: String) {
+        val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        // The chosen tab's name is bolder, and so wider, than the others
+        for (chosen in labels) {
+            app.onNode(tab and hasText(chosen)).performClick()
+            for (label in labels) {
+                val layout = app.onNode(hasText(label) and hasAnyAncestor(tab), useUnmergedTree = true).layout()
+                assertEquals(label, 1, layout.lineCount)
+                assertFalse("$label with $chosen open", layout.hasVisualOverflow)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w320dp-h720dp", fontScale = 2.0f)
+    fun everyTabNameIsWholeOnTheNarrowestPhoneAtLargeText() = tabsStayWhole("Propagate", "More")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w320dp-h720dp", fontScale = 2.0f)
+    fun everyDanishTabNameIsWholeOnTheNarrowestPhoneAtLargeText() = tabsStayWhole("Stiklinger", "Mere")
+
     @Test
     fun aSignInUnderWayIsSaid() {
         show { AccountSection(AccountState.SignedOut(), busy = true, error = false, onSignIn = {}, onSignOut = {}) }
