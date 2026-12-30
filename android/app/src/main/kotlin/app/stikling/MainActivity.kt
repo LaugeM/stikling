@@ -1,6 +1,7 @@
 package app.stikling
 
 import android.content.Intent
+import app.stikling.receiving.receivedToken
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -127,6 +128,14 @@ import app.stikling.today.rowPhotos
 
 class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
+    private var received by mutableStateOf<String?>(null)
+
+    private fun receiveLink(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) {
+            received = intent.dataString?.let(::receivedToken)
+        }
+    }
+
     private val openToday = mutableIntStateOf(0)
 
     // The same for photos sent here from the share menu, which open Add photos.
@@ -158,6 +167,7 @@ class MainActivity : ComponentActivity() {
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
+        if (savedInstanceState == null) receiveLink(intent) else received = savedInstanceState.getString("received")
         val appearance = DeviceAppearancePreferences(applicationContext)
         val account = app.account
         setContent {
@@ -291,6 +301,7 @@ class MainActivity : ComponentActivity() {
                             systemColours = enabled
                         },
                         openToday = openToday.intValue,
+                        receivedToken = received, onReceived = { received = null },
                         removal = app.removal,
                         personalSettings = personalSettings,
                         collections = { openBackup ->
@@ -344,12 +355,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        receiveLink(intent)
         if (opensToday(intent)) openToday.intValue++
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putString("received", received)
         outState.putBundle(KEY_ROUND, round?.save())
         outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
         outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
@@ -404,6 +417,7 @@ internal fun StiklingApp(
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
     notificationSettings: @Composable () -> Unit = {},
+    receivedToken: String? = null, onReceived: () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
@@ -485,6 +499,12 @@ internal fun StiklingApp(
         }
     }
     fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
+    LaunchedEffect(receivedToken, sync.active) {
+        if (receivedToken != null && sync.active != null) {
+            openMore(ReceivePage(receivedToken))
+            onReceived()
+        }
+    }
     LaunchedEffect(openToday) {
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
