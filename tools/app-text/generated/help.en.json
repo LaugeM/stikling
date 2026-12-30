@@ -30,7 +30,7 @@
               "question": "Where do I start?",
               "essential": true,
               "answer": [
-                "Open <b>Plants</b> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <b>Note</b>, <b>Photo</b> and <b>Care</b>. When you take a cutting from it, open the menu on its page and tap <b>Start a propagation</b>.",
+                "Open <b>Plants</b> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <b>Add a photo</b>, <b>Note</b> and <b>Care</b> to add to it. When you take a cutting from it, open the menu on its page and tap <b>Start a propagation</b>.",
                 "Have a list of your plants already? You can import it from the Plants page."
               ]
             }
@@ -464,7 +464,7 @@
               "id": "flag-something-later",
               "question": "How do I flag something to do later?",
               "answer": [
-                "Open the menu on a plant or propagation, tap <b>Flag it</b>, and say what it needs, like \"Repot soon\". With <b>Now</b> it stays on Today under <b>Needs attention</b> until you mark it done.",
+                "Open the menu on a plant or propagation, tap <b>Flag it</b>, which is under <b>Health</b> on a plant, and say what it needs, like \"Repot soon\". With <b>Now</b> it stays on Today under <b>Needs attention</b> until you mark it done.",
                 "Choose <b>Later</b> to hold it back until a month or a day. It stays off Today until then, and works like any other flag from that day."
               ],
               "related": [
@@ -532,7 +532,7 @@
               "id": "log-watering-feeding",
               "question": "How do I log watering and feeding?",
               "answer": [
-                "Open the plant and tap <b>Care</b>, next to <b>Photo</b> and <b>Note</b>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
+                "Open the plant and tap <b>Care</b>, next to <b>Note</b>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
                 "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
               ],
               "related": [
@@ -543,7 +543,7 @@
               "id": "logged-care-wrong-fix",
               "question": "I logged care wrong. How do I fix it?",
               "answer": [
-                "Open the plant and tap the entry. You can correct its day, its readings and its note, or delete it, which takes it out of the history and the watering reminder. What was done can't be changed, so delete the entry and log it again."
+                "Open the plant and tap the three dots on the entry. You can correct its day, its readings and its note, or delete it, which takes it out of the history and the watering reminder. What was done can't be changed, so delete the entry and log it again."
               ],
               "related": [
                 "log-watering-feeding"
@@ -804,7 +804,7 @@
               "id": "dormant-quarantine-mean",
               "question": "What do dormant and quarantine mean?",
               "answer": [
-                "Dormant is for a plant that is resting, like an alocasia dropping its leaves for the winter, so it doesn't look dead. Quarantine is for a new or sick plant you are keeping apart from the rest. Both are started and ended in the menu on the plant's page, under Health. They have a filter on the Plants page, and are written on the plant's history when they start and end.",
+                "Dormant is for a plant that is resting, like an alocasia dropping its leaves for the winter, so it doesn't look dead. Quarantine is for a new or sick plant you are keeping apart from the rest. Both are started and ended in the menu on the plant's page, where Quarantine is under <b>Health</b>. They have a filter on the Plants page, and are written on the plant's history when they start and end.",
                 "A new plant can go straight into quarantine when you add it. To have new plants start there, turn on <b>Quarantine new plants</b> in Settings. <b>Quarantine length</b> there sets how long new quarantines last. When one is up, the plant shows on Today so you can check it and let it out."
               ]
             },
@@ -859,7 +859,7 @@
               "question": "What is the stocktake for?",
               "answer": [
                 "Once or twice a year, in March or September, you can walk your rooms and mark each plant as <b>Here</b>, <b>Can't find it</b> or <b>Label lost</b>. An answer only confirms the plant is still there: nothing is written to its history or its care log.",
-                "Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo. On each plant's own page it says when it was last seen. Turn on <b>Stocktake reminder</b> in Settings to be reminded on Today. If the plant moved or the result changed while the page was open, check the updated list before answering."
+                "Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a <b>Mark as gone</b> button. On each plant's own page it says when it was last seen. Turn on <b>Stocktake reminder</b> in Settings to be reminded on Today. If the plant moved or the result changed while the page was open, check the updated list before answering."
               ],
               "related": [
                 "tidy-up"
@@ -882,7 +882,7 @@
               "id": "labels",
               "question": "How do I print labels?",
               "answer": [
-                "Tap <b>Select</b> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <b>Print a label</b>. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
+                "Tap <b>Select</b> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <b>Print a label</b>, which is under <b>Share and print</b> on a plant. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
                 "<b>Label maker app</b> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <b>Tape printer</b> is for a printer like a Brother P-touch or a Dymo. <b>Sheet</b> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers."
               ]
             }
@@ -1036,14 +1036,14 @@
               "id": "on-plants-page",
               "question": "What is on a plant's page?",
               "answer": [
-                "The plant with its facts at the top, and its history below. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen. The menu holds the rest, including <b>Edit</b>."
+                "The plant with its facts at the top, and its history below. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen. The pencil at the top opens <b>Edit plant</b>, and the menu holds the rest."
               ]
             },
             {
               "id": "fix-note-with-wrong-date",
               "question": "How do I fix a note with the wrong date?",
               "answer": [
-                "Tap the note or photo in the history and choose <b>Correct entry</b> to change its text or date. The earlier version is kept and marked <b>edited</b>. To write something down that happened earlier, change the day when you add the note or photo."
+                "Tap the three dots on the note or photo in the history and choose <b>Correct entry</b> to change its text or date. The earlier version is kept and marked <b>edited</b>. To write something down that happened earlier, change the day when you add the note."
               ]
             },
             {
@@ -1077,7 +1077,7 @@
               "id": "add-old-photos-from-before",
               "question": "Can I add old photos from before I used the app?",
               "answer": [
-                "Yes. Tap <b>Photo</b> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning."
+                "Yes. Tap <b>Add a photo</b> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning."
               ]
             },
             {
@@ -1234,7 +1234,7 @@
               "id": "log-watering-on-propagation",
               "question": "Can I log watering on a propagation?",
               "answer": [
-                "Yes. Tap <b>Care</b> next to <b>Photo</b> and <b>Note</b> on its page. One in soil, bark, LECA or PON can be watered or given a moisture reading from 0 to 10, and one in water or on a corm riser gets <b>Changed the water</b>. The newest shows under its name, like \"watered 2 days ago\", and logging care counts as looking at it, so it stays off the list of propagations nobody has looked at. When it is potted up, its last watering goes with it to the new plant. A water change doesn't, since a plant in soil wasn't watered by it.",
+                "Yes. Tap <b>Care</b> next to <b>Note</b> on its page. One in soil, bark, LECA or PON can be watered or given a moisture reading from 0 to 10, and one in water or on a corm riser gets <b>Changed the water</b>. The newest shows under its name, like \"watered 2 days ago\", and logging care counts as looking at it, so it stays off the list of propagations nobody has looked at. When it is potted up, its last watering goes with it to the new plant. A water change doesn't, since a plant in soil wasn't watered by it.",
                 "A watering or a water change can carry one of your saved feeds, like rooting water. Pick it in the Care sheet first, and it shows under the entry."
               ]
             }
@@ -1393,7 +1393,7 @@
               "id": "keep-or-pass",
               "question": "How do I decide which seedlings to keep?",
               "answer": [
-                "Open the menu on the seedling or the sowing and choose <b>Keep or pass</b>. Pick Keep, Pass or Undecided, write a short reason like \"dark new leaves\", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable."
+                "Open the menu on the seedling or the sowing and choose <b>Keep or pass</b>, which is under <b>Health</b> on a plant. Pick Keep, Pass or Undecided, write a short reason like \"dark new leaves\", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable."
               ]
             },
             {
@@ -1657,7 +1657,7 @@
               "id": "supplies-stock-shopping",
               "question": "How do I keep track of supplies and what to buy?",
               "answer": [
-                "<b>Stock</b> under More keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <b>Shopping list</b>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
+                "<b>Stock</b>, in <b>All supplies</b> under More, keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <b>Shopping list</b>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
                 "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts."
               ]
             },
@@ -1927,7 +1927,7 @@
               "id": "promises",
               "question": "Can I hold a cutting back for someone?",
               "answer": [
-                "<b>Promised and reserved</b> on a plant, a cutting, a seed lot and some pollen keeps track of what you have promised someone: who it is for, how many, an asking price if there is one, and a note. <b>Asked</b> means they have asked and nothing is held back yet, <b>Reserved</b> means it is held back for them, and <b>Owed back</b> is for seeds or pollen that are to come back. On a plant the same form is a row under <b>Crossing and swapping</b>.",
+                "<b>Promised and reserved</b> on a plant, a cutting, a seed lot and some pollen keeps track of what you have promised someone: who it is for, how many, an asking price if there is one, and a note. <b>Asked</b> means they have asked and nothing is held back yet, <b>Reserved</b> means it is held back for them, and <b>Owed back</b> is for seeds or pollen that are to come back. On a plant the same form is under <b>Crossing and swapping</b> in the menu, in <b>For swap</b>.",
                 "Nothing is taken off what the cutting itself keeps. <b>Hand over</b> records it as given away or sold, with who got it, so the counts and the history stay right. You can't reserve more than is left after the other reservations.",
                 "Once a reserved cutting has roots, Today mentions it, when <b>Rooted reserved cuttings on Today</b> is on in Settings."
               ],
@@ -1956,7 +1956,7 @@
               "id": "keep-plant-off-my-public-page",
               "question": "How do I keep a plant off my public page?",
               "answer": [
-                "Open the menu on the plant's page, tap Crossing and swapping, and turn off <b>On your public page</b>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page."
+                "Open the menu on the plant's page, tap <b>Tags and marks</b>, and turn off <b>On your public page</b>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page."
               ]
             }
           ]

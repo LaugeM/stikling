@@ -490,7 +490,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Moving to semi-hydro is in the menu on a plant's page. The tracking card then asks for Roots washed, First new water root and First new leaf, and Today asks for a look if nothing happens for a while."
+                  "text": "Moving to semi-hydro is under Pot in the menu on a plant's page. The tracking card then asks for Roots washed, First new water root and First new leaf, and Today asks for a look if nothing happens for a while."
                 }
               ]
             },
@@ -500,7 +500,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "To follow a move, open the plant's page and pick \"Moving to semi-hydro\" in its menu."
+                  "text": "To follow a move, open the menu on the plant's page and pick \"Moving to semi-hydro\" under Pot."
                 }
               ]
             }

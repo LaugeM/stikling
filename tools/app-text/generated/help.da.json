@@ -30,7 +30,7 @@
               "question": "Hvor skal jeg starte?",
               "essential": true,
               "answer": [
-                "Åbn <b>Planter</b>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder, med <b>Note</b>, <b>Billede</b> og <b>Pleje</b>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <b>Start en stikling</b>.",
+                "Åbn <b>Planter</b>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder. Du skriver i den med <b>Tilføj et billede</b>, <b>Note</b> og <b>Pleje</b>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <b>Start en stikling</b>.",
                 "Har du allerede en liste over dine planter? Så kan du importere den fra siden Planter."
               ]
             }
@@ -464,7 +464,7 @@
               "id": "flag-something-later",
               "question": "Hvordan markerer jeg noget der skal gøres senere?",
               "answer": [
-                "Åbn menuen på en plante eller stikling, tryk på <b>Markér den</b>, og skriv hvad den har brug for, fx \"Ompot snart\". Med <b>Nu</b> bliver den i I dag under <b>Kræver opmærksomhed</b> til du markerer den som færdig.",
+                "Åbn menuen på en plante eller stikling, tryk på <b>Markér den</b>, som ligger under <b>Sundhed</b> på en plante, og skriv hvad den har brug for, fx \"Ompot snart\". Med <b>Nu</b> bliver den i I dag under <b>Kræver opmærksomhed</b> til du markerer den som færdig.",
                 "Vælg <b>Senere</b> for at vente med den til en bestemt måned eller dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
               ],
               "related": [
@@ -532,7 +532,7 @@
               "id": "log-watering-feeding",
               "question": "Hvordan logger jeg vanding og gødning?",
               "answer": [
-                "Åbn planten, og tryk på <b>Pleje</b> ved siden af <b>Billede</b> og <b>Note</b>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand.",
+                "Åbn planten, og tryk på <b>Pleje</b> ved siden af <b>Note</b>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand.",
                 "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
               ],
               "related": [
@@ -543,7 +543,7 @@
               "id": "logged-care-wrong-fix",
               "question": "Jeg har logget pleje forkert. Hvordan retter jeg det?",
               "answer": [
-                "Åbn planten, og tryk på posten. Du kan rette dagen, målingerne og noten eller slette den, så den forsvinder fra historikken og fra vandingspåmindelsen. Hvad der blev gjort, kan ikke ændres, så slet posten og log den igen."
+                "Åbn planten, og tryk på de tre prikker ved posten. Du kan rette dagen, målingerne og noten eller slette den, så den forsvinder fra historikken og fra vandingspåmindelsen. Hvad der blev gjort, kan ikke ændres, så slet posten og log den igen."
               ],
               "related": [
                 "log-watering-feeding"
@@ -804,7 +804,7 @@
               "id": "dormant-quarantine-mean",
               "question": "Hvad betyder hviler og karantæne?",
               "answer": [
-                "Hviler er til en plante der holder pause, fx en alocasia der taber bladene om vinteren, så den ikke ser død ud. Karantæne er til en ny eller syg plante du holder adskilt fra resten. Du starter og afslutter begge dele i menuen på plantens side, under Sundhed. De kan filtreres på siden Planter og bliver skrevet i plantens historik når de starter og slutter.",
+                "Hviler er til en plante der holder pause, fx en alocasia der taber bladene om vinteren, så den ikke ser død ud. Karantæne er til en ny eller syg plante du holder adskilt fra resten. Du starter og afslutter begge dele i menuen på plantens side, hvor Karantæne ligger under <b>Sundhed</b>. De kan filtreres på siden Planter og bliver skrevet i plantens historik når de starter og slutter.",
                 "En ny plante kan komme direkte i karantæne når du tilføjer den. Vil du have at nye planter starter der, slår du <b>Karantæne for nye planter</b> til i Indstillinger. <b>Karantænens længde</b> samme sted bestemmer hvor længe nye karantæner varer. Når en er slut, kommer planten på I dag, så du kan tjekke den og lukke den ud."
               ]
             },
@@ -859,7 +859,7 @@
               "question": "Hvad bruges optællingen til?",
               "answer": [
                 "En gang eller to om året, i marts eller september, kan du gå dine rum igennem og markere hver plante som <b>Her</b>, <b>Kan ikke finde den</b> eller <b>Etiket væk</b>. Et svar bekræfter kun at planten stadig er der: der skrives ikke noget til dens historik eller plejelog.",
-                "Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede. På hver plantes egen side står der hvornår den sidst blev set. Slå <b>Optællingspåmindelse</b> til i Indstillinger hvis I dag skal minde dig om den. Hvis planten er flyttet, eller resultatet er ændret imens, skal du se den nye liste før du svarer."
+                "Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder <b>Markér som væk</b>. På hver plantes egen side står der hvornår den sidst blev set. Slå <b>Optællingspåmindelse</b> til i Indstillinger hvis I dag skal minde dig om den. Hvis planten er flyttet, eller resultatet er ændret imens, skal du se den nye liste før du svarer."
               ],
               "related": [
                 "tidy-up"
@@ -882,7 +882,7 @@
               "id": "labels",
               "question": "Hvordan udskriver jeg etiketter?",
               "answer": [
-                "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <b>Udskriv en etiket</b>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
+                "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side. På en plante vælger du <b>Del og udskriv</b> og så <b>Udskriv en etiket</b>, og på en stikling <b>Print en etiket</b>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
                 "<b>Etiketmaskine-app</b> er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så bliver etiketterne delt som billeder med maskinens app. <b>Tapeprinter</b> er til en printer som en Brother P-touch eller en Dymo. <b>Ark</b> er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter, lange strimler til plantepinde eller klistermærker."
               ]
             }
@@ -1036,14 +1036,14 @@
               "id": "on-plants-page",
               "question": "Hvad er der på en plantes side?",
               "answer": [
-                "Planten med dens fakta øverst og dens historik nedenunder. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm. Resten, også <b>Rediger</b>, ligger i menuen."
+                "Planten med dens fakta øverst og dens historik nedenunder. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm. Blyanten øverst åbner <b>Rediger plante</b>, og resten ligger i menuen."
               ]
             },
             {
               "id": "fix-note-with-wrong-date",
               "question": "Hvordan retter jeg en note der har forkert dato?",
               "answer": [
-                "Tryk på noten eller billedet i historikken, og vælg <b>Ret post</b> for at ændre teksten eller datoen. Den tidligere version bliver gemt, og posten bliver markeret <b>ændret</b>. Vil du skrive noget ned der skete tidligere, ændrer du dagen når du tilføjer noten eller billedet."
+                "Tryk på de tre prikker ved noten eller billedet i historikken, og vælg <b>Ret post</b> for at ændre teksten eller datoen. Den tidligere version bliver gemt, og posten bliver markeret <b>ændret</b>. Vil du skrive noget ned der skete tidligere, ændrer du dagen når du tilføjer noten."
               ]
             },
             {
@@ -1077,7 +1077,7 @@
               "id": "add-old-photos-from-before",
               "question": "Kan jeg tilføje gamle billeder fra før jeg begyndte at bruge appen?",
               "answer": [
-                "Ja. Tryk på <b>Billede</b> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
+                "Ja. Tryk på <b>Tilføj et billede</b> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
               ]
             },
             {
@@ -1234,7 +1234,7 @@
               "id": "log-watering-on-propagation",
               "question": "Kan jeg logge vanding på en stikling?",
               "answer": [
-                "Ja. Tryk på <b>Pleje</b> ved siden af <b>Billede</b> og <b>Note</b> på dens side. En stikling i jord, bark, LECA eller PON kan vandes eller få en fugtmåling fra 0 til 10, og en i vand eller på et knoldstativ får <b>Skiftede vandet</b>. Den nyeste står under navnet, fx \"vandet for 2 dage siden\", og når du logger pleje, tæller det som at du har set til den, så den ikke kommer på listen over stiklinger ingen har set til. Når den bliver pottet op, følger dens seneste vanding med over til den nye plante. Et vandskift gør ikke, for en plante i jord er ikke blevet vandet af det.",
+                "Ja. Tryk på <b>Pleje</b> ved siden af <b>Note</b> på dens side. En stikling i jord, bark, LECA eller PON kan vandes eller få en fugtmåling fra 0 til 10, og en i vand eller på et knoldstativ får <b>Skiftede vandet</b>. Den nyeste står under navnet, fx \"vandet for 2 dage siden\", og når du logger pleje, tæller det som at du har set til den, så den ikke kommer på listen over stiklinger ingen har set til. Når den bliver pottet op, følger dens seneste vanding med over til den nye plante. Et vandskift gør ikke, for en plante i jord er ikke blevet vandet af det.",
                 "Du kan gøde med en af dine gemte gødninger når du vander eller skifter vandet, fx en rodstimulator. Vælg den først i plejearket, så står den under linjen."
               ]
             }
@@ -1393,7 +1393,7 @@
               "id": "keep-or-pass",
               "question": "Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?",
               "answer": [
-                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere."
+                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere."
               ]
             },
             {
@@ -1657,7 +1657,7 @@
               "id": "supplies-stock-shopping",
               "question": "Hvordan holder jeg styr på mine varer og hvad jeg skal købe?",
               "answer": [
-                "<b>Lager</b> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
+                "<b>Lager</b>, i <b>Alt udstyr</b> under Mere, holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
                 "Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte, fra lageret når du har set mængderne efter."
               ]
             },
@@ -1927,7 +1927,7 @@
               "id": "promises",
               "question": "Kan jeg holde en stikling tilbage til nogen?",
               "answer": [
-                "<b>Lovet og reserveret</b> på en plante, en stikling, et frøparti og noget pollen holder styr på hvad du har lovet nogen: hvem det er til, hvor mange, en pris hvis der er en, og en note. <b>Spurgt</b> betyder at de har spurgt, uden at noget er holdt tilbage endnu, <b>Reserveret</b> betyder at det er holdt tilbage til dem, og <b>Skal komme tilbage</b> er til frø eller pollen der skal tilbage igen. På en plante finder du den samme formular som en række under <b>Krydsning og bytte</b>.",
+                "<b>Lovet og reserveret</b> på en plante, en stikling, et frøparti og noget pollen holder styr på hvad du har lovet nogen: hvem det er til, hvor mange, en pris hvis der er en, og en note. <b>Spurgt</b> betyder at de har spurgt, uden at noget er holdt tilbage endnu, <b>Reserveret</b> betyder at det er holdt tilbage til dem, og <b>Skal komme tilbage</b> er til frø eller pollen der skal tilbage igen. På en plante finder du den samme formular i menuen under <b>Krydsning og bytte</b>, i <b>Til bytte</b>.",
                 "Der bliver ikke trukket noget fra det stiklingen selv har gemt. <b>Aflever</b> noterer det som givet væk eller solgt, med hvem der fik det, så antal og historik stadig passer. Du kan ikke reservere mere end der er tilbage når de andre reservationer er trukket fra.",
                 "Når en reserveret stikling har slået rødder, nævner I dag den hvis <b>Reserverede stiklinger med rødder på I dag</b> er slået til i Indstillinger."
               ],
@@ -1956,7 +1956,7 @@
               "id": "keep-plant-off-my-public-page",
               "question": "Hvordan holder jeg en plante væk fra min offentlige side?",
               "answer": [
-                "Åbn menuen på plantens side, tryk på Krydsning og bytte, og slå <b>På din offentlige side</b> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
+                "Åbn menuen på plantens side, tryk på <b>Tags og mærker</b>, og slå <b>På din offentlige side</b> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
               ]
             }
           ]

@@ -140,6 +140,6 @@ internal sealed partial class AppTextSource
         ("GroupGrowingMedia", OutsideKind.Soil)
     ];
 
-    [GeneratedRegex(@"\b(?:Stikling|app|menu|Today)\b")]
+    [GeneratedRegex(@"\b(?:Stikling|[Aa]pp|[Mm]enu|Today|Settings|Supplies|Pots|Propagate|Plants page)\b|\b(?:under|in|on|[Oo]pen|[Tt]ap) More\b")]
     private static partial Regex AboutTheApp();
 }

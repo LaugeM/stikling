@@ -20,10 +20,13 @@ internal sealed partial class AppTextSource
         CheckUnused("whats-new.json only in the app ", own, months.Select(m => m.Month));
 
         var shown = months.Select(month => (month.Month, Lines: OwnLines(month.Month)
-            .Concat(month.Lines.Select(line => (Text: Decided($"whats-new.json lines {line.Key}", lines[line.Key], Text("WhatsNew", line.Key)), line.Href)))
+            .Concat(month.Lines.Select(line => (Text: Decided($"whats-new.json lines {line.Key}", lines[line.Key], Text("WhatsNew", line.Key)), Href: Href(line))))
             .Where(line => line.Text is not null)
             .ToList())).Where(m => m.Lines.Count > 0).ToList();
         return (Build("en"), Build("da"));
+
+        // A decision can open another page than the web's line does
+        string? Href((string Key, string? Href) line) => (lines[line.Key] as JsonObject)?["page"]?.GetValue<string>() ?? line.Href;
 
         IEnumerable<(Both? Text, string? Href)> OwnLines(string month) =>
             (own[month]?.AsArray() ?? []).Select(line => ((Both?)Written($"whats-new.json only in the app {month}", line!.AsObject()), line["page"]?.GetValue<string>()));

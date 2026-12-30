@@ -43,7 +43,7 @@
           "page": "map"
         },
         {
-          "text": "The map of a room now shows your cuttings, and you can move a plant by tapping its new spot. Colour it by when you last watered, or by pests.",
+          "text": "The map of a room now shows your cuttings, and you can move a plant by tapping its new spot. Colour it by when you last watered, by the light you measured, or by pests.",
           "page": "rooms"
         },
         {
@@ -79,10 +79,16 @@
           "page": "wishlist"
         },
         {
+          "text": "A cross links to every other time the same two parents were crossed, with how each went."
+        },
+        {
           "text": "Mark plants that need a hand, like high up or heavy."
         },
         {
           "text": "Just one plant picks one plant to look at."
+        },
+        {
+          "text": "Easy day on Today shows only what can't wait."
         },
         {
           "text": "Put back plants, cuttings, photos and notes you removed, from Recently removed under Tidy up.",
@@ -99,6 +105,9 @@
         {
           "text": "You can record crosses. Write down the pod parent, the pollen parent, the day and how you did it, then what came of it. Seed goes into seed lots you can sow from, a seedling keeps both parents in the family tree, and the cross log shows what came of every cross.",
           "page": "crosses"
+        },
+        {
+          "text": "Guides now end with a short list of pages from other sites. They open in the browser and need a connection."
         },
         {
           "text": "Share your collection: invite people to view, log care or edit, and open collections others share with you."
@@ -119,6 +128,10 @@
           "page": "moving-house"
         },
         {
+          "text": "Start today's treatment on a pest case opens a checklist of the plants, with what you're using at the top and a button to tick a whole room.",
+          "page": "pests"
+        },
+        {
           "text": "Money: under Supplies, see what your plants and supplies have cost per year, and what you brought in from plants and cuttings you sold. Type the price when you sell a plant or give cuttings away. A plant's page also shows what it cost and what its cuttings brought in.",
           "page": "money"
         },
@@ -126,7 +139,7 @@
           "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
         },
         {
-          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on the plant, on Water plants and on the plant-sitter sheet."
+          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on the plant-sitter sheet."
         },
         {
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
@@ -141,11 +154,14 @@
           "text": "Ready by a date?: pick the day you want a cutting rooted and see when to start it, from your own batches. It is on the results page and on the form for a new cutting."
         },
         {
+          "text": "A watering or a water change on a cutting can carry one of your saved feeds, like rooting water."
+        },
+        {
           "text": "Light, temperature and humidity readings for a room or spot, with a curve, and shown on the plants that stand there.",
           "page": "rooms"
         },
         {
-          "text": "Measure a plant or cutting when you write a note or add photos, and see a growth curve once there are a few."
+          "text": "Measure a plant or cutting when you write a note, and see a growth curve once there are a few."
         },
         {
           "text": "Compare your lists with a list a friend sent, to see what you could swap.",
@@ -172,17 +188,23 @@
         },
         {
           "text": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
-          "page": "pests"
+          "page": "guides"
         },
         {
           "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
           "page": "guides"
         },
         {
+          "text": "A plant or propagation whose name is missing or unsure has Find the name from a photo under its name."
+        },
+        {
           "text": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name."
         },
         {
           "text": "Pest cases can mark the plants the pest was seen on, while the rest are still treated."
+        },
+        {
+          "text": "A new pest case now suggests how often to treat for the pest you pick and says why, the plant list on it can be searched, and the sticky trap is an offer rather than assumed."
         },
         {
           "text": "Each room and spot shows the plants that have stood there, for how long, and whether they are still there, moved on or died there.",
@@ -192,7 +214,7 @@
           "text": "Your year can be made into a video: the cards play one after another as an MP4 for Reels or TikTok."
         },
         {
-          "text": "The week ahead, linked from Today, shows what comes up over the next seven days, day by day, with a way to mark a whole day as done.",
+          "text": "The week ahead, under More, shows what comes up over the next seven days, day by day, with a way to mark a whole day as done.",
           "page": "week"
         },
         {
@@ -206,7 +228,7 @@
           "page": "pots"
         },
         {
-          "text": "Settings can now show lengths in inches, write dates month first or year first, and use a 12-hour clock.",
+          "text": "Settings can now show lengths in inches.",
           "page": "settings?section=look"
         },
         {

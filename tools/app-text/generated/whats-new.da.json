@@ -43,7 +43,7 @@
           "page": "map"
         },
         {
-          "text": "Kortet over et rum viser nu også dine stiklinger, og du kan flytte en plante ved at trykke på dens nye plads. Du kan også farve det efter hvornår du sidst vandede eller efter skadedyr.",
+          "text": "Kortet over et rum viser nu også dine stiklinger, og du kan flytte en plante ved at trykke på dens nye plads. Du kan også farve det efter hvornår du sidst vandede, det lys du har målt eller skadedyr.",
           "page": "rooms"
         },
         {
@@ -79,10 +79,16 @@
           "page": "wishlist"
         },
         {
+          "text": "Fra en krydsning kan du se alle de andre gange du har krydset de samme to forældre, og hvordan det gik."
+        },
+        {
           "text": "Giv planter der kræver en ekstra hånd, et mærke som højt oppe eller tung."
         },
         {
           "text": "Med \"Bare én plante\" får du én plante at se til."
+        },
+        {
+          "text": "Med \"Rolig dag\" viser I dag kun det der ikke kan vente."
         },
         {
           "text": "Planter, stiklinger, billeder og noter du har fjernet, kan du nu sætte tilbage fra \"Fjernet for nylig\" under Ryd op.",
@@ -99,6 +105,9 @@
         {
           "text": "Nu kan du registrere krydsninger. Skriv frøforælder, pollenforælder, dag og hvordan du gjorde det, og bagefter hvad der kom ud af det. Frøene samler du i frøpartier du kan så fra, en frøplante beholder begge forældre i slægtstræet, og krydsningsloggen viser hvad der kom ud af hver krydsning.",
           "page": "crosses"
+        },
+        {
+          "text": "Guider slutter nu med en kort liste over sider på andre websteder. De åbner i browseren og kræver forbindelse."
         },
         {
           "text": "Del din samling: inviter andre til at se, logge pleje eller redigere, og åbn samlinger som andre deler med dig."
@@ -119,6 +128,10 @@
           "page": "moving-house"
         },
         {
+          "text": "\"Start dagens behandling\" på en skadedyrssag åbner en tjekliste over planterne med det du bruger øverst og en knap der krydser et helt rum af.",
+          "page": "pests"
+        },
+        {
           "text": "Økonomi: under Udstyr kan du se hvad dine planter og dit udstyr har kostet år for år, og hvad du har fået for de planter og stiklinger du har solgt. Skriv prisen når du sælger en plante eller giver stiklinger væk. En plantes side viser også hvad den kostede, og hvad dens stiklinger har indbragt.",
           "page": "money"
         },
@@ -126,7 +139,7 @@
           "text": "Log en udsætning af rovmider eller andre nyttedyr på en sag, med datoen, adskilt fra sprøjtning."
         },
         {
-          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på planten, på Vand planter og på plantesitterarket."
+          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på plantesitterarket."
         },
         {
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
@@ -141,11 +154,14 @@
           "text": "Klar til en dato?: vælg den dag en stikling skal have slået rødder, og se hvornår du skal starte den, ud fra dine egne batches. Du finder det på resultatsiden og på formularen til en ny stikling."
         },
         {
+          "text": "Du kan gøde en stikling med en af dine gemte gødninger når du vander eller skifter vandet, fx en rodstimulator."
+        },
+        {
           "text": "Gem målinger af lys, temperatur og luftfugtighed for et rum eller en plads, og se dem som en kurve og på de planter der står der.",
           "page": "rooms"
         },
         {
-          "text": "Mål en plante eller stikling når du skriver en note eller tilføjer billeder, og se en vækstkurve når der er et par målinger."
+          "text": "Mål en plante eller stikling når du skriver en note, og se en vækstkurve når der er et par målinger."
         },
         {
           "text": "Sammenlign dine lister med en liste en ven har sendt, og se hvad I kan bytte.",
@@ -172,17 +188,23 @@
         },
         {
           "text": "Guider til de almindelige skadedyr: sådan kender du dem fra hinanden, med billeder, og de måder man behandler dem på.",
-          "page": "pests"
+          "page": "guides"
         },
         {
           "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra.",
           "page": "guides"
         },
         {
+          "text": "En plante eller stikling hvor navnet mangler eller er usikkert, har nu Find navnet ud fra et billede under navnet."
+        },
+        {
           "text": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
         },
         {
           "text": "Sager kan markere de planter skadedyret er set på, mens de øvrige stadig behandles."
+        },
+        {
+          "text": "En ny sag foreslår nu hvor ofte du skal behandle for det skadedyr du vælger og siger hvorfor, du kan søge i plantelisten i den, og limfælden er et tilbud i stedet for noget, der tages for givet."
         },
         {
           "text": "Hvert rum og hver plads viser de planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre eller døde der.",
@@ -192,7 +214,7 @@
           "text": "Dit år kan laves til en video: kortene afspilles efter hinanden som en MP4 til Reels eller TikTok."
         },
         {
-          "text": "Ugen, der kommer, med et link fra I dag, viser, hvad der kommer de næste syv dage, dag for dag, og du kan markere en hel dag som klaret.",
+          "text": "Ugen, der kommer, under Mere, viser, hvad der kommer de næste syv dage, dag for dag, og du kan markere en hel dag som klaret.",
           "page": "week"
         },
         {
@@ -206,7 +228,7 @@
           "page": "pots"
         },
         {
-          "text": "Indstillinger kan nu vise længder i tommer, skrive datoer med måneden eller året først og bruge et 12-timers ur.",
+          "text": "Indstillinger kan nu vise længder i tommer.",
           "page": "settings?section=look"
         },
         {

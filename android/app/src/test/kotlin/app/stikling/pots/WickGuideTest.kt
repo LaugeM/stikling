@@ -2,8 +2,12 @@ package app.stikling.pots
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
@@ -80,5 +85,20 @@ class WickGuideTest {
         app.onNodeWithText("Back").performClick()
         waitForGone("Watering through a wick")
         app.onNodeWithText("How wick watering works").assertIsDisplayed()
+    }
+
+    @Test
+    fun backGoesToTheGuideBeforeWithItsMethodStillPicked() {
+        show()
+        app.onNodeWithText("How wick watering works").performClick()
+        waitFor("Watering through a wick")
+        app.onAllNodes(hasText("Semi-hydro") and hasClickAction()).onFirst().performScrollTo().performClick()
+        val other = "Moving a plant to semi-hydro"
+        app.onAllNodes(hasText(other) and hasClickAction()).onFirst().performScrollTo().performClick()
+        waitForGone("Watering through a wick")
+
+        app.runOnUiThread { ShadowDialog.getLatestDialog().onBackPressed() }
+        waitFor("Watering through a wick")
+        app.onAllNodes(hasText("Semi-hydro") and hasClickAction()).onFirst().assertIsSelected()
     }
 }

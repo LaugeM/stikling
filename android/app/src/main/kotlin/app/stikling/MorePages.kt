@@ -38,6 +38,10 @@ internal data class MoreEntry(
         this(group, title, editorOnly, page = { page })
 
     fun isFor(active: ActiveRecords?) = (!editorOnly || active?.canEdit == true) && (!logOnly || active?.canLog == true)
+
+    /** Like [isFor], for a link in a text. While no collection is open, only the pages that need none have one. */
+    fun canOpen(active: ActiveRecords?) = isFor(active) &&
+        (active != null || page?.invoke().let { it is MoreDestination.ReadingPage || it == MoreDestination.Settings })
 }
 
 internal val moreEntries = listOf(

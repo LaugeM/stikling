@@ -490,7 +490,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Du finder Skifter til semi-hydro i menuen på plantens side. Sporingskortet spørger så efter Rødder vasket, Første nye vandrod og Første nye blad, og I dag beder om et kig, hvis der ikke sker noget i et stykke tid."
+                  "text": "Du finder Skifter til semi-hydro under Potte i menuen på plantens side. Sporingskortet spørger så efter Rødder vasket, Første nye vandrod og Første nye blad, og I dag beder om et kig, hvis der ikke sker noget i et stykke tid."
                 }
               ]
             },
@@ -500,7 +500,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Vil du følge en flytning, så åbn plantens side og vælg \"Skifter til semi-hydro\" i menuen."
+                  "text": "Vil du følge en flytning, så åbn menuen på plantens side og vælg \"Skifter til semi-hydro\" under Potte."
                 }
               ]
             }

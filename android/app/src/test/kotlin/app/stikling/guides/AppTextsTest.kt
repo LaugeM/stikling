@@ -99,6 +99,12 @@ class AppTextsTest {
         assertFalse(week.isFor(someone(CollectionRole.Viewer)))
         assertFalse(pots.isFor(null))
         assertTrue(checkNotNull(appPage("guides/mixing-soil")).isFor(null))
+        // With no collection open, a link only leads to what can be read without one
+        for (address in listOf("wishlist", "pests", "backup", "map")) {
+            assertFalse(address, checkNotNull(appPage(address)).canOpen(null))
+            assertTrue(address, checkNotNull(appPage(address)).canOpen(someone(CollectionRole.Viewer)))
+        }
+        for (address in listOf("guides", "help", "settings")) assertTrue(address, checkNotNull(appPage(address)).canOpen(null))
         assertTrue(week.page?.invoke() is WeekPage)
         assertNull(appPage("somewhere-else"))
     }

@@ -23,7 +23,11 @@ public class AppTextTests
     [Fact]
     public void Every_guide_photo_is_there() =>
         Assert.All(GuideBook.All.SelectMany(g => g.Photos), photo =>
-            Assert.True(File.Exists(Path.Combine(AppTextSource.Root, "src", "Stikling.Web", "wwwroot", "img", "guides", photo.File)), photo.File));
+        {
+            // The app's build copies the webp files
+            Assert.EndsWith(".webp", photo.File, StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(AppTextSource.Root, "src", "Stikling.Web", "wwwroot", "img", "guides", photo.File)), photo.File);
+        });
 
     private static void Check(string name, Func<AppTextSource, (JsonObject En, JsonObject Da)> read)
     {
@@ -37,6 +41,8 @@ public class AppTextTests
             var file = $"{name}.{language}.json";
             var path = Path.Combine(AppTextSource.Root, "tools", "app-text", "generated", file);
             var text = json.ToJsonString(AppTextSource.Format) + "\n";
+            // A link in a text opens the browser, so an address inside the web app can't be in one
+            Assert.DoesNotMatch("""href=\\?(?:"|\\u0022)(?!https://)""", text);
             if (Environment.GetEnvironmentVariable("UPDATE_APP_TEXT") == "1")
                 File.WriteAllText(path, text);
             else

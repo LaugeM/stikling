@@ -32,7 +32,8 @@ def app_labels(language: str) -> tuple[set[str], list[re.Pattern[str]]]:
                 continue
             text = "".join(element.itertext()).replace("\\'", "'").replace('\\"', '"').strip().strip('"')
             # What follows the label, like a unit in brackets, a count or a name, isn't part of what people look for.
-            for label in {text, re.sub(r"\s*\([^()]*\)$", "", text), re.split(rf"\s*[:·]?\s*(?:{PLACEHOLDER.pattern})", text)[0]}:
+            tail = PLACEHOLDER.split(text)
+            for label in {text, re.sub(r"\s*\([^()]*\)$", "", text), re.sub(r"\s*[:·]?\s*$", "", tail[0]) if len(tail) == 2 else text}:
                 if not PLACEHOLDER.search(label):
                     whole.add(plain(label))
                 elif re.search(r"\w{3}", PLACEHOLDER.sub("", label)):

@@ -716,7 +716,7 @@ internal fun StiklingApp(
                                     )
                                 }
                                 is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore) { entry ->
-                                    if (!entry.isFor(sync.active)) null
+                                    if (!entry.canOpen(sync.active)) null
                                     else entry.page?.let { page -> { openMore(page()) } }
                                         ?: { problems = "" }.takeIf { entry.title == R.string.problems_pests_title }
                                 })

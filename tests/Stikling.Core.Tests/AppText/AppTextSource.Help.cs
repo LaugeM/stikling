@@ -125,8 +125,10 @@ internal sealed partial class AppTextSource
                 return (explanation.Key, new Both(Fill(pattern.En, what.En), Fill(pattern.Da, what.Da)).Select(t => Paragraph(name, t, true)));
             case HelpGuidesLink:
                 return ("Guides", Text("Guides", "LinkAll").Select(t => $"<a href=\"guides\">{Escape(t)}</a>"));
-            default:
+            case HelpText or HelpFilled:
                 return null;
+            default:
+                throw new InvalidOperationException($"AppTextSource.Help.cs doesn't know {block.GetType().Name} in {name}.");
         }
     }
 }

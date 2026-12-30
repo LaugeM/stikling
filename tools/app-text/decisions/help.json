@@ -6,8 +6,8 @@
       "web": "bd8408989f51",
       "answer": [
         {
-          "en": "Open <em>Plants</em> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <em>Note</em>, <em>Photo</em> and <em>Care</em>. When you take a cutting from it, open the menu on its page and tap <em>Start a propagation</em>.",
-          "da": "Åbn <em>Planter</em>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder, med <em>Note</em>, <em>Billede</em> og <em>Pleje</em>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <em>Start en stikling</em>."
+          "en": "Open <em>Plants</em> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <em>Add a photo</em>, <em>Note</em> and <em>Care</em> to add to it. When you take a cutting from it, open the menu on its page and tap <em>Start a propagation</em>.",
+          "da": "Åbn <em>Planter</em>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder. Du skriver i den med <em>Tilføj et billede</em>, <em>Note</em> og <em>Pleje</em>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <em>Start en stikling</em>."
         },
         {
           "en": "Have a list of your plants already? You can import it from the Plants page.",
@@ -554,8 +554,8 @@
       "web": "050fac5557bd",
       "answer": [
         {
-          "en": "Open the menu on a plant or propagation, tap <em>Flag it</em>, and say what it needs, like \"Repot soon\". With <em>Now</em> it stays on Today under <em>Needs attention</em> until you mark it done.",
-          "da": "Åbn menuen på en plante eller stikling, tryk på <em>Markér den</em>, og skriv hvad den har brug for, fx \"Ompot snart\". Med <em>Nu</em> bliver den i I dag under <em>Kræver opmærksomhed</em> til du markerer den som færdig."
+          "en": "Open the menu on a plant or propagation, tap <em>Flag it</em>, which is under <em>Health</em> on a plant, and say what it needs, like \"Repot soon\". With <em>Now</em> it stays on Today under <em>Needs attention</em> until you mark it done.",
+          "da": "Åbn menuen på en plante eller stikling, tryk på <em>Markér den</em>, som ligger under <em>Sundhed</em> på en plante, og skriv hvad den har brug for, fx \"Ompot snart\". Med <em>Nu</em> bliver den i I dag under <em>Kræver opmærksomhed</em> til du markerer den som færdig."
         },
         {
           "en": "Choose <em>Later</em> to hold it back until a month or a day. It stays off Today until then, and works like any other flag from that day.",
@@ -643,8 +643,8 @@
       "web": "b0b8c0e43951",
       "answer": [
         {
-          "en": "Open the plant and tap <em>Care</em>, next to <em>Photo</em> and <em>Note</em>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
-          "da": "Åbn planten, og tryk på <em>Pleje</em> ved siden af <em>Billede</em> og <em>Note</em>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand."
+          "en": "Open the plant and tap <em>Care</em>, next to <em>Note</em>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
+          "da": "Åbn planten, og tryk på <em>Pleje</em> ved siden af <em>Note</em>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand."
         },
         {
           "en": "If you have a meter, tap <em>Add EC and pH</em> when logging a feed to note the readings. For a harvest, pick <em>Harvested</em> and add how much if you like. For many plants one after the other, <em>Start the round</em> on Today is quicker.",
@@ -656,8 +656,8 @@
       "web": "79b2e742f7d0",
       "answer": [
         {
-          "en": "Open the plant and tap the entry. You can correct its day, its readings and its note, or delete it, which takes it out of the history and the watering reminder. What was done can't be changed, so delete the entry and log it again.",
-          "da": "Åbn planten, og tryk på posten. Du kan rette dagen, målingerne og noten eller slette den, så den forsvinder fra historikken og fra vandingspåmindelsen. Hvad der blev gjort, kan ikke ændres, så slet posten og log den igen."
+          "en": "Open the plant and tap the three dots on the entry. You can correct its day, its readings and its note, or delete it, which takes it out of the history and the watering reminder. What was done can't be changed, so delete the entry and log it again.",
+          "da": "Åbn planten, og tryk på de tre prikker ved posten. Du kan rette dagen, målingerne og noten eller slette den, så den forsvinder fra historikken og fra vandingspåmindelsen. Hvad der blev gjort, kan ikke ændres, så slet posten og log den igen."
         }
       ]
     },
@@ -1050,8 +1050,8 @@
       "web": "60e85a836573",
       "answer": [
         {
-          "en": "Dormant is for a plant that is resting, like an alocasia dropping its leaves for the winter, so it doesn't look dead. Quarantine is for a new or sick plant you are keeping apart from the rest. Both are started and ended in the menu on the plant's page, under Health. They have a filter on the Plants page, and are written on the plant's history when they start and end.",
-          "da": "Hviler er til en plante der holder pause, fx en alocasia der taber bladene om vinteren, så den ikke ser død ud. Karantæne er til en ny eller syg plante du holder adskilt fra resten. Du starter og afslutter begge dele i menuen på plantens side, under Sundhed. De kan filtreres på siden Planter og bliver skrevet i plantens historik når de starter og slutter."
+          "en": "Dormant is for a plant that is resting, like an alocasia dropping its leaves for the winter, so it doesn't look dead. Quarantine is for a new or sick plant you are keeping apart from the rest. Both are started and ended in the menu on the plant's page, where Quarantine is under <em>Health</em>. They have a filter on the Plants page, and are written on the plant's history when they start and end.",
+          "da": "Hviler er til en plante der holder pause, fx en alocasia der taber bladene om vinteren, så den ikke ser død ud. Karantæne er til en ny eller syg plante du holder adskilt fra resten. Du starter og afslutter begge dele i menuen på plantens side, hvor Karantæne ligger under <em>Sundhed</em>. De kan filtreres på siden Planter og bliver skrevet i plantens historik når de starter og slutter."
         },
         {
           "en": "A new plant can go straight into quarantine when you add it. To have new plants start there, turn on <em>Quarantine new plants</em> in Settings. <em>Quarantine length</em> there sets how long new quarantines last. When one is up, the plant shows on Today so you can check it and let it out.",
@@ -1118,19 +1118,11 @@
           "from": "A2",
           "en": [
             [
-              ", each with a <em>Mark as gone</em> button",
-              ""
-            ],
-            [
               " The reminder on Today can be turned on or off in Settings, under Today.",
               " Turn on <em>Stocktake reminder</em> in Settings to be reminded on Today."
             ]
           ],
           "da": [
-            [
-              ", hver med en knap der hedder <em>Markér som væk</em>",
-              ""
-            ],
             [
               " Påmindelsen på \"I dag\" kan du slå til og fra i Indstillinger under \"I dag\".",
               " Slå <em>Optællingspåmindelse</em> til i Indstillinger hvis I dag skal minde dig om den."
@@ -1164,8 +1156,8 @@
       "web": "8d74ad548f39",
       "answer": [
         {
-          "en": "Tap <em>Select</em> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <em>Print a label</em>. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
-          "da": "Tryk på <em>Vælg</em> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <em>Udskriv en etiket</em>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode."
+          "en": "Tap <em>Select</em> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <em>Print a label</em>, which is under <em>Share and print</em> on a plant. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
+          "da": "Tryk på <em>Vælg</em> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side. På en plante vælger du <em>Del og udskriv</em> og så <em>Udskriv en etiket</em>, og på en stikling <em>Print en etiket</em>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode."
         },
         {
           "en": "<em>Label maker app</em> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <em>Tape printer</em> is for a printer like a Brother P-touch or a Dymo. <em>Sheet</em> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers.",
@@ -1363,8 +1355,8 @@
       "web": "42f12ae3a72f",
       "answer": [
         {
-          "en": "The plant with its facts at the top, and its history below. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen. The menu holds the rest, including <em>Edit</em>.",
-          "da": "Planten med dens fakta øverst og dens historik nedenunder. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm. Resten, også <em>Rediger</em>, ligger i menuen."
+          "en": "The plant with its facts at the top, and its history below. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen. The pencil at the top opens <em>Edit plant</em>, and the menu holds the rest.",
+          "da": "Planten med dens fakta øverst og dens historik nedenunder. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm. Blyanten øverst åbner <em>Rediger plante</em>, og resten ligger i menuen."
         }
       ]
     },
@@ -1376,8 +1368,8 @@
       "web": "153a4cea1c8b",
       "answer": [
         {
-          "en": "Tap the note or photo in the history and choose <em>Correct entry</em> to change its text or date. The earlier version is kept and marked <em>edited</em>. To write something down that happened earlier, change the day when you add the note or photo.",
-          "da": "Tryk på noten eller billedet i historikken, og vælg <em>Ret post</em> for at ændre teksten eller datoen. Den tidligere version bliver gemt, og posten bliver markeret <em>ændret</em>. Vil du skrive noget ned der skete tidligere, ændrer du dagen når du tilføjer noten eller billedet."
+          "en": "Tap the three dots on the note or photo in the history and choose <em>Correct entry</em> to change its text or date. The earlier version is kept and marked <em>edited</em>. To write something down that happened earlier, change the day when you add the note.",
+          "da": "Tryk på de tre prikker ved noten eller billedet i historikken, og vælg <em>Ret post</em> for at ændre teksten eller datoen. Den tidligere version bliver gemt, og posten bliver markeret <em>ændret</em>. Vil du skrive noget ned der skete tidligere, ændrer du dagen når du tilføjer noten."
         }
       ]
     },
@@ -1443,8 +1435,8 @@
       "web": "bded32e16cbb",
       "answer": [
         {
-          "en": "Yes. Tap <em>Photo</em> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning.",
-          "da": "Ja. Tryk på <em>Billede</em> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
+          "en": "Yes. Tap <em>Add a photo</em> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning.",
+          "da": "Ja. Tryk på <em>Tilføj et billede</em> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
         }
       ]
     },
@@ -1591,7 +1583,27 @@
         }
       ]
     },
-    "log-watering-on-propagation": "same",
+    "log-watering-on-propagation": {
+      "web": "746458686134",
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "next to <em>Photo</em> and <em>Note</em>",
+              "next to <em>Note</em>"
+            ]
+          ],
+          "da": [
+            [
+              "ved siden af <em>Billede</em> og <em>Note</em>",
+              "ved siden af <em>Note</em>"
+            ]
+          ]
+        },
+        "A2"
+      ]
+    },
     "track-seeds": "same",
     "record-cross": {
       "web": "5b7767737ff3",
@@ -1732,13 +1744,13 @@
           "en": [
             [
               "Open the seedling or the sowing, tap <em>More</em> and choose <em>Keep or pass</em>",
-              "Open the menu on the seedling or the sowing and choose <em>Keep or pass</em>"
+              "Open the menu on the seedling or the sowing and choose <em>Keep or pass</em>, which is under <em>Health</em> on a plant"
             ]
           ],
           "da": [
             [
               "Åbn frøplanten eller såningen, tryk på <em>Mere</em> og vælg <em>Beholde eller fravælge</em>",
-              "Åbn menuen på frøplanten eller såningen, og vælg <em>Beholde eller fravælge</em>"
+              "Åbn menuen på frøplanten eller såningen, og vælg <em>Beholde eller fravælge</em>, som ligger under <em>Sundhed</em> på en plante"
             ]
           ]
         }
@@ -1976,8 +1988,8 @@
       "web": "c0409e2616c2",
       "answer": [
         {
-          "en": "<em>Stock</em> under More keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <em>Shopping list</em>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
-          "da": "<em>Lager</em> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <em>Indkøbsliste</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
+          "en": "<em>Stock</em>, in <em>All supplies</em> under More, keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <em>Shopping list</em>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
+          "da": "<em>Lager</em>, i <em>Alt udstyr</em> under Mere, holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <em>Indkøbsliste</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
         },
         {
           "en": "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts.",
@@ -2215,7 +2227,21 @@
     "promises": {
       "web": "f6dc17102152",
       "answer": [
-        "A1",
+        {
+          "from": "A1",
+          "en": [
+            [
+              "is a row under <em>Crossing and swapping</em>.",
+              "is under <em>Crossing and swapping</em> in the menu, in <em>For swap</em>."
+            ]
+          ],
+          "da": [
+            [
+              "som en række under <em>Krydsning og bytte</em>.",
+              "i menuen under <em>Krydsning og bytte</em>, i <em>Til bytte</em>."
+            ]
+          ]
+        },
         {
           "en": "Nothing is taken off what the cutting itself keeps. <em>Hand over</em> records it as given away or sold, with who got it, so the counts and the history stay right. You can't reserve more than is left after the other reservations.",
           "da": "Der bliver ikke trukket noget fra det stiklingen selv har gemt. <em>Aflever</em> noterer det som givet væk eller solgt, med hvem der fik det, så antal og historik stadig passer. Du kan ikke reservere mere end der er tilbage når de andre reservationer er trukket fra."
@@ -2255,8 +2281,8 @@
       "web": "3083e446301a",
       "answer": [
         {
-          "en": "Open the menu on the plant's page, tap Crossing and swapping, and turn off <em>On your public page</em>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page.",
-          "da": "Åbn menuen på plantens side, tryk på Krydsning og bytte, og slå <em>På din offentlige side</em> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
+          "en": "Open the menu on the plant's page, tap <em>Tags and marks</em>, and turn off <em>On your public page</em>. It counts when you have a public page, which you set up on stikling.app. A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page.",
+          "da": "Åbn menuen på plantens side, tryk på <em>Tags og mærker</em>, og slå <em>På din offentlige side</em> fra. Det gælder når du har en offentlig side, som du laver på stikling.app. En ændring når siden efter næste synkronisering. En plante der er død, givet væk eller solgt, er aldrig på siden."
         }
       ]
     },

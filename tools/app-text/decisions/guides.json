@@ -7,13 +7,13 @@
       "en": [
         [
           "in the More menu on a plant's page",
-          "in the menu on a plant's page"
+          "under Pot in the menu on a plant's page"
         ]
       ],
       "da": [
         [
           "i menuen med flere valg på plantens side",
-          "i menuen på plantens side"
+          "under Potte i menuen på plantens side"
         ]
       ]
     },
@@ -136,8 +136,8 @@
     },
     "TrackFromList": {
       "web": "0fb6d84fac10",
-      "en": "To follow a move, open the plant's page and pick \"Moving to semi-hydro\" in its menu.",
-      "da": "Vil du følge en flytning, så åbn plantens side og vælg \"Skifter til semi-hydro\" i menuen."
+      "en": "To follow a move, open the menu on the plant's page and pick \"Moving to semi-hydro\" under Pot.",
+      "da": "Vil du følge en flytning, så åbn menuen på plantens side og vælg \"Skifter til semi-hydro\" under Potte."
     }
   }
 }

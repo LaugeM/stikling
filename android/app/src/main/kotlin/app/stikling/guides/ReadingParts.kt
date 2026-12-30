@@ -48,7 +48,14 @@ private class Reading<T>(val text: T?, val done: Boolean)
  * the page is kept when someone comes back to it. [around] draws what the page always has, like its way back.
  */
 @Composable
-internal fun <T : Any> WithText(text: AppText<T>, around: @Composable () -> Unit, content: @Composable (T) -> Unit) {
+internal fun <T : Any> WithText(text: AppText<T>, around: @Composable () -> Unit, content: @Composable (T) -> Unit) =
+    WhenRead(text, { state -> Page { around(); state() } }, content)
+
+/** [content] once [text] is read. Until then [waiting] draws what it is given: that it loads, or that it can't be read. */
+@Composable
+internal fun <T : Any> WhenRead(
+    text: AppText<T>, waiting: @Composable (state: @Composable () -> Unit) -> Unit, content: @Composable (T) -> Unit,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val language = stringResource(R.string.today_language)
     val first = remember(text, language) { app.texts.cached(text, language) }
@@ -56,13 +63,8 @@ internal fun <T : Any> WithText(text: AppText<T>, around: @Composable () -> Unit
         if (!value.done || first == null) value = Reading(app.texts.get(text, language), true)
     }
     val shown = first ?: reading.text
-    when {
-        shown != null -> content(shown)
-        else -> Page {
-            around()
-            if (reading.done) ErrorLine(stringResource(R.string.guides_help_failed)) else Loading()
-        }
-    }
+    if (shown != null) content(shown)
+    else waiting { if (reading.done) ErrorLine(stringResource(R.string.guides_help_failed)) else Loading() }
 }
 
 /** A row that opens a page of the app. */
@@ -108,14 +110,4 @@ internal fun openInBrowser(context: Context, url: String) {
         // The device may block opening links.
     }
     Toast.makeText(context, context.getString(R.string.more_no_browser, url), Toast.LENGTH_LONG).show()
-}
-
-/** The guides, or null until they are read and when they can't be. */
-@Composable
-internal fun rememberGuides(): GuideShelf? {
-    val app = LocalContext.current.applicationContext as StiklingApplication
-    val language = stringResource(R.string.today_language)
-    return produceState(app.texts.cached(AppText.Guides, language), language) {
-        value = app.texts.get(AppText.Guides, language)
-    }.value
 }
