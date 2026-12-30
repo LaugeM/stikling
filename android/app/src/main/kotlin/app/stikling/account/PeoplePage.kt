@@ -1,5 +1,6 @@
 package app.stikling.account
 
+import app.stikling.displayFormats
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -32,8 +33,6 @@ import app.stikling.problems.*
 import java.io.IOException
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -290,9 +289,10 @@ private fun InvitePanel(invite: OpenInvite, owner: Boolean, busy: Boolean, withd
         Heading(role)
         invite.forName?.let { Body(it) }
         by?.let { Muted(it) }
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
         val date = runCatching {
             OffsetDateTime.parse(invite.expires).atZoneSameInstant(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
+                .format(displayFormats.dateTime(locale))
         }.getOrDefault(invite.expires)
         val expires = stringResource(R.string.people_expires, date)
         Muted(expires)

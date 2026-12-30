@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.care.CareKind
@@ -40,7 +41,7 @@ internal class DiaryText(private val resources: Resources, private val language:
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 
     private fun format(day: LocalDate, pattern: Int): String = day.toJavaLocalDate()
-        .format(formats.getOrPut(pattern) { DateTimeFormatter.ofPattern(resources.getString(pattern), locale) })
+        .format(formats.getOrPut(pattern) { displayFormats.date(resources.getString(pattern), locale) })
 
     fun month(day: LocalDate) = format(day, R.string.plant_page_format_month)
 

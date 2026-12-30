@@ -156,6 +156,7 @@ open class StiklingApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         useLanguage(look.state.value.language)
+        look.state.value.applyFormats()
         // Each window has its own recomposer. Keep Android's animator scale unless motion was turned off here.
         WindowRecomposerPolicy.setFactory { view ->
             if (look.state.value.reduceMotion) view.createLifecycleAwareWindowRecomposer(object : MotionDurationScale {

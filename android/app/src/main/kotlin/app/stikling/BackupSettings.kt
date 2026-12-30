@@ -37,8 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
@@ -69,7 +67,7 @@ internal fun CollectionSwitcher(members: List<Membership>, selected: String, onP
 
 @Composable
 private fun date(day: LocalDate): String = day.toJavaLocalDate().format(
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]),
+    displayFormats.fullDate(LocalConfiguration.current.locales[0]),
 )
 
 @Composable

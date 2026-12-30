@@ -1,5 +1,6 @@
 package app.stikling.today
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.ActiveRecords
 import app.stikling.R
@@ -803,7 +804,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     ).replaceFirstChar { it.lowercase(locale) }
 
     private fun format(day: LocalDate, pattern: Int): String {
-        val formatter = formatters.getOrPut(pattern) { DateTimeFormatter.ofPattern(resources.getString(pattern), locale) }
+        val formatter = formatters.getOrPut(pattern) { displayFormats.date(resources.getString(pattern), locale) }
         return formatter.format(java.time.LocalDate.of(day.year, day.month.ordinal + 1, day.day))
     }
 

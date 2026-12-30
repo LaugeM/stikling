@@ -87,6 +87,7 @@ internal class PersonalLook(private val context: Context) {
         }
         if (next.theme != look.value.theme) tellAndroid(next.theme)
         if (next.language != look.value.language) (context.applicationContext as? StiklingApplication)?.useLanguage(next.language)
+        next.applyFormats()
         look.value = next
     }
 

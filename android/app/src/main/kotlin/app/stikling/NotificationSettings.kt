@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -239,12 +238,12 @@ private fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The quarter hours, as the web's select offers them, in the phone's 12 or 24 hour style. */
+/** The quarter hours, as the web's select offers them, in the chosen 12 or 24 hour style. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
     val context = LocalContext.current
-    val format = remember(context) { DateFormat.getTimeFormat(context) }
+    val format = remember(context) { java.text.SimpleDateFormat(displayFormats.timePattern, context.resources.configuration.locales[0]) }
     fun label(value: LocalTime): String {
         val calendar = Calendar.getInstance().apply {
             clear()

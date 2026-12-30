@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import app.stikling.displayFormats
 import app.stikling.core.model.displayNameOrder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -23,7 +24,6 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.*
 import app.stikling.plantform.*
 import app.stikling.rooms.Hint
-import java.time.format.DateTimeFormatter
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -313,7 +313,7 @@ internal fun <A> FlagSheet(
             val locale = LocalResources.current.configuration.locales[0]
             val offered = buildList<Pair<String?, String>> {
                 round?.let { add(it.toString() to stringResource(R.string.plant_actions_flag_round,
-                    DateTimeFormatter.ofPattern(stringResource(R.string.plant_actions_format_round), locale).format(it.toJavaLocalDate()))) }
+                    displayFormats.date(stringResource(R.string.plant_actions_format_round), locale).format(it.toJavaLocalDate()))) }
                 // A month that was picked earlier stays when the list no longer reaches it
                 for (month in months + listOf(from).filter { it.length == 7 && it !in months }) add(month to flagStart(month, today, doing.text))
                 add(DAY to stringResource(R.string.plant_actions_flag_day))

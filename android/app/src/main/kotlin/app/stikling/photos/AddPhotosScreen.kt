@@ -1,5 +1,6 @@
 package app.stikling.photos
 
+import app.stikling.displayFormats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -123,8 +124,6 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.plants.LocalPhoto
 import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -694,7 +693,7 @@ private fun day(photo: WaitingPhoto, now: Instant, zone: TimeZone) =
 @Composable
 private fun dateText(day: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(day.toJavaLocalDate()) }
+    return remember(day, locale) { displayFormats.fullDate(locale, long = true).format(day.toJavaLocalDate()) }
 }
 
 @Composable

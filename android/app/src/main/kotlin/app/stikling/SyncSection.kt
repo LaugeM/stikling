@@ -1,6 +1,5 @@
 package app.stikling
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,8 +60,8 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
             Text(when {
                 time == null -> stringResource(R.string.sync_never)
                 Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
-                    stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
-                else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
+                    stringResource(R.string.sync_at, java.text.SimpleDateFormat(displayFormats.timePattern, context.resources.configuration.locales[0]).format(Date(time)))
+                else -> stringResource(R.string.sync_on, displayFormats.fullDate(context.resources.configuration.locales[0]).format(java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault())))
             })
             status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
             if (status.failed) {

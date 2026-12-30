@@ -1,6 +1,6 @@
 package app.stikling.pots
 
-import android.text.format.DateFormat
+import app.stikling.displayFormats
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,7 +33,6 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.rooms.Hint
 import app.stikling.rooms.Message
-import java.util.Date
 import kotlinx.coroutines.launch
 
 @Composable
@@ -92,7 +91,7 @@ internal fun PotPhotoViewer(
                 val picture = row.pictures[current]
                 val count = stringResource(R.string.plant_page_photo_count,
                     (pager.currentPage + 1).toString(), row.photos.size.toString())
-                val date = picture?.takenAt?.let { DateFormat.getMediumDateFormat(context).format(Date(it.toEpochMilliseconds())) }
+                val date = picture?.takenAt?.let { displayFormats.fullDate(context.resources.configuration.locales[0]).format(java.time.Instant.ofEpochMilli(it.toEpochMilliseconds()).atZone(java.time.ZoneId.systemDefault())) }
                 Meta(listOfNotNull(count, date).joinToString(" · "))
                 picture?.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
             }

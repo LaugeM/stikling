@@ -1,5 +1,6 @@
 package app.stikling.story
 
+import app.stikling.displayFormats
 import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,7 +33,6 @@ import app.stikling.problems.Panel
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.*
 import kotlinx.datetime.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.hypot
 
@@ -164,7 +164,7 @@ internal fun GrowthContent(data: GrowthCharts, onHistoryEntry:(String)->Unit) {
 private class GrowthWords(val r:Resources,lang:String):GrowthCurveWords {
     val locale:Locale=Locale.forLanguageTag(lang)
     override fun date(day:LocalDate,pattern:String):String=java.time.LocalDate.parse(day.toString())
-        .format(DateTimeFormatter.ofPattern(pattern,locale))
+        .format(displayFormats.date(pattern,locale))
     override fun text(resource:String,vararg args:Any):String {
         if(resource=="growth_curve_description")return r.getQuantityString(R.plurals.growth_curve_description,args[1] as Int,*args)
         val id=when(resource){
