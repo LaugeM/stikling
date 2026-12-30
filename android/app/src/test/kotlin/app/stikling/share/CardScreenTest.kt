@@ -3,6 +3,7 @@ package app.stikling.share
 import android.graphics.BitmapFactory
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -105,8 +106,11 @@ class CardScreenTest {
         app.runOnIdle {
             source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
         }
-        app.onNodeWithText("No photo").performScrollTo().assertIsNotSelected().performClick().assertIsSelected()
-        app.onNodeWithText("No photo").performClick().assertIsNotSelected()
+        // The card above grows when it is drawn, so a tap on a place on the screen can miss
+        val none = app.onNodeWithText("No photo")
+        none.assertIsNotSelected().performSemanticsAction(SemanticsActions.OnClick)
+        none.assertIsSelected().performSemanticsAction(SemanticsActions.OnClick)
+        none.assertIsNotSelected()
     }
 
     @Test fun aPhotoThatComesAfterTheCardIsMadeDoesNotChangeIt() {
