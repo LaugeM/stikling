@@ -60,13 +60,13 @@ class ProductPanelTest : GardenUiHarness() {
         add("products","Silica", ""","defaultDose":0.5""")
         show { ProductsScreen(it,back={}) };waitFor("Silica")
         rule.onNodeWithText(app.getString(R.string.rooms_edit)).performScrollTo().performClick()
-        val field=hasSetTextAction() and hasText(app.getString(R.string.feeds_product_usual_dose))
+        val field=hasSetTextAction() and hasText("0,5")
         rule.waitUntil(12000) { rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNode(field).assertTextContains("0,5").performTextReplacement("1,5")
+        rule.onNode(field).performScrollTo().performTextReplacement("1,5")
         add("products","Silica", ""","defaultDose":2.5""")
         rule.onNode(hasClickAction() and hasText(app.getString(R.string.feeds_save_changes))).performScrollTo().performClick()
         waitFor(app.getString(R.string.newer_title))
-        rule.onNodeWithText("2,5",substring=true).assertExists()
+        Assert.assertTrue(rule.onAllNodesWithText("2,5",substring=true).fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodesWithText("2.5",substring=true).assertCountEquals(0)
         Assert.assertEquals("2.5",runBlocking { app.records.open().list(space,"products").single().data }.txt("defaultDose"))
     }

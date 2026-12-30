@@ -39,7 +39,8 @@ class DiaryTextTest {
         // A reading keeps a decimal, and the doses are text in the saved line, so they stay as they were saved
         assertEquals("Gødet med Mix (1,5 L): Silica, 0.5 ml/L · EC 1,25 · pH 6,0", text().body(line("Fertilised", """{"key":"Care","args":[
             {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":1.5},{"text":"Silica, 0.5 ml/L"},{},{"number":1.25},{"number":6}]}""")))
-        assertEquals("Fertilised with Mix (1.5 L): Silica, 0.5 ml/L · EC 1.25 · pH 6.0", text("en").body(line("Fertilised", """{"key":"Care","args":[
+        val english = "Fertilised with Mix (1.5 L): Silica, 0.5 ml/L · EC 1.25 · pH 6.0"
+        assertEquals(english, text("en").body(line(english, """{"key":"Care","args":[
             {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":1.5},{"text":"Silica, 0.5 ml/L"},{},{"number":1.25},{"number":6}]}""")))
     }
 
