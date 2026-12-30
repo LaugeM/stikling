@@ -77,6 +77,17 @@ class TodayWidgetTest {
     }
 
     @Test
+    fun anEmptyWidgetIsReadOutInTheAppsLanguage() {
+        app.useLanguage("da")
+        try {
+            val card = app.emptyWidget().views(app).apply(app, FrameLayout(app))
+            assertEquals("I dag. Stikling. Åbn Stikling", card.contentDescription)
+        } finally {
+            app.useLanguage(null)
+        }
+    }
+
+    @Test
     fun aColdWidgetUsesTheSyncedLanguageAndDateOrderWithoutAnActivity() = runBlocking {
         val store = app.records.open()
         store.saveLocal(listOf(record("settings",

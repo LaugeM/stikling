@@ -143,6 +143,10 @@ open class StiklingApplication : Application() {
     // Background work and view models read the application's strings, outside an activity.
     @Volatile private var translated: android.content.Context? = null
 
+    /** The person's chosen language, or null when the app follows the phone. */
+    @Volatile internal var language: String? = null
+        private set
+
     override fun getResources(): Resources = translated?.resources ?: super.getResources()
 
     /** A receiver may run before any screen has seen a change synced on another device. */
@@ -152,6 +156,7 @@ open class StiklingApplication : Application() {
 
     internal fun useLanguage(code: String?) {
         translated = code?.let(::displayContext)
+        language = code
     }
 
     override fun onCreate() {

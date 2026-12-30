@@ -47,6 +47,9 @@ internal data class WidgetState(
 
 internal fun Context.emptyWidget() = WidgetState(getString(R.string.app_name), null, getString(R.string.widget_open))
 
+/** In the app's own language, which can differ from the phone's. */
+internal fun StiklingApplication.emptyWidget() = (this as Context).emptyWidget().copy(language = language)
+
 private suspend fun StiklingApplication.readToday(owner: ActiveRecords, now: Instant, zone: TimeZone): WidgetState {
     val store = records.open()
     // A broadcast can be the first entry after a pull; no activity has to update PersonalLook first.

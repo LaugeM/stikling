@@ -71,7 +71,7 @@ class TodayWidgetReceiver : AppWidgetProvider() {
                 val manager = AppWidgetManager.getInstance(context)
                 val ids = manager.getAppWidgetIds(receiver)
                 if (ids.isEmpty()) return
-                if (clear) context.emptyWidget().show(context, manager, ids)
+                if (clear) (context.applicationContext as StiklingApplication).emptyWidget().show(context, manager, ids)
                 context.sendBroadcast(
                     Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(receiver)
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
