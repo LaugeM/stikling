@@ -20,7 +20,7 @@ From More or Away and quiet time, editors can print a plant-sitter sheet, save a
 
 Crosses and seeds under More opens the cross log, seed lots and stored pollen. The same book opens from one row on Propagate, which says how many crosses, seed lots and pollen there are. Under About the plant, the family rows link to crosses that produced the plant or used it as a parent. A propagation links to its seed lot and cross. Editors can start a cross with it as either parent or collect its pollen; Today can preselect matching stored pollen. Viewers and helpers can read the book but cannot change it.
 
-Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
+Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. In More, Scan a label opens a plant or cutting offline with the camera or a photo of the label. The scanner uses AndroidX CameraX and ZXing Core (Apache 2.0).
 
 Find the name from a photo is beside the name search on plant and propagation forms and under missing or unsure names on their pages. It needs a connection and a signed-in editor. Stikling sends a JPEG without location data through its own API to Pl@ntNet. Tap a suggestion to fill the form or save a guess on the page. A new photo only goes into the collection if you choose to keep it. On a form it is added when you save, and it keeps the day it was taken. If there is no room to keep a photo from the camera, it waits under Add photos after the next start.
 
