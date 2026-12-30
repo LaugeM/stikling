@@ -183,6 +183,13 @@ class RecordReader(private val zone: TimeZone) {
     }
 }
 
+/** A recognised value of C#'s JsonStringEnumConverter, including its numeric wire form.
+ * A missing field uses the model's default; an unknown value is never replaced with it. */
+fun <T : Enum<T>> JsonObject.webChoice(name: String, choices: List<T>, missing: T? = null): T? {
+    val value = webField(name) ?: return missing
+    return (value as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, choices, ignoreCase = true) }
+}
+
 // Only fields using TolerantNullableEnumConverter in Core accept unknown values.
 internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List<T>) : KSerializer<T?> {
     override val descriptor = PrimitiveSerialDescriptor("OptionalEnum", PrimitiveKind.STRING).nullable

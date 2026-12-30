@@ -1,5 +1,7 @@
 package app.stikling.sharing
 
+import app.stikling.core.care.SubjectType
+import app.stikling.core.model.webChoice
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
@@ -111,7 +113,7 @@ internal suspend fun loadLinkPreview(
 
 internal fun app.stikling.core.storage.RawRecord.ownPhoto(type: String) =
     !isDeleted() && !data.flag("isReference") &&
-        (data.text("subjectType") ?: "Plant").equals(type, ignoreCase = true)
+        data.webChoice("subjectType", SubjectType.entries, SubjectType.Plant)?.name == type
 
 internal fun previewNames(data: JsonObject, unnamed: String, nameUnknown: String): LinkPreview {
     val parts = nameParts(data)
