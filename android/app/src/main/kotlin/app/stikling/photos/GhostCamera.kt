@@ -211,18 +211,18 @@ internal fun GhostCamera(
         }
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
         val callback = object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    app.photos.taken(file, target)
-                    busy = false
-                    currentClose()
-                }
-
-                override fun onError(exception: ImageCaptureException) {
-                    app.photos.notTaken(file)
-                    busy = false
-                    saveFailed = true
-                }
+            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                app.photos.taken(file, target)
+                busy = false
+                currentClose()
             }
+
+            override fun onError(exception: ImageCaptureException) {
+                app.photos.notTaken(file)
+                busy = false
+                saveFailed = true
+            }
+        }
         try {
             capture.takePicture(options, ContextCompat.getMainExecutor(context), callback)
         } catch (_: RuntimeException) {

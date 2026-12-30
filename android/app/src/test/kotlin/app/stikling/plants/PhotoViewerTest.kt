@@ -7,6 +7,8 @@ import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.*
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
@@ -58,6 +60,10 @@ class PhotoViewerTest {
     }
 
     @Test fun compareAndSlideDoNotChangeThePhoto() {
+        runBlocking {
+            val large = TestPhotos.png(7000, 4200)
+            for (n in 2..3) app.media.putFetchedPhoto(space, id(n), PhotoSize.Full, large)
+        }
         show()
         val before = stored()
         ui.onNodeWithText("Compare photos").performClick()
@@ -67,6 +73,24 @@ class PhotoViewerTest {
         ui.onNodeWithContentDescription("Close photo").performClick()
         ui.onNodeWithText("Compare photos").assertExists()
         assertEquals(before, stored())
+    }
+
+    @Test fun aLabelledMarkCanBeHiddenWithoutChangingTheOriginal() {
+        val image = TestPhotos.jpeg()
+        runBlocking { app.media.putFetchedPhoto(space, id(2), PhotoSize.Full, image) }
+        show()
+        val before = stored()
+        ui.onNodeWithText("Mark up photo").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction()).performTextReplacement("New root")
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("Hide marks")
+        waitFor("New root")
+        ui.onNodeWithText("Hide marks").performScrollTo().performClick()
+        ui.onNodeWithText("New root").assertDoesNotExist()
+        ui.onNodeWithText("Show marks").performScrollTo().performClick()
+        waitFor("New root")
+        assertEquals(before, stored())
+        assertArrayEquals(image, runBlocking { app.media.photo(space, id(2), PhotoSize.Full) })
     }
 
     @Test fun aDraftSurvivesRotationAndAsksBeforeReplacingANewerCaption() {

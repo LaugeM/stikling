@@ -89,6 +89,7 @@ internal fun BatchProfile(
     } else null
     val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description, it.crop) } }
     val pictures = remember(batch) { batch.photos.map { PlantPicture(it.id, it.takenAt, it.description, it.crop) } }
+    val picturesById = remember(pictures) { pictures.associateBy { it.id } }
     val reference = stringResource(R.string.prop_reference)
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
     // A photo asked for from All photos opens once the profile is read, and not again once it is closed,
@@ -108,6 +109,18 @@ internal fun BatchProfile(
         if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others },
             owner = app.stikling.core.storage.RecordKey(photos.pages.space, "propagations", batch.id)) { viewer = null }
         else LaunchedEffect(id) { viewer = null }
+    }
+    @Composable fun historyEntry(entry: BatchEntry, modifier: Modifier) {
+        Column(modifier) {
+            Entry(entry, text, actions, Modifier.fillMaxWidth())
+            if (entry.pictureIds.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(entry.pictureIds, key = { it }) { id ->
+                    picturesById[id]?.let { photo ->
+                        photos.pages.Show(photo, batch.displayName, Modifier.size(80.dp)) { viewer = id }
+                    }
+                }
+            }
+        }
     }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -134,13 +147,13 @@ internal fun BatchProfile(
         }
         if (latest != null) item {
             Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                HistoryTarget(latest.id, selectedEntry) { Entry(latest, text, actions, Modifier.padding(14.dp)) }
+                HistoryTarget(latest.id, selectedEntry) { historyEntry(latest, Modifier.padding(14.dp)) }
             }
         }
         if (otherEntries.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
         if (history.entries.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
         items(otherEntries, key = { it.id }) { entry ->
-            HistoryTarget(entry.id, selectedEntry) { Entry(entry, text, actions, Modifier.fillMaxWidth()) }
+            HistoryTarget(entry.id, selectedEntry) { historyEntry(entry, Modifier.fillMaxWidth()) }
             HorizontalDivider(Modifier.padding(top = 12.dp))
         }
         if (history.care.isNotEmpty()) {

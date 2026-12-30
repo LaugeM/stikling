@@ -62,14 +62,15 @@ internal fun PhotoViewer(
     var expected by rememberSaveable { mutableStateOf("") }
     var conflict by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember(id) { mutableStateOf(false) }
     var album by remember(owner, active) { mutableStateOf<PhotoAlbum?>(null) }
     var details by remember(id, active) { mutableStateOf<PhotoDetails?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(owner, active, id, revision, reload) {
         if (app == null || owner == null || active == null) return@LaunchedEffect
         try {
-            val source = PhotoAlbum(app.records.open(), owner, if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer, active.personId)
+            val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
+            val source = PhotoAlbum(app.records.open(), owner, role, active.personId)
             val read = withContext(Dispatchers.Default) { source.details(id) }
             album = source
             details = read
@@ -213,7 +214,8 @@ internal fun PhotoViewer(
                                 }
                                 if (action == PhotoAction.Delete) Text(stringResource(R.string.viewer_confirm))
                                 FlowRow {
-                                    Button({ save(action) }, enabled = !busy && info.canChange && info.reference == !own) {
+                                    Button({ save(action) }, enabled = !busy && info.canChange && info.reference == !own &&
+                                        (tool != Tool.Cover || editor) && (tool !in listOf(Tool.Move, Tool.Delete) || info.canRemove)) {
                                         Text(stringResource(if (conflict != null) confirm else label))
                                     }
                                     ViewerButton(R.string.viewer_cancel, !busy, ::back)
