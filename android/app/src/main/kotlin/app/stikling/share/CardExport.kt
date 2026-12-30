@@ -15,7 +15,17 @@ internal class CardExport : ViewModel() {
     var progress by mutableFloatStateOf(0f)
         private set
     var failed by mutableStateOf(false)
+    var changed by mutableStateOf(false)
+        private set
+    private var building: CardPlan? = null
     private var job: Job? = null
+
+    fun follow(plan: CardPlan?) {
+        val stale = building != null && building != plan
+        if (stale || !busy && (plan == null || file(plan) == null)) clear()
+        changed = stale
+    }
+
     private var ready by mutableStateOf<Pair<CardPlan, File>?>(null)
     private var shared = false
     private var photoIdentity: String? = null
@@ -35,6 +45,8 @@ internal class CardExport : ViewModel() {
         job?.cancel()
         job = null
         busy = false
+        building = null
+        changed = false
         failed = false
         if (!shared) ready?.second?.parentFile?.deleteRecursively()
         photoIdentity = null
@@ -48,6 +60,7 @@ internal class CardExport : ViewModel() {
         clear()
         progress = 0f
         busy = true
+        building = plan
         job = viewModelScope.launch {
             var output: File? = null
             try {
@@ -82,7 +95,10 @@ internal class CardExport : ViewModel() {
                 if (isActive) failed = true
             } finally {
                 output?.parentFile?.deleteRecursively()
-                if (isActive) busy = false
+                if (isActive) {
+                    busy = false
+                    building = null
+                }
             }
         }
     }

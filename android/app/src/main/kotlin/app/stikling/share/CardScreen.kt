@@ -88,12 +88,17 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     val prefs = remember { media.app.getSharedPreferences("share-card", 0) }
     var mode by rememberSaveable { mutableStateOf(CardMode.Picture) }
     var name by rememberSaveable { mutableStateOf(data.name) }
-    var line by rememberSaveable { mutableStateOf(data.words.line.orEmpty()) }
+    var caption by rememberSaveable { mutableStateOf(data.words.line.orEmpty()) }
+    var pairCaption by rememberSaveable { mutableStateOf<String?>(null) }
+    var methodIds by rememberSaveable { mutableStateOf(data.methodPhotos()) }
+    var how by rememberSaveable { mutableStateOf(data.method?.how.orEmpty()) }
+    var medium by rememberSaveable { mutableStateOf(data.method?.medium.orEmpty()) }
+    var playing by rememberSaveable { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
     var single by rememberSaveable { mutableStateOf(data.cover) }
     var pair by rememberSaveable { mutableStateOf(listOfNotNull(data.photos.firstOrNull()?.id, data.photos.lastOrNull()?.id).distinct()) }
     var video by rememberSaveable { mutableStateOf(spread(data.photos)) }
     var pictureSize by rememberSaveable { mutableStateOf(prefs.getString("picture", null) ?: "1:1") }
-    var videoSize by rememberSaveable { mutableStateOf(prefs.getString("video", null) ?: "1:1") }
+    var videoSize by rememberSaveable { mutableStateOf(prefs.getString("video", null) ?: "9:16") }
     var speed by rememberSaveable {
         mutableStateOf(Speed.entries.find { it.name == prefs.getString("speed", null) } ?: Speed.Normal)
     }
@@ -107,28 +112,46 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     val movie = current == CardMode.Video
     val size = if (movie) videoSize else pictureSize
     val keys = remember(photos) { photos.mapTo(hashSetOf()) { it.id } }
-    val picked = when (current) {
-        CardMode.Picture -> listOfNotNull(single?.takeIf { it in keys } ?: data.cover)
+    val method = current == CardMode.Picture && size == "2:3" && data.method != null
+    val kind = if (method) CardMode.Method else current
+    val picked = when (kind) {
+        CardMode.Method -> methodIds.filter { it in keys }
+        CardMode.Picture -> listOfNotNull(single?.takeIf { it in keys })
         CardMode.Pair -> pair.filter { it in keys }
         CardMode.Video -> video.filter { it in keys }
     }
+    val context = LocalContext.current
+    val line = when (kind) {
+        CardMode.Pair -> pairCaption ?: remember(photos, picked) {
+            val chosen = photos.filter { it.id in picked }
+            apart(chosen.firstOrNull()?.day, chosen.lastOrNull()?.day, context.cardText())
+        }
+        CardMode.Method -> listOfNotNull(how.trim().ifBlank { null }, medium.trim().ifBlank { null }).joinToString("\n")
+        else -> caption
+    }
     val valid = current == CardMode.Picture || picked.size >= 2
     val plan = remember(data, current, size, speed, name, line, picked) {
-        if (valid) data.plan(current, size, speed, name, line, picked) else null
+        if (valid) data.plan(kind, size, speed, name, line, picked) else null
     }
-    LaunchedEffect(plan) {
-        if (!export.busy && (plan == null || export.file(plan) == null)) export.clear()
-    }
+    LaunchedEffect(plan) { export.follow(plan) }
     val enabled = !export.busy && !save.busy
     if (options.size > 1) Chips(options, { it == current }, { mode = it }, enabled)
-    if (plan != null) key(plan) { CardPreview(plan, media, enabled) }
+    if (plan != null) CardPreview(plan, media, enabled, movie && playing) { playing = !playing }
+    if (export.changed) ErrorLine(stringResource(R.string.share_card_changed))
     if (data.missing > 0) Muted(stringResource(R.string.share_card_missing))
     if (photos.any { it.small && it.id in picked }) Muted(stringResource(R.string.share_card_small))
-    if (photos.size > 1) {
+    if (photos.isNotEmpty() && kind == CardMode.Picture) {
+        FilterChip(selected = single == null, enabled = enabled,
+            onClick = { single = if (single == null) data.cover else null },
+            label = { Text(stringResource(R.string.share_card_none)) })
+    }
+    if (photos.size > 1 || method && photos.isNotEmpty()) {
+        if (method) Text(stringResource(R.string.share_card_three))
         if (movie) Text(stringResource(R.string.share_card_selected, picked.size, photos.size))
         if (current == CardMode.Pair) Text(stringResource(R.string.share_card_two))
-        PhotoChoices(photos, picked, active, media, enabled, current) { id ->
-            when (current) {
+        PhotoChoices(photos, picked, active, media, enabled, kind) { id ->
+            when (kind) {
+                CardMode.Method -> methodIds = if (id in picked) picked - id else picked + id
                 CardMode.Picture -> single = id
                 CardMode.Pair -> pair = if (id in picked) picked - id else (picked + id).takeLast(2)
                 CardMode.Video -> video = togglePhoto(picked, id)
@@ -149,8 +172,17 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     }
     OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), enabled = enabled,
         label = { Text(stringResource(R.string.share_card_name)) }, singleLine = true)
-    OutlinedTextField(line, { line = it.take(200).replace('\n', ' ') }, Modifier.fillMaxWidth(), enabled = enabled,
-        label = { Text(stringResource(R.string.share_card_line)) })
+    if (method) {
+        OutlinedTextField(how, { how = it.take(80) }, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+            label = { Text(stringResource(R.string.share_card_how)) })
+        OutlinedTextField(medium, { medium = it.take(80) }, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+            label = { Text(stringResource(R.string.share_card_medium)) })
+    } else {
+        OutlinedTextField(line, {
+            val edit = it.take(200).replace('\n', ' ')
+            if (current == CardMode.Pair) pairCaption = edit else caption = edit
+        }, Modifier.fillMaxWidth(), enabled = enabled, label = { Text(stringResource(R.string.share_card_line)) })
+    }
     ExportActions(plan, media, export, save, revision)
 }
 
@@ -161,7 +193,11 @@ private fun PhotoChoices(photos: List<CardPhoto>, picked: List<String>, active: 
         itemsIndexed(photos, key = { _, photo -> photo.id }) { index, photo ->
             val selected = photo.id in picked
             val label = stringResource(R.string.share_card_pick, index + 1, photo.date)
-            val canTap = enabled && (mode != CardMode.Video || if (selected) picked.size > 2 else picked.size < MAX_PHOTOS)
+            val canTap = enabled && when (mode) {
+                CardMode.Video -> if (selected) picked.size > 2 else picked.size < MAX_PHOTOS
+                CardMode.Method -> selected || picked.size < 3
+                else -> true
+            }
             Box(Modifier.size(76.dp).semantics { contentDescription = label }
                 .toggleable(selected, canTap, Role.Checkbox) { pick(photo.id) }) {
                 LocalPhoto(media.app.media, active.space, PlantPicture(photo.id, null, null), "", Modifier.fillMaxSize(), inRow = true)
@@ -177,13 +213,13 @@ private fun PhotoChoices(photos: List<CardPhoto>, picked: List<String>, active: 
 }
 
 @Composable
-private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean) {
-    var playing by remember { mutableStateOf(plan.video && ValueAnimator.areAnimatorsEnabled()) }
+private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean, playing: Boolean, toggle: () -> Unit) {
     var drawn by remember { mutableStateOf<DrawnYearArtwork?>(null) }
     var failed by remember { mutableStateOf(false) }
-    var index by remember { mutableIntStateOf(0) }
+    var index by remember(plan.cards.map { it.photos }) { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(media, playing, enabled, lifecycle) {
+    LaunchedEffect(plan, media, playing, enabled, lifecycle) {
+        failed = false
         try {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 do {
@@ -210,7 +246,7 @@ private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean
     }
     if (failed) ErrorLine(stringResource(R.string.numbers_year_export_failed))
     if (plan.video) SecondaryButton(stringResource(if (playing) R.string.share_card_stop else R.string.share_card_play),
-        enabled, { playing = !playing })
+        enabled, toggle)
 }
 
 @Composable

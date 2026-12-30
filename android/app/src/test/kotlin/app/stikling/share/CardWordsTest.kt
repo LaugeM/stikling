@@ -18,6 +18,14 @@ import org.robolectric.annotation.Config
 class CardWordsTest {
     private val en get() = ApplicationProvider.getApplicationContext<Context>().cardText()
 
+    @Test fun pairUsesWholeMonthsAndYearsAndOmitsTheSameDay() {
+        val start = LocalDate(2023, 1, 31)
+        assertEquals("", apart(start, start, en))
+        assertEquals("1 day apart.", apart(start, LocalDate(2023, 2, 1), en))
+        assertEquals("8 months apart.", apart(start, LocalDate(2023, 10, 30), en))
+        assertEquals("2 years apart.", apart(start, LocalDate(2025, 1, 31), en))
+    }
+
     private fun propagation(
         type: String = "Cutting",
         stage: String = "Rooting",

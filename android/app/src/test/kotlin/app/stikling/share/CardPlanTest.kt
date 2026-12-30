@@ -5,6 +5,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.sharing.ownPhoto
 import app.stikling.sharing.previewNames
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
@@ -45,6 +46,18 @@ class CardPlanTest {
         val pair = source.plan(CardMode.Pair, "4:5", Speed.Normal, "", "", listOf("9", "2")).cards.single()
         assertEquals("Day 2  /  Day 9", pair.card.heading)
         assertEquals(listOf("2","9"), pair.photos.map { it.id })
+    }
+
+    @Test fun methodPicksTheNearestRootPhotoAndUsesTheFigureAlongsidePhotos() {
+        val cutting = source.copy(photos = photos.take(5).mapIndexed { i, photo ->
+            photo.copy(day = LocalDate(2026, 1, 1 + 3 * i))
+        }, method = Method("Cutting", "Water", LocalDate(2026, 1, 8)))
+        val ids = cutting.methodPhotos()
+        assertEquals(listOf("0", "2", "4"), ids)
+        val card = cutting.plan(CardMode.Method, "2:3", Speed.Normal, "", "Cutting\nWater", ids).cards.single()
+        assertEquals(ids, card.photos.map { it.id })
+        assertEquals(8, card.card.figures.single().value)
+        assertEquals("Cutting\nWater", card.card.line)
     }
 
     @Test fun privateWordsAndReferencePhotosStayOut() {

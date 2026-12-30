@@ -42,7 +42,7 @@ class CardScreenTest {
         app.onNodeWithText("2:3").performScrollTo().performClick()
         app.onNodeWithText("New words").assertExists()
         app.onNodeWithText("Make picture").performScrollTo().performClick()
-        app.waitUntil("Picture ready", 10000) { !export.busy }
+        app.waitUntil("Picture ready", 10000) { app.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
         val plan = source.plan(CardMode.Picture, "2:3", Speed.Normal, "Mint", "New words", emptyList())
         val file = checkNotNull(export.file(plan))
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

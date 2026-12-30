@@ -2,6 +2,8 @@ package app.stikling.share
 
 import android.content.Context
 import app.stikling.R
+import app.stikling.core.model.GrowingMedium
+import app.stikling.propagations.PropagationText
 import app.stikling.core.stats.YearPhoto
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
@@ -16,13 +18,15 @@ import kotlin.time.Clock
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 
-internal data class CardPhoto(val photo: YearPhoto, val date: String, val small: Boolean = false) {
+internal data class CardPhoto(val photo: YearPhoto, val date: String, val small: Boolean = false, val day: LocalDate? = null) {
     val id get() = photo.id
 }
 
+internal data class Method(val how: String, val medium: String, val firstSign: LocalDate?)
+
 internal data class CardSource(
     val name: String, val botanical: String?, val words: CardWords,
-    val photos: List<CardPhoto>, val cover: String?, val missing: Int,
+    val photos: List<CardPhoto>, val cover: String?, val missing: Int, val method: Method? = null,
 )
 
 private fun JsonObject.field(key: String) = (webField(key) as? JsonPrimitive)?.contentOrNull
@@ -67,10 +71,17 @@ internal suspend fun readCard(
         if (small && !available(PhotoSize.Thumbnail)) return@mapNotNull null
         val day = time?.toLocalDateTime(zone)?.date
         val date = if (day == null) "" else formatter.format(day.toJavaLocalDate()) + daySuffix(data, propagation, day, text)
-        CardPhoto(record.crop(), date, small)
+        CardPhoto(record.crop(), date, small, day)
     }
     media.checkOwner()
+    val method = if (!propagation) null else {
+        val kind = data.field("type")
+        val medium = GrowingMedium.entries.find { it.name == (data.field("medium") ?: "Water") && it != GrowingMedium.Other }
+        val first = data.field(if (kind == "Seed") "firstGerminatedOn" else "firstRootOn")
+        Method(howStarted(kind, parent, text), medium?.let { PropagationText(context.resources).medium(it) }.orEmpty(),
+            first?.let { runCatching { LocalDate.parse(it) }.getOrNull() })
+    }
     return CardSource(names.name, listOfNotNull(names.latin, names.cultivar?.let { "'$it'" }).joinToString(" ").ifBlank { null },
         cardWords(data, propagation, today, parent, from, taken, text), photos,
-        names.coverPhotoId?.takeIf { cover -> photos.any { it.id == cover } } ?: photos.lastOrNull()?.id, own.size - photos.size)
+        names.coverPhotoId?.takeIf { cover -> photos.any { it.id == cover } } ?: photos.lastOrNull()?.id, own.size - photos.size, method)
 }

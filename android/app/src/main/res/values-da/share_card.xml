@@ -18,4 +18,21 @@
     <string name="share_card_two">Vælg to billeder.</string>
     <string name="share_card_speed">Hastighed</string>
     <string name="share_card_offline">Billedet og videoen laves på denne enhed. De opretter ikke et offentligt link.</string>
+    <string name="share_card_none">Uden billede</string>
+    <string name="share_card_how">Sådan startede den</string>
+    <string name="share_card_medium">Vækstmedie</string>
+    <string name="share_card_three">Vælg op til tre billeder.</string>
+    <string name="share_card_changed">Billederne har ændret sig. Lav filen igen.</string>
+    <plurals name="share_card_apart_days">
+        <item quantity="one">%1$d dag imellem.</item>
+        <item quantity="other">%1$d dage imellem.</item>
+    </plurals>
+    <plurals name="share_card_apart_months">
+        <item quantity="one">%1$d måned imellem.</item>
+        <item quantity="other">%1$d måneder imellem.</item>
+    </plurals>
+    <plurals name="share_card_apart_years">
+        <item quantity="one">%1$d år imellem.</item>
+        <item quantity="other">%1$d år imellem.</item>
+    </plurals>
 </resources>

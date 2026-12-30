@@ -2,10 +2,14 @@ package app.stikling.share
 
 import app.stikling.core.stats.*
 import app.stikling.numbers.YearArtwork
+import app.stikling.R
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 internal const val MAX_PHOTOS = 60
-internal enum class CardMode { Picture, Pair, Video }
+internal enum class CardMode { Picture, Pair, Video, Method }
 internal enum class Speed(val hold: Long) {
     Slow(1000), Normal(600), Fast(350);
     val fade get() = minOf(200L, hold / 3)
@@ -15,6 +19,25 @@ internal enum class Speed(val hold: Long) {
 internal fun spread(photos: List<CardPhoto>): List<String> =
     if (photos.size <= MAX_PHOTOS) photos.map { it.id }
     else List(MAX_PHOTOS) { photos[(it.toDouble() * photos.lastIndex / (MAX_PHOTOS - 1)).roundToInt()].id }
+
+internal fun CardSource.methodPhotos(): List<String> {
+    val middle = method?.firstSign?.let { first ->
+        photos.filter { it.day != null }.minByOrNull { abs(first.daysUntil(checkNotNull(it.day))) }
+    }
+    return listOfNotNull(photos.firstOrNull()?.id, middle?.id, photos.lastOrNull()?.id).distinct()
+}
+
+internal fun apart(before: LocalDate?, after: LocalDate?, text: CardText): String {
+    if (before == null || after == null || before >= after) return ""
+    val days = before.daysUntil(after)
+    val months = wholeMonths(before, after)
+    val (label, count) = when {
+        days < 60 -> R.plurals.share_card_apart_days to days
+        months < 24 -> R.plurals.share_card_apart_months to months
+        else -> R.plurals.share_card_apart_years to months / 12
+    }
+    return text.pluralFmt(label, count, count)
+}
 
 internal fun togglePhoto(ids: List<String>, id: String): List<String> = when {
     id in ids -> if (ids.size > 2) ids - id else ids
@@ -39,10 +62,10 @@ internal fun CardSource.plan(
     val title = name.trim().ifEmpty { this.name }
     val sentence = line.trim().ifEmpty { null }
     fun draw(group: List<CardPhoto>): YearArtwork {
-        val figure = if (group.isEmpty() && words.number != null && words.caption != null)
+        val figure = if ((group.isEmpty() || mode == CardMode.Method) && words.number != null && words.caption != null)
             YearFigure(words.number, words.caption) else null
         val dates = if (mode == CardMode.Picture) null else
-            group.map { it.date }.filter { it.isNotBlank() }.joinToString("  /  ").ifBlank { null }
+            group.map { if (mode == CardMode.Method) it.date.substringAfter(" · ") else it.date }.filter { it.isNotBlank() }.joinToString("  /  ").ifBlank { null }
         val spoken = listOfNotNull(title, botanical, dates, sentence, figure?.let { "${it.value} ${it.caption}" }).joinToString(". ")
         return YearArtwork(YearCardWords("subject", title, sentence, listOfNotNull(figure), spoken, heading = dates),
             group.map { it.photo }, format, botanical, "stikling.app", pin = size == "2:3", requirePhotos = true)

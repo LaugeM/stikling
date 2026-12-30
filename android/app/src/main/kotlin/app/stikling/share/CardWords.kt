@@ -72,9 +72,14 @@ private data class Figure(val number: Int, val caption: String)
 private fun counted(value: Int, pluralRes: Int, text: CardText): Figure =
     Figure(value, text.plural(pluralRes, value))
 
-private fun wholeMonths(from: LocalDate, to: LocalDate): Int {
+internal fun wholeMonths(from: LocalDate, to: LocalDate): Int {
     val months = (to.year - from.year) * 12 + to.month.number - from.month.number
     return if (to.day < from.day) months - 1 else months
+}
+
+internal fun howStarted(typeName: String?, parentName: String?, text: CardText): String {
+    val type = typeWord(typeName ?: "Cutting", text)
+    return if (parentName == null) type else text.fmt(R.string.card_words_type_from_my, arrayOf(type, parentName))
 }
 
 private fun typeWord(type: String?, text: CardText): String = text.string(
@@ -129,9 +134,7 @@ private fun propagationLine(data: JsonObject, today: LocalDate, parentName: Stri
     val finishedOn = data.dateField("finishedOn")
     val ran = finishedOn?.let { startedOn.daysUntil(it).coerceAtLeast(0) }
 
-    val type = typeWord(typeName, text)
-    val origin = if (parentName == null) type
-    else text.fmt(R.string.card_words_type_from_my, arrayOf(type, parentName))
+    val origin = howStarted(typeName, parentName, text)
 
     val what = if (active) {
         val first = if (seed) data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")

@@ -32,10 +32,16 @@ private fun chooseEncoder(width: Int,height: Int): Pair<String,Int>? =
         }.getOrNull()
     }.firstOrNull()
 
-internal fun yearVideoAvailable(spec: YearArtwork): Boolean {
-    val width = 576
-    return runCatching { chooseEncoder(width,width*spec.format.height/spec.format.width) != null }.getOrDefault(false)
+private fun videoWidth(spec: YearArtwork): Int? {
+    // At 1080 x 1920 the two cards, blend buffer and pixels take 32 MiB before decoding.
+    val sizes = if (spec.requirePhotos && Runtime.getRuntime().maxMemory() >= 256L * 1024 * 1024)
+        listOf(1080, 576) else listOf(576)
+    return sizes.firstOrNull { width ->
+        runCatching { chooseEncoder(width, width * spec.format.height / spec.format.width) != null }.getOrDefault(false)
+    }
 }
+
+internal fun yearVideoAvailable(spec: YearArtwork) = videoWidth(spec) != null
 
 /** Silent local H.264. No network, external encoder or sound. The user's included deck determines the timeline. */
 internal suspend fun makeYearVideo(file: File, specs: List<YearArtwork>, media: YearMediaAccess, progress: (Float) -> Unit) {
@@ -52,7 +58,7 @@ internal suspend fun encodeCards(
     progress: (Float) -> Unit,
 ) {
     require(specs.size >= 2 && frames.size == specs.size && fadeMillis > 0)
-    val w = 576
+    val w = checkNotNull(videoWidth(specs.first()))
     val h = w * specs.first().format.height / specs.first().format.width
     val (name,color) = checkNotNull(chooseEncoder(w,h))
     val codec = MediaCodec.createByCodecName(name)
@@ -103,7 +109,7 @@ internal suspend fun encodeCards(
     }
     try {
         val format = MediaFormat.createVideoFormat(AVC,w,h).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT,color);setInteger(MediaFormat.KEY_BIT_RATE,3_000_000)
+            setInteger(MediaFormat.KEY_COLOR_FORMAT,color);setInteger(MediaFormat.KEY_BIT_RATE, if (w == 1080) 8_000_000 else 3_000_000)
             setInteger(MediaFormat.KEY_FRAME_RATE,FPS);setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,1)
         }
         codec.configure(format,null,null,MediaCodec.CONFIGURE_FLAG_ENCODE)
