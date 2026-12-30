@@ -66,10 +66,10 @@ class PlantFormHelperTest {
         listOf("Edit plant", "Add plant", "Delete plant", "Move", "Start a propagation", "Share and print").forEach {
             ui.onAllNodes(hasText(it) and hasClickAction()).assertCountEquals(0)
         }
-        val reads = hasText("Print its story") or hasText("Print a label")
+        val reads = hasText("Print its story") or hasText("Print a label") or hasText("Share a link")
         val labelledAction = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text) and
             hasAnyAncestor(isDialog()) and hasClickAction()
-        ui.onAllNodes(labelledAction).assertCountEquals(2)
+        ui.onAllNodes(labelledAction).assertCountEquals(3)
         ui.onAllNodes(labelledAction).assertAll(reads)
     }
 
@@ -79,7 +79,7 @@ class PlantFormHelperTest {
         ui.waitUntil(10_000) { app.sync.state.value.active?.role == CollectionRole.Helper }
         val view = app.collectionView.value
         ui.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { OpenPages(app, view, listOf("edit:${id(1)}|form"), R.string.plants_back) {} } }
+            it.setContent { StiklingTheme { OpenPages(app, view, listOf("edit:${id(1)}|${id(70)}"), R.string.plants_back) {} } }
         }
         await(hasSetTextAction() and hasText("Genus"))
         ui.onNodeWithText("You can't change plants in this collection.").assertExists()

@@ -70,112 +70,117 @@ private data class Snapshot(val store: RecordStore, val pages: List<PublicPage>,
 @Composable
 internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? = null, propagation: Boolean = false) =
     key(active.space.id, active.role, id, propagation) {
-        val app = LocalContext.current.applicationContext as StiklingApplication
-        val language = stringResource(R.string.today_language)
-        val state by app.sync.state.collectAsStateWithLifecycle()
-        val login = active.login
-        val collection = active.collectionId
-        val scope = rememberCoroutineScope()
-        val holder = rememberSaveableStateHolder()
-        var snapshot by remember { mutableStateOf<Snapshot?>(null) }
-        var error by remember { mutableIntStateOf(0) }
-        var busy by remember { mutableStateOf(false) }
-        var visibility by rememberSaveable { mutableStateOf(false) }
-        var selected by rememberSaveable { mutableStateOf<String?>(null) }
-        fun current() = app.sync.state.value.active == active && app.sync.isSignedIn(active)
-        val api = remember(active) {
-            if (login == null || collection == null) null else sharingApi(app.account, login, collection, ::current)
-        }
-        fun requestSharing(publishing: Boolean = false, change: (suspend SharingApi.() -> Unit)? = null) {
-            if (api == null || busy || !current() || change != null && (!active.canEdit || snapshot == null)) return
-            busy = true
-            error = 0
-            scope.launch {
-                try {
-                    val store = app.records.open()
-                    if (publishing && (app.sync.state.value.running ||
-                            store.pending(active.space, SyncKinds.collection.toSet(), 1, null).isNotEmpty())) {
+        SharingContent(active, back, id, propagation)
+    }
+
+@Composable
+private fun SharingContent(active: ActiveRecords, back: () -> Unit, id: String?, propagation: Boolean) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val language = stringResource(R.string.today_language)
+    val state by app.sync.state.collectAsStateWithLifecycle()
+    val login = active.login
+    val collection = active.collectionId
+    val scope = rememberCoroutineScope()
+    val holder = rememberSaveableStateHolder()
+    var snapshot by remember { mutableStateOf<Snapshot?>(null) }
+    var error by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var visibility by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    fun current() = app.sync.state.value.active == active && app.sync.isSignedIn(active)
+    val api = remember(active) {
+        if (login == null || collection == null) null else sharingApi(app.account, login, collection, ::current)
+    }
+    fun requestSharing(publishing: Boolean = false, change: (suspend SharingApi.() -> Unit)? = null) {
+        if (api == null || busy || !current() || change != null && (!active.canEdit || snapshot == null)) return
+        busy = true
+        error = 0
+        scope.launch {
+            try {
+                val store = app.records.open()
+                if (publishing && (app.sync.state.value.running ||
+                        store.pending(active.space, SyncKinds.collection.toSet(), 1, null).isNotEmpty())) {
+                    app.sync.refresh()
+                    error = R.string.publish_sync
+                    return@launch
+                }
+                change?.invoke(api)
+                val answer = if (id == null) Snapshot(store, api.pages(), null)
+                    else Snapshot(store, emptyList(), api.link(id, propagation))
+                if (current()) {
+                    snapshot = answer
+                    if (answer.pages.none { it.id == selected }) selected = null
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                snapshot = null
+                error = when ((e as? SharingFailure)?.status) {
+                    401, 403 -> {
                         app.sync.refresh()
-                        error = R.string.publish_sync
-                        return@launch
+                        R.string.publish_access
                     }
-                    change?.invoke(api)
-                    val answer = if (id == null) Snapshot(store, api.pages(), null)
-                        else Snapshot(store, emptyList(), api.link(id, propagation))
-                    if (current()) {
-                        snapshot = answer
-                        if (answer.pages.none { it.id == selected }) selected = null
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    snapshot = null
-                    error = when ((e as? SharingFailure)?.status) {
-                        401, 403 -> {
-                            app.sync.refresh()
-                            R.string.publish_access
-                        }
-                        400 -> R.string.publish_invalid
-                        409 -> R.string.publish_conflict
-                        429 -> R.string.publish_limit
-                        else -> R.string.publish_unknown
-                    }
-                } finally {
-                    busy = false
+                    400 -> R.string.publish_invalid
+                    409 -> R.string.publish_conflict
+                    429 -> R.string.publish_limit
+                    else -> R.string.publish_unknown
                 }
+            } finally {
+                busy = false
             }
-        }
-        LaunchedEffect(api) { requestSharing() }
-        val data = snapshot
-        if (state.active != active) return@key
-        if (visibility && data != null && active.canEdit) {
-            BackHandler { visibility = false }
-            VisibilityScreen(data.store, active, ::current, { app.sync.localWrite(active) }, language) { visibility = false }
-            return@key
-        }
-        val page = data?.pages?.find { it.id == selected }
-        BackHandler(enabled = page != null) { selected = null }
-        key(selected) { Page {
-            BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) R.string.more else R.string.back),
-                { if (page != null) selected = null else back() })
-            Title(stringResource(if (id == null) R.string.publish_title else R.string.publish_link))
-            Muted(stringResource(R.string.publish_intro))
-            if (api == null) Muted(stringResource(R.string.publish_login))
-            if (error != 0) {
-                ErrorLine(stringResource(error))
-                if (error != R.string.publish_unknown && data == null) Muted(stringResource(R.string.publish_unknown))
-                if (data == null) PrimaryButton(stringResource(R.string.publish_retry), !busy, { requestSharing() })
-            }
-            if (data != null) {
-                val link = data.link
-                // Keep drafts across a failed request, but never apply them to a changed server version.
-                holder.SaveableStateProvider("${active.space.id}|$id|${page?.id}|${link?.id}|${page?.hashCode()}|${link?.hashCode()}") {
-                    when {
-                        id != null -> LinkScreen(data.store, active, language, id, propagation, link,
-                            { notes -> requestSharing(true) { createLink(id, propagation, notes) } },
-                            { draft -> if (link != null) requestSharing { saveLink(link, draft) } },
-                            { if (link != null) requestSharing { removeLink(link) } })
-                        page != null -> {
-                            Heading(page.title ?: page.filter?.value ?: stringResource(
-                                if (page.filter == null) R.string.publish_whole else R.string.publish_swap))
-                            LinkActions(page.namedUrl ?: page.url)
-                            if (page.namedUrl != null) Muted(page.url)
-                            if (active.canEdit) {
-                                PageForm(page, { requestSharing { save(page, it) } }, { requestSharing { name(page, it) } })
-                                var confirm by rememberSaveable { mutableStateOf(false) }
-                                QuietButton(stringResource(R.string.publish_off), true, { confirm = true }, danger = true)
-                                if (confirm) Confirm(stringResource(R.string.publish_off_warning), stringResource(R.string.publish_off),
-                                    { confirm = false; requestSharing { remove(page) } }, { confirm = false })
-                            }
-                        }
-                        else -> CollectionPages(data.store, active, language, data.pages, { selected = it },
-                            { visibility = true }, { filter -> requestSharing(true) { selected = create(filter, language).id } })
-                    }
-                }
-            }
-        }
-        }
-        if (busy) Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-            Surface { CircularProgressIndicator() }
         }
     }
+    LaunchedEffect(api) { requestSharing() }
+    val data = snapshot
+    if (state.active != active) return
+    if (visibility && data != null && active.canEdit) {
+        BackHandler { visibility = false }
+        VisibilityScreen(data.store, active, ::current, { app.sync.localWrite(active) }, language) { visibility = false }
+        return
+    }
+    val page = data?.pages?.find { it.id == selected }
+    BackHandler(enabled = page != null) { selected = null }
+    key(selected) { Page {
+        BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) R.string.more else R.string.back),
+            { if (page != null) selected = null else back() })
+        Title(stringResource(if (id == null) R.string.publish_title else R.string.publish_link))
+        Muted(stringResource(R.string.publish_intro))
+        if (api == null) Muted(stringResource(R.string.publish_login))
+        if (error != 0) {
+            ErrorLine(stringResource(error))
+            if (error != R.string.publish_unknown && data == null) Muted(stringResource(R.string.publish_unknown))
+            if (data == null) PrimaryButton(stringResource(R.string.publish_retry), !busy, { requestSharing() })
+        }
+        if (data != null) {
+            val link = data.link
+            // Keep drafts across a failed request, but never apply them to a changed server version.
+            holder.SaveableStateProvider("${active.space.id}|$id|${page?.id}|${link?.id}|${page?.hashCode()}|${link?.hashCode()}") {
+                when {
+                    id != null -> LinkScreen(data.store, active, language, id, propagation, link,
+                        { notes -> requestSharing(true) { createLink(id, propagation, notes) } },
+                        { draft -> if (link != null) requestSharing { saveLink(link, draft) } },
+                        { if (link != null) requestSharing { removeLink(link) } })
+                    page != null -> {
+                        Heading(page.title ?: page.filter?.value ?: stringResource(
+                            if (page.filter == null) R.string.publish_whole else R.string.publish_swap))
+                        LinkActions(page.namedUrl ?: page.url)
+                        if (page.namedUrl != null) Muted(page.url)
+                        if (active.canEdit) {
+                            PageForm(page, { requestSharing { save(page, it) } }, { requestSharing { name(page, it) } })
+                            var confirm by rememberSaveable { mutableStateOf(false) }
+                            QuietButton(stringResource(R.string.publish_off), true, { confirm = true }, danger = true)
+                            if (confirm) Confirm(stringResource(R.string.publish_off_warning), stringResource(R.string.publish_off),
+                                { confirm = false; requestSharing { remove(page) } }, { confirm = false })
+                        }
+                    }
+                    else -> CollectionPages(data.store, active, language, data.pages, { selected = it },
+                        { visibility = true }, { filter -> requestSharing(true) { selected = create(filter, language).id } })
+                }
+            }
+        }
+    }
+    }
+    if (busy) Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        Surface { CircularProgressIndicator() }
+    }
+}

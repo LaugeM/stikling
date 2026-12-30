@@ -1,0 +1,30 @@
+<resources>
+    <string name="identify_button">Find navnet ud fra et billede</string>
+    <string name="identify_title">Hvilken plante er det?</string>
+    <string name="identify_take">Tag et billede</string>
+    <string name="identify_choose">Vælg fra galleri</string>
+    <string name="identify_existing">Eller brug et billede, du allerede har her</string>
+    <string name="identify_alt">Billede der skal genkendes</string>
+    <string name="identify_busy">Kigger på dit billede</string>
+    <string name="identify_results">Kan det være en af disse?</string>
+    <string name="identify_good">Godt match</string>
+    <string name="identify_possible">Muligt</string>
+    <string name="identify_long">Løst gæt</string>
+    <string name="identify_keep">Behold billedet på planten</string>
+    <string name="identify_species">Genkendelsen giver arten, ikke kultivaren. Vælg en kultivar i navnefelterne, hvis du kender den.</string>
+    <string name="identify_credit">Genkendt af Pl@ntNet</string>
+    <string name="identify_offline">Det kræver en forbindelse at genkende planter.</string>
+    <string name="identify_unavailable">Plantegenkendelse er ikke tilgængelig lige nu.</string>
+    <string name="identify_person">Du har brugt dagens 10 forsøg. Prøv igen i morgen.</string>
+    <string name="identify_no_match">Ingen match. Et nærbillede af et blad eller en blomst virker bedst.</string>
+    <string name="identify_missing">Billedet er ikke på denne enhed endnu, og det kunne ikke hentes. Tjek din forbindelse, og prøv igen.</string>
+    <string name="identify_failed">Det lykkedes ikke at genkende planten. Prøv igen om lidt.</string>
+    <string name="identify_account">Log ind for at genkende en plante på et billede.</string>
+    <string name="identify_total">Dagens forsøg er brugt op for alle. Prøv igen i morgen.</string>
+    <string name="identify_consent">Når du tager eller vælger et billede, sender Stikling det uden stedoplysninger til Pl@ntNet via sin server. Ingen af dem gemmer billedet. Du har 10 forsøg om dagen. Der er 500 i alt om dagen.</string>
+    <string name="identify_save">Navnet kunne ikke gemmes. Tjek, om det er ændret, og prøv igen.</string>
+    <string name="identify_keep_failed">Billedet kunne ikke beholdes. Du kan stadig vælge navnet uden det.</string>
+    <string name="identify_keep_later">Der var ikke plads til at tilføje billedet. Det er gemt og ligger under Tilføj billeder, når Stikling er startet igen. Du kan stadig vælge navnet.</string>
+    <string name="identify_kept_photo">Billede, der beholdes på planten</string>
+    <string name="identify_kept_hint">Billedet kommer med, når du gemmer formularen.</string>
+</resources>

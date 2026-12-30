@@ -92,7 +92,7 @@ internal fun BatchFormRoute(
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: BatchFormViewModel = viewModel(key = "batch-form|$formId|${active.space.id}|${active.hashCode()}|$language",
-        factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, active, language) } })
+        factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val batch = batchForm(form, language)
         FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant) }))
@@ -170,7 +170,8 @@ private fun NameGroup(batch: BatchUi, numberOnTop: Boolean, openSure: Boolean) {
             Text(stringResource(R.string.batch_form_named, ui.names.plant(batch.form.plant).text), style = MaterialTheme.typography.bodyLarge)
             LinkButton(stringResource(R.string.batch_form_change_name), { opened = true })
         } else {
-            BotanicalBoxes(ui, R.string.batch_form_genus_example, R.string.batch_form_species_example, cultivarExample = null)
+            BotanicalBoxes(ui, R.string.batch_form_genus_example, R.string.batch_form_species_example,
+                cultivarExample = null, identify = app.stikling.core.care.SubjectType.Propagation)
             Sureness(ui, openSure)
             PlainBox(ui, "nickname", R.string.plant_form_nickname, R.string.batch_form_nickname_example,
                 if (hasParent) R.string.batch_form_name_hint_parent else R.string.plant_form_name_hint)

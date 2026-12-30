@@ -38,7 +38,7 @@
     <string name="photos_discard_failed">Couldn’t discard the photos.</string>
     <string name="photos_no_room">There isn’t enough space on the phone to take a photo.</string>
     <string name="photos_no_app">There is no app on the phone that can do that.</string>
-    <string name="photos_kept_by_camera">There was no room for the photo. It is kept, and Stikling tries again the next time it starts.</string>
+    <string name="photos_kept_by_camera">There was no room for the photo. It is kept. Stikling tries again the next time it starts, and then it waits under Add photos.</string>
     <string name="photos_not_allowed">You can’t change this in %1$s. The owner can give you more rights.</string>
     <string name="photos_this_collection">this collection</string>
     <string name="photos_other_collection">Another collection was opened, so the photos weren’t added.</string>

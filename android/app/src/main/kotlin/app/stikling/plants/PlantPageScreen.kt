@@ -326,6 +326,12 @@ private fun Ready(
         write()
     }
 
+    var checkDraft by rememberSaveable(stateSaver = nameCheckDraftSaver) { mutableStateOf(NameCheckDraft()) }
+    val openCheck = {
+        checkDraft = NameCheckDraft(day = today.toString())
+        open("namecheck")
+    }
+
     val close = {
         // What was typed for the diary stays until it is saved. The other sheets start over, but not while one is being
         // saved, since that can still fail.
@@ -364,6 +370,9 @@ private fun Ready(
     val promises = rememberPromises(PromiseOf.Plant, page.row.plant.id, asksCount = false,
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
     PromisesSheets(promises)
+    val identify = if (page.row.plant.status == PlantStatus.Active && links.edit != null) {
+        app.stikling.identify.profileIdentification(page.row.plant)
+    } else null
 
     val reference = stringResource(R.string.plant_page_reference)
     fun LazyListScope.references() {
@@ -388,7 +397,7 @@ private fun Ready(
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck) { viewer = it }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -407,7 +416,7 @@ private fun Ready(
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck) { viewer = it }
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -557,6 +566,12 @@ private fun Ready(
             GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close, newer = {
                 NewerVersion(actions.question, LeavingWords(LocalResources.current, language == "da"), !busy, ::save, close)
             }, submit = ::save)
+        }
+        which == "namecheck" && links.edit != null && state.nameChecks?.needsChecking == true -> {
+            NameCheckSheet(checkDraft, page.row.pictures, name, photos, today, text, busy, state.problem,
+                { checkDraft = it }, close) {
+                send { actions.checkName(checkDraft.date ?: today, checkDraft.how, checkDraft.photoId) }
+            }
         }
         else -> LaunchedEffect(which) {
             lost = entry == null && drafts.isCorrected(id)
@@ -830,6 +845,7 @@ private fun Place(row: PlantRow, links: PlantLinks, modifier: Modifier) {
 private fun LazyListScope.profile(
     page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
     large: Boolean, wide: Boolean, doing: PlantDoing, addPhoto: @Composable (Modifier) -> Unit,
+    identify: (@Composable () -> Unit)?, checks: NameCheckHistory?, openCheck: () -> Unit,
     openPhoto: (String) -> Unit,
 ) {
     val row = page.row
@@ -837,10 +853,15 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            identify?.invoke()
             if (page.hasFamily) links.family?.let {
                 app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
             }
         }
+    }
+    if (checks != null) item(key = "name-check") {
+        NameCheckPanel(checks, row.pictures, names.plant(row.plant).text, photos, text, today,
+            canEdit = links.edit != null, open = openCheck, openPhoto = openPhoto, modifier = Modifier.padding(top = 8.dp))
     }
     item(key = "photo") {
         val cover = row.cover
@@ -1176,6 +1197,7 @@ private fun StatusLine(state: PlantPageState, page: PlantPage, visible: Boolean,
         JustSaved.Status -> stringResource(R.string.plant_form_gone_saved)
         is JustSaved.Action -> stringResource(if (saved.action.isFirstLeaf()) R.string.plant_actions_step_leaf else R.string.plant_actions_saved)
         JustSaved.Deletion -> stringResource(R.string.plant_page_saved_deletion)
+        is JustSaved.NameCheck -> stringResource(if (saved.evidenceLeftOff) R.string.name_check_evidence_left_off else R.string.name_check_saved)
         else -> stringResource(R.string.plant_page_saved_undone)
     }
     val undo: (@Composable () -> Unit)? = if (saved !is JustSaved.Watering) null else {

@@ -56,8 +56,8 @@ internal class BatchFormSession(
         BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, state.dictionary::current, answers)
 }
 
-internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :
-    FormViewModel<BatchFormDraft>(app, subject, active, SubjectType.Propagation, language) {
+internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, formId: String, private val active: ActiveRecords, private val language: String) :
+    FormViewModel<BatchFormDraft>(app, subject, formId, active, SubjectType.Propagation, language) {
     override fun session(tools: FormTools) = with(tools) {
         BatchFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed,
             searchIndex = searchIndex)

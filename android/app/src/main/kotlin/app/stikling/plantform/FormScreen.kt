@@ -46,9 +46,11 @@ import app.stikling.edits.NewerVersion
 import app.stikling.rememberPhotoCache
 import app.stikling.core.plantform.FormDraft
 import app.stikling.photos.AddPhotoButton
+import app.stikling.photos.PhotoTarget
 import app.stikling.photos.WaitingPhoto
 import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
+import app.stikling.rooms.Hint
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
@@ -74,7 +76,7 @@ internal class FormView<D : FormDraft<D>>(
     /** One hung and is tried again at the next start, unless the form is left. Or the form came back and its photos aren't read yet. */
     val photoLater: Boolean,
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
-    /** Null when it takes no photos. */
+    /** Null when photos aren't added here. */
     val addPhoto: (@Composable () -> Unit)?,
 ) {
     val hasPhotos get() = photos.isNotEmpty() || photosBusy || photoLater
@@ -110,11 +112,11 @@ internal fun <D : FormDraft<D>> FormRoute(
 
     val target = model.photos
     val photos by app.photos.state.collectAsStateWithLifecycle()
-    if (target != null) LaunchedEffect(target) { app.photos.load() }
-    val mine = if (target == null) emptyList() else photos.waiting.orEmpty().filter { it.draft == target.id }
+    LaunchedEffect(target) { app.photos.load() }
+    val mine = photos.waiting.orEmpty().filter { it.draft == target.id }
     // Not before both the photos and the records have been read, or a restored form would lose the day it took from them.
     // Once it is saved its photos no longer wait, and that must not change the day either.
-    val follows = target != null && photos.waiting != null && state.start?.isNew == true && !state.busy && !state.saved
+    val follows = photos.waiting != null && state.start?.isNew == true && !state.busy && !state.saved
     if (follows) LaunchedEffect(mine, draft == null) {
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
@@ -122,9 +124,9 @@ internal fun <D : FormDraft<D>> FormRoute(
         draft = draft?.followPhotos(oldest, state.today)
     }
     val activity = LocalActivity.current as? MainActivity
-    val photosUnread = target != null && photos.waiting == null && guard?.hasPhotos(formId) == true
+    val photosUnread = photos.waiting == null && guard?.hasPhotos(formId) == true
     val form = FormView(
-        state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later || photosUnread,
+        state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = { model.refresh(draft?.openedRow) }, save = {
@@ -136,21 +138,21 @@ internal fun <D : FormDraft<D>> FormRoute(
         leave = {
             guard?.forget(formId)
             // Also with none here yet, since one can still be on its way in
-            if (target != null && !model.state.value.saved) app.photos.drop(target)
+            if (!model.state.value.saved) app.photos.drop(target)
             leave()
         },
-        removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) },
-        addPhoto = if (target == null) null else ({
+        removePhoto = { app.photos.drop(target, listOf(it)) },
+        addPhoto = if (!model.addsPhotos) null else ({
             if (activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
                 { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
                 missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
         }),
     )
     // Before the photos are read, a form that came back doesn't know whether it has some
-    val known = draft != null && (target == null || photos.waiting != null)
-    GuardForm(formId, active.space.id, target?.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
+    val known = draft != null && photos.waiting != null
+    GuardForm(formId, active.space.id, target.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
         form.hasPhotos, form.leave, saving = state.busy)
-    screen(form)
+    CompositionLocalProvider(LocalFormPhotos provides target) { screen(form) }
 }
 
 /** The bar over a form, what is shown while there is none, and the question when it is left. [body] is null until it can be drawn. */
@@ -297,17 +299,22 @@ internal fun <D : FormDraft<D>> FormBody(
     }
 }
 
-/** The photos of something new, which are saved with it. */
+/** Where the photos of the form that is drawn wait until it is saved. */
+internal val LocalFormPhotos = compositionLocalOf<PhotoTarget?> { null }
+
+/** The photos that are saved with the form: those of something new, or the one a stored plant's name was found from. */
 @Composable
 internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords) {
-    val add = form.addPhoto ?: return
+    val add = form.addPhoto
+    if (add == null && form.photos.isEmpty()) return
     Group(R.string.plant_form_photos) {
         if (form.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (photo in form.photos) key(photo.id) {
-                WaitingPhotoTile(photo, !form.state.busy && !form.photosBusy, { form.removePhoto(photo.id) }, words.photoOfNew)
+                WaitingPhotoTile(photo, !form.state.busy && !form.photosBusy, { form.removePhoto(photo.id) },
+                    if (add == null) R.string.identify_kept_photo else words.photoOfNew)
             }
         }
-        add()
+        if (add == null) Hint(stringResource(R.string.identify_kept_hint)) else add()
     }
 }
 

@@ -38,7 +38,7 @@
     <string name="photos_discard_failed">Kunne ikke kassere billederne.</string>
     <string name="photos_no_room">Der er ikke plads nok på telefonen til at tage et billede.</string>
     <string name="photos_no_app">Der er ingen app på telefonen der kan det.</string>
-    <string name="photos_kept_by_camera">Der var ikke plads til billedet. Det er gemt, og Stikling prøver igen næste gang appen starter.</string>
+    <string name="photos_kept_by_camera">Der var ikke plads til billedet. Det er gemt. Stikling prøver igen, næste gang appen starter, og så ligger det under Tilføj billeder.</string>
     <string name="photos_not_allowed">Du kan ikke ændre det her i %1$s. Ejeren kan give dig flere rettigheder.</string>
     <string name="photos_this_collection">denne samling</string>
     <string name="photos_other_collection">En anden samling blev åbnet, så billederne blev ikke tilføjet.</string>
