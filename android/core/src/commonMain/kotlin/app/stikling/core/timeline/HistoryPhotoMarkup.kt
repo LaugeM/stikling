@@ -48,7 +48,7 @@ class HistoryPhotoMarkup(private val c: WriteContext, private val role: Collecti
         return requireNotNull(text.toDoubleOrNull())
     }
     private fun points(row: RawRecord) = row.data.let { MarkPoints(it.coord("x1"),it.coord("y1"),it.coord("x2"),it.coord("y2")) }
-    private fun tidyLabel(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }
+    internal fun tidyLabel(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }
         ?.take(40)?.dropLastWhile(DotNetText::isWhiteSpace)
     private fun valid(row: RawRecord, p: MarkPoints, label: String?) {
         require(row.data.idAt("photoId") !in listOf(null,EMPTY) && p.inside() && (label?.length ?: 0) <= 40)

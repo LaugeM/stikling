@@ -223,6 +223,27 @@ class PhotoAlbumTest {
         assertEquals(1, store.commits)
     }
 
+    @Test fun aDrawingChangedAfterAnInterruptedSaveKeepsTheChanges() = runTest {
+        val store = Store(plant, photo(2))
+        var next = 30
+        val live = context.copy(newId = { id(++next) })
+        val draw = PhotoAction.Draw(HistoryMarkupShape.Circle, MarkPoints(.25, .6, .35, .6), "Root", id(20))
+        store.album().save(id(2), draw, "", live, false) { true }
+        store.album().save(id(2), draw.copy(label = "New root", points = MarkPoints(.3, .6, .4, .6)), "", live, false) { true }
+        val mark = store.album().details(id(2)).marks.single()
+        assertEquals("New root", mark.label)
+        assertEquals(MarkPoints(.3, .6, .4, .6), mark.points)
+        // Another device changed it since, so the person is asked before it is replaced
+        val saved = store.list(space, "photoMarkups").single()
+        store.records[saved.key] = saved.edit(saved.data.setEdits("label", JsonPrimitive("Theirs"))
+            .setEdits("updatedAt", JsonPrimitive("2031-01-01T00:00:00Z")))
+        val again = draw.copy(label = "Mine")
+        val changed = assertFailsWith<PhotoChanged> { store.album().save(id(2), again, "", live, false) { true } }
+        assertEquals("Theirs", store.album().details(id(2)).marks.single().label)
+        store.album().save(id(2), again, changed.version, live, false) { true }
+        assertEquals("Mine", store.album().details(id(2)).marks.single().label)
+    }
+
     @Test fun comparisonKeepsTheViewedPhotoActiveOnEitherSide() {
         val older = PlantPicture(id(2), Instant.parse("2025-01-01T10:00:00Z"), null)
         val newer = PlantPicture(id(3), now, null)

@@ -109,12 +109,11 @@ internal fun BatchProfile(
         if (pictures.any { it.id == wanted } || references.any { it.id == wanted }) viewer = wanted
     }
     viewer?.let { id ->
-        // A photo removed while its viewer was open closes with it
+        // It closes itself when the photo is gone, unless something was being written about it
         val others = references.any { it.id == id }
         val row = if (others) references else pictures
-        if (row.any { it.id == id }) PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others },
+        PhotoViewer(row, id, batch.displayName, text.diary, batch.today, photos.pages, reference.takeIf { others },
             owner = app.stikling.core.storage.RecordKey(photos.pages.space, "propagations", batch.id), onPage = { viewer = it }) { viewer = null }
-        else LaunchedEffect(id) { viewer = null }
     }
     @Composable fun historyEntry(entry: BatchEntry, modifier: Modifier) {
         Column(modifier) {

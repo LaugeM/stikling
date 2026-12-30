@@ -116,7 +116,10 @@ internal fun ColumnScope.MarkPhoto(
     var y1 by rememberSaveable { mutableDoubleStateOf(.5) }
     var x2 by rememberSaveable { mutableDoubleStateOf(.65) }
     var y2 by rememberSaveable { mutableDoubleStateOf(.5) }
+    // Something was typed or moved since this mark was chosen, and would be lost by choosing another
+    var touched by rememberSaveable { mutableStateOf(false) }
     fun select(mark: PhotoMark) {
+        touched = false
         resetConflict()
         if (mark.id.isEmpty()) drawingId = Uuid.random().toString()
         shape = mark.shape
@@ -143,12 +146,14 @@ internal fun ColumnScope.MarkPhoto(
             val vertical = dy.coerceIn(-minOf(y1, y2), 1 - maxOf(y1, y2))
             x1 += horizontal; x2 += horizontal
             y1 += vertical; y2 += vertical
+            touched = true
         }
         Box(Modifier.matchParentSize().pointerInput(selected) {
             detectTapGestures { move(it.x / size.width - x1, it.y / size.height - y1) }
         }.pointerInput(selected) {
             var drag = 0
             detectDragGestures(onDragStart = { start ->
+                touched = true
                 val a = Offset((size.width * x1).toFloat(), (size.height * y1).toFloat())
                 val b = Offset((size.width * x2).toFloat(), (size.height * y2).toFloat())
                 val radius = 20.dp.toPx()
@@ -177,17 +182,24 @@ internal fun ColumnScope.MarkPhoto(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in HistoryMarkupShape.entries) {
                 FilterChip(selected.isEmpty() && shape == option, {
-                    select(draft.copy(id = "", shape = option, label = null, version = ""))
-                }, label = { Text(shapeName(option)) })
+                    if (selected.isNotEmpty()) select(draft.copy(id = "", shape = option, label = null, version = ""))
+                    else if (shape != option) {
+                        // Another shape for the same drawing keeps its place and text
+                        resetConflict()
+                        drawingId = Uuid.random().toString()
+                        shape = option
+                    }
+                }, enabled = selected.isEmpty() || !touched, label = { Text(shapeName(option)) })
             }
             marks.forEachIndexed { index, mark ->
-                FilterChip(selected == mark.id, { select(mark) }, label = {
+                FilterChip(selected == mark.id, { if (!touched) select(mark) }, enabled = selected == mark.id || !touched, label = {
                     Text(mark.label ?: "${shapeName(mark.shape)} ${index + 1}")
                 })
             }
         }
         Text(stringResource(if (gone) R.string.viewer_newer else R.string.viewer_draw))
-        OutlinedTextField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true,
+        if (touched && marks.isNotEmpty()) Text(stringResource(R.string.viewer_mark_first))
+        OutlinedTextField(label, { label = it.take(40); touched = true }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text(stringResource(R.string.viewer_label)) })
         FlowRow {
             Button({
@@ -198,10 +210,13 @@ internal fun ColumnScope.MarkPhoto(
             if (selected.isNotEmpty()) ViewerButton(if (removing) confirm else R.string.viewer_remove_mark, enabled && !gone) {
                 save(PhotoAction.Adjust(selected, null, null), version)
             }
+            if (touched) ViewerButton(R.string.viewer_cancel, enabled) {
+                select(marks.find { it.id == selected } ?: PhotoMark("", shape, MarkPoints(.5, .5, .65, .5), null, ""))
+            }
         }
-        Position(R.string.viewer_start_x, x1) { x1 = it }
-        Position(R.string.viewer_start_y, y1) { y1 = it }
-        Position(R.string.viewer_end_x, x2) { x2 = it }
-        Position(R.string.viewer_end_y, y2) { y2 = it }
+        Position(R.string.viewer_start_x, x1) { x1 = it; touched = true }
+        Position(R.string.viewer_start_y, y1) { y1 = it; touched = true }
+        Position(R.string.viewer_end_x, x2) { x2 = it; touched = true }
+        Position(R.string.viewer_end_y, y2) { y2 = it; touched = true }
     }
 }

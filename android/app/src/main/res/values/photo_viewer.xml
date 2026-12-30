@@ -33,4 +33,6 @@
     <string name="viewer_remove_mark">Remove mark</string>
     <string name="viewer_hide">Hide marks</string>
     <string name="viewer_show">Show marks</string>
+    <string name="viewer_mark_first">Save or cancel this mark before you choose another.</string>
+    <string name="viewer_describe_gone">This photo was deleted somewhere else, so the description can\'t be saved.</string>
 </resources>

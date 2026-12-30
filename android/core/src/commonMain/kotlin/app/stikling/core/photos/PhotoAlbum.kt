@@ -182,16 +182,27 @@ class PhotoAlbum(
                     require(editor)
                     val markId = requireNotNull(guid(action.id))
                     // An interrupted save can leave the same draft on screen after its mark was committed.
-                    store.find(RecordKey(owner.space, "photoMarkups", markId))?.let { saved ->
+                    val saved = store.find(RecordKey(owner.space, "photoMarkups", markId))
+                    if (saved != null) {
                         require(saved.isDeleted() || saved.data.idAt("photoId") == id)
-                        return@withPullLock // Keep later edits or a deletion; don't create another mark.
-                    }
-                    val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points)
-                    if (added.writes.isEmpty()) return@withPullLock
-                    writes += added.writes
-                    if (!action.label.isNullOrBlank()) {
-                        val created = (added.writes.single() as RecordWrite.New).record
-                        writes += markup.setLabel(listOf(created), created.key.id, action.label).writes
+                        // Keep a deletion, and don't create another mark.
+                        val before = if (saved.isDeleted()) null else mark(saved)
+                        if (before == null || action.points.tidy() == before.points &&
+                            markup.tidyLabel(action.label) == before.label) return@withPullLock
+                        // The draft was changed after that save. Somebody else's later edit is asked about first.
+                        if (before.version != saved.data.text("createdAt")) verify(before.version)
+                        val move = markup.move(listOf(saved), markId, action.points).writes
+                        if (move.isEmpty()) return@withPullLock
+                        writes += move
+                        writes += markup.setLabel(listOf(saved), markId, action.label).writes
+                    } else {
+                        val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points)
+                        if (added.writes.isEmpty()) return@withPullLock
+                        writes += added.writes
+                        if (!action.label.isNullOrBlank()) {
+                            val created = (added.writes.single() as RecordWrite.New).record
+                            writes += markup.setLabel(listOf(created), created.key.id, action.label).writes
+                        }
                     }
                 }
                 is PhotoAction.Frame, is PhotoAction.Describe -> {

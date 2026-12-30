@@ -43,6 +43,9 @@ internal fun ColumnScope.ComparePhotos(
     val a = ordered.find { it.id == left } ?: ordered.first()
     val b = ordered.find { it.id == right } ?: ordered.last()
     val selected = if (first) a else b
+    // The slider always has the older photo on the left, and the buttons follow the sides on screen
+    val olderFirst = ordered.indexOf(a) <= ordered.indexOf(b)
+    val sides = if (sliding && !olderFirst) listOf(false to b, true to a) else listOf(true to a, false to b)
     fun choose(id: String) {
         if (first) left = id else right = id
     }
@@ -67,7 +70,6 @@ internal fun ColumnScope.ComparePhotos(
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
         if (sliding) {
             val color = MaterialTheme.colorScheme.primary
-            val olderFirst = ordered.indexOf(a) <= ordered.indexOf(b)
             image(if (olderFirst) b else a, Modifier.fillMaxSize().drawWithContent {
                 clipRect(left = size.width * split) { this@drawWithContent.drawContent() }
             })
@@ -93,10 +95,10 @@ internal fun ColumnScope.ComparePhotos(
         val slider = stringResource(R.string.viewer_slider)
         if (sliding) Slider(split, { split = it }, Modifier.semantics { contentDescription = slider })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((side, photo) in listOf(true to a, false to b)) {
+            sides.forEachIndexed { place, (side, photo) ->
                 val label = photos.caption(photo, text, today)
                 FilterChip(first == side, { first = side }, label = {
-                    Text(stringResource(if (side) R.string.viewer_first else R.string.viewer_second, label))
+                    Text(stringResource(if (place == 0) R.string.viewer_first else R.string.viewer_second, label))
                 })
             }
         }

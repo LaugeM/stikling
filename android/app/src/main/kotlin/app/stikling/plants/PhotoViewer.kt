@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,7 +42,7 @@ internal fun PhotoViewer(
     row: List<PlantPicture>, start: String, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos,
     reference: String? = null, owner: RecordKey? = null, onPage: (String) -> Unit = {}, close: () -> Unit,
 ) {
-    if (row.isEmpty()) return
+    if (row.isEmpty() && owner == null) return
     val app = LocalContext.current.applicationContext as? StiklingApplication
     val active = app?.sync?.state?.collectAsStateWithLifecycle()?.value?.active?.takeIf { it.space == owner?.space }
     val revision = app?.collectionView?.collectAsStateWithLifecycle()?.value?.revision
@@ -49,19 +50,23 @@ internal fun PhotoViewer(
     val scope = rememberCoroutineScope()
     val language = stringResource(R.string.today_language)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    val picture = editing?.let { id -> row.find { it.id == id } } ?: row.getOrNull(pager.currentPage) ?: return
-    if (editing != null && editing != picture.id) {
-        LaunchedEffect(editing) { close() }
+    var tool by rememberSaveable { mutableStateOf(Tool.View) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var expected by rememberSaveable { mutableStateOf("") }
+    // On a page with an owner the photo can be deleted or moved elsewhere while it is open
+    val picture = if (editing != null) row.find { it.id == editing }
+        else if (owner != null && row.none { it.id == start }) null else row.getOrNull(pager.currentPage)
+    if (picture == null) {
+        // What was written about it stays until the person has seen it can't be saved
+        if (editing != null && tool == Tool.Caption && draft.trim() != expected.trim()) LostCaption(draft, close)
+        else LaunchedEffect(editing, start) { close() }
         return
     }
     val id = picture.id
     LaunchedEffect(id) { onPage(id) }
-    var tool by rememberSaveable { mutableStateOf(Tool.View) }
     // A dialog has its own saved state registry. Keep drafts with the profile while its records reload.
     val tools = rememberSaveableStateHolder()
-    var draft by rememberSaveable { mutableStateOf("") }
     var toReferences by rememberSaveable { mutableStateOf(false) }
-    var expected by rememberSaveable { mutableStateOf("") }
     // Hidden marks stay hidden on the next photo too, until the viewer closes or a mark is changed.
     var showMarks by rememberSaveable { mutableStateOf(true) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -237,6 +242,17 @@ internal fun PhotoViewer(
             }
         }
     }
+}
+
+/** The photo went while its description was being written. The words can be copied before they go too. */
+@Composable
+private fun LostCaption(draft: String, close: () -> Unit) {
+    AlertDialog(close, confirmButton = { ViewerButton(R.string.plant_page_photo_close, click = close) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.viewer_describe_gone))
+            SelectionContainer { Text(draft) }
+        }
+    })
 }
 
 @Composable

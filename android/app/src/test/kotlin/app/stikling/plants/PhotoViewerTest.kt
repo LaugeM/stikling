@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -186,6 +187,64 @@ class PhotoViewerTest {
         assertEquals(2, actions.size)
         assertEquals(actions.first().id, actions.last().id)
         assertTrue(actions.first().id.isNotBlank())
+    }
+
+    @Test fun anotherShapeKeepsTheTextAndAnotherMarkWaitsUntilThisOneIsDone() {
+        val photos = PagePhotos(app.media, space) { false }
+        val picture = PlantPicture(id(2), TodayRecords.now, "Fern")
+        val old = PhotoMark(id(9), HistoryMarkupShape.Circle, MarkPoints(.2, .2, .3, .2), "Old root", "1")
+        Restart(ui).show {
+            Column {
+                MarkPhoto(picture, "Fern", photos, listOf(old), true, R.string.viewer_save, {}, false) { _, _ -> }
+            }
+        }
+        val oldChip = hasText("Old root") and hasClickAction() and !hasSetTextAction()
+        ui.onNode(hasSetTextAction()).performTextReplacement("New root")
+        ui.onNode(hasText("Arrow") and hasClickAction()).performScrollTo().performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("New root")
+        ui.onNode(oldChip).assertIsNotEnabled()
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNode(oldChip).performScrollTo().performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Old root")
+    }
+
+    @Test fun aPhotoThatGoesWhileItIsDescribedLeavesTheWords() {
+        runBlocking {
+            app.sync.active()
+            app.records.open().put("plants", TodayRecords.monstera())
+            app.records.open().put("photos",
+                """{"id":"${id(2)}","subjectId":"${id(1)}","subjectType":"Plant","updatedAt":"2026-01-01T00:00:00Z"}""")
+        }
+        val photos = PagePhotos(app.media, space) { false }
+        val row = mutableStateOf(listOf(PlantPicture(id(2), TodayRecords.now, "Fern")))
+        val text = DiaryText(app.resources, "en")
+        var closed = false
+        Restart(ui).show {
+            PhotoViewer(row.value, id(2), "Fern", text, TodayRecords.today, photos,
+                owner = RecordKey(space, "plants", id(1))) { closed = true }
+        }
+        waitFor("Describe photo")
+        ui.onNodeWithText("Describe photo").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Third leaf")
+        ui.runOnIdle { row.value = emptyList() }
+        waitFor("This photo was deleted somewhere else, so the description can't be saved.")
+        ui.onNodeWithText("Third leaf").assertExists()
+        assertFalse(closed)
+        ui.onNodeWithText("Close photo").performClick()
+        ui.waitUntil(5_000) { closed }
+    }
+
+    @Test fun theSliderNumbersThePhotosFromTheLeft() {
+        show() // Photo 2 is the newer one, and starts as the second.
+        ui.onNodeWithText("Compare photos").performClick()
+        // Choose the newer for the first half and the older for the second
+        ui.onNodeWithText("1 · ", substring = true).performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Next photo").performScrollTo().performClick()
+        ui.onNodeWithText("2 · ", substring = true).performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Previous photo").performScrollTo().performClick()
+        ui.onNodeWithText("2 · ", substring = true).assertTextContains("Leaf", substring = true)
+        ui.onNodeWithText("Slide between photos").performScrollTo().performClick()
+        ui.onNodeWithText("1 · ", substring = true).assertTextContains("Leaf", substring = true)
     }
 
     @Test fun aDraftSurvivesRotationAndAsksBeforeReplacingANewerCaption() {
