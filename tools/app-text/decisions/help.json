@@ -1887,7 +1887,7 @@
     },
     "pest-case-photos": {
       "web": "186397644043",
-      "leave": "The app doesn't have this yet."
+      "leave": "The app can't add photos to a pest case yet, only to a problem."
     },
     "where-pests-when-have-nothing": {
       "web": "b24dc7dcba72",
@@ -1937,12 +1937,18 @@
     },
     "what-could-it-be": {
       "web": "f6450b10a523",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [],
+          "da": [["<em>Noget er galt</em>", "<em>Der er noget galt</em>"]]
+        }
+      ]
     },
     "difference-between-a-problem-and-a-pest": "same",
     "lead-up-on-problem": {
       "web": "f6f77856d22d",
-      "leave": "The app doesn't have this yet."
+      "leave": "A problem in the app doesn't list the 30 days before it yet."
     },
     "look-again": {
       "web": "7510bee832ac",
@@ -1962,7 +1968,7 @@
     "will-app-tell-me": "same",
     "check-plant-without-opening-case": {
       "web": "8b7e4ec591af",
-      "leave": "The app doesn't have this yet."
+      "leave": "A plant's page in the app has no Check for pests yet."
     },
     "check-neighbours-mean": {
       "web": "71046344a5bd",
@@ -1989,26 +1995,7 @@
         }
       ]
     },
-    "sticky-trap-counts": {
-      "web": "90dd199019ea",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              "and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working.",
-              "and type in how many are on it. The case keeps each count with its day, so you can see whether the treatment is working."
-            ]
-          ],
-          "da": [
-            [
-              "så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker.",
-              "og skriv hvor mange det er. Sagen gemmer hver optælling med dagen, så du kan se om behandlingen virker."
-            ]
-          ]
-        }
-      ]
-    },
+    "sticky-trap-counts": "same",
     "nursery-pots-outer-pots": {
       "web": "cb579bf239dd",
       "answer": [

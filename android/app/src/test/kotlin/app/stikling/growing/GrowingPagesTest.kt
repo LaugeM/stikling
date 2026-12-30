@@ -59,7 +59,10 @@ class GrowingPagesTest {
     /** A sheet is above the page, so its button is the last with the text. */
     private fun tap(text: String) {
         await(button(text))
-        ui.onAllNodes(button(text)).onLast().performScrollTo().performClick()
+        val last = ui.onAllNodes(button(text)).onLast()
+        // The buttons at the bottom of a form stay in place, so there is nothing to scroll
+        try { last.performScrollTo() } catch (_: AssertionError) {}
+        last.performClick()
         ui.waitForIdle()
     }
     private fun menu(name: Int = R.string.plant_form_actions) {

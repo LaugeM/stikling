@@ -17,7 +17,7 @@
     <string name="problems_app_save">Gem</string>
     <string name="problems_app_save_failed">Det blev ikke gemt. Prøv igen.</string>
     <string name="problems_app_seen_on">Set på %1$s</string>
-    <string name="problems_app_update_empty">Sig hvordan det ser ud, hvad du har gjort eller skriv en note.</string>
+    <string name="problems_app_update_empty">Vælg hvordan det går eller hvad du gjorde, eller tilføj en note eller et billede.</string>
     <string name="problems_case_back_to_treating">Tilbage til behandling</string>
     <string name="problems_case_checking">Tjekkes</string>
     <string name="problems_case_clean_days">Ren i %1$s af %2$s dage</string>

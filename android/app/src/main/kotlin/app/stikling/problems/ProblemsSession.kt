@@ -7,6 +7,8 @@ import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.problems.TreatmentPlanDraft
+import app.stikling.core.photos.PhotoWrites
+import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -19,13 +21,15 @@ import app.stikling.core.today.CaseLogKind
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.ProblemWrites
+import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.PutOffs
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.RoundWrites
-import app.stikling.core.today.UpdateAction
-import app.stikling.core.today.UpdateTrend
+import app.stikling.core.today.UpdateForm
 import app.stikling.core.today.WriteContext
 import app.stikling.core.model.ProblemSign
+import app.stikling.photos.PhotoTarget
+import app.stikling.storage.recordsForWrites
 import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -54,6 +58,13 @@ internal class ProblemGoneException : Exception()
 internal class NotAllowedException : Exception()
 
 /**
+ * Saves the photos that wait for a form together with its records, which the last parameter makes from them. The text is the
+ * id of the plant, where a photo that comes later goes. It is `Photos.saveWith`.
+ */
+internal typealias SaveWithPhotos =
+    suspend (PhotoTarget, String, suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) -> Unit
+
+/**
  * Reads the pest and problem records of one collection, and writes what the screens ask for. It holds no Android and
  * no texts, so it is tested with the in-memory store. A write that started before a change of collection or a
  * sign-out saves nothing.
@@ -67,6 +78,7 @@ internal class ProblemsSession(
     private val isCurrent: () -> Boolean = { true },
     private val saved: () -> Unit = {},
     private val newId: () -> String = { Uuid.random().toString() },
+    private val saveWithPhotos: SaveWithPhotos? = null,
 ) {
     private val space = active.space
 
@@ -176,21 +188,51 @@ internal class ProblemsSession(
         )
     }
 
-    /** Returns the id of the new problem. */
+    /** Returns the id of the new problem. [photos] is what the photos on the form wait for. */
     suspend fun openProblem(
         plantId: String, signs: List<ProblemSign>, day: LocalDate, note: String, lookAgainOn: LocalDate?,
+        photos: PhotoTarget? = null,
     ): String {
-        val writes = write {
-            ProblemWrites.open(record(RecordKinds.plants, plantId), it, role, day, signs, note, lookAgainOn)
+        val writes = writeWithPhotos(plantId, photos) { context, added ->
+            val plant = record(RecordKinds.plants, plantId)
+            PhotoWrites(context, role).onLine(plant, added) +
+                ProblemWrites.open(plant, context, role, day, signs, note, lookAgainOn, added.map { it.id })
         }
         return (writes.last() as RecordWrite.New).record.key.id
     }
 
+    /**
+     * Adds an update to the problem as it was when the form opened, which is [opened] as JSON. Throws AskFirst when the
+     * problem was deleted somewhere else since. [photos] is what the photos on the form wait for.
+     */
     suspend fun addUpdate(
-        problemId: String, day: LocalDate, trend: UpdateTrend?, did: List<UpdateAction>, note: String,
-        lookAgainOn: LocalDate?,
+        opened: String, form: UpdateForm, photos: PhotoTarget? = null, answers: EditAnswers = EditAnswers(),
+    ): List<RecordWrite> {
+        val was = RawRecord.read(space, RecordKinds.problems.name, opened)
+        val plantId = checkNotNull(ProblemUpdateWrites.plantId(was.data)).lowercase()
+        return writeWithPhotos(plantId, photos) { context, added ->
+            val problem = EditBase.of(store.find(was.key), was, answers, context)
+            // Also without photos, since nothing new goes on a plant that was deleted while the form was open
+            val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
+            onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
+        }
+    }
+
+    /** Saves the form over an update. The stored problem and update the form was filled in from are JSON, as in [editCase]. */
+    suspend fun editUpdate(
+        openedProblem: String, openedUpdate: String, form: UpdateForm, answers: EditAnswers = EditAnswers(),
     ) = write {
-        ProblemWrites.addUpdate(record(RecordKinds.problems, problemId), it, role, day, trend, did, note, lookAgainOn)
+        val problem = RawRecord.read(space, RecordKinds.problems.name, openedProblem)
+        val update = RawRecord.read(space, RecordKinds.problemUpdates.name, openedUpdate)
+        ProblemUpdateWrites.edit(
+            EditBase.of(store.find(problem.key), problem, answers, it), EditBase.of(store.find(update.key), update, answers, it),
+            it, role, ProblemUpdateWrites.form(update.data), form, answers, all(RecordKinds.timeline),
+        )
+    }
+
+    /** Deletes an update. Its photos stay on the plant's history. */
+    suspend fun removeUpdate(updateId: String) = write {
+        ProblemUpdateWrites.remove(record(RecordKinds.problemUpdates, updateId), it, role, all(RecordKinds.timeline))
     }
 
     suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome) = write {
@@ -211,9 +253,25 @@ internal class ProblemsSession(
         .map { it.key.id }.toSet()
 
     private suspend fun write(build: suspend (WriteContext) -> List<RecordWrite>): List<RecordWrite> =
-        store.saveWrites(::allowed, saved, ::ProblemGoneException) {
-            build(WriteContext(space, clock.now(), zone, active.personId, newId)) to Unit
-        }.first
+        store.saveWrites(::allowed, saved, ::ProblemGoneException) { build(context()) to Unit }.first
+
+    /** With [photos] everything is saved at once with what waits for them, also when that is nothing. */
+    private suspend fun writeWithPhotos(
+        plantId: String, photos: PhotoTarget?, build: suspend (WriteContext, List<StoredPhoto>) -> List<RecordWrite>,
+    ): List<RecordWrite> {
+        val save = saveWithPhotos
+        if (photos == null || save == null) return write { build(it, emptyList()) }
+        var writes = emptyList<RecordWrite>()
+        save(photos, plantId) { stored, added ->
+            allowed()
+            writes = build(context(), added)
+            stored.recordsForWrites(writes, ::ProblemGoneException)
+        }
+        if (writes.isNotEmpty()) saved()
+        return writes
+    }
+
+    private fun context() = WriteContext(space, clock.now(), zone, active.personId, newId)
 
     private fun allowed(): Boolean {
         if (!active.canEdit || !isCurrent()) throw NotAllowedException()

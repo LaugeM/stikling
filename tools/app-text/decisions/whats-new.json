@@ -448,7 +448,8 @@
     },
     "Nov2026SymptomCheck": {
       "web": "31894af86004",
-      "leave": "The app doesn't have this yet."
+      "en": [],
+      "da": [["Noget er galt har Hvad kan det være?:", "Under Der er noget galt finder du nu Hvad kan det være?:"]]
     },
     "Nov2026SpeciesFacts": {
       "web": "450b8c7f7310",
@@ -461,7 +462,7 @@
     },
     "Nov2026PestPhotos": {
       "web": "7a6679d301e5",
-      "leave": "The app doesn't have this yet."
+      "leave": "The app can't add photos to a pest case yet, only to a problem."
     },
     "Nov2026PestFoundOn": "same",
     "Nov2026PestHints": "same",

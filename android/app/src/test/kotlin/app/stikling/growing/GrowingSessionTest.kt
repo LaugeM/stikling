@@ -224,7 +224,7 @@ class GrowingSessionTest {
     @Test
     fun aLeafThatComesBackFromAnotherDevicesDeletionKeepsItsPhotos() {
         put("photos", 40, """"plantId":"$plant","width":100,"height":200""")
-        put("timeline", 41, """"subjectType":"Plant","subjectId":"$plant","kind":"Leaf","photoIds":["${id(40)}"],"occurredAt":"2026-12-10T12:00:00Z"""")
+        put("timeline", 41, """"subjectType":"Plant","subjectId":"$plant","kind":"Change","photoIds":["${id(40)}"],"occurredAt":"2026-12-10T12:00:00Z"""")
         put("leaves", 30, """"subjectType":"Plant","subjectId":"$plant","on":"2026-12-10","rating":"High","timelineEntryId":"${id(41)}"""")
         val before = read()
         assertEquals(id(40), before.photos[id(30)])
