@@ -20,6 +20,9 @@ import app.stikling.testStatus
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -161,6 +164,25 @@ class GrowingPagesTest {
         tap("Close")
         gone(hasText("In flower"))
         assertEquals(2, live("floweringMarks").size)
+    }
+
+    @Test
+    fun aPastMonthHasNoInventedDayOnThePlantCard() {
+        val month = YearMonth.now().minusMonths(7)
+        save(plant(), mark(20, "InFlower", month.toString()))
+        Restart(ui).show(app, page)
+        val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
+        await(hasText("Still in flower? Last marked in $name."))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aMonthOnlyBudMarkReadsNaturallyInDanish() {
+        val month = YearMonth.now().minusMonths(7)
+        save(plant(), mark(20, "Buds", month.toString()))
+        Restart(ui).show(app, page)
+        val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag("da"))
+        await(hasText("Har den stadig knopper? Sidst markeret i $name."))
     }
 
     @Test

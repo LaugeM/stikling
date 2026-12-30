@@ -699,7 +699,7 @@
               "id": "flowering",
               "question": "Hvordan holder jeg styr på, hvornår en plante blomstrer?",
               "answer": [
-                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Hvis du kun angiver måneden eller året, vises der ingen bestemt dag når du bliver spurgt om planten stadig blomstrer. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
               ]
             },
             {
