@@ -203,16 +203,16 @@ class PlantPageScreenTest {
     fun aRestoredCareSheetSendsTheSameOpeningButANewVisitDoesNot() {
         showHeld("")
         button("Care").performClick()
-        button("Log it").performScrollTo().performClick()
+        button("Log it").assertIsDisplayed().performClick()
         // The fake writer received the tap but never delivered its completion to the form.
         ui.runOnIdle { pageShown = false }
         ui.waitForIdle()
         ui.runOnIdle { pageShown = true }
-        button("Log it").performScrollTo().performClick()
+        button("Log it").assertIsDisplayed().performClick()
         ui.runOnIdle { assertEquals(careOpenings[0], careOpenings[1]) }
         closeSheet()
         button("Care").performClick()
-        button("Log it").performScrollTo().performClick()
+        button("Log it").assertIsDisplayed().performClick()
         ui.runOnIdle { assertTrue(careOpenings[2] != careOpenings[0]) }
     }
 

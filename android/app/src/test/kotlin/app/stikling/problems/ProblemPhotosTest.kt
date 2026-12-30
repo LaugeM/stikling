@@ -61,13 +61,13 @@ class ProblemPhotosTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun show(page: String) = ui.activityRule.scenario.onActivity {
+    private fun show(page: String, revision: Long = 0) = ui.activityRule.scenario.onActivity {
         it.setContent {
             StiklingTheme {
                 val forms = rememberUnsavedForms()
                 UnsavedFormsDialog(forms)
                 CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Problems) {
-                    ProblemsRoute(page, ActiveRecords(), CollectionView()) { closed = true }
+                    ProblemsRoute(page, ActiveRecords(), CollectionView(revision = revision)) { closed = true }
                 }
             }
         }
@@ -164,7 +164,10 @@ class ProblemPhotosTest {
                 "takenAt" to JsonPrimitive("2026-03-16T12:00:00Z"), "description" to JsonPrimitive("Pale underside"),
             )).toString())))
         }
-        show("case:${ProblemRecords.thrips}")
+        // The direct fixture write bypasses the app's normal collection revision notification.
+        // Reopening the case with its changed revision makes the retained model reload the actual photo.
+        assertEquals(JsonPrimitive("Pale underside"), all("photos").single()["description"])
+        show("case:${ProblemRecords.thrips}", revision = 1)
         val caption = "Fern · Pale underside"
         val thumbnail = hasContentDescription(caption) and hasClickAction()
         await(thumbnail)

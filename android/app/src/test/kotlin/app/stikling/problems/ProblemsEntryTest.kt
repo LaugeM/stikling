@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.awaitUiSignal
 import app.stikling.Restart
 import app.stikling.StiklingApp
 import app.stikling.SyncStatus
@@ -163,7 +164,12 @@ class ProblemsEntryTest {
         }
         try {
             app.runOnIdle { view.value = CollectionView(other) }
-            app.waitUntil(10_000) { reading.isCompleted }
+            // runOnIdle changes snapshot state after synchronising, not before. Deliver the
+            // pending composition on Robolectric's main looper before polling a background
+            // signal: the signal alone does not read or synchronise the new composition.
+            app.waitForIdle()
+            app.onNodeWithText("2 i gang").assertDoesNotExist()
+            app.awaitUiSignal("Reading the other collection", 10_000) { reading.isCompleted }
             app.onNodeWithText("Skadedyr og problemer").assertExists()
             app.onNodeWithText("2 i gang").assertDoesNotExist()
         } finally { release.complete(Unit) }

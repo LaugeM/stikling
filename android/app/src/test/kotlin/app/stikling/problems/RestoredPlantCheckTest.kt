@@ -9,14 +9,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
+import app.stikling.awaitUiSignal
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
@@ -76,18 +77,19 @@ class RestoredPlantCheckTest {
         }
         val noSigns = app.getString(R.string.problems_check_no_signs)
         val notes = hasSetTextAction() and hasText(app.getString(R.string.problems_check_notes))
-        fun awaitForm() = ui.waitUntil(10_000) { ui.onAllNodesWithText(noSigns).fetchSemanticsNodes().isNotEmpty() }
+        val save = hasText(noSigns) and hasClickAction() and isEnabled()
+        fun awaitForm() = ui.waitUntil(10_000) { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         awaitForm()
         ui.onNode(notes).performScrollTo().performTextInput("Under bladene")
-        ui.onNodeWithText(noSigns).performScrollTo().performClick()
-        ui.waitUntil(10_000) { committed.isCompleted }
+        ui.onNode(save).performScrollTo().performClick()
+        ui.awaitUiSignal("The first check committed", 10_000) { committed.isCompleted }
         val before = runBlocking { store.list(MainSpaces.collection, "pestTreatments").single() }
         fresh = true
         restore.emulateSavedInstanceStateRestore()
         awaitForm()
         ui.onNode(notes).assertTextContains("Under bladene")
-        ui.onNodeWithText(noSigns).performScrollTo().performClick()
-        ui.waitUntil(10_000) { closed }
+        ui.onNode(save).performScrollTo().performClick()
+        ui.awaitUiSignal("The restored check acknowledged the existing save", 10_000) { closed }
         assertEquals(listOf(before.data), runBlocking { store.list(MainSpaces.collection, "pestTreatments").map { it.data } })
     }
 }

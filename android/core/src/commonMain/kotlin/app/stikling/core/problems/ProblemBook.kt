@@ -1,6 +1,7 @@
 package app.stikling.core.problems
 
 import app.stikling.core.storage.webField
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant
@@ -15,6 +16,7 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.PestCaseView
 import app.stikling.core.today.PestService
+import app.stikling.core.today.ProblemWrites
 import app.stikling.core.today.Places
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodayLoader
@@ -129,22 +131,23 @@ class ProblemReader(
         val rawProblems = raw(RecordKinds.problems.name)
         val rawUpdates = raw(RecordKinds.problemUpdates.name)
         val linePhotos = mutableMapOf<String, MutableSet<String>>()
-        val entryPhotos = mutableMapOf<Pair<String, String>, List<String>>()
+        val entryPhotos = mutableMapOf<Triple<SubjectType, String, String>, List<String>>()
         val caseLines = mutableMapOf<String, MutableList<JsonObject>>()
         for (entry in store.list(space, RecordKinds.timeline.name)) {
             val fields = entry.data
             if (fields.string("deletedAt") != null) continue
             val photos = fields.strings("photoIds")
-            if (photos.isNotEmpty()) guid(fields.string("subjectId"))?.let { entryPhotos[it to entry.key.id] = photos }
+            if (photos.isNotEmpty()) {
+                val subject = guid(fields.string("subjectId"))
+                val type = ProblemWrites.historySubjectType(fields)
+                if (subject != null && type != null) entryPhotos[Triple(type, subject, entry.key.id)] = photos
+            }
             fields.string("pestTreatmentId")?.let { linePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
             if (photos.isNotEmpty()) fields.string("pestCaseId")?.let { caseLines.getOrPut(it.lowercase()) { mutableListOf() } += fields }
         }
         val stored = if (caseLines.isEmpty()) emptyMap() else live(RecordKinds.photos.name).associate { it.key.id to it.data }
         val plants = data.plants.filterNot { it.isDeleted }.sortedBy { it.sortName(language) }
         val plantsById = plants.associateBy { it.id }
-
-        fun photosOf(record: JsonObject, line: String, plantId: String) =
-            guid(record.string(line))?.let { entryPhotos[plantId to it] }.orEmpty()
 
         val treatments = data.pestTreatments.filterNot { it.isDeleted }
             .sortedWith(compareByDescending<PestTreatment> { it.occurredOn }.thenByDescending { it.createdAt })
@@ -185,6 +188,11 @@ class ProblemReader(
             .sortedWith(compareByDescending<Problem> { it.startedOn }.thenByDescending { it.createdAt })
             .map { problem ->
                 val fields = rawProblems.getValue(problem.id)
+                val type = ProblemWrites.historySubjectType(fields)
+                fun photosOf(record: JsonObject, line: String): List<String> {
+                    val id = guid(record.string(line)) ?: return emptyList()
+                    return type?.let { entryPhotos[Triple(it, problem.subjectId, id)] }.orEmpty()
+                }
                 ProblemRead(
                     problem, plantsById[problem.subjectId], fields.string("note"), fields.string("outcome"),
                     updates[problem.id].orEmpty()
@@ -195,11 +203,11 @@ class ProblemReader(
                             UpdateRead(
                                 update.id, update.occurredOn, row.string("trend"), row.strings("did"),
                                 row.string("note"), update.lookAgainOn, update.createdAt,
-                                photosOf(row, "timelineEntryId", problem.subjectId), row,
+                                photosOf(row, "timelineEntryId"), row,
                             )
                         },
                     lookAgainGap(problem, updates[problem.id].orEmpty()),
-                    photosOf(fields, "timelineEntryId", problem.subjectId), photosOf(fields, "closedTimelineEntryId", problem.subjectId), fields,
+                    photosOf(fields, "timelineEntryId"), photosOf(fields, "closedTimelineEntryId"), fields,
                     plantsById[problem.subjectId]?.takeIf { problem.closedOn == null }?.let { leadUp.of(problem, it) },
                 )
             }

@@ -2,6 +2,9 @@ package app.stikling
 
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Looper
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -27,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -138,21 +142,32 @@ class MainActivityOpenTodayTest {
     fun aWidgetDuringTheOnePlantSaveNeverClosesItOrOffersToDiscardIt() {
         typeANoteOnOnePlant()
         val save = hasText("Add note") and hasClickAction()
+        fun awaitState(matcher: SemanticsMatcher, present: Boolean = true) =
+            compose.waitUntil("Shows ${matcher.description}: $present", 20_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() == present
+            }
         val store = runBlocking { app.records.open() }
+        // An initially disabled button is not evidence that the note has started saving.
+        // Observe an enabled action before the tap, then a disabled action while the write is held.
+        awaitState(save and isEnabled())
         runBlocking {
             store.withPullLock {
-                compose.onNode(save).performScrollTo().performClick()
-                compose.waitUntil(20_000) { compose.onAllNodes(save and !isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNode(save and isEnabled()).assertIsDisplayed().performClick()
+                awaitState(save and !isEnabled())
                 compose.activityRule.scenario.recreate()
-                waitFor("New leaf")
+                awaitState(hasText("New leaf"))
+                awaitState(save and !isEnabled())
                 tapWidget()
+                compose.waitForIdle()
                 tapWidget()
+                compose.waitForIdle()
                 compose.onNodeWithText("Leave without saving?").assertDoesNotExist()
                 compose.onNode(save and !isEnabled()).assertExists()
                 compose.onNodeWithText("Plants").assertDoesNotExist()
             }
         }
-        compose.waitUntil(20_000) { compose.onAllNodes(save).fetchSemanticsNodes().isEmpty() }
+        awaitState(save, present = false)
         val notes = runBlocking { store.list(MainSpaces.collection, "timeline") }.filter { it.data["text"] == JsonPrimitive("New leaf") }
         assertEquals(1, notes.size)
         compose.onNodeWithContentDescription("Back to Today").assertExists()
