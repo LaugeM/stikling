@@ -18,11 +18,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.R
 import app.stikling.StiklingApplication
+import androidx.core.view.WindowCompat
 import app.stikling.core.photos.*
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordKey
@@ -141,6 +146,7 @@ internal fun PhotoViewer(
         }
     }
     Dialog(::back, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        ReadableSystemBars(MaterialTheme.colorScheme.background)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -265,5 +271,19 @@ internal fun StepButton(next: Boolean, enabled: Boolean, click: () -> Unit) {
     IconButton(onClick = click, enabled = enabled) {
         Icon(painterResource(if (next) R.drawable.ic_chevron_right else R.drawable.ic_chevron_left),
             stringResource(if (next) R.string.plant_page_photo_next else R.string.plant_page_photo_previous))
+    }
+}
+
+/** The viewer has a window of its own, whose clock and battery are white until it is told that the page is light. */
+@Composable
+private fun ReadableSystemBars(page: Color) {
+    val view = LocalView.current
+    val light = page.luminance() > .5f
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
     }
 }

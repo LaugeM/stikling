@@ -18,6 +18,7 @@ import app.stikling.core.timeline.MarkPoints
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.WindowCompat
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.Restart
@@ -39,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
@@ -99,6 +101,15 @@ class PhotoViewerTest {
         }
         assertTrue("The arrow points at its first saved handle", offShaftPixels(.25, 1) > 0)
         assertEquals("Only the shaft touches the second handle", 0, offShaftPixels(.75, -1))
+    }
+
+    @Test fun theClockCanBeReadOnTheViewersLightPage() {
+        show()
+        ui.waitForIdle()
+        ui.runOnUiThread {
+            val window = ShadowDialog.getShownDialogs().last { it.isShowing }.window!!
+            assertTrue(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
+        }
     }
 
     @Test fun compareAndSlideDoNotChangeThePhoto() {
@@ -187,6 +198,10 @@ class PhotoViewerTest {
         assertEquals(2, actions.size)
         assertEquals(actions.first().id, actions.last().id)
         assertTrue(actions.first().id.isNotBlank())
+        ui.onNode(hasText("Arrow") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals("another shape is still the same drawing", actions.first().id, actions.last().id)
+        assertEquals(HistoryMarkupShape.Arrow, actions.last().shape)
     }
 
     @Test fun anotherShapeKeepsTheTextAndAnotherMarkWaitsUntilThisOneIsDone() {
