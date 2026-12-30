@@ -276,6 +276,7 @@ class MainActivity : ComponentActivity() {
                         plants = { addPlant, onAdded ->
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
+                        forgetPlants = { plants.removeState(view.space.id) },
                         onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
@@ -407,6 +408,8 @@ internal fun StiklingApp(
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
     notificationSettings: @Composable () -> Unit = {},
+    /** Drops the filters and pages the list of plants was left with. */
+    forgetPlants: () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
@@ -461,7 +464,7 @@ internal fun StiklingApp(
         more.pop()
         if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
     }
-    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
+    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, allPlants: Boolean = false) {
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
         val resume = tab == Tab.Propagate && !newPropagation &&
@@ -473,11 +476,12 @@ internal fun StiklingApp(
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
                 FormPlace.Propagate -> startsOver && !resume && (tab == Tab.Propagate ||
                     current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
-                // Plants keeps its pages for each collection, until a new plant takes their place
-                FormPlace.Plants -> newPlant && form.space == collection.space.id
+                // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
+                FormPlace.Plants -> (newPlant || allPlants) && form.space == collection.space.id
             }
         }) {
             if (startsOver && !resume) covered.removeState(tab.name)
+            if (allPlants) forgetPlants()
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
@@ -721,6 +725,8 @@ internal fun StiklingApp(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
                                             addPlant = { selectTab(Tab.Plants, newPlant = true) },
                                             addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                            showPlants = { selectTab(Tab.Plants, allPlants = true) },
+                                            showPropagations = { selectTab(Tab.Propagate) },
                                         ))
                                     }
                                 }

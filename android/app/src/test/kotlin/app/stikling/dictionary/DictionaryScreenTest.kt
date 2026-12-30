@@ -4,6 +4,8 @@ import android.os.Looper
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -148,6 +150,8 @@ class DictionaryScreenTest {
         ui.onNodeWithText("Add a note").performClick()
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("Half a thought")
+        // TalkBack says both what is typed and which note it is
+        ui.onNode(hasSetTextAction() and hasText("Half a thought") and hasText("Your note on Monstera deliciosa")).assertExists()
         ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         // Longer than the areas and the search are kept for
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
@@ -212,6 +216,29 @@ class DictionaryScreenTest {
         tap("collection-page", "No genus")
         waitFor("Nameless", substring = true)
         ui.onNodeWithText("Window one", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theFiguresOfYourCollectionOpenTheWholeLists() {
+        put(plant(1, "Window one", MONSTERA), plant(2, "Hanging", """"genus":"Hoya","species":"carnosa""""),
+            RawRecord.read(MainSpaces.collection, "propagations",
+                """{"id":"${recordId(9)}","nickname":"Jar cutting","genus":"Hoya","method":"StemCutting","startedOn":"2026-01-02","count":2,"stage":"Started",$TIMES}"""))
+        // A search left in the list of plants is not kept, since the figure counts all of them
+        ui.onNodeWithText("Plants").performClick()
+        waitFor("Window one", substring = true)
+        search("Hanging")
+        ui.waitUntil(30_000) { pump(); ui.onAllNodesWithText("Window one", substring = true).fetchSemanticsNodes().isEmpty() }
+        openMore("Your collection")
+        waitFor("genera")
+        ui.onNodeWithText("genera").assertHasNoClickAction()
+        ui.onNodeWithText("plants").assertHasClickAction().performClick()
+        waitFor("Window one", substring = true)
+        ui.onNodeWithText("Hanging", substring = true).assertExists()
+        for (figure in listOf("rooting now", "rooted this year")) {
+            openMore("Your collection")
+            tap("collection-page", figure)
+            waitFor("Jar cutting", substring = true)
+        }
     }
 
     @Test

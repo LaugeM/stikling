@@ -152,6 +152,15 @@ class NoteSessionTest {
         assertFalse(draft.changed)
         assertEquals(2000, draft.typed("a".repeat(2500)).text.length)
         assertEquals("a".repeat(1999), draft.typed("a".repeat(1999) + "🌱").text)
+        // What is put in the middle is shortened, and the words after it stay
+        val full = draft.copy(text = "a".repeat(1000) + "b".repeat(998))
+        assertEquals("a".repeat(1000) + "xy" + "b".repeat(998), full.typed("a".repeat(1000) + "xyz" + "b".repeat(998)).text)
+        assertEquals("a".repeat(1000) + "x" + "b".repeat(998), full.typed("a".repeat(1000) + "x🌱" + "b".repeat(998)).text)
+        // Put in place of picked words, it takes their room
+        assertEquals("a".repeat(900) + "x".repeat(102) + "b".repeat(998), full.typed("a".repeat(900) + "x".repeat(200) + "b".repeat(998)).text)
+        // Emoji that begin or end alike are not cut in two
+        val plants = draft.copy(text = "🌱".repeat(999))
+        assertEquals("🌱".repeat(500) + "🌲" + "🌱".repeat(499), plants.typed("🌱".repeat(500) + "🌲🌳" + "🌱".repeat(499)).text)
         // One that is stored longer than that can be shortened, and isn't cut by itself
         val long = draft.copy(text = "a".repeat(2300))
         assertEquals(2299, long.typed("a".repeat(2299)).text.length)

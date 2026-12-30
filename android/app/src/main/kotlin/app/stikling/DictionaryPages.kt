@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.dictionaryPath
 import app.stikling.plants.OpenPages
 import kotlinx.serialization.Serializable
@@ -30,5 +31,5 @@ internal data object PlantNamesPage : MoreDestination.CollectionPage {
 private fun PagesFrom(first: String, context: MorePageContext) = with(context) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable(active.space.id, active.personId) { mutableStateOf(listOf(first)) }
-    OpenPages(app, collection, pages, R.string.more) { next -> if (next.isEmpty()) back() else pages = next }
+    OpenPages(app, collection, pages, R.string.more, CollectionLists(showPlants, showPropagations)) { next -> if (next.isEmpty()) back() else pages = next }
 }

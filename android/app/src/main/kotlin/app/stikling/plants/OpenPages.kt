@@ -39,6 +39,7 @@ import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
 import app.stikling.core.dictionary.DictionaryPage
 import app.stikling.core.names.NameInUse
+import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.CollectionScreen
 import app.stikling.dictionary.DictionaryLinks
 import app.stikling.dictionary.DictionaryRoute
@@ -101,6 +102,8 @@ internal fun OpenPages(
     app: StiklingApplication, view: CollectionView, pages: List<String>,
     /** Names what the first page goes back to. The ones on top of it only say back. */
     backLabel: Int,
+    /** Where the figures on Your collection lead. */
+    lists: CollectionLists? = null,
     show: (List<String>) -> Unit,
 ) {
     // A page keeps where it was read to and what was typed on it while another one is on top
@@ -280,7 +283,7 @@ internal fun OpenPages(
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else if (page.startsWith("collection:")) CollectionScreen(app, view, stringResource(label), back, open,
-                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit })
+                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists)
                 else DictionaryRoute(DictionaryPage.of(id), view, active, DictionaryLinks(back, stringResource(label), open, form))
             }
             "plant-names" -> PlantNamesScreen(app, view, stringResource(label), back)

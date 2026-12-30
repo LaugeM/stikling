@@ -26,8 +26,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.stikling.ActiveRecords
 import app.stikling.Announced
@@ -70,12 +71,18 @@ import kotlinx.serialization.json.contentOrNull
 internal data class NoteDraft(val form: String, val opened: OpenedNote, val text: String) {
     val changed get() = opened.changedBy(text)
 
-    fun typed(next: String) = copy(text = when {
-        next.length <= NameNotes.LONGEST || next.length < text.length -> next
-        text.length >= NameNotes.LONGEST -> text
+    /** What is put in is shortened when it doesn't fit, wherever in the note that is. The words around it stay. */
+    fun typed(next: String): NoteDraft {
+        if (next.length <= NameNotes.LONGEST || next.length < text.length) return copy(text = next)
         // An emoji is two of what is counted, and half of one can't be stored
-        else -> next.take(NameNotes.LONGEST).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }
-    })
+        var before = next.commonPrefixWith(text)
+        if (before.lastOrNull()?.isHighSurrogate() == true) before = before.dropLast(1)
+        var after = next.drop(before.length).commonSuffixWith(text.drop(before.length))
+        if (after.firstOrNull()?.isLowSurrogate() == true) after = after.drop(1)
+        val room = (NameNotes.LONGEST - before.length - after.length).coerceAtLeast(0)
+        val put = next.substring(before.length, next.length - after.length).take(room)
+        return copy(text = before + (if (put.lastOrNull()?.isHighSurrogate() == true) put.dropLast(1) else put) + after)
+    }
 
     companion object {
         fun of(opened: OpenedNote) = NoteDraft(Uuid.random().toString(), opened, opened.text)
@@ -102,11 +109,20 @@ internal fun NoteSheet(draft: NoteDraft, name: String, active: ActiveRecords, mo
             Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).testTag("note-form").padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val spoken = stringResource(R.string.name_note_aria, name)
             Heading(stringResource(R.string.name_note_label))
-            Muted(name)
+            var field by remember(draft.form) { mutableStateOf(TextFieldValue(draft.text)) }
             OutlinedTextField(
-                draft.text, { if (!model.busy) change(draft.typed(it)) }, Modifier.fillMaxWidth().semantics { contentDescription = spoken },
+                if (field.text == draft.text) field else field.copy(text = draft.text),
+                { typed ->
+                    if (!model.busy) {
+                        val next = draft.typed(typed.text)
+                        // The cursor stays in front of the same words when not everything fitted
+                        field = if (next.text == typed.text) typed
+                            else TextFieldValue(next.text, TextRange((next.text.length - (typed.text.length - typed.selection.end)).coerceAtLeast(0)))
+                        if (next.text != draft.text) change(next)
+                    }
+                },
+                Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.name_note_aria, name)) },
                 placeholder = { Text(stringResource(R.string.name_note_placeholder)) },
                 supportingText = { Text(stringResource(R.string.name_note_hint)) }, minLines = 3, enabled = !busy,
             )

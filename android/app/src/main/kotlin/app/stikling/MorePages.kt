@@ -86,6 +86,9 @@ internal class MorePageContext(
     val awayNavId: Int,
     val addPlant: () -> Unit,
     val addBatch: () -> Unit,
+    /** Opens the list of plants without the filters and pages it was left with. */
+    val showPlants: () -> Unit = {},
+    val showPropagations: () -> Unit = {},
 )
 
 // The nested names are also the type names in stacks saved by earlier versions.

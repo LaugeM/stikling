@@ -65,12 +65,17 @@ internal fun genusPlantsPage(genus: String?) = "genus-plants:" + genus?.let(Uri:
 
 private class Counted(val summary: CollectionSummary, val today: LocalDate)
 
+/** Opens the lists the figures count, from their beginning. */
+internal class CollectionLists(val plants: () -> Unit, val propagations: () -> Unit)
+
+private class Figure(val number: String, val word: String, val open: (() -> Unit)? = null)
+
 /** What the collection is made of: how many plants, of what, where, and how the cuttings are doing. */
 @Composable
 internal fun CollectionScreen(
     app: StiklingApplication, view: CollectionView, backLabel: String, back: () -> Unit, open: (String) -> Unit,
     /** Null for someone who can't add plants. */
-    addPlant: (() -> Unit)?,
+    addPlant: (() -> Unit)?, lists: CollectionLists?,
 ) = key(view.space) {
     val language = stringResource(R.string.today_language)
     val read = rememberRead(view, language) {
@@ -105,9 +110,9 @@ internal fun CollectionScreen(
         }
         item(key = "numbers") {
             Numbers(listOf(
-                text.number(summary.plants) to pluralStringResource(R.plurals.collection_plant, summary.plants),
-                text.number(summary.species) to pluralStringResource(R.plurals.collection_species, summary.species),
-                text.number(summary.genera) to pluralStringResource(R.plurals.collection_genus, summary.genera),
+                Figure(text.number(summary.plants), pluralStringResource(R.plurals.collection_plant, summary.plants), lists?.plants),
+                Figure(text.number(summary.species), pluralStringResource(R.plurals.collection_species, summary.species)),
+                Figure(text.number(summary.genera), pluralStringResource(R.plurals.collection_genus, summary.genera)),
             ))
         }
         summary.longest?.let { longest ->
@@ -130,8 +135,8 @@ internal fun CollectionScreen(
         if (summary.anyPropagations) {
             section("propagations", R.string.collection_propagations)
             item(key = "propagation numbers") {
-                Numbers(listOf(text.number(summary.rootingNow) to stringResource(R.string.collection_rooting_now),
-                    text.number(summary.rootedThisYear) to stringResource(R.string.collection_rooted_this_year)))
+                Numbers(listOf(Figure(text.number(summary.rootingNow), stringResource(R.string.collection_rooting_now), lists?.propagations),
+                    Figure(text.number(summary.rootedThisYear), stringResource(R.string.collection_rooted_this_year), lists?.propagations)))
             }
         }
     }
@@ -140,13 +145,16 @@ internal fun CollectionScreen(
 private fun LazyListScope.section(key: String, title: Int) =
     item(key = key) { Heading(stringResource(title), Modifier.padding(top = 12.dp)) }
 
-/** Big figures with what they count, beside each other when the text leaves room for it. */
+/** Big figures with what they count, beside each other when the text leaves room for it. One that opens a list has the colour of a link. */
 @Composable
-private fun Numbers(numbers: List<Pair<String, String>>) = Panel {
-    val one: @Composable (Pair<String, String>, Modifier) -> Unit = { (figure, word), modifier ->
-        Column(modifier.semantics(mergeDescendants = true) { }) {
-            Text(figure, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-            Body(word)
+private fun Numbers(numbers: List<Figure>) = Panel {
+    val colors = MaterialTheme.colorScheme
+    val one: @Composable (Figure, Modifier) -> Unit = { figure, modifier ->
+        val color = if (figure.open == null) colors.onSurface else colors.primary
+        Column((figure.open?.let { modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = it) } ?: modifier)
+            .semantics(mergeDescendants = true) { }.heightIn(min = 48.dp)) {
+            Text(figure.number, style = MaterialTheme.typography.headlineLarge, color = color)
+            Text(figure.word, style = MaterialTheme.typography.bodyLarge, color = color)
         }
     }
     if (largeText()) for (number in numbers) one(number, Modifier.fillMaxWidth())

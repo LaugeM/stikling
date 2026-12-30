@@ -210,7 +210,7 @@ class CareIntervalsScreenTest {
         app.onNodeWithText("Every").performTextInput("3")
         app.onNodeWithText("A tag").performScrollTo().performClick()
         app.onNodeWithText("Tropical").performScrollTo().performClick()
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Sharp shears")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Sharp shears")
         app.onNodeWithText("Add interval").performScrollTo().performClick()
 
         // The form's Pruned chip holds "Prune" too, so wait for the line only the list has
@@ -262,7 +262,7 @@ class CareIntervalsScreenTest {
         waitFor("Add an interval")
         app.onNodeWithText("Add an interval").performClick()
         waitFor("What")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Do not lose this")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Do not lose this")
         app.onNodeWithText("Add interval").performScrollTo().performClick()
 
         waitFor("Couldn't save the interval. What you typed is still here.")
@@ -288,8 +288,8 @@ class CareIntervalsScreenTest {
         waitFor("All plants (1)")
         app.onNodeWithText("All plants (1)", substring = true).performClick()
         waitFor("Edit interval")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextClearance()
-        app.onNodeWithContentDescription("Notes").performTextInput("Typed here")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextClearance()
+        app.onNode(hasText("Notes") and hasSetTextAction()).performTextInput("Typed here")
         runBlocking { s.saveLocal(listOf(RawRecord.read(space, "careIntervals", stored.replace("Old", "From elsewhere")))) }
 
         app.onNodeWithText("Save").performScrollTo().performClick()
@@ -334,7 +334,7 @@ class CareIntervalsScreenTest {
         waitFor("All plants (1)")
         app.onNodeWithText("All plants (1)", substring = true).performClick()
         waitFor("Edit interval")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Typed here")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Typed here")
         runBlocking {
             s.saveLocal(listOf(
                 RawRecord.read(space, "places", """{"id":"$room","name":"Sunroom","deletedAt":"2026-12-02T10:00:00Z"}"""),
@@ -368,7 +368,7 @@ class CareIntervalsScreenTest {
         waitFor("All plants (1)")
         app.onNodeWithText("All plants (1)", substring = true).performClick()
         waitFor("Edit interval")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Halfway through")
         runBlocking { s.saveLocal(listOf(RawRecord.read(space, "careIntervals", stored.dropLast(1) + ""","deletedAt":"2026-12-02T10:00:00Z"}"""))) }
         revision = 1
         app.waitUntil(5_000) { app.onAllNodesWithText("Delete").fetchSemanticsNodes().isEmpty() }
@@ -452,13 +452,13 @@ class CareIntervalsScreenTest {
         waitFor("Add an interval")
         app.onNodeWithText("Add an interval").performClick()
         waitFor("What")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Halfway through")
 
         val held = CompletableDeferred<Unit>()
         gate = held
         revision = 1
         app.waitForIdle()
-        app.onNodeWithContentDescription("Notes").assertExists()
+        app.onNode(hasText("Notes") and hasSetTextAction()).assertExists()
         held.complete(Unit)
     }
 
@@ -775,7 +775,7 @@ class CareIntervalsScreenTest {
         waitFor("Add an interval")
         app.onNodeWithText("Add an interval").performClick()
         waitFor("What")
-        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+        app.onNode(hasText("Notes") and hasSetTextAction()).performScrollTo().performTextInput("Halfway through")
 
         active = editor.copy(role = CollectionRole.Viewer)
         app.settle()
