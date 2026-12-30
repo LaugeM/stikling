@@ -47,16 +47,17 @@ internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean,
     val activity = LocalActivity.current
     val export: CardExport = viewModel(key = "card|${active.hashCode()}|$propagation|$id")
     DisposableEffect(export) {
-        onDispose { if (activity?.isChangingConfigurations != true) export.clear() }
+        onDispose { if (activity?.isChangingConfigurations != true) export.leave() }
     }
     val revision by app.collectionView.collectAsStateWithLifecycle()
     val save = rememberYearSaveController(media.ownerIdentity, revision.revision)
-    var source by remember(media, id, propagation) { mutableStateOf<CardSource?>(null) }
+    var source by remember(media, id, propagation) { mutableStateOf(export.source) }
     var loaded by remember { mutableStateOf<Long?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(media, id, propagation, revision) {
         try {
             source = withContext(Dispatchers.IO) { readCard(context, media, active.space, id, propagation) }
+            export.source = source
             loaded = revision.revision
             failed = false
         } catch (e: CancellationException) {
@@ -64,7 +65,7 @@ internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean,
         } catch (_: Exception) {
             save.unavailable()
             source = null
-            export.clear()
+            export.leave()
             failed = true
         }
     }
@@ -90,13 +91,15 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     var name by rememberSaveable { mutableStateOf(data.name) }
     var caption by rememberSaveable { mutableStateOf(data.words.line.orEmpty()) }
     var pairCaption by rememberSaveable { mutableStateOf<String?>(null) }
-    var methodIds by rememberSaveable { mutableStateOf(data.methodPhotos()) }
+    // Null follows the photos as they are now, until some are picked
+    var methodIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var how by rememberSaveable { mutableStateOf(data.method?.how.orEmpty()) }
     var medium by rememberSaveable { mutableStateOf(data.method?.medium.orEmpty()) }
     var playing by rememberSaveable { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
-    var single by rememberSaveable { mutableStateOf(data.cover) }
-    var pair by rememberSaveable { mutableStateOf(listOfNotNull(data.photos.firstOrNull()?.id, data.photos.lastOrNull()?.id).distinct()) }
-    var video by rememberSaveable { mutableStateOf(spread(data.photos)) }
+    var single by rememberSaveable { mutableStateOf<String?>(null) }
+    var noPhoto by rememberSaveable { mutableStateOf(false) }
+    var pair by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var video by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var pictureSize by rememberSaveable { mutableStateOf(prefs.getString("picture", null) ?: "1:1") }
     var videoSize by rememberSaveable { mutableStateOf(prefs.getString("video", null) ?: "9:16") }
     var speed by rememberSaveable {
@@ -115,10 +118,10 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     val method = current == CardMode.Picture && size == "2:3" && data.method != null
     val kind = if (method) CardMode.Method else current
     val picked = when (kind) {
-        CardMode.Method -> methodIds.filter { it in keys }
-        CardMode.Picture -> listOfNotNull(single?.takeIf { it in keys })
-        CardMode.Pair -> pair.filter { it in keys }
-        CardMode.Video -> video.filter { it in keys }
+        CardMode.Method -> methodIds?.filter { it in keys } ?: data.methodPhotos()
+        CardMode.Picture -> listOfNotNull((single ?: data.cover)?.takeIf { it in keys && !noPhoto })
+        CardMode.Pair -> pair?.filter { it in keys } ?: listOfNotNull(photos.firstOrNull()?.id, photos.lastOrNull()?.id).distinct()
+        CardMode.Video -> video?.filter { it in keys } ?: spread(photos)
     }
     val context = LocalContext.current
     val line = when (kind) {
@@ -133,7 +136,10 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     val plan = remember(data, current, size, speed, name, line, picked) {
         if (valid) data.plan(kind, size, speed, name, line, picked) else null
     }
-    LaunchedEffect(plan) { export.follow(plan) }
+    LaunchedEffect(plan) {
+        if (export.isNew(plan)) save.forget()
+        export.follow(plan)
+    }
     val enabled = !export.busy && !save.busy
     if (options.size > 1) Chips(options, { it == current }, { mode = it }, enabled)
     if (plan != null) CardPreview(plan, media, enabled, movie && playing) { playing = !playing }
@@ -141,9 +147,10 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
     if (data.missing > 0) Muted(stringResource(R.string.share_card_missing))
     if (photos.any { it.small && it.id in picked }) Muted(stringResource(R.string.share_card_small))
     if (photos.isNotEmpty() && kind == CardMode.Picture) {
-        FilterChip(selected = single == null, enabled = enabled,
-            onClick = { single = if (single == null) data.cover else null },
-            label = { Text(stringResource(R.string.share_card_none)) })
+        Chips(listOf(true to stringResource(R.string.share_card_none)), { picked.isEmpty() }, {
+            noPhoto = picked.isNotEmpty()
+            single = null
+        }, enabled)
     }
     if (photos.size > 1 || method && photos.isNotEmpty()) {
         if (method) Text(stringResource(R.string.share_card_three))
@@ -152,7 +159,7 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
         PhotoChoices(photos, picked, active, media, enabled, kind) { id ->
             when (kind) {
                 CardMode.Method -> methodIds = if (id in picked) picked - id else picked + id
-                CardMode.Picture -> single = id
+                CardMode.Picture -> { single = id; noPhoto = false }
                 CardMode.Pair -> pair = if (id in picked) picked - id else (picked + id).takeLast(2)
                 CardMode.Video -> video = togglePhoto(picked, id)
             }
@@ -183,7 +190,15 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
             if (current == CardMode.Pair) pairCaption = edit else caption = edit
         }, Modifier.fillMaxWidth(), enabled = enabled, label = { Text(stringResource(R.string.share_card_line)) })
     }
-    ExportActions(plan, media, export, save, revision)
+    ExportActions(plan, media, export, save, revision) {
+        // A photo that syncs in later must not change a card that is made, or a save waiting for its place fails
+        when (kind) {
+            CardMode.Method -> methodIds = picked
+            CardMode.Picture -> { single = picked.firstOrNull(); noPhoto = picked.isEmpty() }
+            CardMode.Pair -> pair = picked
+            CardMode.Video -> video = picked
+        }
+    }
 }
 
 @Composable
@@ -251,7 +266,7 @@ private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean
 
 @Composable
 private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardExport,
-    save: YearSaveController, revision: Long?) {
+    save: YearSaveController, revision: Long?, holdPhotos: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot = plan?.let { YearSaveSnapshot(0, it.cards, media, revision, it.speed.name) }
@@ -303,6 +318,10 @@ private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardE
         plan.video && !remember(plan.cards.first().format) { yearVideoAvailable(plan.cards.first()) } ->
             Muted(stringResource(R.string.numbers_year_video_unsupported))
         else -> PrimaryButton(stringResource(if (plan.video) R.string.numbers_year_make_video else R.string.share_card_make),
-            true, { export.make(plan, media) })
+            true, {
+                save.forget()
+                holdPhotos()
+                export.make(plan, media)
+            })
     }
 }

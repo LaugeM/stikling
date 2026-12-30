@@ -1,7 +1,7 @@
 <resources>
     <string name="plant_list_share_as_text">Del som tekst</string>
-    <string name="plant_list_share_selected">De %1$s du har valgt. Kun navnene, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
-    <string name="plant_list_share_shown">De %1$s der vises nu med søgningen og filtrene. Kun navnene, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
+    <string name="plant_list_share_selected">%1$s er valgt. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
+    <string name="plant_list_share_shown">%1$s vises nu med søgningen og filtrene. Kun navnene bliver delt, aldrig rum, priser, hvor de kommer fra, eller tags.</string>
     <string name="plant_list_share_nicknames">Tag dine kælenavne med</string>
     <string name="plant_list_share_footer">Slut med \"%1$s\"</string>
     <string name="plant_list_share_preview">Det her bliver delt</string>
