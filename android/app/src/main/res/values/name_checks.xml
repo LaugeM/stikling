@@ -1,0 +1,23 @@
+<resources>
+    <string name="name_check_heading">Name check</string>
+    <string name="name_check_link">Check the name</string>
+    <string name="name_check_latest">Last checked %1$s · %2$s</string>
+    <string name="name_check_never">Not checked yet</string>
+    <string name="name_check_all">All checks (%1$s)</string>
+    <string name="name_check_evidence_gone">The photo is no longer here</string>
+    <string name="name_check_how_seller_tag">The seller\'s tag</string>
+    <string name="name_check_how_society_list">A society\'s list</string>
+    <string name="name_check_how_key">A key</string>
+    <string name="name_check_how_person">Someone who knows</string>
+    <string name="name_check_how_other">Other</string>
+    <string name="name_check_day">Day checked</string>
+    <string name="name_check_how">How it was checked</string>
+    <string name="name_check_photo_label">Evidence photo (optional)</string>
+    <string name="name_check_no_photo">No photo</string>
+    <string name="name_check_photo_hint">Choose a photo of the flower or the underside of a leaf, for example.</string>
+    <string name="name_check_form_hint">The name itself stays as it is. Every check is kept.</string>
+    <string name="name_check_name_changed">The name is not unsure any more, so nothing was saved.</string>
+    <string name="name_check_evidence_left_off">That photo is no longer here, so the check was saved without it.</string>
+    <string name="name_check_saved">The check is saved.</string>
+    <string name="name_check_evidence">Evidence photo %1$s %2$s</string>
+</resources>
