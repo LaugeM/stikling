@@ -21,7 +21,9 @@ import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.swap.*
 import app.stikling.moving.*
 import app.stikling.numbers.yearOwnerIdentity
+import app.stikling.plantform.Chips
 import app.stikling.problems.*
+import app.stikling.rooms.PickChip
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.*
@@ -164,9 +166,14 @@ private fun ShareOptions(view: CollectionView, list: SwapList, session: Transfer
     var footer by rememberSaveable { mutableStateOf(true) }
     // Consent belongs to this preview only. Never restore it or carry it over to a changed list.
     var details by remember(list) { mutableStateOf(false) }
-    TButton(stringResource(if (pictures) R.string.offer_swaptabtext else R.string.offer_swaptabpicture)) {
-        pictures = !pictures
-        details = false
+    Chips {
+        for (picture in listOf(true, false)) {
+            PickChip(stringResource(if (picture) R.string.offer_swaptabpicture else R.string.offer_swaptabtext),
+                pictures == picture, onClick = {
+                    if (pictures != picture) details = false
+                    pictures = picture
+                })
+        }
     }
     CheckRow(stringResource(R.string.offer_swapnicknames), nicknames, { nicknames = it })
     if (pictures) {

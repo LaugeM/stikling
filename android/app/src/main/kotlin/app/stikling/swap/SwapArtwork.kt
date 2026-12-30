@@ -10,6 +10,8 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.PathParser
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.RecordSpace
@@ -185,12 +187,10 @@ internal suspend fun drawSwapArtwork(spec: SwapArtwork, width: Int,
                         if (tile.photoId != null) missing++
                         paint.color = if (tile.propagation) SWAP_LEAF_TINT else SWAP_CLAY_SOFT
                         canvas.drawRect(rect, paint)
-                        // A simple leaf shape, as the thumbnails in the app show it.
+                        // The plant icon the web draws, as the thumbnails in the app show it.
                         val extent = min(cw, photoHeight) * 0.4f
-                        paint.color = if (tile.propagation) SWAP_POTTING_GREEN else SWAP_CLAY
-                        val cx = rect.left + (cw - extent) / 2
-                        val cy = rect.top + (photoHeight - extent) / 2
-                        canvas.drawOval(cx, cy, cx + extent, cy + extent * 0.7f, paint)
+                        drawPlantIcon(canvas, rect.left + (cw - extent) / 2, rect.top + (photoHeight - extent) / 2,
+                            extent, if (tile.propagation) SWAP_POTTING_GREEN else SWAP_CLAY)
                     } else {
                         // Cover-crop: scale to fill the cell, using the focus and zoom chosen for the cover.
                         val ratio = max(rect.width() / bitmap.width, rect.height() / bitmap.height) * (tile.frame?.zoom?.toFloat() ?: 1f)
@@ -258,6 +258,21 @@ internal suspend fun drawSwapArtwork(spec: SwapArtwork, width: Int,
         image.recycle()
         throw failure
     }
+}
+
+// The strokes of ICONS.plant in sharecard.js, in a 24 by 24 box.
+private const val PLANT_ICON = "M12 21v-9 M12 12C12 7 8 4 4 4c0 4 3 8 8 8Z M12 14c0-4 3-7 8-7 0 4-3 7-8 7Z"
+
+private fun drawPlantIcon(canvas: Canvas, x: Float, y: Float, extent: Float, ink: Int) {
+    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ink; style = Paint.Style.STROKE; strokeWidth = 1.5f
+        strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+    }
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.scale(extent / 24, extent / 24)
+    canvas.drawPath(PathParser().parsePathString(PLANT_ICON).toPath().asAndroidPath(), stroke)
+    canvas.restore()
 }
 
 /** Two across for four or fewer tiles, else three, in rows that share the tiles out evenly. */
