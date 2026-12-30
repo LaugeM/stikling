@@ -88,16 +88,21 @@ class ScanLabelTest {
         var page: String? = null
         Restart(ui).show { ScanLabel(application, CollectionView(), {}) { page = it } }
         ui.onNodeWithText("Use camera").assertDoesNotExist()
+        val started = shadowOf(ui.activity)
+        while (started.nextStartedActivityForResult != null) Unit
         ui.onNodeWithText("Choose a photo of the label").performScrollTo().performClick()
         val uri = Uri.parse("content://gallery.test/label")
         val bytes = picture()
         shadowOf(application.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
         ui.activityRule.scenario.onActivity {
-            val request = shadowOf(it).nextStartedActivityForResult
-            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+            val request = checkNotNull(started.nextStartedActivityForResult)
+            assertTrue(it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri)))
         }
-        ui.waitUntil(10_000) { page != null }
-        assertEquals("propagation:${id(1)}", page)
+        ui.waitUntil(10_000) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            ui.onAllNodesWithText("Reading the label…").fetchSemanticsNodes().isEmpty()
+        }
+        assertEquals(ui.onRoot().printToString(), "propagation:${id(1)}", page)
     }
 
     private fun picture(): ByteArray {
