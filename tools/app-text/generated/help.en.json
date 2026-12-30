@@ -1981,7 +1981,7 @@
               "id": "swap-list",
               "question": "What is the Available for swap page?",
               "answer": [
-                "Open <b>Available for swap</b> under More. You can copy the list or share it as text or pictures. Check the preview first. Nicknames are left out unless you choose to include them."
+                "Open <b>Available for swap</b> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one."
               ],
               "related": [
                 "swap"

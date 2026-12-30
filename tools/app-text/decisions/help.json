@@ -2344,8 +2344,8 @@
       "web": "d0eee67049a5",
       "answer": [
         {
-          "en": "Open <em>Available for swap</em> under More. You can copy the list or share it as text or pictures. Check the preview first. Nicknames are left out unless you choose to include them.",
-          "da": "Åbn <em>Tilgængelig til bytte</em> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Kælenavne kommer kun med, hvis du vælger dem til."
+          "en": "Open <em>Available for swap</em> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one.",
+          "da": "Åbn <em>Tilgængelig til bytte</em> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
         }
       ]
     },

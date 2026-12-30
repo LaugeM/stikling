@@ -1981,7 +1981,7 @@
               "id": "swap-list",
               "question": "Hvad er siden \"Tilgængelig til bytte\"?",
               "answer": [
-                "Åbn <b>Tilgængelig til bytte</b> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Kælenavne kommer kun med, hvis du vælger dem til."
+                "Åbn <b>Tilgængelig til bytte</b> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
               ],
               "related": [
                 "swap"
