@@ -2,6 +2,11 @@ package app.stikling.core.catalogueprint
 
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Place
+import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import kotlinx.datetime.TimeZone
+import kotlin.test.assertFailsWith
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
@@ -78,6 +83,65 @@ class CatalogueModelTest {
         assertEquals(listOf("Kitchen", "Living room"), view.groups.map { it.heading })
         assertEquals(listOf("Cactus"), view.groups[0].rows.map { it.name })
         assertEquals(listOf("Basil", "Fern"), view.groups[1].rows.map { it.name }.sorted())
+    }
+
+    @Test fun nullInAnOldRoundOrderNeverWidensThePrintedRoomToTheWholeCollection() {
+        val room = "00000000-0000-4000-8000-000000000001"
+        val spot = "00000000-0000-4000-8000-000000000002"
+        val roomRow = RawRecord.read(MainSpaces.collection, "places",
+            """{"id":"$room","name":"Exchange room","RoundOrder":[null,"$spot"],"future":{"x":7}}""")
+        val spotRow = RawRecord.read(MainSpaces.collection, "places",
+            """{"id":"$spot","name":"Shelf","roomId":"$room"}""")
+        val list = listOf(plant("offer", nickname = "Offered", placeId = spot), plant("other", nickname = "Private"))
+        for (language in listOf("en", "da")) {
+            val places = cataloguePlaces(listOf(roomRow, spotRow), RecordReader(TimeZone.UTC))
+            val view = CatalogueBuilder.build(list, places, { null }, emptySet(), CatalogueChoices(roomId = room), words, language)
+            assertEquals(listOf("offer"), view.groups.flatMap { it.rows }.map { it.plantId })
+            assertEquals("Exchange room", view.title)
+        }
+    }
+
+    @Test fun anOldRoomWithANullNameKeepsItsIdAndDoesNotBlockAnotherRoomCatalogue() {
+        val wanted = "00000000-0000-4000-8000-000000000031"
+        val older = "00000000-0000-4000-8000-000000000033"
+        val good = RawRecord.read(MainSpaces.collection, "places",
+            """{"id":"$wanted","name":"Exchange room"}""")
+        val oldJson = """{"id":"$older","name":"Old spelling","NAME":null,"roundOrder":[null],"future":[7]}"""
+        val old = RawRecord.read(MainSpaces.collection, "places", oldJson)
+        val rows = listOf(plant("offer", nickname = "Offered", placeId = wanted),
+            plant("other", nickname = "Private", placeId = older))
+        for (language in listOf("en", "da")) {
+            val places = cataloguePlaces(listOf(good, old), RecordReader(TimeZone.UTC))
+            assertEquals(setOf(wanted, older), places.currentRooms.map { it.id }.toSet())
+            assertEquals("", places.find(older)?.name)
+            assertEquals(emptyList(), places.find(older)?.roundOrder)
+            val view = CatalogueBuilder.build(rows, places, { null }, emptySet(),
+                CatalogueChoices(roomId = wanted), words, language)
+            assertEquals(listOf("offer"), view.groups.flatMap { it.rows }.map { it.plantId })
+            assertEquals("Exchange room", view.title)
+            val otherView = CatalogueBuilder.build(rows, places, { null }, emptySet(),
+                CatalogueChoices(roomId = older), words, language)
+            assertEquals(listOf("other"), otherView.groups.flatMap { it.rows }.map { it.plantId })
+        }
+        assertEquals(oldJson, old.json)
+    }
+
+    @Test fun unreadableRoomRecordsBlockPrintingRatherThanSilentlyChangingTheScope() {
+        val invalid = RawRecord.read(MainSpaces.collection, "places",
+            """{"id":"00000000-0000-4000-8000-000000000001","name":"Room","outdoors":null}""")
+        assertFailsWith<IllegalArgumentException> { cataloguePlaces(listOf(invalid), RecordReader(TimeZone.UTC)) }
+    }
+
+    @Test fun anUnreadableLivePlantNeverProducesAPartialPrintableCatalogue() {
+        val known = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"00000000-0000-4000-8000-000000000001","nickname":"Known","tags":[null,"old"],"pricePaid":7.5,"future":[7]}""")
+        val unknown = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"00000000-0000-4000-8000-000000000002","nickname":"Also mine","status":"future-status","pricePaid":100}""")
+        val deleted = RawRecord.read(MainSpaces.collection, "plants",
+            """{"id":"00000000-0000-4000-8000-000000000003","deletedAt":"2026-01-01T10:00:00Z"}""")
+        val reader = RecordReader(TimeZone.UTC)
+        assertEquals("7.5", cataloguePlants(listOf(known, deleted), reader).single().pricePaid)
+        assertFailsWith<IllegalArgumentException> { cataloguePlants(listOf(known, unknown, deleted), reader) }
     }
 
     @Test fun groupsByGenusWithNullGenusLast() {

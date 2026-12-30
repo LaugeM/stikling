@@ -33,6 +33,7 @@ import app.stikling.R
 import app.stikling.core.lights.labels
 import app.stikling.core.model.Plant
 import app.stikling.core.model.ProblemSign
+import app.stikling.core.problems.earlierProblems
 import app.stikling.core.problems.LeadUpItem
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
@@ -126,6 +127,19 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         }
     }
     row.leadUp?.let { LeadUp(nav, it, ::day) }
+    val past = remember(book, row) { book.earlierProblems(row) }
+    if (past.isNotEmpty()) {
+        Heading(words.text(R.string.problems_before, words.sign(past.first().shared.first()).lowercase()))
+        Muted(words.text(R.string.problems_before_hint))
+        for (earlier in past) {
+            val who = words.name(earlier.plant)
+            OpenRow(who.text, { nav.open(Pages.problem(earlier.id)) }, R.drawable.ic_plants, false, italic = who.italic) {
+                if (earlier.shared.size > 1) Muted(words.signs(earlier.shared))
+                Muted(words.joined(words.monthYear(earlier.closedOn), words.actions(earlier.did.map { it.name }),
+                    words.outcome(earlier.outcome).replaceFirstChar { it.lowercase() }))
+            }
+        }
+    }
     if (nav.canEdit) Foot(nav, row, plant)
 }
 

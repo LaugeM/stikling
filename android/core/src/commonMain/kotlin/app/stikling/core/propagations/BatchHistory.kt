@@ -40,6 +40,7 @@ data class BatchEntry(
     val cameBack: Boolean = false,
     /** The mentions as they are stored, for a correction to keep with the text. */
     val mentions: List<JsonObject> = emptyList(),
+    val pictureIds: List<String> = emptyList(),
 ) {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && day != null && correctableEntry(kind, event)
@@ -71,7 +72,8 @@ suspend fun PropagationLoader.history(
         if (entry.text == null && entry.lines.isEmpty() && ids.isNotEmpty() && ids.none { it in photos } && raw.key.id !in measures) {
             return@mapNotNull null
         }
-        entry.copy(measures = measures[raw.key.id].orEmpty(), hasPhotos = ids.any { it in photos })
+        val visible = ids.filterNotNull().filter { it in photos }.distinct()
+        entry.copy(measures = measures[raw.key.id].orEmpty(), hasPhotos = visible.isNotEmpty(), pictureIds = visible)
     }.sortedWith(compareByDescending<BatchEntry> { it.occurred }.thenByDescending { it.created })
 
     val care = store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id).mapNotNull { raw ->

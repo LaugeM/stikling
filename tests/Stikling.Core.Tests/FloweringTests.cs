@@ -24,6 +24,21 @@ public class FloweringTests
 
     // Grouping
 
+    [Theory]
+    [InlineData("2026")]
+    [InlineData("2026-07")]
+    [InlineData("2026-07-01")]
+    public void The_latest_confirmation_keeps_its_precision_when_its_sort_day_is_tied(string latest)
+    {
+        Assert.True(LooseDate.TryParse(latest, out var date));
+        var first = Mark(FloweringStage.InFlower, LooseDate.Of(date!.Start));
+        var confirmation = Mark(FloweringStage.InFlower, date);
+        var period = Assert.Single(Of(confirmation, first));
+        Assert.Equal(latest, period.LastMarkedOn.ToString());
+        Assert.Equal(date.Start, period.LastMarked);
+        Assert.True(FloweringNow.Of([period], new DateOnly(2026, 12, 1))!.Stale);
+    }
+
     [Fact]
     public void Buds_then_flowers_then_done_is_one_flowering()
     {

@@ -36,8 +36,8 @@ internal sealed interface After {
     /** The form is replaced by the page of what was made. */
     data class Open(val page: String) : After
 
-    /** The next page opens on top of this one. */
-    data class Then(val page: String) : After
+    /** Open the treatment log only if the refreshed case can still be treated. */
+    data class TreatIfActive(val caseId: String) : After
 }
 
 internal data class ProblemsUi(

@@ -4,13 +4,22 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "Today shows a plant's old photo beside its newest one and marks plant anniversaries. In December you can open your year with your plants or hide it for the season."
+        },
+        {
           "text": "In Settings, open Collection numbers to see which plants will get a number and which cuttings will get a letter. Nothing changes until you confirm."
+        },
+        {
+          "text": "On Propagate, Clear filters takes you back to all the cuttings in progress, even after a search."
         },
         {
           "text": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting."
         },
         {
           "text": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More."
+        },
+        {
+          "text": "If you entered only a month or year for a flowering, its reminder no longer shows a day you didn't enter."
         },
         {
           "text": "In Danish, doses, water, soil mixes and prices are now shown with a decimal comma. You can type a comma or a point."
@@ -24,6 +33,9 @@
         {
           "text": "The guide to taking a cutting now says why a cutting may not root, and which plants can grow from a leaf without a node.",
           "page": "guides/taking-a-cutting"
+        },
+        {
+          "text": "Taking back a watering in a round now also takes back the feed that was logged with it."
         },
         {
           "text": "For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page."
@@ -81,6 +93,9 @@
           "text": "A problem now lists what changed for the plant in the 30 days before it started."
         },
         {
+          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count."
+        },
+        {
           "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
         },
         {
@@ -101,6 +116,9 @@
       "month": "2026-11",
       "lines": [
         {
+          "text": "Describe what a photo shows. It's read out by screen readers, in the app and on pages you share."
+        },
+        {
           "text": "Wishes can be marked Must have, Want or Maybe, and the wishlist puts the must-haves first.",
           "page": "wishlist"
         },
@@ -117,6 +135,9 @@
         },
         {
           "text": "Mark plants that need a hand, like high up or heavy."
+        },
+        {
+          "text": "I lost track resets watering to count from today."
         },
         {
           "text": "Just one plant picks one plant to look at."
@@ -142,6 +163,9 @@
         },
         {
           "text": "Guides now end with a short list of pages from other sites. They open in the browser and need a connection."
+        },
+        {
+          "text": "Attach a receipt, a plant tag or a care card to an order, as an image or a PDF."
         },
         {
           "text": "Share your collection: invite people to view, log care or edit, and open collections others share with you."
@@ -177,7 +201,7 @@
           "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
         },
         {
-          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on the plant-sitter sheet."
+          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on Water plants and on the plant-sitter sheet."
         },
         {
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
@@ -199,7 +223,13 @@
           "page": "rooms"
         },
         {
+          "text": "Mark up a photo: draw a circle or an arrow on a photo in a plant's history and give it a short label. The photo itself isn't changed."
+        },
+        {
           "text": "Measure a plant or cutting when you write a note, and see a growth curve once there are a few."
+        },
+        {
+          "text": "Open a photo on a plant or propagation and compare two photos side by side or with a slider."
         },
         {
           "text": "Compare your lists with a list a friend sent, to see what you could swap.",
@@ -229,8 +259,8 @@
           "page": "settings/public-page"
         },
         {
-          "text": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them.",
-          "page": "guides"
+          "text": "Guides for the common pests: how to tell them apart, with photos, and the ways people treat them. They open from a pest case.",
+          "page": "pests"
         },
         {
           "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
@@ -306,6 +336,9 @@
         },
         {
           "text": "A leaf log for variegated plants: log each new leaf with a photo and how variegated it is, and see when a plant starts to revert."
+        },
+        {
+          "text": "On Water plants, the feed picker at the top is now called Feed for the rest, and says how many plants get their own feed."
         },
         {
           "text": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",

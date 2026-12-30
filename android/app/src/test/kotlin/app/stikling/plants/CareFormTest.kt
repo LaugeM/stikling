@@ -30,6 +30,23 @@ class CareFormTest {
     }
 
     @Test
+    fun aSubmissionDoesNotDependOnTheLanguageThatDisplaysItsValues() {
+        val opening = "00000000-0000-4000-8000-000000000071"
+        val plain = CareForm("Watered", CareKind.Watered)
+        assertEquals(plain.submissionTicket(opening), plain.copy(danish = true).submissionTicket(opening))
+        assertTrue(plain.submissionTicket(opening) != plain.copy(notes = "Rain").submissionTicket(opening))
+        assertTrue(plain.submissionTicket(opening) != plain.copy(day = day(0)).submissionTicket(opening))
+
+        val english = CareForm("ToppedUp", CareKind.ToppedUp, day = day(-1), water = "1.25")
+        val danish = english.copy(danish = true, water = "1,25")
+        assertEquals(english.entry(day(0)), danish.entry(day(0)))
+        assertEquals(english.submissionTicket(opening), danish.submissionTicket(opening))
+        val interpretedDifferently = english.copy(danish = true, water = "1.250")
+        assertTrue(english.entry(day(0)).waterLitres != interpretedDifferently.entry(day(0)).waterLitres)
+        assertTrue(english.submissionTicket(opening) != interpretedDifferently.submissionTicket(opening))
+    }
+
+    @Test
     fun howAnEmptyFieldIsShownIsNotSomethingTyped() {
         fun same(changed: CareForm) = changed.withoutChoicesOfView() == form.withoutChoicesOfView()
         assertTrue(same(form.copy(readings = true, millilitres = true, other = true, harvestUnit = HarvestUnit.Pieces)))

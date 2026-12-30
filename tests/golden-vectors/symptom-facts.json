@@ -951,6 +951,80 @@
       }
     },
     {
+      "name": "stored numeric care preferences count in the symptom check",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Hoya",
+              "acquiredOn": "2020-05",
+              "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2025-11-01T12:00:00.1234567+00:00",
+              "light": 0,
+              "likesLight": "DirectSun",
+              "likesWater": 0,
+              "likesHumidity": "2"
+            }
+          ],
+          "careLogs": [],
+          "timeline": [],
+          "places": [],
+          "pots": [],
+          "pestCases": []
+        }
+      },
+      "expected": {
+        "changes": [],
+        "meter": null,
+        "dryAt": 3,
+        "feedings": 0,
+        "facts": [
+          "DarkerThanItLikes",
+          "LikesDryOut",
+          "LikesHumidity",
+          "NotFed",
+          "NotRepotted",
+          "DarkerHalf",
+          "HeatingHalf"
+        ],
+        "lines": [
+          {
+            "kind": "DarkerThanItLikes",
+            "text": "Stands darker than it likes"
+          },
+          {
+            "kind": "LikesDryOut",
+            "text": "Likes to dry out between waterings"
+          },
+          {
+            "kind": "LikesHumidity",
+            "text": "Likes high humidity"
+          },
+          {
+            "kind": "NotFed",
+            "text": "No feeding logged in the last 3 months"
+          },
+          {
+            "kind": "NotRepotted",
+            "text": "Last repotted over 2 years ago, or never"
+          },
+          {
+            "kind": "DarkerHalf",
+            "text": "The darker half of the year"
+          },
+          {
+            "kind": "HeatingHalf",
+            "text": "The colder half of the year, with the heating on"
+          }
+        ],
+        "soil": null,
+        "meterDay": null
+      }
+    },
+    {
       "name": "a reading fills in the soil",
       "input": {
         "now": "2026-11-01T12:00:00.1234567+00:00",

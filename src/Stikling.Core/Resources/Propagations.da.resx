@@ -322,7 +322,19 @@
     <value>dag {0}{1}</value>
   </data>
   <data name="ShareSomePottedUp" xml:space="preserve">
-    <value>. {0} af {1} er pottet op</value>
+    <value>{0} af {1} er pottet op</value>
+  </data>
+  <data name="ShareGivenAway" xml:space="preserve">
+    <value>givet videre</value>
+  </data>
+  <data name="ShareGivenAwayAfter" xml:space="preserve">
+    <value>givet videre efter {0}</value>
+  </data>
+  <data name="ShareSomeGivenAway" xml:space="preserve">
+    <value>{0} af {1} er givet videre</value>
+  </data>
+  <data name="ShareSomeFailed" xml:space="preserve">
+    <value>{0} af {1} klarede den ikke</value>
   </data>
   <data name="ShareItDidntMakeIt" xml:space="preserve">
     <value>. Den klarede den ikke</value>

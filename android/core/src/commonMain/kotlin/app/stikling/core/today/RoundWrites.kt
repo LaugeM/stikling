@@ -70,15 +70,31 @@ object RoundWrites {
                 }
             }
         }
+        return wateringEntries(plant.id, kind, day, feed, doses, context)
+    }
+
+    /** CareService.LogWateringAsync: the list logs exactly the feed shown, even when that means no feed. */
+    fun waterWithFeed(
+        plantId: String, form: WateringForm, day: LocalDate, feed: Feed?, products: List<RawRecord>, context: WriteContext,
+    ): List<RecordWrite> {
+        val chosen = feed?.takeIf { !it.isDeleted && it.products.isNotEmpty() }
+        val doses = chosen?.let { FeedWithWatering.doses(it, products) }.orEmpty()
+        require(FeedWithWatering.valid(doses))
+        return wateringEntries(plantId, WateringForms.doneKind(form), day, chosen, doses, context)
+    }
+
+    private fun wateringEntries(
+        plantId: String, kind: CareKind, day: LocalDate, feed: Feed?, doses: List<JsonObject>, context: WriteContext,
+    ): List<RecordWrite> {
         val feedName = feed?.name?.trim()?.takeIf { it.isNotEmpty() }
 
-        val entry = careLog(context, plant.id, day, kind, moisture = null,
+        val entry = careLog(context, plantId, day, kind, moisture = null,
             products = if (kind == CareKind.ToppedUp) doses else emptyList(),
             feedId = if (kind == CareKind.ToppedUp) feed?.id else null,
             feedName = if (kind == CareKind.ToppedUp) feedName else null)
         val writes = mutableListOf<RecordWrite>(RecordWrite.New(entry))
         if (feed != null && kind == CareKind.Watered) {
-            writes += RecordWrite.New(careLog(context, plant.id, day, CareKind.Fertilised, moisture = null,
+            writes += RecordWrite.New(careLog(context, plantId, day, CareKind.Fertilised, moisture = null,
                 products = doses, feedId = feed.id, feedName = feedName))
         }
         return writes
@@ -153,10 +169,8 @@ object RoundWrites {
     fun putOff(key: String, until: LocalDate, existing: RawRecord?, context: WriteContext): RecordWrite {
         // A deleted put-off is not found by the web repository, so a new record takes its place
         if (existing != null && !existing.isDeleted()) {
-            return RecordWrite.Edit(existing.key, listOf(
-                JsonEdit.Set(field("until"), JsonPrimitive(until.toString())),
-                JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))),
-            ))
+            return RecordWrite.Edit(existing.key, existing.data.setEdits("until", JsonPrimitive(until.toString())) +
+                existing.data.setEdits("updatedAt", JsonPrimitive(nextUpdatedAt(existing, context.now, context.zone))))
         }
         val stamp = RecordStamp.text(context.now)
         // A put-off has no createdBy, and its id comes from the key

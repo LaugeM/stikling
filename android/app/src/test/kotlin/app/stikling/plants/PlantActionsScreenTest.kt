@@ -98,8 +98,8 @@ class PlantActionsScreenTest {
         override fun undoWatering(logId: String) = run { undoWatering(logId) }
         override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) =
             run { addNote(text, day, measures, id, bringBack, picked) }
-        override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
-        override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
+        override fun logCare(entry: PlantCareEntry, opening: String) = run { logCare(entry, opening) }
+        override fun logReservoir(level: Int, day: LocalDate, notes: String?, opening: String) = run { logReservoir(level, day, notes, opening) }
         override val question = FormQuestion()
         override fun correcting(entryId: String?) = run { correcting(entryId) }
         override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =

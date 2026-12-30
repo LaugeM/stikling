@@ -18,6 +18,8 @@
     <string name="growing_was_done_flowering">afblomstret %1$s</string>
     <string name="growing_still_bud">Har den stadig knopper? Sidst markeret den %1$s.</string>
     <string name="growing_still_flower">Stadig i blomst? Sidst markeret den %1$s.</string>
+    <string name="growing_still_bud_in">Har den stadig knopper? Sidst markeret i %1$s.</string>
+    <string name="growing_still_flower_in">Stadig i blomst? Sidst markeret i %1$s.</string>
     <string name="growing_usually">Starter som regel senest i %1$s.</string>
     <string name="growing_usually_late">Starter som regel senest i %1$s. Intet endnu i år.</string>
     <string name="growing_add_past">Tilføj en tidligere blomstring</string>

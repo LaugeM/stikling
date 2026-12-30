@@ -23,10 +23,17 @@ class PlantStatsLoader(private val store: RecordStore, private val space: Record
         records(RecordKinds.propagations.name), records(RecordKinds.places.name),
         records(RecordKinds.propagationCareLogs.name), records(RecordKinds.timeline.name), zone,
     )
-    suspend fun year(requested: Int?, today: LocalDate, language: String, diedLabels: Set<String>): YearPage = year(
-        requested ?: today.year, today, language, diedLabels, records(RecordKinds.plants.name),
-        records(RecordKinds.propagations.name), records(RecordKinds.photos.name), records(RecordKinds.timeline.name), zone,
-    )
+    suspend fun year(requested: Int?, today: LocalDate, language: String, diedLabels: Set<String>): YearPage =
+        readYear(requested ?: today.year, today, language, diedLabels, records(RecordKinds.timeline.name))
+
+    /** Today only uses the deck. The timeline is for the private list of losses, never a title-card input. */
+    suspend fun yearPreview(season: Int, today: LocalDate, language: String): YearPage? =
+        readYear(season, today, language, emptySet(), emptyList()).takeIf { it.cards.size >= 2 }
+
+    private suspend fun readYear(season: Int, today: LocalDate, language: String, diedLabels: Set<String>,
+        timeline: List<JsonObject>): YearPage = year(season, today, language, diedLabels, records(RecordKinds.plants.name),
+        records(RecordKinds.propagations.name), records(RecordKinds.photos.name), timeline, zone)
+
 }
 
 internal fun JsonObject.date(field: String) = text(field)?.let(LocalDate::parse)

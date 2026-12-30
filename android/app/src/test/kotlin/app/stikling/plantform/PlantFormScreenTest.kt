@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.settle
+import app.stikling.reachItem
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -92,6 +94,8 @@ class PlantFormScreenTest {
 
     private fun openPlant() {
         tap("Plants")
+        // The extra actions above the grid put even its first plant below a short landscape viewport.
+        ui.reachItem(id(1), 10_000)
         await("Fern")
         ui.onNodeWithText("Fern").performClick()
         await(hasContentDescription("Edit plant"))
@@ -392,6 +396,27 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aHalfTypedPlantRestoresItsPlaceInTheLongFormAndNotOnlyItsFields() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Hoya")
+        val section = hasText("What it likes") and hasClickAction()
+        ui.onNode(section).performScrollTo().performClick()
+        ui.onNode(section).performScrollTo()
+        ui.settle()
+        val scroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(section)
+        val before = ui.onNode(scroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue(before > 0f)
+        restart.now()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Hoya")
+        ui.settle()
+        assertEquals(before, ui.onNode(scroll).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value(), 1f)
+        assertTrue(plants().isEmpty())
+    }
+
+    @Test
     fun aNewPlantKeepsTheTypedGenusAndFocusWhenThePhoneIsTurned() {
         openNew()
         val genus = box("Genus")
@@ -594,8 +619,10 @@ class PlantFormScreenTest {
         openPlant()
         editFern()
         staysAndThenLeaves { tap("Today") }
-        // The tab it is on keeps it, and with nothing changed no one is asked
-        openPlant()
+        // The tab it is on keeps it, and with nothing changed no one is asked.
+        // The plant itself is still open in the tab, so there is no list to find it in.
+        tap("Plants")
+        await(hasContentDescription("Edit plant"))
         ui.onNodeWithContentDescription("Edit plant").performClick()
         await(hasSetTextAction() and hasText("Genus"))
         tap("Plants")

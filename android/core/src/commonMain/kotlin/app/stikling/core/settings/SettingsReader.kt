@@ -76,5 +76,7 @@ class SettingsReader(stored: JsonObject?) {
         notifyOn = choice("notifyOn", NotifyDays.entries) ?: NotifyDays.EveryDay,
         notifyWeekdays = days("notifyWeekdays"),
         language = language,
+        yearHiddenFor = number("yearHiddenFor"),
+        dateStyle = choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
     )
 }

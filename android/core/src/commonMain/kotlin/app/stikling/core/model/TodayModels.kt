@@ -1,10 +1,12 @@
 package app.stikling.core.model
 
 import app.stikling.core.care.*
+import app.stikling.core.settings.DateStyle
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 enum class LightLevel { Low, Medium, BrightIndirect, DirectSun }
@@ -157,6 +159,8 @@ data class Photo(
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
+    val description: String? = null,
+    val frame: JsonElement? = null,
 ) {
     val isDeleted get() = deletedAt != null
 }
@@ -185,6 +189,8 @@ data class UserSettings(
     val notifyWeekdays: List<Weekday>? = null,
     /** A supported language selected for this person; null follows the phone's language. */
     val language: String? = null,
+    val yearHiddenFor: Int? = null,
+    val dateStyle: DateStyle = DateStyle.DayFirst,
 )
 
 @Serializable
@@ -314,7 +320,7 @@ enum class ProblemSign {
     PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other;
 
     companion object {
-        internal fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
+        fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
     }
 }
 
@@ -432,6 +438,9 @@ data class PestTreatment(
     val deletedAt: Instant? = null,
 ) {
     val isDeleted get() = deletedAt != null
+
+    /** An inspection of this one plant, not a check recorded against a pest case. */
+    fun isCheckOf(id: String) = !isDeleted && kind == PestTreatmentKind.Checked && caseId == EMPTY_ID && plantId == id
 }
 
 @Serializable

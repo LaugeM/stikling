@@ -16,6 +16,7 @@ import app.stikling.displayFormats
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import kotlinx.datetime.toJavaLocalDate
 
 /** Says what a flowering was, in the words the web uses. */
@@ -72,6 +73,16 @@ internal class FloweringWords(private val resources: Resources, language: String
                 else -> null
             },
         ).joinToString(", ").replaceFirstChar { it.titlecase(locale) }
+    }
+
+    /** Ask about an old mark without turning its month or year into the first day of that period. */
+    fun stillFlowering(now: FloweringNow, today: LocalDate): String {
+        val date = now.period.lastMarkedOn
+        val buds = now.stage == FloweringStage.Buds
+        if (date.precision == DatePrecision.Day)
+            return text(if (buds) R.string.growing_still_bud else R.string.growing_still_flower, days.date(date.start, today))
+        val known = if (date.precision == DatePrecision.Month) monthName(date.start.month.number) else written(date)
+        return text(if (buds) R.string.growing_still_bud_in else R.string.growing_still_flower_in, known)
     }
 
     /** The small line under Flowering in the menu. */

@@ -65,6 +65,13 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
             (state.waiting == null && LocalUnsavedForms.current?.hasPhotos(target.id) == true)
     }
 
+    /** True only after the inbox has been loaded. A restored form must not close with unseen photos. */
+    @Composable
+    fun inboxLoaded(): Boolean {
+        val state by app.photos.state.collectAsStateWithLifecycle()
+        return state.waiting != null
+    }
+
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     fun OnForm(nav: ProblemNav, target: PhotoTarget) {
@@ -130,7 +137,7 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         val dates = records.filterNot { it.isDeleted() }.associate {
             it.key.id to timestamp((it.data.webField("takenAt") as? JsonPrimitive)?.content, zone)
         }
-        return row.map { it.copy(takenAt = dates[guid(it.id)]) }
+        return row.map { it.copy(takenAt = dates[guid(it.id)] ?: it.takenAt) }
     }
 
     /** The photos with [ids] on a line of the plant called [name], small. A tap shows them over the whole screen. */
@@ -142,7 +149,7 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
     @Composable
     fun OfCase(nav: ProblemNav, some: List<CasePhoto>, all: List<CasePhoto>) {
         val names = remember(all, nav.words) { all.associate { it.id to nav.words.name(it.plant).text } }
-        val row = remember(names) { names.map { (id, name) -> PlantPicture(id, null, name) } }
+        val row = remember(all, names) { all.map { it.picture(names.getValue(it.id)) } }
         Small(some.map { it.id }, row, { names[it].orEmpty() })
     }
 
@@ -153,9 +160,10 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         val resources = LocalResources.current
         val text = remember(resources) { DiaryText(resources, resources.getString(R.string.today_language)) }
         var open by rememberSaveable { mutableStateOf<String?>(null) }
+        val byId = remember(row) { row.associateBy { it.id } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (id in ids) key(id) {
-                pages.Show(PlantPicture(id, null, null), name(id), Modifier.size(88.dp)) { open = id }
+                pages.Show(byId.getValue(id), name(id), Modifier.size(88.dp)) { open = id }
             }
         }
         open?.takeIf { id -> row.any { it.id == id } }?.let { id ->

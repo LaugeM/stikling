@@ -1,7 +1,10 @@
 package app.stikling.core.today
 
+import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
+import app.stikling.core.edits.EditShape
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.edits.FormEdits
 import app.stikling.core.feeds.storedObjectList
@@ -11,6 +14,7 @@ import app.stikling.core.storage.webField
 import app.stikling.core.storage.isWebField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
+import app.stikling.core.model.Plant
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatment
@@ -204,11 +208,45 @@ object CaseWrites {
 
     /** The plant was looked over on [day] and nothing was found. The check belongs to the plant and not to a case. */
     fun checkPlant(plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?): RecordWrite.New {
-        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
-        require(plant.key.kind == RecordKinds.plants.name && !plant.data.present("deletedAt"))
-        require(role == CollectionRole.Editor) { "This role cannot log a check." }
+        requireCheckablePlant(plant, context, role)
         require(day <= today(context))
         return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
+    }
+
+    /**
+     * The same form saved again after its check was already stored: only what was changed since is written. A check that
+     * somebody corrected or deleted since is asked about first.
+     */
+    fun correctCheck(
+        check: RawRecord, plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?,
+        answers: EditAnswers = EditAnswers(),
+    ): List<RecordWrite> {
+        requireCheckablePlant(plant, context, role)
+        require(check.key.space == context.space && check.key.kind == RecordKinds.pestTreatments.name)
+        require(day <= today(context))
+        val text = ProblemWrites.clean(note)
+        if (check.data.present("deletedAt")) {
+            if (!answers.bringBack) throw AskFirst(EditQuestion.Deleted)
+            // Sync can have stripped it down to its dates, so all of it is written
+            val whole = PlantFormSave.plantCheck(plant.key.id, day, context.copy(newId = { check.key.id }), text).record.data
+            return listOf(edit(check, context, whole.filterKeys { it !in listOf("id", "createdAt", "updatedAt") }.toList()))
+        }
+        require(RecordReader(context.zone).decode<PestTreatment>(check.data)?.isCheckOf(plant.key.id) == true) { "Another record has this id." }
+        val mine = buildJsonObject { put("occurredOn", day.toString()); put("notes", ProblemWrites.str(text)) }
+        val stored = JsonObject(mine.keys.associateWith { check.data.webField(it) ?: JsonNull })
+        if (stored == mine) return emptyList()
+        // Nobody knows what the form saved the first time once it was corrected, so every difference is asked about
+        val untouched = check.data.string("updatedAt") == check.data.string("createdAt")
+        val opened = if (untouched) stored else JsonObject(mine.keys.associateWith { JsonPrimitive("\u0000") })
+        val values = EditShape().merge(opened, mine, stored, answers)
+        return if (values == stored) emptyList() else listOf(edit(check, context, values.toList()))
+    }
+
+    /** Both answers on Check for pests apply only while the plant is still in the collection. */
+    fun requireCheckablePlant(plant: RawRecord, context: WriteContext, role: CollectionRole) {
+        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(plant.key.kind == RecordKinds.plants.name && role == CollectionRole.Editor)
+        require(RecordReader(context.zone).decode<Plant>(plant.data)?.inCollection == true) { "The plant has left." }
     }
 
     /** Deletes a treatment, check or trap count. A history line with photos stays as a plain photo entry. */

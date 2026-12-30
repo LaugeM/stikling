@@ -74,7 +74,7 @@ internal fun StillFlowering(growing: Growing, modifier: Modifier = Modifier) {
     val now = read.now?.takeIf { it.stale && growing.canEdit } ?: return
     val buds = now.stage == FloweringStage.Buds
     GrowingCard(null, modifier) {
-        Text(stringResource(if (buds) R.string.growing_still_bud else R.string.growing_still_flower, growing.words.days.date(now.period.lastMarked, read.today)))
+        Text(growing.words.stillFlowering(now, read.today))
         model.problem?.takeIf { it.first == GrowingAction.Still }?.let { ProblemLine(stringResource(it.second.inMenu)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlineButton(stringResource(R.string.newer_yes), {

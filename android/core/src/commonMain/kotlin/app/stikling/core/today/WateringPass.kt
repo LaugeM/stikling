@@ -20,21 +20,25 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
     private val feeds = data.feeds.filterNot { it.isDeleted }.associateBy { it.id }
     private val noRoom = TodayStrings.format(language, "NoRoomName")
 
+    // The list is made again after every tap, so each plant's room is only looked up once
+    private val plantsByRoom by lazy { data.activePlants.groupBy { data.places.roomOf(it.placeId)?.id } }
+    private val cuttingsByRoom by lazy { cuttings.groupBy { data.places.roomOf(it.placeId)?.id } }
+
     fun rooms(): List<PassRoom> {
-        val used = (data.activePlants + cuttings).map { data.places.roomOf(it.placeId)?.id }.toSet()
+        val used = plantsByRoom.keys + cuttingsByRoom.keys
         val rooms = data.places.rooms.filter { it.id in used }.map { PassRoom(it.id, it.name) }
         return if (null in used) rooms + PassRoom(EMPTY_ID, noRoom) else rooms
     }
 
-    private fun <T : Subject> inRoom(items: List<T>, room: Place?): List<T> {
-        val here = items.filter { data.places.roomOf(it.placeId)?.id == room?.id }
+    private fun <T : Subject> inRoom(items: Map<String?, List<T>>, room: Place?): List<T> {
+        val here = items[room?.id].orEmpty()
         if (room == null) return here.sortedBy { it.sortName(language) }
         return GoingRound.ordered(here, room, data.places, language).map { it.first }
     }
 
     fun rows(roomIds: List<String>) = roomIds.distinct().mapNotNull { id ->
         val room = if (id == EMPTY_ID) null else data.places.rooms.find { it.id == id } ?: return@mapNotNull null
-        PassGroup(id, room?.name ?: noRoom, inRoom(data.activePlants, room).map(::row), inRoom(cuttings, room).map(::cutting))
+        PassGroup(id, room?.name ?: noRoom, inRoom(plantsByRoom, room).map(::row), inRoom(cuttingsByRoom, room).map(::cutting))
     }
 
     fun byPlantIds(ids: List<String>): List<PassGroup> {
@@ -43,7 +47,7 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
             ids.mapNotNull { plants[it]?.let(::row) }, emptyList()))
     }
 
-    private fun row(plant: Plant): PassRow {
+    internal fun row(plant: Plant): PassRow {
         val logs = data.index.careLogsByPlant[plant.id].orEmpty().filterNot { it.isDeleted }
         val today = logs.filter { it.occurredOn == day }
         val reading = today.sortedWith(compareBy({ it.updatedAt }, { it.createdAt }))
@@ -60,7 +64,7 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
         return PassRow(plant, form, reading, at, done?.id, top && reading != null && reading.value <= at, damp, feed)
     }
 
-    private fun cutting(p: Propagation): PassCutting {
+    internal fun cutting(p: Propagation): PassCutting {
         val today = care[p.id].orEmpty().filter { it.occurredOn == day }
         val reading = today.sortedWith(compareBy({ it.updatedAt }, { it.createdAt }))
             .lastOrNull { it.kind == PropagationCareKind.MoistureReading && it.moisture != null }

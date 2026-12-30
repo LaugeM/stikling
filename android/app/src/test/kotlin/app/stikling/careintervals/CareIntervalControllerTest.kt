@@ -93,6 +93,23 @@ class CareIntervalControllerTest {
     }
 
     @Test
+    fun theRestoredNewIntervalDoesNotRecreateEitherItsScheduleOrItsNewRoom() = runBlocking {
+        val records = MemoryRecordStore()
+        val ids = idSeq(300)
+        fun controller() = CareIntervalController({ records }, ActiveRecords(), clock, zone, newId = ids)
+        val draft = CareIntervalDraft(scope = CareScope.Room, roomText = "East / Window")
+        val ticket = idSeq(500)()
+        assertEquals(SaveIntervalResult.Saved, controller().save(null, draft, "en", opening = ticket))
+        val places = records.list(space, "places")
+        val first = records.list(space, "careIntervals").single()
+        assertEquals(ticket, first.key.id)
+        assertEquals(2, places.size)
+        assertEquals(SaveIntervalResult.Saved, controller().save(null, draft, "en", opening = ticket))
+        assertEquals(listOf(first), records.list(space, "careIntervals"))
+        assertEquals(places, records.list(space, "places"))
+    }
+
+    @Test
     fun onlyWhatWouldBeSavedCountsAsAChange() {
         val draft = CareIntervalDraft(plantIds = listOf("a", "b"))
         val same = listOf(

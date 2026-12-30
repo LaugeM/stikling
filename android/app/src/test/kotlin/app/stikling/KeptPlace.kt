@@ -1,5 +1,7 @@
 package app.stikling
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -11,6 +13,22 @@ import androidx.compose.ui.test.performScrollToNode
 internal fun ComposeTestRule.settle() {
     onAllNodes(isRoot()).fetchSemanticsNodes()
     waitForIdle()
+}
+
+/** A deferred or callback does not pump a paused Robolectric looper. Drive the real UI while waiting for it. */
+internal fun ComposeTestRule.awaitUiSignal(description: String, timeoutMillis: Long, done: () -> Boolean) {
+    waitUntil(description, timeoutMillis) {
+        onAllNodes(isRoot()).fetchSemanticsNodes()
+        done()
+    }
+}
+
+/** Wait for the loaded lazy grid/list to own this real item, then materialise it even below the fold. */
+internal fun ComposeTestRule.reachItem(key: String, timeoutMillis: Long) {
+    val index = SemanticsProperties.IndexForKey
+    val contains = SemanticsMatcher("Contains the item $key") { index in it.config && it.config[index](key) >= 0 }
+    waitUntil("A list has the item $key", timeoutMillis) { onAllNodes(contains).fetchSemanticsNodes().isNotEmpty() }
+    onNode(contains).performScrollToKey(key)
 }
 
 internal fun ComposeTestRule.awaitNode(what: SemanticsMatcher) =

@@ -103,6 +103,7 @@ internal class RoundViewModel(
     override fun lookedOver() = answer { lookedOver() }
 
     fun photosAdded(id: String) = answer { photosAdded(id) }
+    fun refreshIfNewDay() = answer { refreshIfNewDay() }
 
     override fun skip() = answer { skip() }
 

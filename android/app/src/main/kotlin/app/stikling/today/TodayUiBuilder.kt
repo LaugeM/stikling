@@ -94,7 +94,7 @@ internal class TodayUiBuilder(
 
     suspend fun load(
         store: RecordStore, owner: ActiveRecords, zone: TimeZone, now: Instant, lastBackup: LocalDate?,
-        kept: ReadRecords = ReadRecords(),
+        kept: ReadRecords = ReadRecords(), includeLookBack: Boolean = true,
     ): TodayUi {
         val today = now.toLocalDateTime(zone).date
         val data = TodayLoader(store, owner.person, kept).load(owner.space, today, zone)
@@ -104,7 +104,10 @@ internal class TodayUiBuilder(
         // As AwaySession has it: signed out there is only the owner
         val role = if (owner.canEdit) CollectionRole.Editor else owner.role ?: CollectionRole.Viewer
         val ui = build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone)
-        return if (ui is TodayUi.Ready) ui.withPhotos(store, owner.space, data.plants + data.propagations, zone) else ui
+        if (ui !is TodayUi.Ready) return ui
+        return ui.withPhotos(store, owner.space, data.plants + data.propagations, zone).copy(
+            lookBack = if (includeLookBack) readLookBack(store, owner, data, sections, resources, language, zone) else null,
+        )
     }
 
     fun build(
@@ -146,11 +149,13 @@ internal class TodayUiBuilder(
             } else null,
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
+            buttons = todayButtonsBoard(data, sections, resources, { plantRow(it, day) }) { format(it, R.string.today_format_date) },
             todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
-            worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
+            worthALook = if (reminders && !sections.holding) worthALook(sections, active, role) else null,
             onePlant = away == null,
             showWeek = reminders && role != CollectionRole.Viewer && (sections.wateringOn || data.careIntervals.isNotEmpty()),
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
+            showLookBack = !sections.isEasyDay,
             comingBack = if (sections.isEasyDay) emptyList() else comingBack(data, day, role, personId, zone),
         )
     }
@@ -260,7 +265,7 @@ internal class TodayUiBuilder(
             if (rows.isNotEmpty()) result += SectionUi(key, heading, lead = lead, rows = rows)
         }
 
-        sections.roundSuggestion?.let { suggested ->
+        sections.roundSuggestion?.takeIf { role != CollectionRole.Viewer }?.let { suggested ->
             val due = if (sections.wateringOn) DailyRound.dueIn(suggested.room.id, sections.waterNow, data.places) else 0
             val meta = joined(
                 suggested.plants.takeIf { it > 0 }?.let(::plantCount),
@@ -569,12 +574,14 @@ internal class TodayUiBuilder(
         return row.copy(description = listOf(row.name, joined(group.label, due, last)).joinToString(", "))
     }
 
-    private fun worthALook(sections: TodaySections, active: Int): SectionUi {
+    private fun worthALook(sections: TodaySections, active: Int, role: CollectionRole): SectionUi {
         val day = sections.day
         val next = sections.nextRoundChecks?.let { nextRound(it, R.plurals.today_next_round_props, day) }
         val empty = if (sections.checksNow.isEmpty() && next == null) {
             text(
                 when {
+                    // Only somebody who can start one is told how
+                    active == 0 && role != CollectionRole.Editor -> R.string.today_no_propagations_reader
                     active == 0 -> R.string.today_no_propagations
                     sections.checks.isNotEmpty() -> R.string.today_nothing_else
                     else -> R.string.today_nothing_waiting

@@ -141,6 +141,23 @@ public class PropagationPageTests : PropagationPageTestSupport
         Assert.Equal("Delete propagation", rows[^1]);
     }
 
+    [Theory]
+    [InlineData(PropagationType.Cutting, "Cutting")]
+    [InlineData(PropagationType.Seed, "Seeds")]
+    public async Task Opening_share_on_a_given_away_batch_uses_its_handover(PropagationType type, string origin)
+    {
+        var batch = await AddCuttingAsync("Mint", type: type, change: p => p.RecordGivenAway(1, p.StartedOn.AddDays(3)));
+        var page = PropagationPage(batch.Id);
+        await page.Find(".dock-more").ClickAsync(Click);
+        var share = page.FindAll("button.sheet-action").Single(b => b.QuerySelector("b")?.TextContent.Trim() == "Share");
+        await share.ClickAsync(Click);
+
+        var sheet = page.FindComponent<Components.ShareSheet>().Instance;
+        Assert.True(sheet.Open);
+        Assert.Equal(origin + ", passed on after 3 days.", sheet.Text.Line);
+        Assert.Equal(new Core.Sharing.ShareFigure(1, "passed on"), sheet.Text.Figure);
+    }
+
     [Fact]
     public async Task A_cutting_that_is_done_still_offers_its_dates_in_the_dots_menu_only()
     {

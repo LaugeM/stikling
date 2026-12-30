@@ -3372,6 +3372,168 @@
       }
     },
     {
+      "name": "not this flowering leaves the next flowering and the other plant",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Flowering again",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Still the same buds",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Another plant",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-27",
+              "stage": "Done"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-31",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-31",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Donor",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-20"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000001:2026-10-22",
+              "until": "2027-11-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000002:2026-10-22",
+              "until": "2027-11-01"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000003",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Donor"
+              ],
+              "da": [
+                "Donor"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 12 days ago"
+              ],
+              "da": [
+                "Samlet for 12 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "since": "2026-10-31",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Donor"
+              ],
+              "da": [
+                "Donor"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 12 days ago"
+              ],
+              "da": [
+                "Samlet for 12 dage siden"
+              ]
+            }
+          }
+        ],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
       "name": "plants that are not in the collection",
       "input": {
         "now": "2026-11-01T12:00:00.1234567+00:00",

@@ -52,12 +52,15 @@ import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.today.NoteShown
 import app.stikling.edits.NewerVersion
+import app.stikling.edits.submissionKey
 import app.stikling.edits.SheetCopy
 import app.stikling.edits.sheetOwner
+import app.stikling.today.OnTimePassing
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordKey
 import app.stikling.measures.DraftMeasurements
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -145,6 +148,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         model.refresh()
         onStopOrDispose {}
     }
+    OnTimePassing(model, tick = model::timePassed)
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
@@ -481,8 +485,10 @@ private fun Ready(
 
     viewer?.let { id ->
         val others = page.row.references.any { it.id == id }
-        PhotoViewer(if (others) page.row.references else page.row.pictures, id, name, text, photos,
-            reference.takeIf { others }) { viewer = null }
+        val row = if (others) page.row.references else page.row.pictures
+        // It closes itself when the photo is gone, unless something was being written about it
+        PhotoViewer(row, id, name, text, photos,
+            reference.takeIf { others }, owner = RecordKey(photos.space, "plants", page.row.plant.id), onPage = { viewer = it }) { viewer = null }
     }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
@@ -532,12 +538,15 @@ private fun Ready(
             }
         }
         which == "care" && canLog && page.row.active -> {
+            // Keep the opening independent of the current civil day. A deliberately edited draft is a new entry.
+            val careOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             val form = drafts.care ?: CareForm.new(page, language == "da")
             CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
                 send {
+                    val submitted = form.submissionTicket(careOpening)
                     val level = form.level
-                    if (form.isReservoir && level != null) actions.logReservoir(level, form.day ?: today, form.notes)
-                    else actions.logCare(form.entry(today))
+                    if (form.isReservoir && level != null) actions.logReservoir(level, form.day ?: today, form.notes, submitted)
+                    else actions.logCare(form.entry(today), submitted)
                 }
             }
         }
@@ -615,9 +624,11 @@ private fun Ready(
             }, submit = ::save)
         }
         which == "namecheck" && links.edit != null && state.nameChecks?.needsChecking == true -> {
+            val checkOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             NameCheckSheet(checkDraft, page.row.pictures, name, photos, today, text, busy, state.problem,
                 { checkDraft = it }, close) {
-                send { actions.checkName(checkDraft.date ?: today, checkDraft.how, checkDraft.photoId) }
+                send { actions.checkName(checkDraft.date ?: today, checkDraft.how, checkDraft.photoId,
+                    submissionKey(checkOpening, Json.encodeToString(checkDraft))) }
             }
         }
         else -> LaunchedEffect(which) {

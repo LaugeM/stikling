@@ -15,6 +15,7 @@ import kotlin.math.*
 
 enum class HistoryMarkupShape { Circle, Arrow }
 data class MarkPoints(val x1: Double, val y1: Double, val x2: Double, val y2: Double) {
+    fun drawable(shape: HistoryMarkupShape) = !tidy().tooSmall(shape)
     internal fun tidy(): MarkPoints {
         fun point(v: Double) = if (v.isFinite()) round(v.coerceIn(0.0,1.0)*10000.0)/10000.0 else .5
         return MarkPoints(point(x1),point(y1),point(x2),point(y2))
@@ -47,7 +48,7 @@ class HistoryPhotoMarkup(private val c: WriteContext, private val role: Collecti
         return requireNotNull(text.toDoubleOrNull())
     }
     private fun points(row: RawRecord) = row.data.let { MarkPoints(it.coord("x1"),it.coord("y1"),it.coord("x2"),it.coord("y2")) }
-    private fun tidyLabel(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }
+    internal fun tidyLabel(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }
         ?.take(40)?.dropLastWhile(DotNetText::isWhiteSpace)
     private fun valid(row: RawRecord, p: MarkPoints, label: String?) {
         require(row.data.idAt("photoId") !in listOf(null,EMPTY) && p.inside() && (label?.length ?: 0) <= 40)
@@ -66,16 +67,28 @@ class HistoryPhotoMarkup(private val c: WriteContext, private val role: Collecti
         putOne("x1",p.x1,old?.x1); putOne("y1",p.y1,old?.y1); putOne("x2",p.x2,old?.x2); putOne("y2",p.y2,old?.y2)
     }
 
-    fun add(photoId: String, shape: HistoryMarkupShape, points: MarkPoints): HistoryMarkupResult {
+    fun add(photoId: String, shape: HistoryMarkupShape, points: MarkPoints, label: String? = null): HistoryMarkupResult {
         val tidy = points.tidy()
         if (tidy.tooSmall(shape)) return nothing
         val photo = id(photoId)
         authorize(c,role,store)
         val key = id(c.newId())
         val row = makeRecord(store,{
-            put("photoId",photo); put("shape",shape.name); putPoints(tidy); put("label",JsonNull)
+            put("photoId",photo); put("shape",shape.name); putPoints(tidy); put("label",JsonPrimitive(tidyLabel(label)))
         },key,c)
         return HistoryMarkupResult(key,listOf(row))
+    }
+
+    /** The mark as it is drawn now, also in another shape, and also when it was deleted since. */
+    internal fun redraw(row: RawRecord, photoId: String, shape: HistoryMarkupShape, points: MarkPoints, label: String?): List<RecordWrite> {
+        val tidy = points.tidy()
+        if (tidy.tooSmall(shape)) return emptyList()
+        authorize(c,role,store)
+        return listOf(edit(row,buildJsonObject {
+            // A deleted mark can have been stripped down to its dates
+            put("photoId",id(photoId)); put("shape",shape.name); putPoints(tidy)
+            put("label",JsonPrimitive(tidyLabel(label))); put("deletedAt",JsonNull)
+        },c))
     }
 
     fun move(rows: List<RawRecord>, key: String, points: MarkPoints): HistoryMarkupResult {

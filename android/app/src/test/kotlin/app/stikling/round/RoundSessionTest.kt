@@ -346,6 +346,25 @@ class RoundSessionTest {
     }
 
     @Test
+    fun aHelperCanWaterButCannotChangeSharedReminders() = runBlocking {
+        val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        store.saveLocal(listOf(
+            TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Kitchen"}""", active.space),
+            TodayRecords.record("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}"}""", active.space),
+        ))
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen), daily = true), clock, { zone }, "en", active = active)
+        round.load()
+        assertFalse(round.snapshot.canLookOver)
+        round.lookedOver()
+        assertNotNull(round.snapshot.failure)
+        assertTrue(store.list(active.space, "timeline").isEmpty())
+        round.water()
+        assertTrue(round.snapshot.done)
+        assertEquals(JsonPrimitive(active.personId), store.list(active.space, "careLogs").single().data["createdBy"])
+        assertTrue(store.list(active.space, "putOffs").isEmpty())
+    }
+
+    @Test
     fun leaveOutHandSavesOnlyTheDayAndKeepsHiddenPlantsOutOfSkipped() = runBlocking {
         rooms()
         store.put("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}","nickname":"A","needsAHand":["Heavy"]}""")
@@ -898,6 +917,34 @@ class RoundSessionTest {
         .map { (it["kind"] as JsonPrimitive).content }
 
     @Test
+    fun aPotThatBecomesSelfWateringRedrawsTheRoundBeforeRecordingADifferentKind() = runBlocking {
+        rooms()
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","placeId":"${id(kitchen)}","innerPotId":"${id(70)}"}""")
+        store.put("pots", """{"id":"${id(70)}"}""")
+        val round = loaded(RoundRequest.Room(id(kitchen)))
+        store.put("pots", """{"id":"${id(70)}","selfWatering":"Wick"}""")
+
+        round.water()
+        assertTrue(rawKind("careLogs").isEmpty())
+        assertEquals(app.stikling.core.care.WateringForm.Reservoir, round.snapshot.cards.single().form)
+        round.water()
+        assertEquals(listOf("ToppedUp"), loggedToday())
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun wateringDoesNotLogARecipeRemovedOnAnotherDeviceWhileTheCardWasOpen() = runBlocking {
+        alphaWithAFeed()
+        val round = loaded(RoundRequest.Due)
+        store.put("feeds", """{"id":"${id(61)}","deletedAt":"${clock.now()}"}""")
+
+        round.water()
+
+        assertNull(round.snapshot.failure)
+        assertEquals(listOf("Watered"), loggedToday())
+    }
+
+    @Test
     fun takingBackAWateringAlsoTakesBackTheFeedLoggedWithIt() = runBlocking {
         alphaWithAFeed()
         // A second plant, so the round goes on to another card instead of ending
@@ -926,6 +973,170 @@ class RoundSessionTest {
             store, RoundRequest.Room(id(kitchen), daily = true), moving, { zone }, "en",
             newId = { id(9000 + ++made) }, failed = { failures += it },
         ).also { it.load() }
+    }
+
+    @Test
+    fun returningFromTheCameraAfterMidnightKeepsThePlantAndReloadsTodaysCards() = runBlocking {
+        val moving = MovingClock(Instant.parse("2026-12-17T23:59:00Z"))
+        val round = dailyKitchenRound(moving)
+        suspend fun careLogs() = rawKind("careLogs").associateBy { it.getValue("id") }
+        val prior = careLogs()
+        val wateredPlant = round.snapshot.cards[round.snapshot.index!!].subject.id
+        round.water()
+        val afterWater = careLogs()
+        val newIds = afterWater.keys - prior.keys
+        assertEquals(1, newIds.size)
+        assertEquals(prior, afterWater - newIds)
+        val watering = afterWater.getValue(newIds.single())
+        assertEquals(JsonPrimitive(wateredPlant), watering["plantId"])
+        assertEquals(JsonPrimitive(today.toString()), watering["occurredOn"])
+        assertEquals(JsonPrimitive("Watered"), watering["kind"])
+        val openPlant = round.snapshot.cards[round.snapshot.index!!].subject.id
+        assertNotNull(round.snapshot.days[0].wateredId)
+        moving.moment = Instant.parse("2026-12-18T00:01:00Z")
+        plant(4, "New plant", kitchen)
+        store.put("photos", """{"id":"${id(80)}","subjectType":"Plant","subjectId":"$openPlant","takenAt":"${moving.now()}"}""")
+        // The new arrival brings its own historical waterings. Returning a photo must not touch any of them.
+        val beforeReturn = careLogs()
+        val photosBeforeReturn = rawKind("photos")
+        assertEquals(1, photosBeforeReturn.size)
+        assertTrue(rawKind("putOffs").isEmpty())
+        round.photosAdded(openPlant)
+
+        val fresh = RoundSession(store, RoundRequest.Room(id(kitchen), daily = true), moving, { zone }, "en").also { it.load() }
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals(ids(fresh), ids(round))
+        assertEquals(openPlant, round.snapshot.cards[round.snapshot.index!!].subject.id)
+        assertEquals(id(80), round.snapshot.covers[openPlant])
+        assertEquals(photosBeforeReturn, rawKind("photos"))
+        assertTrue(round.snapshot.days.none { it.wateredId != null })
+        assertEquals(beforeReturn, careLogs())
+        assertTrue(rawKind("putOffs").isEmpty())
+    }
+
+    @Test
+    fun backOnANewDayDoesNotDisplayYesterdaysCheckmarksOrFinishTheRound() = runBlocking {
+        val moving = MovingClock(Instant.parse("2026-12-17T23:59:00Z"))
+        val round = dailyKitchenRound(moving)
+        round.water()
+        val second = round.snapshot.cards[round.snapshot.index!!].subject.id
+        assertNotNull(round.snapshot.days[0].wateredId)
+
+        moving.moment = Instant.parse("2026-12-18T00:01:00Z")
+        round.back()
+
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals(second, round.snapshot.cards[round.snapshot.index!!].subject.id)
+        assertTrue(round.snapshot.days.none { it.wateredId != null })
+        assertTrue(rawKind("putOffs").isEmpty())
+        round.back()
+        assertEquals(0, round.snapshot.pos)
+    }
+
+    @Test
+    fun midnightWhileWaitingForThePullLockRebuildsTheCardsNotOnlyTheirDates() = runBlocking {
+        val moving = MovingClock(Instant.parse("2026-12-17T23:59:00Z"))
+        rooms()
+        plant(2, "Beta", kitchen)
+        var atMidnight = false
+        val delayed = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                if (atMidnight) {
+                    atMidnight = false
+                    moving.moment = Instant.parse("2026-12-18T00:01:00Z")
+                    plant(3, "Gamma", kitchen)
+                }
+                return store.withPullLock(block)
+            }
+        }
+        val round = RoundSession(delayed, RoundRequest.Room(id(kitchen), daily = true), moving, { zone }, "en")
+        round.load()
+        assertEquals(listOf(id(2)), ids(round))
+        atMidnight = true
+        round.skip()
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals(listOf(id(2), id(3)), ids(round))
+        assertEquals(0, round.snapshot.pos)
+        assertTrue(rawKind("putOffs").isEmpty())
+    }
+
+    @Test
+    fun midnightWhileChangingHandFilterRebuildsTheDayWithoutHidingTodaysCards() = runBlocking {
+        val moving = MovingClock(Instant.parse("2026-12-17T23:59:00Z"))
+        rooms()
+        store.put("plants", """{"id":"${id(2)}","nickname":"Beta","placeId":"${id(kitchen)}","needsAHand":["Heavy"]}""")
+        var atMidnight = false
+        var savedDay: String? = null
+        val delayed = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                if (atMidnight) {
+                    atMidnight = false
+                    moving.moment = Instant.parse("2026-12-18T00:01:00Z")
+                    plant(3, "Gamma", kitchen)
+                }
+                return store.withPullLock(block)
+            }
+        }
+        val request = RoundRequest.Room(id(kitchen), daily = true)
+        val round = RoundSession(delayed, request, moving, { zone }, "en", failed = { failures += it },
+            handDay = { savedDay }, saveHandDay = { savedDay = it })
+        round.load()
+        assertEquals(listOf(id(2)), ids(round))
+        atMidnight = true
+        round.leaveOutHand(true)
+        round.refreshIfNewDay()
+
+        val fresh = RoundSession(store, request, moving, { zone }, "en").also { it.load() }
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals(ids(fresh), ids(round))
+        assertEquals(fresh.snapshot.queue, round.snapshot.queue)
+        assertFalse(round.snapshot.leaveOutHand)
+        assertFalse(round.snapshot.done)
+        assertEquals(null, savedDay)
+        assertTrue(rawKind("putOffs").isEmpty())
+        assertTrue(rawKind("careLogs").none { it["occurredOn"] == JsonPrimitive(day(1).toString()) })
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun midnightAfterSavedWateringReopensTodaysRoundWithoutReplayingTheAnswer() = runBlocking {
+        val moving = MovingClock(Instant.parse("2026-12-17T23:59:00Z"))
+        rooms()
+        store.put("plants", """{"id":"${id(2)}","nickname":"Beta","placeId":"${id(kitchen)}"}""")
+        var afterSave = false
+        var notifications = 0
+        val delayed = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                val result = store.withPullLock(block)
+                if (afterSave) {
+                    afterSave = false
+                    moving.moment = Instant.parse("2026-12-18T00:01:00Z")
+                    store.put("plants", """{"id":"${id(3)}","nickname":"Gamma","placeId":"${id(kitchen)}"}""")
+                }
+                return result
+            }
+        }
+        val request = RoundRequest.Room(id(kitchen), daily = true)
+        val round = RoundSession(delayed, request, moving, { zone }, "en", failed = { failures += it },
+            saved = { notifications++ })
+        round.load()
+        assertEquals(listOf(id(2)), ids(round))
+        afterSave = true
+        round.water()
+        round.refreshIfNewDay()
+
+        val fresh = RoundSession(store, request, moving, { zone }, "en").also { it.load() }
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals(ids(fresh), ids(round))
+        assertEquals(fresh.snapshot.queue, round.snapshot.queue)
+        assertFalse(round.snapshot.done)
+        assertTrue(round.snapshot.days.none { it.wateredId != null })
+        val log = rawKind("careLogs").single()
+        assertEquals(JsonPrimitive(today.toString()), log["occurredOn"])
+        assertEquals(JsonPrimitive(id(2)), log["plantId"])
+        assertEquals(JsonPrimitive(day(1).toString()), rawKind("putOffs").single()["until"])
+        assertEquals(1, notifications)
+        assertTrue(failures.isEmpty())
     }
 
     @Test

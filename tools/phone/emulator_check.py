@@ -365,6 +365,14 @@ class Walk:
         self.seen("today", FLAGGED)
         self.tab("plants")
         self.seen("plants", PLANT)
+        # The fixture has one named room and plants without a room, so the list starts at the room picker.
+        self.phone.to_top(self.text["wp_water_title"])
+        self.phone.tap(self.phone.find(self.text["wp_water_title"], whole=True))
+        self.seen("water-rooms", self.text["wp_water_all_rooms"])
+        self.phone.tap(self.phone.find(self.text["wp_water_all_rooms"], whole=True))
+        self.seen("water-plants", self.text["wp_water_how_you_check"])
+        self.phone.shell("input keyevent KEYCODE_BACK")
+        self.phone.wait_for(self.text["wp_water_title"])
         self.phone.tap(self.phone.find(FLAGGED))
         # The list shows the name too, so it is the button back that proves that the page opened
         self.phone.wait_for(self.text["plants_back"])

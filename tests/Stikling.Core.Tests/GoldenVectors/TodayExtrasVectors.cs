@@ -407,6 +407,14 @@ public partial class GoldenVectors
                 PutOffUntil(3, PutOffs.Pollen(Id(7), Today.AddDays(-10)), 7, deleted: true),
                 PutOffUntil(4, PutOffs.Pollen(Id(8), Today.AddDays(-9)), 7),
                 PutOffUntil(5, PutOffs.Pollen(Id(4), Today.AddDays(-10)), 365)]));
+        // A year-long skip follows the start of this one flowering, not all flowers on this plant or its genus.
+        yield return ("not this flowering leaves the next flowering and the other plant", Extras(
+            plants: [Bloomer(1, "Hoya", "Flowering again"), Bloomer(2, "Hoya", "Still the same buds"), Bloomer(3, "Hoya", "Another plant")],
+            marks: [Mark(1, 1, "Buds", Ago(10)), Mark(2, 1, "Done", Ago(5)), Mark(3, 1, "Buds", Ago(1)),
+                Mark(4, 2, "Buds", Ago(10)), Mark(5, 2, "InFlower", Ago(1)), Mark(6, 3, "Buds", Ago(10))],
+            pollen: [PollenOf(1, null, "Donor", "Hoya", 12)],
+            putOffs: [PutOffUntil(1, PutOffs.Pollen(Id(1), Today.AddDays(-10)), 365),
+                PutOffUntil(2, PutOffs.Pollen(Id(2), Today.AddDays(-10)), 365)]));
         yield return ("plants that are not in the collection", Extras(
             plants: [Bloomer(1, "Hoya", "Here"), Bloomer(2, "Hoya", "Died", status: "Died"), Bloomer(3, "Hoya", "Elsewhere", elsewhere: true),
                 Bloomer(4, "Hoya", "Potted", pottedWith: 1), Bloomer(5, null, "No genus"), Bloomer(6, "  ", "Blank genus"),

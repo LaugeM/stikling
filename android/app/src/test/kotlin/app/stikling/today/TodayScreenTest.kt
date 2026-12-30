@@ -63,7 +63,7 @@ class TodayScreenTest {
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { TodayScreen(state, null, onYear = { opened = true }) } }
         }
-        app.onNodeWithText("Your year").performClick()
+        app.onNodeWithText("Your year so far").performClick()
         assertEquals(true, opened)
     }
 

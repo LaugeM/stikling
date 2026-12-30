@@ -85,7 +85,7 @@ internal fun EditProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRea
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
 }
 
-private fun known(names: List<String>) = names.mapNotNull { name -> ProblemSign.entries.firstOrNull { it.name == name } }
+private fun known(names: List<String>) = names.mapNotNull(ProblemSign::parse)
 
 private fun ProblemWords.problemError(error: ProblemFormError) = text(
     when (error) {

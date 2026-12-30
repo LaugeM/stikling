@@ -59,7 +59,7 @@ private suspend fun StiklingApplication.readToday(owner: ActiveRecords, now: Ins
         choices.choice("clock", ClockStyle.entries) ?: ClockStyle.TwentyFourHour)
     val builder = TodayUiBuilder(wording.resources, wording.getString(R.string.today_language), formats)
     val short = builder.shortDate(now.toLocalDateTime(zone).date)
-    return when (val today = builder.load(store, owner, zone, now, backupDays.read(owner.space), readRecords)) {
+    return when (val today = builder.load(store, owner, zone, now, backupDays.read(owner.space), readRecords, includeLookBack = false)) {
         is TodayUi.Ready -> {
             val due = today.todo.firstOrNull { it.action?.round == RoundRequest.Due }
             val action = if (owner.canLog && due != null) {

@@ -61,7 +61,7 @@ class ProblemEditsGoldenVectorsTest {
                     return ProblemUpdateWrites.removeProblem(stored.getValue(opened.key), stored.values.filter { it.key.kind == "problemUpdates" },
                         context, CollectionRole.Editor, history)
                 if (input.text("action") == "remove")
-                    return ProblemUpdateWrites.remove(stored.getValue(was.key), context, CollectionRole.Editor, history)
+                    return ProblemUpdateWrites.remove(stored.getValue(was.key), stored[opened.key], context, CollectionRole.Editor, history)
                 val problem = EditBase.of(stored[opened.key], opened, answers, context)
                 if (input.text("action") == "editProblem")
                     return ProblemUpdateWrites.editProblem(problem, context, CollectionRole.Editor, ProblemUpdateWrites.problemForm(opened.data),
@@ -113,6 +113,12 @@ class ProblemEditsGoldenVectorsTest {
     }
 
     @Test
+    fun removingAnImportedKnownSignDoesNotKeepItAsAFutureSign() {
+        val stored = listOf("3", " BrownTips ", "FutureSign")
+        assertEquals(listOf("FutureSign", "BrownTips"), ProblemUpdateWrites.signNames(stored, listOf(ProblemSign.BrownTips)))
+    }
+
+    @Test
     fun aProblemThatWasNotChangedIsNotWritten() {
         val row = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022","startedOn":"2026-12-01","signs":["Spots"],"updatedAt":"2026-12-01T09:00:00+00:00"}""")
         val context = WriteContext(space, Instant.parse("2026-12-18T08:00:00Z"), zone, null) { error("Nothing new is made.") }
@@ -134,6 +140,6 @@ class ProblemEditsGoldenVectorsTest {
         val row = RawRecord.read(space, "problemUpdates", """{"id":"abcdef00-1234-4567-89ab-000000000023","updatedAt":"2026-12-01T09:00:00+00:00"}""")
         val context = WriteContext(space, Instant.parse("2026-12-18T08:00:00Z"), zone, null) { error("Nothing new is made.") }
         for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper))
-            assertFailsWith<IllegalArgumentException> { ProblemUpdateWrites.remove(row, context, role, emptyList()) }
+            assertFailsWith<IllegalArgumentException> { ProblemUpdateWrites.remove(row, null, context, role, emptyList()) }
     }
 }

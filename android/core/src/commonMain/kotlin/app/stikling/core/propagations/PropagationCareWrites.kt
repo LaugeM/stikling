@@ -2,6 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.care.FeedWithWatering
 import app.stikling.core.model.*
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -83,6 +84,16 @@ object PropagationCareWrites {
             put("deletedAt", JsonNull)
         }
         return RecordWrite.New(RawRecord.read(context.space, RecordKinds.propagationCareLogs.name, entry.toString()))
+    }
+
+    /** PropagationCareService.CorrectReadingAsync: a meter button corrects only the live reading it showed. */
+    fun correctReading(entry: RawRecord, batchId: String, value: Int, role: CollectionRole, context: WriteContext): RecordWrite.Edit {
+        require(value in 0..10 && entry.key.space == context.space && entry.key.kind == RecordKinds.propagationCareLogs.name)
+        val read = requireNotNull(RecordReader(context.zone).decode<PropagationCareLog>(entry.data))
+        require(!read.isDeleted && read.propagationId == batchId && read.kind == PropagationCareKind.MoistureReading)
+        require(mayRemove(entry.data.webField("createdBy").string, role, context.createdBy))
+        return RecordWrite.Edit(entry.key, entry.data.setEdits("moisture", JsonPrimitive(value)) +
+            entry.data.setEdits("updatedAt", JsonPrimitive(updatedPast(entry.data, context))))
     }
 
     /** Remove in the sheet's history. A helper can only take away what they added. Empty when it's already gone. */

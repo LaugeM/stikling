@@ -113,7 +113,7 @@ internal suspend fun drawYearArtwork(spec: YearArtwork, width: Int,
             words.heading?.takeIf { it != words.title }?.let { add(it to 46f) }
             add(words.title to 76f)
             spec.subtitle?.let { add(it to 46f) }
-            words.figures.forEach { add("${it.value}  ${it.caption}" to 76f) }
+            words.figures.forEach { add(it.label to 76f) }
             if (words.before != null && words.after != null) add("${words.before}  →  ${words.after}" to 45f)
             words.line?.let { add(it to 43f) }
         }
