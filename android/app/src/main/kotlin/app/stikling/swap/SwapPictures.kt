@@ -1,0 +1,211 @@
+package app.stikling.swap
+
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import app.stikling.CollectionView
+import app.stikling.OutlineButton
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.numbers.NumbersPicker
+import app.stikling.numbers.yearShareIntent
+import app.stikling.numbers.yearFingerprint
+import app.stikling.problems.PrimaryButton
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The swap list as pictures: a preview of each picture, and buttons to save or share them.
+ * [collection] is the collection the tiles were read from; its photos are only read from that space.
+ * [tiles] are the filtered, localized tiles the caller built; no subject records are queried here. */
+@Composable
+internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
+    val context = LocalContext.current
+    val app = context.applicationContext as StiklingApplication
+    val media = remember(collection) {
+        val active = app.sync.state.value.active
+        SwapMediaAccess(app, collection.space, collection.revision) {
+            check(active != null && active == app.sync.state.value.active && active.space == collection.space)
+            app.collectionView.value
+        }
+    }
+    val exporter = remember(media) { SwapFiles(media) }
+    val scope = rememberCoroutineScope()
+    val prefs = remember(context) { context.getSharedPreferences("swap-picture-options", 0) }
+    var formatName by rememberSaveable {
+        mutableStateOf(prefs.getString("swap-format", SwapPictureFormat.Square.name) ?: SwapPictureFormat.Square.name)
+    }
+    val format = SwapPictureFormat.entries.firstOrNull { it.name == formatName } ?: SwapPictureFormat.Square
+    val title = stringResource(R.string.swap_pictures_title)
+    val res = context.resources
+
+    val pages = remember(tiles, format) { splitSwapTiles(tiles, format) }
+    val specs = remember(pages, format, title) {
+        pages.mapIndexed { index, page ->
+            SwapArtwork(format, title,
+                if (pages.size > 1) res.getString(R.string.swap_pictures_page, index + 1, pages.size) else null,
+                page)
+        }
+    }
+
+    var drawn by remember(specs, media) { mutableStateOf<List<DrawnSwapArtwork>?>(null) }
+    var drawing by remember(specs, media) { mutableStateOf(true) }
+    var working by remember { mutableStateOf<Job?>(null) }
+    var message by remember { mutableStateOf<Int?>(null) }
+    var missing by remember { mutableStateOf(0) }
+    var pendingFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingIdentity by rememberSaveable { mutableStateOf<String?>(null) }
+    val identity = remember(specs, collection) {
+        yearFingerprint(listOf(collection.space.id, collection.revision.toString(), format.name, title) +
+            tiles.flatMap { listOf(it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
+    }
+    val busy = working != null || pendingFolder != null
+
+    // Draw the pictures in turn, off the main thread. A newer call takes over, so an older one stops.
+    LaunchedEffect(specs, media) {
+        drawing = true
+        drawn = null
+        missing = 0
+        try {
+            val results = withContext(Dispatchers.IO) {
+                specs.map { spec ->
+                    media.checkOwner()
+                    drawSwapArtwork(spec, 432, media::photo)
+                }
+            }
+            media.checkOwner()
+            drawn = results
+            missing = results.sumOf { it.missing }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            message = R.string.swap_pictures_draw_failed
+        }
+        drawing = false
+    }
+
+    // The document picker returns a URI to write the saved file to. The folder the exported
+    // pictures are in is kept in saved state, so a recreated Activity still finds them.
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val folder = pendingFolder?.let(::File)
+        val approved = pendingIdentity == identity
+        pendingFolder = null
+        pendingIdentity = null
+        if (!approved || result.resultCode != Activity.RESULT_OK || result.data?.data == null) {
+            folder?.deleteRecursively()
+            if (result.resultCode == Activity.RESULT_OK) message = R.string.swap_pictures_save_failed
+            return@rememberLauncherForActivityResult
+        }
+        val uri = result.data!!.data!!
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    media.checkOwner()
+                    val files = specs.indices.map { File(requireNotNull(folder), swapFileName(it, specs.size)) }
+                    check(files.all { it.isFile })
+                    if (files.isEmpty()) throw IllegalStateException("No file to save.")
+                    val file = if (files.size == 1) files.single() else exporter.archive(files)
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                        file.inputStream().use { it.copyTo(out) }
+                    } ?: throw IllegalStateException("Could not open the destination.")
+                    media.checkOwner()
+                    folder?.deleteRecursively()
+                }
+                message = R.string.swap_pictures_saved
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                message = R.string.swap_pictures_save_failed
+            }
+        }
+    }
+
+    fun start(error: Int = R.string.swap_pictures_export_failed, action: suspend () -> Unit) {
+        if (working != null) return
+        message = null
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            try { media.checkOwner(); action() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { message = error }
+            finally { working = null }
+        }
+        working = job
+        job.start()
+    }
+
+    fun share(files: List<File>, mime: String) {
+        media.checkOwner()
+        context.startActivity(Intent.createChooser(yearShareIntent(context, files, mime), null))
+    }
+
+    suspend fun drop(files: List<File>) = withContext(NonCancellable + Dispatchers.IO) {
+        files.firstOrNull()?.parentFile?.deleteRecursively()
+    }
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!busy) NumbersPicker(stringResource(R.string.swap_pictures_size), format, SwapPictureFormat.entries, { it.label }) { picked ->
+            formatName = picked.name
+            prefs.edit().putString("swap-format", formatName).apply()
+        } else Text(stringResource(R.string.swap_pictures_size) + ": " + format.label)
+
+        // The place is kept while the pictures are drawn, so the buttons below don't jump.
+        val place = Modifier.fillMaxWidth().aspectRatio(format.width.toFloat() / format.height)
+        if (drawing) Spacer(place)
+        drawn?.forEachIndexed { index, picture ->
+            val description = stringResource(R.string.swap_pictures_alt, index + 1, drawn!!.size)
+            Image(picture.bitmap.asImageBitmap(), contentDescription = description,
+                modifier = place.semantics { contentDescription = description })
+        }
+        if (missing > 0) {
+            Text(pluralStringResource(R.plurals.swap_pictures_missing, missing, missing),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+
+        val allDrawn = drawn != null && drawn!!.size == specs.size && specs.isNotEmpty()
+        PrimaryButton(stringResource(R.string.swap_pictures_share), enabled = !busy && allDrawn, onClick = {
+            start {
+                val files = exporter.images(specs)
+                try {
+                    media.checkOwner()
+                    share(files, "image/jpeg")
+                } catch (e: Throwable) { drop(files); throw e }
+            }
+        })
+        OutlineButton(stringResource(R.string.swap_pictures_save), enabled = !busy && allDrawn, onClick = {
+            start {
+                val files = exporter.images(specs)
+                try {
+                    media.checkOwner()
+                    val mime = if (files.size == 1) "image/jpeg" else "application/zip"
+                    val name = if (files.size == 1) files.single().name else "stikling-swap-list.zip"
+                    pendingIdentity = identity
+                    pendingFolder = requireNotNull(files.first().parentFile).absolutePath
+                    saver.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(mime).putExtra(Intent.EXTRA_TITLE, name))
+                } catch (e: Throwable) {
+                    pendingFolder = null
+                    drop(files)
+                    throw e
+                }
+            }
+        })
+        message?.let { Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    }
+}

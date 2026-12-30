@@ -26,6 +26,7 @@ import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.quickadd.QuickAddScreen
+import app.stikling.swap.SwapScreen
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
@@ -160,6 +161,7 @@ internal fun OpenPages(
     val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
     val label = when {
         current.value.size == 1 -> backLabel
+        previousKind == "swap" -> R.string.offer_swaptitle
         previousKind == "compare" -> R.string.r7_transfer_compare_heading
         previousKind == "move" -> R.string.r7_transfer_moving_title
         previousKind == "place-after-move" -> R.string.r7_transfer_moving_placetitle
@@ -180,6 +182,7 @@ internal fun OpenPages(
                     R.string.round_back_today_button -> R.string.today
                     else -> label
                 }, back, open)
+            "swap" -> SwapScreen(view, label, back, open, lists?.plants)
             "quick-add" -> QuickAddScreen(view,
                 if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
