@@ -56,6 +56,69 @@ public class ShareCardTextTests
         Assert.Equal(new ShareFigure(42, "days to pot up"), card.Figure);
     }
 
+    [Theory]
+    [InlineData("da", PropagationType.Cutting, "Stikling, givet videre efter 5 dage.", "givet videre")]
+    [InlineData("da", PropagationType.Seed, "Frø, givet videre efter 5 dage.", "givet videre")]
+    [InlineData("en", PropagationType.Cutting, "Cutting, passed on after 5 days.", "passed on")]
+    [InlineData("en", PropagationType.Seed, "Seeds, passed on after 5 days.", "passed on")]
+    public void A_handover_is_not_a_potting_date(string lang, PropagationType type, string line, string caption)
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(lang);
+            var p = Cutting();
+            p.Type = type;
+            p.RecordGivenAway(1, Started.AddDays(5));
+            var card = Of(p);
+            Assert.Equal(line, card.Line);
+            Assert.Equal(new ShareFigure(1, caption), card.Figure);
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
+    }
+
+    [Fact]
+    public void The_last_gift_does_not_date_an_earlier_potting_up()
+    {
+        var p = Cutting(count: 4);
+        p.RecordPottedUp(1, Started.AddDays(3));
+        p.RecordFailed(1, Started.AddDays(4));
+        p.RecordGivenAway(2, Started.AddDays(26));
+        var card = Of(p);
+        Assert.Equal("Cutting, 1 of 4 potted up. 2 of 4 passed on. 1 of 4 didn't make it.", card.Line);
+        Assert.Equal(new ShareFigure(2, "passed on"), card.Figure);
+    }
+
+    [Fact]
+    public void A_partial_handover_does_not_close_the_rest_of_the_batch()
+    {
+        var p = Cutting(GrowingMedium.Water, count: 3);
+        p.RecordGivenAway(1, Started.AddDays(8));
+        Assert.Equal("Cutting, day 66 in water. 1 of 3 passed on.", Of(p).Line);
+        Assert.Equal(new ShareFigure(66, "days so far"), Of(p).Figure);
+    }
+
+    [Fact]
+    public void A_seed_given_away_after_coming_up_keeps_both_events()
+    {
+        var p = Cutting(GrowingMedium.Soil);
+        p.Type = PropagationType.Seed;
+        p.FirstGerminatedOn = Started.AddDays(2);
+        p.RecordGivenAway(1, Started.AddDays(5));
+        Assert.Equal("Seeds, came up in 2 days in soil. Passed on.", Of(p).Line);
+        Assert.Equal(new ShareFigure(2, "days to come up"), Of(p).Figure);
+    }
+
+    [Fact]
+    public void A_done_stage_alone_cannot_tell_what_happened()
+    {
+        var p = Cutting();
+        p.Stage = PropagationStage.Done;
+        p.FinishedOn = Started.AddDays(10);
+        Assert.Null(Of(p).Line);
+        Assert.Null(Of(p).Figure);
+    }
+
     [Fact]
     public void One_that_only_has_the_day_it_reached_rooted_uses_that()
     {
