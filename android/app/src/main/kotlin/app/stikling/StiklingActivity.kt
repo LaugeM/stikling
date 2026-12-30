@@ -60,8 +60,6 @@ private fun Look.over(phone: Configuration): Configuration? {
             TextSize.Largest -> phone.fontScale * 1.30f
         }
         language?.let { code -> it.setLocale(java.util.Locale.forLanguageTag(code)) }
-        // Change the size of the whole touch surface, including fixed-size icon buttons and sheets.
-        if (largeButtons) it.densityDpi = (phone.densityDpi * 1.15f).toInt()
         it.uiMode = when (theme) {
             ThemeMode.System -> Configuration.UI_MODE_NIGHT_UNDEFINED
             ThemeMode.Light -> Configuration.UI_MODE_NIGHT_NO

@@ -3,6 +3,13 @@ package app.stikling
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -152,5 +159,17 @@ fun StiklingTheme(
     } else {
         palette
     }
-    MaterialTheme(colorScheme = colors, typography = PottingBenchTypography, content = content)
+    val view = LocalViewConfiguration.current
+    val large = look?.largeButtons == true
+    val targets = remember(view, large) {
+        if (!large) view else object : ViewConfiguration by view {
+            override val minimumTouchTargetSize = DpSize(56.dp, 56.dp)
+        }
+    }
+    CompositionLocalProvider(
+        LocalViewConfiguration provides targets,
+        LocalMinimumInteractiveComponentSize provides if (large) 56.dp else LocalMinimumInteractiveComponentSize.current,
+    ) {
+        MaterialTheme(colorScheme = colors, typography = PottingBenchTypography, content = content)
+    }
 }

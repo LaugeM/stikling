@@ -112,6 +112,34 @@ class PersonalLookTest {
     }
 
     @Test
+    fun danishAndLargeTargetsReachDialogsWithoutScalingText() {
+        val ui = page(ThemeMode.Dark, TextSize.Normal)
+        app.look.follow(ActiveRecords(), ui.copy(page = checkNotNull(ui.page).copy(
+            largeButtons = true, highContrast = true, language = "da", reduceMotion = true,
+        )))
+        val controller = Robolectric.buildActivity(JoinActivity::class.java).setup()
+        val activity = controller.get()
+        assertEquals("da", activity.getString(R.string.today_language))
+        assertEquals("da", app.getString(R.string.today_language))
+        val values = mutableMapOf<String, Float>()
+        @Composable fun Sample(key: String) {
+            values[key] = androidx.compose.material3.LocalMinimumInteractiveComponentSize.current.value
+            assertEquals(androidx.compose.ui.graphics.Color.White, androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+            Text(key)
+        }
+        activity.setContent {
+            StiklingTheme {
+                Sample("page")
+                AlertDialog({}, {}, text = { Sample("dialog") })
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(mapOf("page" to 56f, "dialog" to 56f), values)
+        assertEquals(app.resources.configuration.fontScale, activity.resources.configuration.fontScale, 0.001f)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     @Config(fontScale = 2f)
     fun theSizeIsOnTopOfThePhonesOwn() {
         choose(ThemeMode.Dark)

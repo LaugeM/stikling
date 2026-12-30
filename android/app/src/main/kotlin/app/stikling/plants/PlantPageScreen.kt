@@ -891,7 +891,7 @@ private fun LazyListScope.profile(
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
             EverydayName(row.plant)
-            RecentChanges(page, today, text)
+            RecentChanges(page, today)
             if (row.plant.inCollection) FloweringBadge(growing, Modifier.padding(top = 8.dp))
             identify?.invoke()
             links.names?.let { NameNoteLines(row.plant, it) }
