@@ -19,18 +19,20 @@ import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.photos.PhotoTarget
+import app.stikling.today.OnTimePassing
 import app.stikling.plants.PagePhotos
 
 @Composable
 internal fun RoundRoute(
     visit: RoundVisit, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
 ) {
-    val round: RoundViewModel = viewModel(key = visit.key, factory = RoundViewModel.factory(request, active, visit.saved))
+    val round: RoundViewModel = viewModel(key = "${visit.key}|${active.role}", factory = RoundViewModel.factory(request, active, visit.saved))
     SideEffect { visit.model = round }
     if (round.finishedBeforeRestore) {
         LaunchedEffect(round) { onClose() }
         return
     }
+    OnTimePassing(round, checkOnStart = true, tick = round::refreshIfNewDay)
     val state by round.state.collectAsStateWithLifecycle()
     val photo = cardPhotos(LocalActivity.current?.application as StiklingApplication, active)
     Surface(Modifier.fillMaxSize()) {
@@ -46,6 +48,7 @@ internal fun OnePlantRoute(key: String, active: ActiveRecords, onTyped: (Boolean
     val activity = LocalActivity.current as MainActivity
     val app = activity.application as StiklingApplication
     val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
+    OnTimePassing(one, checkOnStart = true, tick = one::refreshIfNewDay)
     val state by one.state.collectAsStateWithLifecycle()
     val photos by app.photos.state.collectAsStateWithLifecycle()
     val result = photos.button?.takeIf { it.id != one.earlierPhotos }

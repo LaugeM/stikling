@@ -92,6 +92,7 @@ internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
 @PublishedApi
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
     val fields = when (T::class) {
+        Plant::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredWateringGaps()
         CareInterval::class -> careIntervalFields(stored)
         Place::class -> placeFields(stored)
         CareLog::class -> return careLogFields(stored)

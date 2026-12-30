@@ -90,7 +90,7 @@ internal class RoundUiBuilder(
             mapBackName = snapshot.mapBackName,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today)
-                .copy(photoId = snapshot.covers[card.subject.id]),
+                .copy(photoId = snapshot.covers[card.subject.id], canLookOver = snapshot.canLookOver),
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed) },
         )

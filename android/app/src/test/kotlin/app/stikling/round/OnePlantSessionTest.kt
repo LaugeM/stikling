@@ -147,6 +147,36 @@ class OnePlantSessionTest {
     }
 
     @Test
+    fun aPotChangedOnAnotherDeviceDoesNotTurnAnOldWateredTapIntoARefill() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","innerPotId":"${id(70)}"}""")
+        store.put("pots", """{"id":"${id(70)}"}""")
+        val one = opened()
+        store.put("pots", """{"id":"${id(70)}","selfWatering":"Wick"}""")
+
+        one.water()
+        assertTrue(rawKind("careLogs").isEmpty())
+        assertFalse(one.snapshot.watered)
+        assertEquals(WateringForm.Reservoir, one.snapshot.form)
+        one.water()
+        assertEquals(JsonPrimitive("ToppedUp"), rawKind("careLogs").single()["kind"])
+    }
+
+    @Test
+    fun waterDoesNotLogAnObsoleteDoseWhenTheRecipeChangesWhileOpen() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","wateringFeedId":"${id(61)}"}""")
+        store.put("feeds", """{"id":"${id(61)}","name":"Earlier recipe","products":[{"name":"Fertiliser","amount":2}]}""")
+        val one = opened()
+        store.put("feeds", """{"id":"${id(61)}","name":"Revised recipe","products":[{"name":"Fertiliser","amount":4}]}""")
+
+        one.water()
+
+        assertNull(one.snapshot.failure)
+        assertTrue(one.snapshot.watered)
+        val feed = rawKind("careLogs").single { it["kind"] == JsonPrimitive("Fertilised") }
+        assertEquals(JsonPrimitive("Revised recipe"), feed["feedName"])
+    }
+
+    @Test
     fun aReservoirPlantIsToppedUp() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern","waterInOuterPot":true}""")
         val one = opened()
@@ -440,6 +470,28 @@ class OnePlantSessionTest {
         assertNull(one.snapshot.photoId)
         assertTrue(one.snapshot.watered)
         assertNull(one.snapshot.failure)
+    }
+
+    @Test
+    fun lastNightsWateringAndReceiptStayWithYesterdayWhenTheScreenIsStoppedAfterMidnight() = runBlocking {
+        var moment = TodayRecords.now
+        val moving = object : Clock { override fun now() = moment }
+        fun sessionAt(visit: OnePlantVisit? = null) =
+            OnePlantSession(store, moving, { TimeZone.UTC }, "en", earlier = visit)
+        store.put("plants", """{"id":"${id(1)}","nickname":"Night fern"}""")
+        val first = sessionAt().also { it.load() }
+        first.water()
+        val yesterday = checkNotNull(first.visit())
+        assertTrue(yesterday.watered)
+        moment += 24.hours
+        first.refreshPhoto() // A collection change can update the picture before the activity saves.
+        val restored = sessionAt(first.visit()).also { it.load() }
+        assertFalse(restored.snapshot.watered)
+        assertTrue(checkNotNull(restored.visit()).answers.watered != yesterday.answers.watered)
+        assertEquals(1, rawKind("careLogs").size)
+        restored.water()
+        assertEquals(setOf(day(0).toString(), day(1).toString()),
+            rawKind("careLogs").map { it.getValue("occurredOn").jsonPrimitive.content }.toSet())
     }
 
     @Test

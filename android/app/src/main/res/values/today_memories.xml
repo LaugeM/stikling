@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_half_year">Six months ago today</string>
+    <string name="memory_year">A year ago today</string>
+    <string name="memory_years">%1$s years ago today</string>
+    <string name="memory_alt">%1$s on %2$s</string>
+    <string name="memory_before_after">Before and after</string>
+    <string name="memory_anniversary_one">%1$s has an anniversary</string>
+    <string name="memory_anniversary_other">%1$s plants have an anniversary</string>
+    <string name="memory_more">and %1$s more</string>
+    <string name="memory_dismissed">Anniversaries dismissed.</string>
+    <string name="memory_dismiss">Dismiss</string>
+    <string name="memory_promo">Your %1$s with your plants</string>
+    <string name="memory_see">See your year</string>
+    <string name="memory_hide">Hide for this season</string>
+    <string name="memory_only_on_device">The year preview is hidden on this device only.</string>
+    <string name="memory_so_far">Your year so far</string>
+    <string name="memory_first_day">first day</string>
+    <string name="memory_months">%1$s mo</string>
+    <string name="memory_age_years">%1$s yr</string>
+    <string name="memory_years_months">%1$s yr %2$s mo</string>
+    <plurals name="memory_years_with">
+        <item quantity="one">%1$s year</item>
+        <item quantity="other">%1$s years</item>
+    </plurals>
+    <plurals name="memory_age_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+</resources>

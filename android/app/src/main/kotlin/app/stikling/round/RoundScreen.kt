@@ -317,7 +317,7 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, ph
                             .semantics { toggleableState = ToggleableState(card.watered) },
                     ) { Answer(label, card.watered) }
                 }
-                OutlineButton(
+                if (card.canLookOver) OutlineButton(
                     onClick = actions::lookedOver,
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)

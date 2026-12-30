@@ -34,6 +34,7 @@ import app.stikling.catalogueprint.CatalogueScreen
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
+import app.stikling.watering.WaterRoute
 import app.stikling.StiklingApplication
 import app.stikling.maps.MapPageRoute
 import app.stikling.maps.NativeMapPage
@@ -198,6 +199,7 @@ internal fun OpenPages(
             "swap" -> SwapScreen(view, label, back, open, lists?.plants)
             "quick-add" -> QuickAddScreen(view,
                 if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
+            "water" -> WaterRoute(app, view, id, label, back, open)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()

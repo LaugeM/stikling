@@ -1,0 +1,204 @@
+{
+  "description": "PlantService.NotLoggedAsync and LostTrackAsync: two plants and the same choice twice.",
+  "cases": [
+    {
+      "name": "SinceLastWatering",
+      "input": {
+        "today": "2026-11-01",
+        "from": null,
+        "since": "2026-10-12",
+        "older": {
+          "from": "2026-09-22",
+          "to": "2026-09-27"
+        },
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "logs": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-20",
+            "kind": "Watered",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-24",
+            "kind": "ToppedUp",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-29",
+            "kind": "MoistureReading",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-31",
+            "kind": "Watered",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "count": 1,
+        "again": 0,
+        "plants": [
+          {
+            "wateringSince": "2026-10-12",
+            "notLogged": [
+              {
+                "from": "2026-09-22",
+                "to": "2026-09-27"
+              },
+              {
+                "from": "2026-10-24",
+                "to": "2026-11-01"
+              }
+            ]
+          },
+          {
+            "wateringSince": null,
+            "notLogged": []
+          }
+        ],
+        "historyCount": 0
+      }
+    },
+    {
+      "name": "FromDay",
+      "input": {
+        "today": "2026-11-01",
+        "from": "2026-10-26",
+        "since": "2026-10-12",
+        "older": {
+          "from": "2026-09-22",
+          "to": "2026-09-27"
+        },
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "logs": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-20",
+            "kind": "Watered",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-24",
+            "kind": "ToppedUp",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-29",
+            "kind": "MoistureReading",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-31",
+            "kind": "Watered",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "again": 0,
+        "plants": [
+          {
+            "wateringSince": "2026-10-12",
+            "notLogged": [
+              {
+                "from": "2026-09-22",
+                "to": "2026-09-27"
+              },
+              {
+                "from": "2026-10-26",
+                "to": "2026-11-01"
+              }
+            ]
+          },
+          {
+            "wateringSince": null,
+            "notLogged": [
+              {
+                "from": "2026-10-26",
+                "to": "2026-11-01"
+              }
+            ]
+          }
+        ],
+        "historyCount": 0
+      }
+    },
+    {
+      "name": "StartOver",
+      "input": {
+        "today": "2026-11-01",
+        "from": null,
+        "since": "2026-10-12",
+        "older": {
+          "from": "2026-09-22",
+          "to": "2026-09-27"
+        },
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "logs": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-20",
+            "kind": "Watered",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-24",
+            "kind": "ToppedUp",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-29",
+            "kind": "MoistureReading",
+            "deletedAt": null
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-10-31",
+            "kind": "Watered",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "count": 2,
+        "again": 0,
+        "plants": [
+          {
+            "wateringSince": "2026-11-01",
+            "notLogged": [
+              {
+                "from": "2026-09-22",
+                "to": "2026-09-27"
+              }
+            ]
+          },
+          {
+            "wateringSince": "2026-11-01",
+            "notLogged": []
+          }
+        ],
+        "historyCount": 0
+      }
+    }
+  ]
+}

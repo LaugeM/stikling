@@ -3,6 +3,7 @@ package app.stikling.round
 import app.stikling.ActiveRecords
 import app.stikling.core.care.TimelineActivity
 import app.stikling.core.care.WateringForm
+import app.stikling.core.model.Feed
 import app.stikling.core.model.Plant
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
@@ -127,7 +128,7 @@ internal class OnePlantSession(
     // A photo can arrive while an answer runs, so changes are made one at a time
     @Synchronized
     private fun update(change: (OnePlantSnapshot) -> OnePlantSnapshot) {
-        snapshot = change(snapshot).copy(today = today())
+        snapshot = change(snapshot)
         changed()
     }
 
@@ -135,7 +136,7 @@ internal class OnePlantSession(
     @Synchronized
     fun visit(): OnePlantVisit? = with(snapshot) {
         if (phase == OnePlantPhase.Loading || phase == OnePlantPhase.Failed) earlier
-        else OnePlantVisit(plant?.id, seen, lookedOver, watered, today(), answers)
+        else OnePlantVisit(plant?.id, seen, lookedOver, watered, this.today, answers)
     }
 
     suspend fun load() {
@@ -147,6 +148,14 @@ internal class OnePlantSession(
             failed(e)
             update { it.copy(phase = OnePlantPhase.Failed, failure = e.javaClass.name) }
         }
+    }
+
+    /** Refresh a visit left open through midnight without treating a refresh as a new answer. */
+    suspend fun refreshIfNewDay() {
+        val shown = snapshot
+        if (shown.phase == OnePlantPhase.Loading || shown.phase == OnePlantPhase.Failed ||
+            shown.busy || shown.today == today()) return
+        alone { readAndPick(visit()) }
     }
 
     /** Picks another plant. Looks over made in this visit count, so a plant just seen goes to the back. */
@@ -162,18 +171,24 @@ internal class OnePlantSession(
     }
 
     /** The watering the plant's own way of watering logs, as the web's Today does. */
-    suspend fun water() = onPlant({ it.copy(watered = true) }) { plant ->
-        if (snapshot.watered) return@onPlant emptyList()
-        val form = checkNotNull(snapshot.form)
-        loader.checkWatering(space, plant, zone)
-        val products = store.list(space, RecordKinds.products.name)
-        // The feed is due or not by the care logs now, not by the ones read when the page opened
-        val now = data.copy(careLogs = loader.careLogs(space, zone))
-        if (isDeleted(RecordKinds.careLogs.name, answers.watered)) answers = answers.copy(watered = newId())
-        if (isStored(RecordKinds.careLogs.name, answers.watered)) return@onPlant emptyList()
-        // The watering is the first record, and a feed along with it gets an id of its own.
-        val ids = generateSequence(answers.watered) { newId() }.iterator()
-        RoundWrites.water(plant, form, today(), now, products, context().copy(newId = ids::next))
+    suspend fun water() {
+        var feed: Feed? = null
+        onPlant({ it.copy(watered = true) }, needsRedraw = { plant ->
+            val inputs = loader.checkWatering(space, plant, zone)
+            feed = inputs.feed
+            inputs.form != snapshot.form
+        }) { plant ->
+            if (snapshot.watered) return@onPlant emptyList()
+            val form = checkNotNull(snapshot.form)
+            val products = store.list(space, RecordKinds.products.name)
+            // The feed is due or not by the care logs now, not by the ones read when the page opened
+            val now = TodayData(careLogs = loader.careLogs(space, zone), feeds = listOfNotNull(feed))
+            if (isDeleted(RecordKinds.careLogs.name, answers.watered)) answers = answers.copy(watered = newId())
+            if (isStored(RecordKinds.careLogs.name, answers.watered)) return@onPlant emptyList()
+            // The watering is the first record, and a feed along with it gets an id of its own.
+            val ids = generateSequence(answers.watered) { newId() }.iterator()
+            RoundWrites.water(plant, form, today(), now, products, context().copy(newId = ids::next))
+        }
     }
 
     private suspend fun isStored(kind: String, id: String) = store.find(RecordKey(space, kind, id))?.isDeleted() == false
@@ -242,36 +257,37 @@ internal class OnePlantSession(
 
     // Read again for every plant, as a sync may have deleted one or started away time since the last
     private suspend fun readAndPick(earlier: OnePlantVisit? = null) {
-        data = loader.load(space, today(), zone)
-        if (AwayTime.current(data.stretches, today()) != null) {
-            update { it.copy(phase = OnePlantPhase.Away, plant = null) }
+        val day = today()
+        data = loader.load(space, day, zone)
+        if (AwayTime.current(data.stretches, day) != null) {
+            update { it.copy(phase = OnePlantPhase.Away, plant = null, today = day) }
             return
         }
         // The plant that was on screen, also when a note or photo on it now means it wouldn't be picked
         val plant = data.plants.find { it.id == earlier?.plantId }?.takeIf(GoingRound::stillHere)
-        if (earlier == null || plant == null) return pick()
-        val sameDay = earlier.day == today()
+        if (earlier == null || plant == null) return pick(day)
+        val sameDay = earlier.day == day
         if (!sameDay) answers = OnePlantAnswers()
-        show(plant, lookedOver = sameDay && earlier.lookedOver, watered = sameDay && earlier.watered)
+        show(plant, lookedOver = sameDay && earlier.lookedOver, watered = sameDay && earlier.watered, day = day)
     }
 
-    private suspend fun pick() {
+    private suspend fun pick(day: LocalDate = today()) {
         val last = TimelineActivity.lastBefore(loader.timeline(space, zone), clock.now() + 1.days)
-        val plant = OnePlant.pick(data.plants, last, data.stretches, today(), zone, language, seen)
+        val plant = OnePlant.pick(data.plants, last, data.stretches, day, zone, language, seen)
         if (plant == null) {
-            update { it.copy(phase = if (seen.isEmpty()) OnePlantPhase.None else OnePlantPhase.All, plant = null) }
+            update { it.copy(phase = if (seen.isEmpty()) OnePlantPhase.None else OnePlantPhase.All, plant = null, today = day) }
             return
         }
         seen += plant.id
         answers = OnePlantAnswers()
-        show(plant)
+        show(plant, day = day)
     }
 
-    private suspend fun show(plant: Plant, lookedOver: Boolean = false, watered: Boolean = false) {
+    private suspend fun show(plant: Plant, lookedOver: Boolean = false, watered: Boolean = false, day: LocalDate = today()) {
         val photoId = photoOf(plant)
         update {
             it.copy(
-                phase = OnePlantPhase.Plant, plant = plant, place = data.places.nameOf(plant.placeId),
+                phase = OnePlantPhase.Plant, plant = plant, place = data.places.nameOf(plant.placeId), today = day,
                 form = WateringForms.of(plant, data.potsById), lookedOver = lookedOver, watered = watered,
                 canLookOver = active.canRound, failure = null, noteProblem = null,
                 noted = it.noted && it.plant?.id == plant.id, photoId = photoId,
@@ -284,14 +300,19 @@ internal class OnePlantSession(
      * pull has changed is shown as it is now and the tap is not applied. One that has gone is replaced by another.
      */
     private suspend fun onPlant(
-        done: (OnePlantSnapshot) -> OnePlantSnapshot, build: suspend (Plant) -> List<RecordWrite>,
+        done: (OnePlantSnapshot) -> OnePlantSnapshot, needsRedraw: suspend (Plant) -> Boolean = { false },
+        build: suspend (Plant) -> List<RecordWrite>,
     ) {
         val plant = snapshot.plant ?: return
         alone {
             val applied = store.saveWrites({ active.canLog && isCurrent() }, saved, ::RecordGoneException) {
+                if (snapshot.today != today()) {
+                    readAndPick(visit())
+                    return@saveWrites emptyList<RecordWrite>() to false
+                }
                 val current = loader.currentSubject(space, plant, zone)
                 // The first photo on a plant sets its cover, which changes nothing the page shows but the photo
-                if (current is Plant && current.copy(updatedAt = plant.updatedAt, createdAt = plant.createdAt) == plant) {
+                if (current is Plant && current.copy(updatedAt = plant.updatedAt, createdAt = plant.createdAt) == plant && !needsRedraw(current)) {
                     build(current) to true
                 } else {
                     data = loader.load(space, today(), zone)

@@ -76,10 +76,7 @@
       "web": "2b58c39070f3",
       "leave": "Only about the web app."
     },
-    "Dec2026RoundFeedUndo": {
-      "web": "075bd71d1a7c",
-      "leave": "About a fix in the web app."
-    },
+    "Dec2026RoundFeedUndo": "same",
     "Dec2026SmallPhotosBack": {
       "web": "d22f33b38d15",
       "leave": "About a fix in the web app."
@@ -184,7 +181,8 @@
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "leave": "The app doesn't have this yet."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -240,10 +238,7 @@
       "da": "Tekststørrelse i Indstillinger, og skærmen slukker ikke længere mens du går runden."
     },
     "Nov2026NeedsAHand": "same",
-    "Nov2026LostTrack": {
-      "web": "57f408aa81be",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026LostTrack": "same",
     "Nov2026OnePlant": "same",
     "Nov2026EasyDay": "same",
     "Nov2026RecentlyRemoved": "same",
@@ -335,13 +330,13 @@
       "en": [
         [
           "It shows on the plant, on Water plants and on the plant-sitter sheet.",
-          "It shows on the plant-sitter sheet."
+          "It shows on Water plants and on the plant-sitter sheet."
         ]
       ],
       "da": [
         [
           "Det vises på planten, på Vand planter og på plantesitterarket.",
-          "Det vises på plantesitterarket."
+          "Det vises på Vand planter og på plantesitterarket."
         ]
       ]
     },
@@ -580,10 +575,7 @@
       "leave": "About a fix in the web app."
     },
     "Nov2026LeafLog": "same",
-    "Nov2026RoundFeed": {
-      "web": "82133b4f1b8c",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026RoundFeed": "same",
     "Nov2026Passkeys": {
       "web": "7c35b4e76759",
       "leave": "The app doesn't have this yet."
@@ -611,6 +603,10 @@
   },
   "only in the app": {
     "2026-12": [
+      {
+        "en": "Today shows a plant's old photo beside its newest one and marks plant anniversaries. In December you can open your year with your plants or hide it for the season.",
+        "da": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
+      },
       {
         "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
         "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."

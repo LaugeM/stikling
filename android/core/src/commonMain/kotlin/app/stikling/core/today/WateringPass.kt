@@ -43,7 +43,7 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
             ids.mapNotNull { plants[it]?.let(::row) }, emptyList()))
     }
 
-    private fun row(plant: Plant): PassRow {
+    internal fun row(plant: Plant): PassRow {
         val logs = data.index.careLogsByPlant[plant.id].orEmpty().filterNot { it.isDeleted }
         val today = logs.filter { it.occurredOn == day }
         val reading = today.sortedWith(compareBy({ it.updatedAt }, { it.createdAt }))
@@ -60,7 +60,7 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
         return PassRow(plant, form, reading, at, done?.id, top && reading != null && reading.value <= at, damp, feed)
     }
 
-    private fun cutting(p: Propagation): PassCutting {
+    internal fun cutting(p: Propagation): PassCutting {
         val today = care[p.id].orEmpty().filter { it.occurredOn == day }
         val reading = today.sortedWith(compareBy({ it.updatedAt }, { it.createdAt }))
             .lastOrNull { it.kind == PropagationCareKind.MoistureReading && it.moisture != null }
