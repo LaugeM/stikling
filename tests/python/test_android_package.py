@@ -27,6 +27,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 # and explained in the pull request.
 ALLOWED_PERMISSIONS = {
     "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CAMERA",
     "android.permission.INTERNET",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
