@@ -309,7 +309,8 @@ class RoundSessionTest {
         val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
         store.saveLocal(listOf(
             TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Hall"}""", helper.space),
-            TodayRecords.record("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}"}""", helper.space),
+            TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Aloe","placeId":"${id(kitchen)}"}""", helper.space),
+            TodayRecords.record("plants", """{"id":"${id(2)}","nickname":"Fern","placeId":"${id(kitchen)}"}""", helper.space),
         ))
         RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = helper).also { it.load() }.water()
         val made = store.list(helper.space, "careLogs").single()
@@ -318,6 +319,9 @@ class RoundSessionTest {
 
         val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = helper)
         round.load()
+        // The round starts at the plant nobody has watered yet.
+        assertEquals(id(2), round.snapshot.cards[round.snapshot.index!!].subject.id)
+        round.back()
         round.water()
         assertEquals(SOMEONE_ELSES, round.snapshot.failure)
         assertEquals(other.json, store.find(made.key)?.json)
