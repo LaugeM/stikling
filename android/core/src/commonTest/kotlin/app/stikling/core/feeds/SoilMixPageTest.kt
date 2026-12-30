@@ -38,12 +38,12 @@ class SoilMixPageTest {
             assertEquals(expected.getValue("plants").strings(),m.plants.map { it.id })
             assertEquals(expected.s("cuttings").toInt(),m.cuttings)
             assertEquals(expected.getValue("suggestions").strings(),page.suggestions)
-            assertEquals(expected.s("recipe"),m.mix.recipe)
+            assertEquals(expected.s("recipe"),m.mix.recipe(input.s("language")))
             assertEquals(expected.s("total"),m.mix.total)
             assertEquals(expected.s("percentAddsUp").toBooleanStrict(),m.mix.percentAddsUp)
             assertEquals(expected.s("canMeasureOut").toBooleanStrict(),m.mix.canMeasure)
             assertEquals(expected["shares"]?.takeUnless { it == JsonNull }?.strings(),m.mix.shares(v))
-            assertEquals(expected.s("volumeText"),SoilMixPageRules.volumeLabel(v))
+            assertEquals(expected.s("volumeText"),SoilMixPageRules.volumeLabel(v,input.s("language")))
             assertEquals(expected.getValue("links").strings(),page.links(m.mix))
             assertEquals(expected.s("suggested"),page.suggested("bark"))
             val stock = page.stockCheck(m.mix,v)
@@ -86,7 +86,7 @@ class SoilMixPageTest {
         assertEquals("0.125",SoilMixPageRules.litres(".125",false))
         assertEquals("0.000125",SoilMixPageRules.litres(".125",true))
         assertTrue(SoilMixPageRules.canSaveBatch(false,".125",today,today))
-        assertFailsWith<IllegalArgumentException> { SoilMixPageRules.volumeLabel("1e100") }
+        assertFailsWith<IllegalArgumentException> { SoilMixPageRules.volumeLabel("1e100","en") }
     }
 
     @Test

@@ -329,9 +329,9 @@ public static partial class HistoryText
 
         var readings = new List<string>();
         if (a[6].Number is { } ec)
-            readings.Add($"EC {ec.ToString("0.0#", CultureInfo.InvariantCulture)}");
+            readings.Add($"EC {ShownNumber.Of(ec, "0.0#")}");
         if (a[7].Number is { } ph)
-            readings.Add($"pH {ph.ToString("0.0#", CultureInfo.InvariantCulture)}");
+            readings.Add($"pH {ShownNumber.Of(ph, "0.0#")}");
         return readings.Count == 0 ? what : $"{what} · {string.Join(" · ", readings)}";
     }
 

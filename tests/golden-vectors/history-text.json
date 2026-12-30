@@ -5303,7 +5303,7 @@
           }
         ],
         "en": "Moisture reading: 4/10 · EC 1.2 · pH 5.80",
-        "da": "Fugtmåling: 4/10 · EC 1.2 · pH 5.8"
+        "da": "Fugtmåling: 4/10 · EC 1,2 · pH 5,8"
       }
     },
     {
@@ -5455,7 +5455,7 @@
           }
         ],
         "en": "Flushed (1.25 L): a note with (brackets)",
-        "da": "Skyllet igennem (1.25 L): a note with (brackets)"
+        "da": "Skyllet igennem (1,25 L): a note with (brackets)"
       }
     },
     {

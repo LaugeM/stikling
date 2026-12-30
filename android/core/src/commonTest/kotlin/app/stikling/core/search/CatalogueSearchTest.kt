@@ -30,4 +30,16 @@ class CatalogueSearchTest {
         assertEquals("Winter recipe", index.find("stir").of(SearchKind.TreatmentRecipe).single().title)
         assertTrue(index.find("Gone").of(SearchKind.Feed).isEmpty())
     }
+
+    @Test
+    fun aMixShowsItsAmountsInTheLanguageAndIsFoundByThePointInBoth() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""{"soilMixes":[{"id":"00000000-0000-0000-0000-000000000001",
+            "name":"Winter soil","unit":"Parts","ingredients":[{"name":"Bark","amount":2.5}]}]}""").jsonObject)
+        val danish = SearchLoader(store, store.space, TimeZone.UTC).load("da").index
+        val english = SearchLoader(store, store.space, TimeZone.UTC).load("en").index
+        assertEquals("2,5 × Bark", danish.find("2,5").of(SearchKind.Mix).single().meta)
+        assertEquals("2,5 × Bark", danish.find("2.5").of(SearchKind.Mix).single().meta)
+        assertEquals("2.5 × Bark", english.find("2.5").of(SearchKind.Mix).single().meta)
+        assertTrue(english.find("2,5").of(SearchKind.Mix).isEmpty())
+    }
 }

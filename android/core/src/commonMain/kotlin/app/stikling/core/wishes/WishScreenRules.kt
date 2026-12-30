@@ -5,6 +5,7 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.sortName
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
@@ -103,8 +104,11 @@ object WishScreenRules {
         return q.split(' ').filter(String::isNotEmpty).all { text.contains(it,ignoreCase=true) }
     }
 
-    /** Format as the web's invariant 0.## without converting decimal money to binary floating point. */
-    internal fun price(value: JsonElement?): String? {
+    /** At most two decimals, as [language] writes them. */
+    private fun price(value: JsonElement?, language: String) = plainPrice(value)?.let { shownNumber(it, language) }
+
+    /** Format as the web's 0.## without converting decimal money to binary floating point. */
+    private fun plainPrice(value: JsonElement?): String? {
         val raw = storedDecimal(value) ?: return null
         val unsigned = raw.removePrefix("-")
         val digits = unsigned.substringAfter('.', "")
@@ -136,7 +140,7 @@ object WishScreenRules {
             val sub = if (w.botanical == null) null else formText(names.everyday(f.genus,f.species,f.cultivar)) ?: formText(f.name)
             return WishCard(w,sub,have(f,mine),orders.firstOrNull { w.id in it.wishIds },
                 plant ?: batches.firstOrNull { it.id == w.propagationId },plant != null,
-                priority(f).takeIf { it != WishPriority.Want },formText(f.foundAt),price(f.mostToPay),formText(f.notes))
+                priority(f).takeIf { it != WishPriority.Want },formText(f.foundAt),price(f.mostToPay, language),formText(f.notes))
         }
         fun shown(subjects: List<WishSubject>) = subjects.filter { searching && it.inSearch && match(it.form,query,names) }
             .sortedBy { it.name.sortName(language) }
@@ -163,7 +167,7 @@ object WishScreenRules {
             if (options.priority && priority(f) != WishPriority.Want) append(" (")
                 .append(if (priority(f) == WishPriority.MustHave) labels.mustHave else labels.maybe).append(')')
             if (options.notes) formText(f.notes)?.let { append("\n  ").append(it.replace(Regex("\\r\\n|[\\r\\n\\u000c\\u0085\\u2028\\u2029]")," ")) }
-            if (options.price) price(f.mostToPay)?.let { append("\n  ").append(labels.amount(it)) }
+            if (options.price) price(f.mostToPay, language)?.let { append("\n  ").append(labels.amount(it)) }
         }
         if (options.app) append("\n\n").append(labels.appLine)
     }

@@ -113,7 +113,7 @@ internal class PlantFormWords(private val text: PlantFormText, private val ui: F
     private fun ownField(id: String?, value: String): String {
         val field = ui.choices.fields.firstOrNull { it.id == id } ?: return value
         if (field.kind == FieldKind.Date) return runCatching { LocalDate.parse(value) }.getOrNull()?.let { ui.days.date(it, ui.today) } ?: value
-        return if (field.several) field.picks(value).joinToString(", ") else value
+        return if (field.several) field.picks(value).joinToString(", ") else field.boxed(value, text.danish)
     }
 
     private fun name(form: PlantFormDraft): String? {

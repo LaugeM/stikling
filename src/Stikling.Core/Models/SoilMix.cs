@@ -1,4 +1,4 @@
-using System.Globalization;
+using Stikling.Core.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
@@ -85,7 +85,8 @@ public sealed class SoilMix : Entity
         _ => ingredient.Name.Trim()
     };
 
-    public static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>An amount for showing, with the decimal sign of the language.</summary>
+    public static string Number(decimal value) => ShownNumber.Of(value);
 
     private IEnumerable<MixIngredient> Named() =>
         Ingredients.Where(i => !string.IsNullOrWhiteSpace(i.Name));
@@ -130,8 +131,8 @@ public sealed class SoilMix : Entity
     /// soil isn't measured any closer than that.
     /// </summary>
     public static string Volume(decimal litres) => litres < 1
-        ? $"{Math.Round(litres * 1000, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)} ml"
-        : $"{Math.Round(litres, 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture)} L";
+        ? $"{ShownNumber.Of(Math.Round(litres * 1000, MidpointRounding.AwayFromZero), "0")} ml"
+        : $"{ShownNumber.Of(Math.Round(litres, 1, MidpointRounding.AwayFromZero), "0.#")} L";
 
     /// <summary>A copy with its own ingredient list, so editing a draft can't change the original.</summary>
     public SoilMix Copy()

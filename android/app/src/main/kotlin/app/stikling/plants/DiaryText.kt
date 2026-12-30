@@ -29,9 +29,8 @@ internal class DiaryText(private val resources: Resources, private val language:
     private val numberLocale = java.util.Locale.forLanguageTag(if (language == "da") "da" else "en")
     private val numbers = decimals("0.##", numberLocale)
     private val tenths = decimals("0.#", numberLocale)
-    // A care line in the history has a dot in its water and its readings in every language, as HistoryText.RenderCare does
-    private val careWater = decimals("0.##", java.util.Locale.ENGLISH)
-    private val careReading = decimals("0.0#", java.util.Locale.ENGLISH)
+    // EC and pH in a care line keep one decimal, as HistoryText.RenderCare does
+    private val careReading = decimals("0.0#", numberLocale)
 
     private fun decimals(pattern: String, locale: java.util.Locale) =
         DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
@@ -109,10 +108,10 @@ internal class DiaryText(private val resources: Resources, private val language:
         text(if (unit == HarvestUnit.Pieces) R.string.plant_page_pieces else R.string.plant_page_grams))
 
     /** Less than a litre is shown in millilitres, as the web does. */
-    fun water(litres: String): String = litres.toBigDecimalOrNull()?.let { water(it, numbers) } ?: litres
+    fun water(litres: String): String = litres.toBigDecimalOrNull()?.let { water(it) } ?: litres
 
-    private fun water(litres: BigDecimal, format: DecimalFormat) =
-        if (litres < BigDecimal.ONE) "${format.format(litres.movePointRight(3))} ml" else "${format.format(litres)} L"
+    private fun water(litres: BigDecimal) =
+        if (litres < BigDecimal.ONE) "${numbers.format(litres.movePointRight(3))} ml" else "${numbers.format(litres)} L"
 
     fun dose(dose: CareDose): String {
         val amount = dose.amount ?: return dose.name
@@ -241,7 +240,7 @@ internal class DiaryText(private val resources: Resources, private val language:
         var what = args[0].string("enum")?.let { label(it) ?: return null } ?: args[0].string("text") ?: return null
         args[1].number()?.let { what = text(R.string.history_care_moisture, what, numbers.format(it)) }
         args[2].string("text")?.let { what = text(R.string.history_care_with, what, it) }
-        args[3].number()?.let { what = text(R.string.history_care_water, what, water(it, careWater)) }
+        args[3].number()?.let { what = text(R.string.history_care_water, what, water(it)) }
         val products = args[4].string("text")
         val note = args[5].string("text")
         if (products != null && note != null) what = text(R.string.history_care_tail_notes, what, products, note)

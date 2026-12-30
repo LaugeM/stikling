@@ -173,7 +173,8 @@ public sealed class SearchService(
         var recipe = string.IsNullOrWhiteSpace(mix.Recipe) ? null : mix.Recipe;
         var title = string.IsNullOrWhiteSpace(mix.Name) ? Strings.Shared.SearchUnnamedMix : mix.Name.Trim();
         return new(new SearchItem(SearchKind.Mix, mix.Id, title, null, recipe, false, $"soil-mixes?show={mix.Id}"),
-            Names(title, recipe),
+            // Shown as "2,5 × bark" in Danish, and still found by typing 2.5
+            Names(title, recipe, SavedText.InEnglish(() => mix.Recipe)),
             Extras(mix.Notes));
     }
 

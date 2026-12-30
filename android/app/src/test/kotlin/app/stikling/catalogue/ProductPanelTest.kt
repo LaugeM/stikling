@@ -55,6 +55,22 @@ class ProductPanelTest : GardenUiHarness() {
         Assert.assertEquals("Mine",row().txt("name"));Assert.assertEquals("Remote note",row().txt("notes"))
         Assert.assertEquals(JsonPrimitive(42),row()["extra"])
     }
+    @Test @Config(sdk=[34],qualifiers="da-rDK-w412dp-h907dp")
+    fun aNewerDoseIsAskedAboutWithACommaInDanishAndStoredWithAPoint() {
+        add("products","Silica", ""","defaultDose":0.5""")
+        show { ProductsScreen(it,back={}) };waitFor("Silica")
+        rule.onNodeWithText(app.getString(R.string.rooms_edit)).performScrollTo().performClick()
+        val field=hasSetTextAction() and hasText(app.getString(R.string.feeds_product_usual_dose))
+        rule.waitUntil(12000) { rule.onAllNodes(field).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(field).assertTextContains("0,5").performTextReplacement("1,5")
+        add("products","Silica", ""","defaultDose":2.5""")
+        rule.onNode(hasClickAction() and hasText(app.getString(R.string.feeds_save_changes))).performScrollTo().performClick()
+        waitFor(app.getString(R.string.newer_title))
+        rule.onNodeWithText("2,5",substring=true).assertExists()
+        rule.onAllNodesWithText("2.5",substring=true).assertCountEquals(0)
+        Assert.assertEquals("2.5",runBlocking { app.records.open().list(space,"products").single().data }.txt("defaultDose"))
+    }
+
     @Test fun anUnreadableProductShowsTheReadingErrorAndRetryCanRecover() {
         add("products","Synthetic unreadable", ""","per":null""")
         show { ProductsScreen(it,back={}) }

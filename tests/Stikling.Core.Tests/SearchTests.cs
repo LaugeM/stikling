@@ -589,6 +589,27 @@ public class SearchTests
 
     // The other groups
 
+    [Theory]
+    [InlineData("da", "2,5 × Bark")]
+    [InlineData("en", "2.5 × Bark")]
+    public async Task A_mix_shows_its_amounts_in_the_language_and_is_found_by_the_point_in_both(string language, string shown)
+    {
+        var mix = new SoilMix { Name = "Aroid mix", Unit = MixUnit.Parts, Ingredients = [new MixIngredient { Name = "Bark", Amount = 2.5m }] };
+        mixes.Mixes[mix.Id] = mix;
+        var was = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+
+            Assert.Equal(shown, (await Find("2.5")).Mixes.Single().Meta);
+            Assert.Equal(language == "da" ? 1 : 0, (await Find("2,5")).Mixes.Count);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = was;
+        }
+    }
+
     [Fact]
     public async Task Pots_mixes_feeds_products_recipes_and_places_are_found_by_name_and_notes()
     {

@@ -71,7 +71,7 @@ private class GardenWords(private val context: Context, private val ui: GardenUi
             key == "unit" && ui.owner.page != app.stikling.core.feeds.FeedCatalogue.SoilMix -> name(displayDoseUnit(e.content))
             key in setOf("kind","unit","nutrient") -> name(e.content)
             key == "retiredOn" -> ui.day(e.content)
-            key in setOf("amount","per","percent") && ui.language.substringBefore('-') == "da" -> e.content.replace('.', ',')
+            key in setOf("amount","per","percent","defaultDose") && ui.language.substringBefore('-') == "da" -> e.content.replace('.', ',')
             else -> e.content
         }
         is JsonArray -> e.mapNotNull { valueOf(key,it) }.joinToString("\n").ifBlank { null }
