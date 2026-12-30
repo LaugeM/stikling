@@ -23,6 +23,9 @@ class BackupPublishingTest {
         var readFails = false
         var emptyRead = false
         var corruptRead = false
+        var stopsReading = false
+        var closeFails = false
+        var nameFailsWhenFinished = false
         var size: Long? = null
         var renameAnswer: ((String) -> String)? = null
         var opened: (String) -> Unit = {}
@@ -35,7 +38,10 @@ class BackupPublishingTest {
             return actual
         }
         override fun names(): Set<String> = files.keys.toSet()
-        override fun name(document: String) = BackupDocumentName(document, renameable, size)
+        override fun name(document: String): BackupDocumentName {
+            if (nameFailsWhenFinished && files.getValue(document).isNotEmpty()) throw IOException("synthetic query failure")
+            return BackupDocumentName(document, renameable, size)
+        }
         override fun rename(document: String, name: String): String {
             if (ignoreRename) return document
             val actual = renameAnswer?.invoke(name) ?: name
@@ -45,14 +51,22 @@ class BackupPublishingTest {
         }
         override fun read(document: String): InputStream {
             if (readFails) throw IOException("synthetic read failure")
-            val bytes = files.getValue(document)
+            val bytes = files.getValue(document).copyOf()
+            if (corruptRead && bytes.isNotEmpty()) bytes[0] = (bytes[0] + 1).toByte()
             if (emptyRead) return byteArrayOf().inputStream()
-            if (corruptRead && bytes.isNotEmpty()) {
-                return bytes.copyOf().also { it[0] = (it[0] + 1).toByte() }.inputStream()
+            val stream = bytes.inputStream()
+            return object : InputStream() {
+                override fun read() = stream.read()
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (!stopsReading) return stream.read(b, off, len)
+                    val n = stream.read(b, off, minOf(3, len))
+                    if (n < 0 || stream.available() < bytes.size - 3) throw IOException("synthetic connection lost")
+                    return n
+                }
+                override fun close() { if (closeFails) throw IOException("synthetic close failure") }
             }
-            return bytes.inputStream()
         }
-        override fun remove(document: String) { if (removeWorks) files.remove(document) }
+        override fun remove(document: String) { check(removeWorks); files.remove(document) }
         override fun open(document: String): OutputStream {
             writes += document
             opened(document)
@@ -101,7 +115,8 @@ class BackupPublishingTest {
         assertEquals("earlier", docs.files[file.name]?.decodeToString())
         assertArrayEquals(file.readBytes(), docs.files["plants (2).csv"])
         assertArrayEquals(other.readBytes(), docs.files[other.name])
-        assertEquals(listOf("plants (2).csv", "second.csv"), docs.creations.drop(1))
+        // Nothing else was made on the way, since a leftover could not always be removed
+        assertEquals(listOf("plants (2).csv", "second.csv"), docs.creations)
         assertTrue(docs.files.keys.none { it.endsWith(".partial") })
     }
 
@@ -135,26 +150,27 @@ class BackupPublishingTest {
 
     @Test fun aTreeStartsWithAProvisionalNameBeforeTheFirstByte() = withExport { file ->
         val docs = Documents()
-        docs.opened = { assertTrue(docs.creations.all { name -> name.endsWith(".partial") }) }
+        docs.opened = { assertTrue(docs.files.keys.all { name -> name.endsWith(".partial") }) }
         publishBackupParts(docs, null, listOf(file)) {}
         assertArrayEquals(file.readBytes(), docs.files[file.name])
     }
 
     @Test fun aFolderThatCannotFinishRenamingDoesNotReportSuccess() = withExport { file ->
-        val docs = Documents().apply { ignoreRename = true }
+        val docs = Documents()
+        docs.opened = { docs.ignoreRename = true }
         assertTrue(runCatching { publishBackupParts(docs, null, listOf(file)) {} }.isFailure)
         assertFalse(file.name in docs.files)
     }
 
     @Test fun aDocumentThatCannotBeReadBackIsKept() = withExport { file ->
         val docs = Documents().apply { readFails = true }
-        publishBackupParts(docs, null, listOf(file)) {}
+        assertFalse("nobody has seen that it is whole", publishBackupParts(docs, null, listOf(file)) {})
         assertArrayEquals(file.readBytes(), docs.files[file.name])
     }
 
     @Test fun aDocumentThatReadsBackEmptyIsKept() = withExport { file ->
         val docs = Documents().apply { emptyRead = true }
-        publishBackupParts(docs, null, listOf(file)) {}
+        assertFalse("nobody has seen that it is whole", publishBackupParts(docs, null, listOf(file)) {})
         assertArrayEquals(file.readBytes(), docs.files[file.name])
     }
 
@@ -200,10 +216,46 @@ class BackupPublishingTest {
         assertTrue(docs.writes.isEmpty())
     }
 
-    @Test fun aPickedFileThatCannotBeReadWithNoKnownSizeIsWritten() = withExport { file ->
-        val docs = Documents().apply { create(file.name); readFails = true }
-        publishBackupParts(docs, file.name, listOf(file)) {}
-        assertArrayEquals(file.readBytes(), docs.files[file.name])
+    @Test fun aPickedFileThatReadsAsEmptyIsRefusedWhenItsSizeSaysItHasContent() = withExport { file ->
+        val original = "previous export".encodeToByteArray()
+        val docs = Documents().apply { files[file.name] = original; emptyRead = true; size = original.size.toLong() }
+        val export = runCatching { publishBackupParts(docs, file.name, listOf(file)) {} }
+        assertTrue(export.exceptionOrNull() is UnsafeBackupDestination)
+        assertArrayEquals(original, docs.files[file.name])
+    }
+
+    @Test fun aPickedFileThatCannotBeReadIsOnlyWrittenWhenItsSizeIsZero() = withExport { file ->
+        val original = "previous export".encodeToByteArray()
+        val unknown = Documents().apply { files[file.name] = original; readFails = true }
+        assertTrue(runCatching { publishBackupParts(unknown, file.name, listOf(file)) {} }.exceptionOrNull() is UnsafeBackupDestination)
+        assertArrayEquals(original, unknown.files[file.name])
+        val empty = Documents().apply { create(file.name); readFails = true; size = 0 }
+        assertFalse(publishBackupParts(empty, file.name, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), empty.files[file.name])
+    }
+
+    @Test fun halfACopyIsEmptiedInAPlaceThatCanNeitherRenameNorRemove() = withExport { file ->
+        val docs = Documents().apply { renameable = false; removeWorks = false; fullDisk = true }
+        assertTrue(runCatching { publishBackupParts(docs, null, listOf(file)) {} }.isFailure)
+        assertEquals(0, docs.files.getValue(file.name).size)
+    }
+
+    @Test fun wrongBytesAreFoundAlsoWhenReadingStopsAfterThem() = withExport { file ->
+        val docs = Documents().apply { corruptRead = true; stopsReading = true }
+        assertTrue(runCatching { publishBackupParts(docs, null, listOf(file)) {} }.exceptionOrNull() is IOException)
+        assertTrue(docs.files.isEmpty())
+        val right = Documents().apply { stopsReading = true }
+        assertFalse(publishBackupParts(right, null, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), right.files[file.name])
+    }
+
+    @Test fun aGoodCopyIsNotRemovedWhenClosingOrAskingForItsNameFails() = withExport { file ->
+        val close = Documents().apply { closeFails = true }
+        assertTrue(publishBackupParts(close, null, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), close.files[file.name])
+        val name = Documents().apply { nameFailsWhenFinished = true }
+        publishBackupParts(name, null, listOf(file)) {}
+        assertArrayEquals(file.readBytes(), name.files[file.name])
     }
 
     @Test fun aGoodSavePublishesEachVerifiedPartWithoutReplacingAnOlderCopy() = withExport { file ->

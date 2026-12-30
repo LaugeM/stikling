@@ -25,6 +25,8 @@
     <string name="backup_target">Restore into %1$s</string>
     <string name="backup_saving">Saving the backup…</string>
     <string name="backup_saved">Backup saved.</string>
+    <string name="backup_unchecked">The backup is saved, but Stikling couldn\'t read it back to check it, so it doesn\'t count as your last backup. Look at the file where you saved it, or save one somewhere else.</string>
+    <string name="backup_export_unchecked">The files are saved, but Stikling couldn\'t read them back to check them. Look at them where you saved them.</string>
     <string name="backup_unknown">This backup also holds things this version of the app doesn\'t know. They are left out. Keep the file, and restore it again after you have updated the app.</string>
     <string name="backup_restored">Backup restored.</string>
     <string name="backup_restore_failed">Couldn\'t restore that backup. Nothing was changed.</string>
@@ -77,5 +79,5 @@
     <string name="backup_guess">Probably grown from</string>
     <string name="backup_reference">Reference photo</string>
     <string name="backup_no_originals">This backup has no full-size photos. You can restore the records and any thumbnails it contains.</string>
-    <string name="backup_choose_safe_destination">Choose a new file. The one you picked already has content, and nothing was replaced.</string>
+    <string name="backup_choose_safe_destination">Choose a new file. The one you picked already has content or can\'t be read, and nothing was replaced.</string>
 </resources>

@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
 /** One directory grant or one file picked for this export. The provider owns the document names. */
@@ -24,61 +25,41 @@ internal interface BackupDocuments<D : Any> {
 
 internal class UnsafeBackupDestination : IOException()
 
-/** Copy each part to its destination. A copy that takes a provisional name keeps it until its
- * bytes are verified; a copy that can't be renamed is written under its final name at once. */
+/**
+ * Copy each part to its destination. A copy keeps a provisional name until its bytes are verified. In
+ * a place that can't rename it is written under its final name at once, and emptied if it can't be
+ * finished or removed.
+ *
+ * False when a copy was saved but could not be read back, so nobody knows whether it is whole.
+ */
 internal suspend fun <D : Any> publishBackupParts(
     documents: BackupDocuments<D>, picked: D?, parts: List<File>, checkActive: () -> Unit,
-) {
+): Boolean {
     require(picked == null || parts.size == 1)
+    var checked = true
     val created = mutableListOf<D>()
     // Index in created and final name of each copy still waiting for its final rename.
     val finals = mutableListOf<Pair<Int, String>>()
-    // Once a folder copy turned out not to take a provisional name, later parts are created
-    // under their real names at once.
-    var provisionalNames = true
     try {
         for (part in parts) {
             currentCoroutineContext().ensureActive()
             checkActive()
-            val provisional = "stikling-${java.util.UUID.randomUUID()}.partial"
-            val document: D = if (picked != null) {
-                val info = documents.name(picked)
-                // A picker can return an existing file. Never truncate or delete someone else's backup.
-                if (hasContent(documents, picked, info)) throw UnsafeBackupDestination()
-                created += picked
-                if (info != null && info.canRename) {
-                    // Stage the picked file under a provisional name, as a folder child is. A rename
-                    // that throws or answers with another name leaves the file written as it is.
-                    val staged = try { documents.rename(picked, provisional) }
-                        catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { picked }
-                    created[created.lastIndex] = staged
-                    // Whatever name it has now, it gets its own back at the end.
-                    if (documents.name(staged)?.value != info.value) finals += created.lastIndex to info.value
-                    staged
-                } else picked
-            } else if (provisionalNames) {
-                val staged = documents.create(provisional)
-                created += staged
-                val info = documents.name(staged)
-                if (info != null && info.canRename && info.value.endsWith(".partial")) {
-                    finals += created.lastIndex to part.name
-                    staged
-                } else {
-                    // The provisional copy is of no use here. Remove it and create the part under
-                    // its real name, so an older backup is never overwritten.
-                    try {
-                        documents.remove(staged)
-                        created.removeAt(created.lastIndex)
-                    } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { /* It stays in created, and the cleanup tries again. */ }
-                    provisionalNames = false
-                    documents.create(availableName(part.name, documents.names())).also { created += it }
-                }
-            } else {
-                documents.create(availableName(part.name, documents.names())).also { created += it }
+            // A picker can return an existing file. Never truncate or delete someone else's backup.
+            if (picked != null && mayHaveContent(documents, picked, documents.name(picked))) throw UnsafeBackupDestination()
+            val document = picked ?: documents.create(availableName(part.name, documents.names()))
+            created += document
+            val info = documents.name(document)
+            if (info?.canRename == true) {
+                // A rename that throws leaves the file to be written as it is.
+                val staged = try { documents.rename(document, "stikling-${java.util.UUID.randomUUID()}.partial") }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { document }
+                created[created.lastIndex] = staged
+                // Whatever name it has now, it gets its own back at the end.
+                if (documents.name(staged)?.value != info.value)
+                    finals += created.lastIndex to if (picked == null) part.name else info.value
             }
-            writePart(documents, document, part, checkActive)
+            if (!writePart(documents, created.last(), part, checkActive)) checked = false
         }
         for ((index, base) in finals) {
             currentCoroutineContext().ensureActive()
@@ -89,35 +70,66 @@ internal suspend fun <D : Any> publishBackupParts(
             // in .partial is not.
             val renamed = try { documents.rename(created[index], target) }
                 catch (e: CancellationException) { throw e }
-                catch (_: Exception) { created[index] }
-            created[index] = renamed
-            val ended = documents.name(renamed)?.value
-            if (ended != target && (ended == null || ".partial" in ended)) throw IOException("The copy kept its provisional name")
+                catch (_: Exception) { null }
+            if (renamed != null) created[index] = renamed
+            val ended = try { documents.name(created[index])?.value }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
+            when {
+                ended == null && renamed == null -> throw IOException("The copy kept its provisional name")
+                // Renamed, but the name can't be read. A good copy is never removed for that.
+                ended == null -> checked = false
+                ended != target && ".partial" in ended -> throw IOException("The copy kept its provisional name")
+            }
         }
     } catch (failure: Throwable) {
-        for (document in created) {
-            try { documents.remove(document) } catch (_: Exception) { /* A partial name remains if cleanup is refused. */ }
-        }
+        for (document in created) discard(documents, document)
         throw failure
     }
+    return checked
 }
 
-// Write the part and read it back. A copy that can't be opened for reading counts as written.
-private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit) {
-    documents.open(document).use { output -> part.inputStream().use { it.copyPart(output, checkActive) } }
-    val stored = try { documents.read(document) } catch (_: Exception) { null }
-    if (stored != null) stored.use { verifyCopy(part, it, checkActive) }
-}
-
-// A picked file that already has content is never written into. When it can't be read, only a
-// size of zero or one the provider doesn't tell counts as empty.
-private fun <D : Any> hasContent(documents: BackupDocuments<D>, document: D, info: BackupDocumentName?): Boolean {
+// Remove a copy that can't be used. Where that is refused it is emptied, so half a backup is never
+// taken for a whole one.
+private fun <D : Any> discard(documents: BackupDocuments<D>, document: D) {
     try {
-        documents.read(document).use { return it.read() != -1 }
+        documents.remove(document)
     } catch (_: Exception) {
-        // A cloud file may not be ready to read yet. Fall back to the size the provider tells.
+        try { documents.open(document).close() } catch (_: Exception) { /* The place refuses everything. */ }
     }
-    return info?.size?.let { it > 0 } == true
+}
+
+// Write the part and read it back. A cloud folder may not have the copy ready at once, so it gets a
+// little time. False when it still can't be read.
+private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit): Boolean {
+    documents.open(document).use { output -> part.inputStream().use { it.copyPart(output, checkActive) } }
+    for (wait in listOf(0L, 300L, 1_000L)) {
+        delay(wait)
+        val stored = try { documents.read(document) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { continue }
+        try {
+            if (verifyCopy(part, stored, checkActive)) return true
+        } finally {
+            // The bytes are compared by now, so a close that fails says nothing about the copy.
+            try { stored.close() } catch (_: Exception) { }
+        }
+    }
+    return false
+}
+
+// Whether a picked file has content, or can't be shown to be empty. It is never written into then.
+private fun <D : Any> mayHaveContent(documents: BackupDocuments<D>, document: D, info: BackupDocumentName?): Boolean {
+    val size = info?.size
+    if (size != null && size > 0) return true
+    return try {
+        documents.read(document).use { it.read() != -1 }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // A new cloud file may not be ready to read yet. Then only a size of zero says it is empty.
+        size == null
+    }
 }
 
 // Keep any previous export. This follows the browser writer's name (2), name (3), … rule.
@@ -131,10 +143,9 @@ private fun availableName(name: String, names: Set<String>): String {
     return next
 }
 
-// Compare the stored copy with the part. Wrong bytes, an early end after at least one byte, or
-// more bytes than were written fail the copy. Reading that throws, or an empty copy, counts as
-// written: a cloud folder may not have the file ready yet.
-private suspend fun verifyCopy(source: File, stored: InputStream, checkActive: () -> Unit) {
+// Compare the stored copy with the part. Wrong bytes, an early end after at least one byte, or more
+// bytes than were written fail the copy. False when it reads as empty or reading it stops.
+private suspend fun verifyCopy(source: File, stored: InputStream, checkActive: () -> Unit): Boolean {
     val expected = ByteArray(64 * 1024)
     val actual = ByteArray(expected.size)
     var compared = 0L
@@ -145,6 +156,7 @@ private suspend fun verifyCopy(source: File, stored: InputStream, checkActive: (
             val count = input.read(expected)
             if (count < 0) break
             var got = 0
+            var stopped = false
             try {
                 while (got < count) {
                     val n = stored.read(actual, got, count - got)
@@ -154,21 +166,22 @@ private suspend fun verifyCopy(source: File, stored: InputStream, checkActive: (
             } catch (_: EOFException) {
                 // The end of the stored copy, handled below.
             } catch (_: IOException) {
-                // Reading threw and it is not the end of the file. The copy counts as written.
-                return
+                stopped = true
             }
+            // What was read has to be right, also when reading stopped after it.
+            for (index in 0 until got) if (actual[index] != expected[index]) throw IOException("Incomplete export copy")
+            if (stopped) return false
+            compared += got
             if (got < count) {
-                // The stored copy ended early. Completely empty is kept; ending after bytes is not.
-                if (compared + got == 0L) return
+                if (compared == 0L) return false
                 throw IOException("Incomplete export copy")
             }
-            for (index in 0 until count) if (actual[index] != expected[index]) throw IOException("Incomplete export copy")
-            compared += count
         }
-        val extra = try { stored.read() } catch (_: IOException) { null }
-        if (extra == null) return // Reading threw. The copy counts as written.
+        // Every byte is there. More of them than were written is not the same file.
+        val extra = try { stored.read() } catch (_: IOException) { -1 }
         if (extra != -1) throw IOException("Incomplete export copy")
     }
+    return true
 }
 
 internal suspend fun InputStream.copyPart(output: OutputStream, checkActive: () -> Unit = {}) {

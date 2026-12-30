@@ -65,6 +65,9 @@ internal fun BackupWriteResult.outcome() = when {
     else -> BackupOutcome(R.string.backup_partial, missingPhotos + missingThumbnails, missingFiles)
 }
 
+// A list of what is missing says more than that the file could not be checked, so it stays.
+private fun BackupOutcome.uncheckedMessage() = if (photos == 0 && files == 0) R.string.backup_unchecked else message
+
 internal sealed interface BackupState {
     data class Idle(val outcome: BackupOutcome? = null) : BackupState
     data class Busy(val message: Int) : BackupState
@@ -112,15 +115,15 @@ internal class BackupViewModel(
         BackupOutcome(if (uri == null) R.string.backup_folder_stopped else R.string.backup_folder_set)
     }
 
-    private suspend fun save(folder: File, names: List<String>, tree: Uri? = null) {
+    /** False when the files are saved but could not be read back. */
+    private suspend fun save(folder: File, names: List<String>, tree: Uri? = null): Boolean {
         val parts = names.map { File(folder, it) }
         fun checkActive() = check(app.sync.state.value.active == active)
         checkActive()
         if (tree != null) {
             mutable.value = BackupState.Busy(R.string.backup_saving)
             try {
-                app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
-                return
+                return app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -132,28 +135,28 @@ internal class BackupViewModel(
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
         mutable.value = BackupState.Busy(R.string.backup_saving)
-        app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+        return app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
     }
 
     fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
         run(R.string.backup_export_busy, R.string.backup_export_failed) { folder ->
             val (names, result) = app.prepareExport(active, folder, type, gone, references)
-            if (names.isNotEmpty()) save(folder, names)
-            result
+            if (names.isEmpty() || save(folder, names)) result else BackupOutcome(R.string.backup_export_unchecked)
         }
 
     fun make(pages: BackupPages? = null) = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
         val options = choices.options.value
         val readable = if (options.readable) pages ?: BackupPages(app.resources) else null
         val (result, day) = app.sync.export(active, folder, options.small, readable)
-        save(folder, result.fileNames, options.folder)
+        val checked = save(folder, result.fileNames, options.folder)
         // As on the web, an incomplete backup is saved anyway but isn't the last one, so the date and
         // the reminder stay as they were.
-        if (result.complete) {
+        // Neither is one nobody could read back.
+        if (result.complete && checked) {
             app.backupDays.save(active.space, day)
             app.sync.backupSaved(active)
         }
-        result.outcome()
+        result.outcome().let { if (checked) it else it.copy(message = it.uncheckedMessage()) }
     }
 
     fun read(uris: List<Uri>) {
@@ -251,10 +254,10 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 private const val WORK_FOLDER = "backup-"
 
 // The public copy is separate from making/validating the private cache ZIPs.
-internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, checkActive: () -> Unit) {
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, checkActive: () -> Unit): Boolean {
     val resolver = this
     val parent = if (useTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else null
-    publishBackupParts(object : BackupDocuments<Uri> {
+    return publishBackupParts(object : BackupDocuments<Uri> {
         override fun create(name: String): Uri =
             checkNotNull(DocumentsContract.createDocument(resolver, checkNotNull(parent), "application/octet-stream", name))
         override fun names(): Set<String> {
@@ -278,7 +281,7 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, use
         override fun read(document: Uri): InputStream = checkNotNull(resolver.openInputStream(document))
         override fun remove(document: Uri) {
             if (document.scheme == ContentResolver.SCHEME_FILE) Files.deleteIfExists(File(checkNotNull(document.path)).toPath())
-            else DocumentsContract.deleteDocument(resolver, document)
+            else check(DocumentsContract.deleteDocument(resolver, document))
         }
     }, if (useTree) null else uri, parts, checkActive)
 }

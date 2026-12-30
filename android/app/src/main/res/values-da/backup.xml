@@ -25,6 +25,8 @@
     <string name="backup_target">Gendan i %1$s</string>
     <string name="backup_saving">Gemmer sikkerhedskopien…</string>
     <string name="backup_saved">Sikkerhedskopien er gemt.</string>
+    <string name="backup_unchecked">Sikkerhedskopien er gemt, men Stikling kunne ikke læse den igen for at tjekke den. Derfor tæller den ikke som din seneste. Se efter filen dér, hvor du gemte den, eller gem en et andet sted.</string>
+    <string name="backup_export_unchecked">Filerne er gemt, men Stikling kunne ikke læse dem igen for at tjekke dem. Se efter dem dér, hvor du gemte dem.</string>
     <string name="backup_unknown">Sikkerhedskopien indeholder også noget som denne version af appen ikke kender. Det bliver udeladt. Behold filen, og gendan den igen når du har opdateret appen.</string>
     <string name="backup_restored">Sikkerhedskopien er gendannet.</string>
     <string name="backup_restore_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
@@ -77,5 +79,5 @@
     <string name="backup_guess">Formentlig fra</string>
     <string name="backup_reference">Referencebillede</string>
     <string name="backup_no_originals">Denne sikkerhedskopi har ingen billeder i fuld størrelse. Du kan gendanne oplysningerne og de miniaturebilleder der er med.</string>
-    <string name="backup_choose_safe_destination">Vælg en ny fil. Den du valgte har allerede indhold, og intet blev erstattet.</string>
+    <string name="backup_choose_safe_destination">Vælg en ny fil. Den du valgte har allerede indhold eller kan ikke læses, og intet blev erstattet.</string>
 </resources>
