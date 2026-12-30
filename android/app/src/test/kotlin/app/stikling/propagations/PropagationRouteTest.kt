@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -292,6 +293,49 @@ class PropagationRouteTest {
         waitForPart("A grown one in a shop")
         ui.onNodeWithContentDescription("Close photo").performClick()
         ui.onNodeWithText("A grown one in a shop", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhotoAskedForFromAllPhotosOpensOnceAndStaysClosed() {
+        val newest = "abcdef00-1234-4567-89ab-000000000003"
+        val oldest = "abcdef00-1234-4567-89ab-000000000004"
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                batch("Basil"),
+                RawRecord.read(main, "photos",
+                    """{"id":"$newest","subjectId":"$id","subjectType":"Propagation","takenAt":"2026-03-02T12:00:00Z","description":"Newest leaf"}"""),
+                RawRecord.read(main, "photos",
+                    """{"id":"$oldest","subjectId":"$id","subjectType":"Propagation","takenAt":"2026-02-02T12:00:00Z","description":"Oldest leaf"}"""),
+            ))
+        }
+        // Set to take the route out of the composition and put it back, as a turn of the phone saves and restores it
+        val shown = mutableStateOf(true)
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val holder = rememberSaveableStateHolder()
+                    if (shown.value) holder.SaveableStateProvider("route") {
+                        PropagationRoute(CollectionView(), start = id, startPhoto = oldest, onBack = {}) { _, _ -> }
+                    }
+                }
+            }
+        }
+        waitFor("By the window")
+        // The viewer opens at the photo asked for, not at the cover
+        waitForPart("Oldest leaf")
+        ui.onNodeWithContentDescription("Close photo").assertExists()
+        ui.onNodeWithContentDescription("Close photo").performClick()
+        ui.onNodeWithContentDescription("Close photo").assertDoesNotExist()
+        ui.onNodeWithText("Oldest leaf", substring = true).assertDoesNotExist()
+        // Away and back again, as a turn of the phone would save and restore the route: it stays closed
+        shown.value = false
+        ui.waitForIdle()
+        shown.value = true
+        ui.waitForIdle()
+        waitFor("By the window")
+        ui.waitForIdle()
+        ui.onNodeWithContentDescription("Close photo").assertDoesNotExist()
+        ui.onNodeWithText("Oldest leaf", substring = true).assertDoesNotExist()
     }
 
     /** The small photo, by what TalkBack says a tap on it does. */

@@ -1,0 +1,18 @@
+<resources>
+    <string name="all_photos_title">All photos</string>
+    <string name="all_photos_plant_label">Plant</string>
+    <string name="all_photos_all_plants">All plants</string>
+    <string name="all_photos_room_label">Room</string>
+    <string name="all_photos_all_rooms">All rooms</string>
+    <string name="all_photos_tag_label">Tag</string>
+    <string name="all_photos_all_tags">All tags</string>
+    <string name="all_photos_empty">Photos you add to plants and cuttings show here.</string>
+    <string name="all_photos_empty_link">See your plants</string>
+    <string name="all_photos_no_match">No photos match.</string>
+    <string name="all_photos_tile_label">%1$s, %2$s</string>
+    <string name="all_photos_show_earlier">Show earlier</string>
+    <string name="all_photos_read_failed">Couldn’t read the photos.</string>
+    <string name="all_photos_filter_value">%1$s: %2$s</string>
+    <string name="all_photos_format_month">LLLL yyyy</string>
+    <string name="all_photos_format_day">d MMM yyyy</string>
+</resources>

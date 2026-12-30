@@ -116,6 +116,9 @@ internal interface SyncJobs {
 private class Run {
     val end = CompletableDeferred<RunEnd>()
 
+    /** The collections it pulled all of. Read after [end]. */
+    var pulled = emptySet<RecordSpace>()
+
     /** A job waits for this run and tries again itself if the run fails. */
     var job = false
 }
@@ -159,6 +162,9 @@ internal class AppSync(
         Log.w("AppSync", "Seller or container adoption failed: ${it.javaClass.name}")
     },
     private val clearViewerCopies: () -> Unit = {},
+    private val sendPageRenames: suspend (Login, String, String) -> Unit = { _, _, _ -> },
+    /** The tag renames [sendPageRenames] still has to send for a collection. */
+    private val pageRenames: suspend (RecordSpace) -> Set<String> = { emptySet() },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -247,6 +253,7 @@ internal class AppSync(
         if (login === expected) {
             current = null
             settled = end == RunEnd.Done
+            run.pulled = pulled.toSet()
             // A run the app was too old for gets no job, since another try can't succeed.
             if (end == RunEnd.Failed && !run.job) queueJob()
         }
@@ -614,6 +621,25 @@ internal class AppSync(
         }
     }
 
+    /**
+     * Syncs, and says whether everything in [active]'s collection was fetched after this call. Without an
+     * account it is all here already.
+     */
+    suspend fun pullNow(active: ActiveRecords): Boolean {
+        val expected = active.login ?: return true
+        val run = request(expected) ?: return false
+        run.end.await()
+        return active.space in run.pulled
+    }
+
+    /** A received copy stages images and records under one receipt, like a backup restore. */
+    suspend fun commitReceived(active: ActiveRecords, action: suspend () -> Unit) = operations.withLock {
+        fetches.withLock {
+            check(active.canEdit && active == state.value.active)
+            action()
+        }
+    }
+
     suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
         fun checkAccess() {
             check(active.canEdit && active == state.value.active)
@@ -699,6 +725,8 @@ internal class AppSync(
             .fetchFile(collection, id)
     }
 
+    private suspend fun removal() = LocalRemoval(open(), media(), forget, pageRenames)
+
     /** What each person has on this phone from a sign-in, whoever is signed in now. */
     suspend fun beforeLeaving(active: ActiveRecords): Waiting {
         val expected = checkNotNull(active.login)
@@ -710,7 +738,7 @@ internal class AppSync(
         if (active != state.value.active || state.value.memberships.none { it.id == active.collectionId && !it.isOwner }) {
             throw SyncHttpException(409)
         }
-        return LocalRemoval(open(), media(), forget).beforeLeaving(checkNotNull(active.personId), active.space)
+        return removal().beforeLeaving(checkNotNull(active.personId), active.space)
     }
 
     /** Keep this copy for the usual removal warning, even if it was the main collection. */
@@ -744,7 +772,7 @@ internal class AppSync(
         null
     }
 
-    suspend fun onPhone(): List<OnPhone> = LocalRemoval(open(), media(), forget).people()
+    suspend fun onPhone(): List<OnPhone> = removal().people()
 
     /**
      * Removes what [person] has on this phone, unless they are signed in or something is only here
@@ -758,7 +786,7 @@ internal class AppSync(
             fetches.withLock {
                 withContext(NonCancellable) {
                     check(isAway(person)) { "This person is signed in." }
-                    LocalRemoval(open(), media(), forget).remove(person, accepted)
+                    removal().remove(person, accepted)
                 }
             }
         }
@@ -843,6 +871,18 @@ internal class AppSync(
                 reschedule()
             }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
+            for (member in me.collections) {
+                val result = run.collections[member.id] ?: continue
+                // A record the server refuses can stay refused, and the web sends the renames then too.
+                if (member.role != CollectionRole.Editor || result.more) continue
+                try {
+                    sendPageRenames(expected, me.personId, member.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A pending page rename retries next sync without failing the record sync.
+                }
+            }
             // A move that failed is tried again soon. One that waits for a role would only fail again.
             done = run.settled() && moved != Moved.Failed
             val refused = run.collections.values.sumOf { it.media?.refused ?: 0 }
@@ -966,6 +1006,7 @@ internal class AppSync(
             val files = media()
             // What the role doesn't let a sync send isn't waiting for one.
             if (member.role.sendsPhotos) total += files.photoUploads(space, null, Int.MAX_VALUE).size
+            if (member.role == CollectionRole.Editor) total += pageRenames(space).size
             if (member.role.sendsFiles) total += files.fileUploads(space, null, Int.MAX_VALUE).size
         }
         return total

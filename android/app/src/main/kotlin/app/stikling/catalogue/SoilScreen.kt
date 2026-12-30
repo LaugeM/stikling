@@ -32,7 +32,7 @@ import kotlinx.serialization.json.*
     "stock"->StockSheet(ui)
     "retire","used","removeBatch","removeSoilMixing"->SoilConfirm(ui)
 }}, backLabel = backLabel, shownId = shownId)
-@Composable private fun soilVolume(litres:String)=localDecimal(SoilMixPageRules.volumeLabel(litres))
+@Composable private fun soilVolume(litres:String)=SoilMixPageRules.volumeLabel(litres,stringResource(R.string.today_language))
 
 /** The ingredients in one line, as the rules write it, with the amounts in the reader's language. */
 @Composable private fun recipeText(mix:SoilMixDraft):String {

@@ -40,10 +40,9 @@ class MoreStackTest {
     fun moreHasHeadingsForTheGroupsWithPages() {
         app.onNodeWithText("More").performClick()
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        for (title in listOf("CARE", "COLLECTION", "ROOMS", "SUPPLIES", "SETTINGS")) {
+        for (title in listOf("CARE", "COLLECTION", "ROOMS", "SUPPLIES", "LOOK UP", "SETTINGS")) {
             app.onNodeWithText(title).assert(heading)
         }
-        app.onNodeWithText("LOOK UP").assertDoesNotExist()
         app.onNodeWithText("All supplies").assertExists()
         app.onNodeWithText("Sellers").assertExists()
     }

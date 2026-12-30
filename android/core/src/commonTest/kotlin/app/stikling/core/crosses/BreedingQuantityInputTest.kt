@@ -49,6 +49,28 @@ class BreedingQuantityInputTest {
         }
     }
 
+    @Test fun aCountThatMayBeThousandsIsAskedAboutButAWeightOrAnAmountLeftAsItWasIsNot() {
+        for ((kind, field) in kinds) {
+            fun save(from: JsonElement, typed: String, unit: JsonElement): RawRecord {
+                val row = opened(kind, field)
+                val old = RawRecord.read(ctx.space, kind.wire,
+                    JsonObject(row.data + mapOf(field to from, field + "Unit" to JsonPrimitive("Seeds"))).toString())
+                val fields = JsonObject(breedingFields(kind, old.data) +
+                    mapOf(field to JsonPrimitive(typed), field + "Unit" to unit))
+                val pages = BreedingPages(ctx.space, listOf(old), ctx.zone, "da", CollectionRole.Editor)
+                val write = BreedingEditRules.save(kind, old, old, id, fields, pages, null, ctx, day,
+                    CollectionRole.Editor, EditAnswers()).singleOrNull() as RecordWrite.Edit?
+                return write?.let { old.editToSave(it.edits) } ?: old
+            }
+            for (typed in listOf("1,125", "1.125", "12.000")) for (unit in listOf(JsonPrimitive("Seeds"), JsonNull)) {
+                val e = assertFailsWith<InvalidBreedingFields>("$kind $typed") { save(JsonPrimitive(3), typed, unit) }
+                assertEquals(listOf("amount_grouped"), e.keys)
+            }
+            assertEquals(JsonPrimitive(1.125), save(JsonPrimitive(3), "1,125", JsonPrimitive("Grams")).data[field])
+            assertEquals(JsonPrimitive(1.125), save(JsonPrimitive(1.125), "1,125", JsonPrimitive("Seeds")).data[field])
+        }
+    }
+
     @Test fun retypingTheOriginalNumberDoesNotOverwriteANewerRemoteAmount() {
         for ((kind, field) in kinds) {
             val old = opened(kind, field)

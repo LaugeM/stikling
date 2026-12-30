@@ -1,6 +1,5 @@
 @* The plant list as a table, one column per detail. Tapping a heading sorts by it. The name column stays in
    place when the rest scrolls sideways. In select mode a row is a checkbox instead of a link. *@
-@using System.Globalization
 @using Stikling.Core.Selection
 @using CoreTable = Stikling.Core.Plants.PlantTable
 @inject CoverPhotos Covers
@@ -150,7 +149,7 @@
             PlantColumn.Origin => @<text>@Labels.For(plant.Origin)</text>,
             PlantColumn.Raised => @<text>@(plant.Raised is { } raised ? Labels.For(raised) : null)</text>,
             PlantColumn.Source => @<text>@plant.Source</text>,
-            PlantColumn.Price => @<text>@plant.PricePaid?.ToString("0.##", CultureInfo.InvariantCulture)</text>,
+            PlantColumn.Price => @<text>@(plant.PricePaid is { } price ? ShownNumber.Of(price) : null)</text>,
             PlantColumn.Medium => @<text>@Labels.For(plant.Medium)</text>,
             PlantColumn.LikesLight => @<text>@(plant.LikesLight is { } wantsLight ? Labels.For(wantsLight) : null)</text>,
             PlantColumn.LikesWater => @<text>@(plant.LikesWater is { } wantsWater ? Labels.For(wantsWater) : null)</text>,

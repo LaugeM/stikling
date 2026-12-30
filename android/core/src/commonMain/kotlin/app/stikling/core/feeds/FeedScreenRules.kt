@@ -134,7 +134,7 @@ object FeedScreenRules {
         val rows=initial(FeedCatalogue.Product,product).screenRows("nutrients")
         return FeedNutrients(rows.map { it.getValue("nutrient").jsonPrimitive.content },
             rows.associate { it.getValue("nutrient").jsonPrimitive.content to FeedScreenNumbers.ratio(
-                requireNotNull(storedDecimal(it.webField("percent"))),"1","1",0,2) },
+                requireNotNull(storedDecimal(it.webField("percent"))),"1","1",0,28) },
             rows.mapNotNull { it.getValue("nutrient").jsonPrimitive.content.takeIf { name -> name.toIntOrNull()!=null } }.toSet())
     }
     fun productChoices(sorted: List<JsonObject>, draft: JsonObject)=sorted.filterNot { p ->
@@ -219,14 +219,14 @@ class FeedScreenActions(context: WriteContext,role: CollectionRole) {
         if (prior == null) return feed.saveProduct(form,nutrients.fields(),null)
         val fields=JsonObject(form.except(setOf("nutrients")))
         val shown=FeedScreenRules.productNutrients(prior.data)
-        // Display precision is not storage precision. A note-only edit leaves the entire column alone.
+        // The boxes have every decimal, but a number can be stored in another spelling. A note-only edit leaves the entire column alone.
         if (shown.fields() == nutrients.fields()) return feed.save(FeedCatalogue.Product,fields,prior)
 
         val raw=prior.data.screenRows("nutrients")
         val byName=shown.listed.zip(raw).toMap()
         val rows=JsonArray(nutrients.fields().mapNotNull { (name,text) ->
             val old=byName[name]
-            if (old!=null && shown.text[name]==text) return@mapNotNull old
+            if (old!=null && shown.text[name]==text.replace(',','.')) return@mapNotNull old
             val parsed=FeedScreenRules.enteredRows(listOf(name to text),shown.existingNumbers).singleOrNull()?.jsonObject
                 ?: return@mapNotNull null
             if (old==null) return@mapNotNull parsed

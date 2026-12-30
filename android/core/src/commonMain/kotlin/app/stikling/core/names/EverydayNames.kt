@@ -10,7 +10,9 @@ internal data class EverydayPlant(
 
 /** The names people call plants by in one language, as in the web's `everyday-names.da.json`. */
 @Serializable
-class EverydayNames internal constructor(internal val language: String, internal val plants: List<EverydayPlant> = emptyList()) {
+class EverydayNames internal constructor(
+    internal val language: String, internal val plants: List<EverydayPlant> = emptyList(), val sources: List<NameSource> = emptyList(),
+) {
     companion object {
         fun read(json: String) = nameJson.decodeFromString<EverydayNames>(json)
     }

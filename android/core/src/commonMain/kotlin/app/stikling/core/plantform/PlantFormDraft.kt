@@ -4,6 +4,7 @@ import app.stikling.core.care.WateringForm
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditShape
 import app.stikling.core.edits.changedSinceMade
+import app.stikling.core.names.NameInUse
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Plant
@@ -332,7 +333,8 @@ data class PlantFormDraft(
         val getAgain = GetAgainName.entries.map { it.name }
 
         /** A new plant got today. With a [parent] it starts as a young plant from it, as `PlantForms.NewAsync` fills it in. */
-        internal fun new(id: String, today: LocalDate, quarantineNew: Boolean, days: Int, parent: PlantRow?, parentId: String?, placeId: String?): PlantFormDraft {
+        internal fun new(id: String, today: LocalDate, quarantineNew: Boolean, days: Int, parent: PlantRow?, parentId: String?, placeId: String?,
+                         name: NameInUse? = null): PlantFormDraft {
             val fields = JsonObject(PlantRow.defaults.filterKeys { it in PlantRecordRules.changeable })
             var draft = PlantFormDraft(id, true, fields, fields).date("acquiredOn", today)
             if (parent != null) {
@@ -340,6 +342,8 @@ data class PlantFormDraft(
                 for (key in listOf("genus", "species", "cultivar", "nameNote")) draft = draft.pick(key, parent.text(key))
                 draft = draft.pick("nameQualifier", parent.tolerant("nameQualifier", SurenessName.entries)?.name)
             }
+            if (parent == null && name != null)
+                draft = draft.write("genus", name.genus.orEmpty()).write("species", name.species.orEmpty()).write("cultivar", name.cultivar.orEmpty())
             draft = draft.pickOrigin(if (parent != null) PlantOriginName.Propagated.name else PlantOriginName.Purchased.name, today, quarantineNew, days)
             return draft.copy(opened = draft.values)
         }

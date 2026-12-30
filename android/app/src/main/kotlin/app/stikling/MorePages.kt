@@ -55,7 +55,9 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.breeding_nav_book, CrossBookPage),
     MoreEntry(MoreGroup.Collection, R.string.more_propagation_results, PropagationResultsDestination),
     MoreEntry(MoreGroup.Collection, R.string.photos_title),
+    MoreEntry(MoreGroup.Collection, R.string.receive_title, ReceivePage()),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
+    MoreEntry(MoreGroup.Collection, R.string.collection_title, YourCollectionPage),
     MoreEntry(MoreGroup.Collection, R.string.today_stocktake, MoreDestination.Stocktake, editorOnly = true),
     MoreEntry(MoreGroup.Collection, R.string.more_year, YearDestination),
     MoreEntry(MoreGroup.Collection, R.string.plant_form_tags, TagsPage, editorOnly = true),
@@ -73,6 +75,8 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Supplies, R.string.soil_mixes_mixes_title, CataloguePageDestination(CatalogueDestination.Soil), editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.feeds_products_title, CataloguePageDestination(CatalogueDestination.Products), editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.feeds_feeds_title, CataloguePageDestination(CatalogueDestination.Feeds)),
+    MoreEntry(MoreGroup.LookUp, R.string.dictionary_title, PlantDictionaryPage),
+    MoreEntry(MoreGroup.LookUp, R.string.plant_names_title, PlantNamesPage),
     MoreEntry(MoreGroup.LookUp, R.string.guides_help_guides, GuidesPage),
     MoreEntry(MoreGroup.LookUp, R.string.guides_help_help, HelpPage),
     MoreEntry(MoreGroup.LookUp, R.string.guides_help_whats_new, WhatsNewPage),
@@ -80,6 +84,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.plant_form_fields, OwnFieldsDestination, editorOnly = true),
+    MoreEntry(MoreGroup.Settings, R.string.publish_title, PublicDestination),
     MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
 
@@ -92,6 +97,9 @@ internal class MorePageContext(
     val awayNavId: Int,
     val addPlant: () -> Unit,
     val addBatch: () -> Unit,
+    /** Opens the list of plants without the filters and pages it was left with. */
+    val showPlants: () -> Unit = {},
+    val showPropagations: () -> Unit = {},
 )
 
 // The nested names are also the type names in stacks saved by earlier versions.

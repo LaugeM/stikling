@@ -4,6 +4,7 @@ import app.stikling.ActiveRecords
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditQuestion
+import app.stikling.core.names.NameInUse
 import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
@@ -40,7 +41,11 @@ internal enum class PlantFormTrouble { NotAllowed, Gone, NotSaved }
  * can turn out to be stored already, when Android ended the app right after it was saved. Then the form goes on as an
  * edit of it.
  */
-internal data class PlantFormSubject(val id: String, val isNew: Boolean, val parentId: String? = null, val lotId: String? = null)
+internal data class PlantFormSubject(
+    val id: String, val isNew: Boolean, val parentId: String? = null, val lotId: String? = null,
+    /** What the names start as, when it is added from the dictionary. */
+    val name: NameInUse? = null,
+)
 
 internal data class FormState<D>(
     val today: LocalDate,

@@ -193,8 +193,7 @@ private fun Answer(entry: HelpEntry, help: HelpText, actions: HelpActions) {
 
 /** The titles are in the guides' own file, which is read when an answer points at one. */
 @Composable
-private fun GuideLinks(ids: List<String>, open: (String) -> Unit) {
-    val shelf = rememberGuides() ?: return
+private fun GuideLinks(ids: List<String>, open: (String) -> Unit) = WhenRead(AppText.Guides, waiting = {}) { shelf ->
     Column {
         Muted(stringResource(R.string.guides_help_guides))
         for (guide in ids.mapNotNull(shelf::guide)) LinkButton(guide.title, { open(guide.id) })

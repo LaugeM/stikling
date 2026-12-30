@@ -423,6 +423,11 @@ public partial class GoldenVectors
                 ("occurredAt", Now.AddDays(-3)), ("text", "Gik i hvile ved vinduet")),
             Record(("id", Id(161)), ("subjectType", "Plant"), ("subjectId", Id(60)), ("kind", "Change"),
                 ("occurredAt", Now.AddDays(-2)), ("text", "Stod i Stue")),
+            // The app wrote the first, so its number is found with a point too. The second is a person's own words.
+            Record(("id", Id(162)), ("subjectType", "Plant"), ("subjectId", Id(60)), ("kind", "Change"),
+                ("occurredAt", Now.AddDays(-4)), ("text", "Kom i en potte på 7,5 cm")),
+            Record(("id", Id(163)), ("subjectType", "Plant"), ("subjectId", Id(60)), ("kind", "Note"),
+                ("occurredAt", Now.AddDays(-5)), ("text", "Kostede 8,5 kr")),
         ];
 
         JsonElement[] careLogs2 =
@@ -456,6 +461,10 @@ public partial class GoldenVectors
             "gennemvandet",
             "vandstand",
             "frisk vand",
+            "7,5",
+            "potte 7.5",
+            "8,5",
+            "8.5",
         ];
 
         cases.Add(new("danish labels, reasons, sorting and folding", new

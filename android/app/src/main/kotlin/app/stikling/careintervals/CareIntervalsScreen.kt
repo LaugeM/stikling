@@ -868,14 +868,14 @@ private fun CareIntervalEditScreen(
                             }
 
                             // 5. Notes
-                            val notesLabel = stringResource(R.string.ci_notes)
-                            FormCard(stringResource(R.string.ci_notes)) {
+                            FormCard {
                                 OutlinedTextField(
                                     value = draft.notes,
                                     onValueChange = { onDraftChange(draft.copy(notes = it)) },
                                     enabled = !saving,
                                     minLines = 3,
-                                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = notesLabel },
+                                    label = { Text(stringResource(R.string.ci_notes)) },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
 
@@ -1157,7 +1157,7 @@ private fun Modifier.group(label: String): Modifier =
     selectableGroup().semantics { contentDescription = label }
 
 @Composable
-private fun FormCard(title: String, content: @Composable () -> Unit) {
+private fun FormCard(title: String? = null, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth()
@@ -1167,7 +1167,7 @@ private fun FormCard(title: String, content: @Composable () -> Unit) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
+        if (title != null) Text(
             title,
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,

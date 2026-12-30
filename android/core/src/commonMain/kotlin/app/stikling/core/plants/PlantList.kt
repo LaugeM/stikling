@@ -124,6 +124,16 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     suspend fun loadTagged(tag: String, language: String): List<PlantRow> =
         rows(language) { data -> countedTags(data).any { it.equals(tag, ignoreCase = true) } }
 
+    /** The plants Your collection counts under [genus], or the ones without a genus when it is null. */
+    suspend fun loadGenus(genus: String?, language: String): List<PlantRow> =
+        counted(language) { row -> row.plant.genus?.let(DotNetText::ignoreCaseKey) == genus?.let(DotNetText::ignoreCaseKey) }
+
+    /** The plants Your collection counts in one room, also the ones on a shelf in it. */
+    suspend fun loadRoom(id: String, language: String): List<PlantRow> = counted(language) { it.room?.id == id }
+
+    private suspend fun counted(language: String, keep: (PlantRow) -> Boolean) =
+        rows(language) { !it.isDeleted() && !it.flag("livesElsewhere") }.filter { it.active && keep(it) }
+
     private suspend fun rows(language: String, keep: (JsonObject) -> Boolean): List<PlantRow> {
         val places = places()
         val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()

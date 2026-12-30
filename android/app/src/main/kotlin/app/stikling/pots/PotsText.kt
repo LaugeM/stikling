@@ -20,7 +20,8 @@ import java.text.DecimalFormatSymbols
 
 /** The words on the pot library screen for what a record has as a name. */
 internal class PotsText(private val resources: Resources, val danish: Boolean, val inches: Boolean) {
-    private val locale = resources.configuration.locales[0]
+    // The language of the texts, which is not the phone's when the app has no texts in that
+    private val locale = java.util.Locale.forLanguageTag(resources.getString(R.string.today_language))
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).apply {
         roundingMode = RoundingMode.HALF_UP
     }

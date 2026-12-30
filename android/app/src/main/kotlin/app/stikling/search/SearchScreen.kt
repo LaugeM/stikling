@@ -114,7 +114,7 @@ internal fun SearchScreen(
         media = app.media,
         onClose = onClose,
         modifier = modifier,
-    ) { pages, show -> OpenPages(app, collection, pages, R.string.search_back, show) }
+    ) { pages, show -> OpenPages(app, collection, pages, R.string.search_back, show = show) }
 }
 
 @Composable

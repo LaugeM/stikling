@@ -47,6 +47,9 @@ object BreedingEditRules {
     /** Compare a changed tombstone with the actual prior opening, not just its collection id. */
     fun previousLotJson(start: BreedingForms.LotStart?) = start?.derived?.stored?.json
 
+    /** Text like 12.000 or 12,000, which may be meant as twelve thousand. The web form refuses it the same way. */
+    private val looksGrouped = Regex("[+-]?[1-9][0-9]{0,2}([.,][0-9]{3})+")
+
     private fun enteredQuantity(kind: SeedRecordKind, fields: JsonObject, before: RawRecord?, latest: RawRecord?): JsonObject {
         val key = kind.quantityField() ?: return fields
         val input = fields[key] as? JsonPrimitive ?: return fields
@@ -55,6 +58,10 @@ object BreedingEditRules {
         val token = JsonPrimitive(input.content.trim().replace(',', '.'))
         if (!BreedingForms.validAmount(token)) throw InvalidBreedingFields(listOf("amount"))
         val number = requireNotNull(breedingAmountNumber(token))
+        // A count of seeds is often in the thousands, a weight has decimals. An amount left as it was is no guess.
+        val unit = fields[key + "Unit"] ?: JsonNull
+        if ((unit == JsonNull || unit.jsonPrimitive.content == "Seeds") && looksGrouped.matches(input.content.trim()) &&
+            (original == null || breedingAmountNumber(original) != number)) throw InvalidBreedingFields(listOf("amount_grouped"))
         // Retyping the same number does not create a conflict with a newer change to the group.
         val equivalent = listOfNotNull(original, latest?.data?.webField(key)).firstOrNull {
             BreedingForms.validAmount(it) && breedingAmountNumber(it) == number

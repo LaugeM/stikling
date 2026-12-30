@@ -13,6 +13,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.displayName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -41,9 +42,10 @@ class SoilMixDraft(val raw: JsonObject = JsonObject(emptyMap())) {
     internal val named = ingredients.filter { DotNetText.trim(it.name.orEmpty()).isNotEmpty() }
     val total get() = ingredients.fold("0") { sum, i -> SoilNumbers.sum(sum, i.amount ?: "0") }
     val percentAddsUp get() = unit != "Percent" || total == "100"
-    val recipe get() = named.joinToString(", ") {
+    /** What is in it in one line, with the amounts as [language] writes them. */
+    fun recipe(language: String) = named.joinToString(", ") {
         val n = DotNetText.trim(it.name.orEmpty())
-        val a = it.amount?.let { amount -> SoilNumbers.round(amount, 2) }
+        val a = it.amount?.let { amount -> shownNumber(SoilNumbers.round(amount, 2), language) }
         when { a == null -> n; unit == "Parts" -> a + " × " + n; unit == "Percent" -> n + " " + a + "%"; else -> n }
     }
     fun shares(litres: String): List<String>? {

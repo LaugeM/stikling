@@ -1,4 +1,5 @@
 package app.stikling.propagations
+import app.stikling.sharing.ShareSheet
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -45,6 +46,7 @@ import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.maps.MapPageRoute
+import app.stikling.dictionary.DictionaryLink
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
@@ -72,7 +74,10 @@ internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace
 internal fun PropagationRoute(
     view: CollectionView,
     /** The propagation to show without the list, from another page that [onBack] goes back to. */
-    start: String? = null, onBack: () -> Unit = {}, backLabel: Int = R.string.back,
+    start: String? = null,
+    /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
+    startPhoto: String? = null,
+    onBack: () -> Unit = {}, backLabel: Int = R.string.back,
     /** Opens a plant that was potted up, or null to show it on top of this page. */
     openPlant: ((String) -> Unit)? = null,
     /** Opens the form for a propagation, or null to show it on top of this page. */
@@ -262,6 +267,11 @@ internal fun PropagationRoute(
                                                 Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
                                             }
                                         }
+                                        if (batch != null && active != null) {
+                                            var sharing by rememberSaveable { mutableStateOf(false) }
+                                            TextButton({ sharing = true }) { Text(stringResource(R.string.publish_share)) }
+                                            if (sharing) ShareSheet(active, batch.id, true) { sharing = false }
+                                        }
                                         if (batch != null && active?.canEdit == true) IconButton({
                                             if (edit != null) edit(batch.id) else pages = listOf("editbatch:${batch.id}|${Uuid.random()}")
                                         }) {
@@ -286,7 +296,12 @@ internal fun PropagationRoute(
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
-                                                breeding = { BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) } },
+                                                breeding = {
+                                                    Column {
+                                                        DictionaryLink(batch.propagation) { pages = listOf(it) }
+                                                        BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
+                                                    }
+                                                },
                                                 notice = notice,
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },
@@ -298,7 +313,7 @@ internal fun PropagationRoute(
                                                 doing = doing,
                                                 correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                 delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), growth = growth)
+                                            ), growth = growth, openPhoto = startPhoto)
                                         }
                                     }
                                 }

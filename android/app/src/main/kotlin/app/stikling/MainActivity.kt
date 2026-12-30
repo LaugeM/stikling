@@ -1,6 +1,8 @@
 package app.stikling
 
 import android.content.Intent
+import app.stikling.receiving.ReceiveActivity
+import app.stikling.receiving.receivedToken
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -124,8 +126,18 @@ import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 import app.stikling.today.rowPhotos
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    // A tapped link that hasn't been opened yet, also one that can't be read.
+    private var received by mutableStateOf<String?>(null)
+
+    private fun receiveLink(intent: Intent) {
+        // Opening the app from recent apps can bring the same link again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(ReceiveActivity.EXTRA_LINK)?.let { received = it }
+    }
+
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
@@ -159,6 +171,7 @@ class MainActivity : ComponentActivity() {
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
+        if (savedInstanceState == null) receiveLink(intent) else received = savedInstanceState.getString("received")
         val appearance = DeviceAppearancePreferences(applicationContext)
         val account = app.account
         setContent {
@@ -232,14 +245,32 @@ class MainActivity : ComponentActivity() {
                 // The counts come back when the activity is recreated, so only one that has grown is a new tap
                 var seenToday by rememberSaveable { mutableIntStateOf(0) }
                 var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
-                LaunchedEffect(openToday.intValue) {
-                    if (openToday.intValue != seenToday) {
+                // A round saves each answer at once, but these two can hold a note or choices that would be lost.
+                // Saved, since Add photos can cover the note, and then nothing tells of it again when the phone is turned.
+                var noteTyped by rememberSaveable(onePlant) { mutableStateOf(false) }
+                var photosChosen by rememberSaveable(addPhotos) { mutableStateOf(false) }
+                var askToLeave by rememberSaveable { mutableStateOf(false) }
+                // Counts only the taps that weren't declined, so the tabs don't jump to Today for one that was
+                var goToToday by rememberSaveable { mutableIntStateOf(0) }
+                fun uncover() {
+                    round = null
+                    onePlant = null
+                    addPhotos = false
+                    // A link that waits opens a page of its own, which Today would close again
+                    if (received == null) goToToday++
+                }
+                fun tapped() {
+                    if (noteTyped || photosChosen) askToLeave = true else uncover()
+                }
+                // After Android has stopped the app, the pages only know what was typed once the records are here
+                val ready = active != null || sync.localLoaded
+                LaunchedEffect(openToday.intValue, ready) {
+                    if (ready && openToday.intValue != seenToday) {
                         seenToday = openToday.intValue
-                        round = null
-                        onePlant = null
-                        addPhotos = false
+                        tapped()
                     }
                 }
+                LaunchedEffect(received, ready) { if (ready && received != null) tapped() }
                 LaunchedEffect(openPhotos.intValue) {
                     if (openPhotos.intValue != seenPhotos) {
                         seenPhotos = openPhotos.intValue
@@ -252,7 +283,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
                 if (addPhotos) {
-                    AddPhotosRoute(app, sync, view, photoLaunchers) { addPhotos = false }
+                    AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
                 } else if (open != null) {
                     RoundRoute(checkNotNull(visit), open, checkNotNull(active), onOnePlant = {
                         round = null
@@ -262,7 +293,7 @@ class MainActivity : ComponentActivity() {
                         today.refresh(active)
                     }
                 } else if (onePlantOpen != null) {
-                    OnePlantRoute(onePlantOpen, checkNotNull(active)) {
+                    OnePlantRoute(onePlantOpen, checkNotNull(active), { noteTyped = it }) {
                         onePlant = null
                         today.refresh(active)
                     }
@@ -276,6 +307,7 @@ class MainActivity : ComponentActivity() {
                         plants = { addPlant, onAdded ->
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
+                        forgetPlants = { plants.removeState(view.space.id) },
                         onStartRound = { round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
@@ -291,7 +323,8 @@ class MainActivity : ComponentActivity() {
                             appearance.systemColours = enabled
                             systemColours = enabled
                         },
-                        openToday = openToday.intValue,
+                        openToday = goToToday,
+                        receivedLink = received, onReceived = { received = null },
                         removal = app.removal,
                         peopleSync = app.sync,
                         personalSettings = personalSettings,
@@ -328,6 +361,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (askToLeave) LeaveDialog(stay = {
+                    askToLeave = false
+                    received = null
+                }) {
+                    askToLeave = false
+                    uncover()
+                }
             } }
         }
     }
@@ -346,12 +386,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        receiveLink(intent)
         if (opensToday(intent)) openToday.intValue++
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putString("received", received)
         outState.putBundle(KEY_ROUND, round?.save())
         outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
         outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
@@ -406,6 +448,9 @@ internal fun StiklingApp(
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
+    /** Drops the filters and pages the list of plants was left with. */
+    forgetPlants: () -> Unit = {},
+    receivedLink: String? = null, onReceived: () -> Unit = {},
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -450,7 +495,10 @@ internal fun StiklingApp(
     val unsaved = rememberUnsavedForms()
     UnsavedFormsDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
+    // The list on screen was opened from a figure on Your collection, so Back leads there again
+    var fromCollection by rememberSaveable { mutableStateOf(false) }
     fun openMore(page: MoreDestination) {
+        fromCollection = false
         if (current != Tab.More) covered.removeState(Tab.More.name)
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
@@ -461,7 +509,8 @@ internal fun StiklingApp(
         more.pop()
         if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
     }
-    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false) {
+    fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
+        val allPlants = figure && tab == Tab.Plants
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
         val resume = tab == Tab.Propagate && !newPropagation &&
@@ -473,21 +522,37 @@ internal fun StiklingApp(
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
                 FormPlace.Propagate -> startsOver && !resume && (tab == Tab.Propagate ||
                     current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
-                // Plants keeps its pages for each collection, until a new plant takes their place
-                FormPlace.Plants -> newPlant && form.space == collection.space.id
+                // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
+                FormPlace.Plants -> (newPlant || allPlants) && form.space == collection.space.id
             }
         }) {
             if (startsOver && !resume) covered.removeState(tab.name)
+            if (allPlants) forgetPlants()
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
             more.clear()
+            page?.let(more::push)
+            fromCollection = figure
             problems = null
             todayPages = emptyList()
             current = tab
         }
     }
     fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
+    LaunchedEffect(receivedLink, sync.active) {
+        if (receivedLink != null && sync.active != null) {
+            // The question does nothing during a save or while another one is open, and the link would be lost.
+            while (unsaved.isSaving || unsaved.asked.isNotEmpty()) delay(200)
+            val token = receivedToken(receivedLink)
+            unsaved.ask({ _, drawn -> drawn }) {
+                searchOpen = false
+                problems = null
+                openMore(ReceivePage(token, receivedLink.takeIf { token == null }))
+            }
+            onReceived()
+        }
+    }
     LaunchedEffect(openToday) {
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
@@ -499,6 +564,7 @@ internal fun StiklingApp(
             searchOpen -> closeSearch()
             problems != null -> unsaved.ask({ form, _ -> form.place == FormPlace.Problems }) { problems = null }
             more.current != null -> closeMore()
+            fromCollection -> selectTab(Tab.More, page = YourCollectionPage)
             current == Tab.Propagate -> selectTab(Tab.Today)
             else -> current = Tab.Today
         }
@@ -728,6 +794,8 @@ internal fun StiklingApp(
                                             collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
                                             addPlant = { selectTab(Tab.Plants, newPlant = true) },
                                             addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                            showPlants = { selectTab(Tab.Plants, figure = true) },
+                                            showPropagations = { selectTab(Tab.Propagate, figure = true) },
                                         ))
                                     }
                                 }

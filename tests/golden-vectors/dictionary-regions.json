@@ -1,0 +1,579 @@
+{
+  "description": "Find where a species grows wild.",
+  "cases": [
+    {
+      "name": "Hoya carnosa",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "carnosa"
+      },
+      "expected": [
+        "CHS",
+        "JAP",
+        "TAI"
+      ]
+    },
+    {
+      "name": "hoya CARNOSA var. compacta",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "hoya",
+        "species": "CARNOSA var. compacta"
+      },
+      "expected": [
+        "CHS",
+        "JAP",
+        "TAI"
+      ]
+    },
+    {
+      "name": "Hoya mix",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "mix"
+      },
+      "expected": [
+        "BOR"
+      ]
+    },
+    {
+      "name": "Hoya bare",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "bare"
+      },
+      "expected": []
+    },
+    {
+      "name": "Hoya unknown",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "unknown"
+      },
+      "expected": []
+    },
+    {
+      "name": "Hoya carnosa f. x",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "carnosa f. x"
+      },
+      "expected": []
+    },
+    {
+      "name": "Hoya carnosa subsp. a var. b",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Hoya",
+        "species": "carnosa subsp. a var. b"
+      },
+      "expected": [
+        "CHS",
+        "JAP",
+        "TAI"
+      ]
+    },
+    {
+      "name": "Dracaena trifasciata var. laurentii",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Dracaena",
+        "species": "trifasciata var. laurentii"
+      },
+      "expected": [
+        "ZAI"
+      ]
+    },
+    {
+      "name": "Dracaena trifasciata var. other",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Dracaena",
+        "species": "trifasciata var. other"
+      },
+      "expected": [
+        "NGA",
+        "ZAI"
+      ]
+    },
+    {
+      "name": "Sansevieria trifasciata",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Sansevieria",
+        "species": "trifasciata"
+      },
+      "expected": [
+        "NGA",
+        "ZAI"
+      ]
+    },
+    {
+      "name": "Lost one",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Lost",
+        "species": "one"
+      },
+      "expected": []
+    },
+    {
+      "name": "Nothing one",
+      "input": {
+        "data": {
+          "sources": [],
+          "genera": [
+            {
+              "name": "Hoya",
+              "family": "Apocynaceae",
+              "now": null,
+              "species": {
+                "carnosa": "CHS JAP  TAI",
+                "× mix": "BOR",
+                "bare": ""
+              }
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": {
+                "trifasciata": "NGA ZAI",
+                "trifasciata var. laurentii": "ZAI"
+              }
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": {}
+            },
+            {
+              "name": "Lost",
+              "family": null,
+              "now": "Nowhere",
+              "species": {
+                "one": "DEN"
+              }
+            }
+          ]
+        },
+        "genus": "Nothing",
+        "species": "one"
+      },
+      "expected": []
+    }
+  ]
+}

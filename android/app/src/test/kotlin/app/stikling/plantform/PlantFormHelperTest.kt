@@ -66,10 +66,10 @@ class PlantFormHelperTest {
         listOf("Edit plant", "Add plant", "Delete plant", "Move", "Start a propagation", "Share and print").forEach {
             ui.onAllNodes(hasText(it) and hasClickAction()).assertCountEquals(0)
         }
-        val reads = hasText("Print its story") or hasText("Print a label")
+        val reads = hasText("Print its story") or hasText("Print a label") or hasText("Share a link")
         val labelledAction = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text) and
             hasAnyAncestor(isDialog()) and hasClickAction()
-        ui.onAllNodes(labelledAction).assertCountEquals(2)
+        ui.onAllNodes(labelledAction).assertCountEquals(3)
         ui.onAllNodes(labelledAction).assertAll(reads)
     }
 
