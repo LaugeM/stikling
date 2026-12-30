@@ -22,6 +22,7 @@ import kotlinx.serialization.SerializationException
  * for the next screen that uses them. A screen that is closed while they are read doesn't stop the reading.
  */
 internal class BundledNames(private val scope: CoroutineScope, private val open: (String) -> InputStream) {
+    internal var preferredLanguage: () -> String? = { null }
     private var dictionary: Deferred<PlantDictionary>? = null
     private val wishNames = mutableMapOf<String, Deferred<WishNames>>()
     private val searchIndexes = mutableMapOf<String, Deferred<NameSearchIndex>>()
@@ -32,19 +33,19 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     suspend fun dictionary(): PlantDictionary = readDictionary().await()
 
     /** What the wishlist calls plants in [language]. */
-    suspend fun forWishes(language: String): WishNames = readWishNames(language).await()
+    suspend fun forWishes(language: String): WishNames = readWishNames(preferredLanguage() ?: language).await()
 
     /** The everyday names alone, for a screen that has no use for the dictionary, which takes longer to read. */
-    suspend fun everyday(language: String): EverydayNameBook = readEveryday(language).await()
+    suspend fun everyday(language: String): EverydayNameBook = readEveryday(preferredLanguage() ?: language).await()
 
     /** What the search box looks through in [language]. The forms share it, and it is built at the first search. */
-    suspend fun searchIndex(language: String): NameSearchIndex = readSearchIndex(language).await()
+    suspend fun searchIndex(language: String): NameSearchIndex = readSearchIndex(preferredLanguage() ?: language).await()
 
     /** The dictionary laid out for its pages, with the everyday names in [language]. It is empty when it can't be read. */
     suspend fun browser(language: String): DictionaryBrowser = readBrowser(language).await()
 
     /** The same when only its pages are looked up, in whatever language it is already laid out in. */
-    suspend fun pages(language: String): DictionaryBrowser = readPages(language).await()
+    suspend fun pages(language: String): DictionaryBrowser = readPages(preferredLanguage() ?: language).await()
 
     /** Where the species grow wild. */
     suspend fun regions(): RegionBook = readRegions().await()
@@ -121,7 +122,7 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     }
 
     @Synchronized
-    private fun readPages(language: String) = browsers[language] ?: browsers.values.firstOrNull() ?: readBrowser(language)
+    private fun readPages(language: String) = readBrowser(language)
 
     /** Only the pages of the dictionary use the areas, so they let go of them. */
     @Synchronized

@@ -96,6 +96,7 @@ internal fun UnitSettings(settings: PersonalSettings, page: SyncedSettingsPage) 
             page.textSize,
         ) { choice -> settings.choose(PersonalSetting.TextSize) { setTextSize(choice) } }
     }
+    DisplaySettings(settings, page)
     settings.Control(PersonalSetting.Lengths) {
         OneOf(
             stringResource(R.string.synced_settings_lengths),
@@ -374,7 +375,7 @@ internal fun UnreadableSettings() {
 }
 
 @Composable
-private fun PersonalSettings.Flag(
+internal fun PersonalSettings.Flag(
     setting: PersonalSetting, label: Int, hint: Int, on: Boolean, change: SettingsWrites.(Boolean) -> RecordWrite,
 ) = Control(setting) {
     SettingSwitch(label, hint, on) { picked -> choose(setting) { change(picked) } }
@@ -382,7 +383,7 @@ private fun PersonalSettings.Flag(
 
 /** A control, and under it what went wrong with it, kept together so a new message is read out. */
 @Composable
-private fun PersonalSettings.Control(setting: PersonalSetting, content: @Composable () -> Unit) {
+internal fun PersonalSettings.Control(setting: PersonalSetting, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         content()
         SettingNotSaved(ui.troubles[setting])

@@ -129,7 +129,18 @@ fun StiklingTheme(
     content: @Composable () -> Unit,
 ) {
     val palette = if (dark) Dark else Light
-    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val look = (LocalContext.current.applicationContext as? StiklingApplication)?.look?.state?.value
+    val colors = if (look?.highContrast == true) {
+        val ink = if (dark) Color.White else Color.Black
+        val paper = if (dark) Color.Black else Color.White
+        val action = if (dark) Color(0xFFA3F5BB) else Color(0xFF004621)
+        palette.copy(
+            primary = action, onPrimary = paper, secondary = action, onSecondary = paper,
+            onBackground = ink, onSurface = ink, onSurfaceVariant = ink, outline = ink, outlineVariant = ink,
+            onPrimaryContainer = ink, onSecondaryContainer = ink, onTertiaryContainer = ink,
+            onErrorContainer = ink, background = paper, surface = paper,
+        )
+    } else if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
         val system = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         system.copy(

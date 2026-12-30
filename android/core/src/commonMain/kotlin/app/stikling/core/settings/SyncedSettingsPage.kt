@@ -28,6 +28,14 @@ data class SyncedSettingsPage(
     val theme: ThemeMode = ThemeMode.System,
     val textSize: TextSize = TextSize.Normal,
     val keepScreenOn: Boolean = true,
+    val highContrast: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val largeButtons: Boolean = false,
+    val language: String? = null,
+    val everydayNames: EverydayNameLanguage? = null,
+    val dates: DateStyle = DateStyle.DayFirst,
+    val clock: ClockStyle = ClockStyle.TwentyFourHour,
+    val recentChangesDays: Int = 14,
 ) {
     companion object {
         /** The wait when the outer pot reminder is turned on. */
@@ -61,6 +69,14 @@ class SyncedSettingsLoader(private val store: RecordStore, private val collectio
             settings.choice("theme", ThemeMode.entries) ?: ThemeMode.System,
             settings.choice("textSize", TextSize.entries) ?: TextSize.Normal,
             settings.flag("keepScreenOn") ?: true,
+            settings.flag("highContrast") ?: false,
+            settings.flag("reduceMotion") ?: false,
+            settings.flag("largeButtons") ?: false,
+            settings.text("language")?.takeIf { it == "en" || it == "da" },
+            settings.choice("everydayNames", EverydayNameLanguage.entries),
+            settings.choice("dates", DateStyle.entries) ?: DateStyle.DayFirst,
+            settings.choice("clock", ClockStyle.entries) ?: ClockStyle.TwentyFourHour,
+            settings.number("recentChangesDays")?.coerceAtLeast(0) ?: 14,
         )
     }
 

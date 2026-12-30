@@ -3,6 +3,11 @@ package app.stikling
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.WindowRecomposerPolicy
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import java.util.Locale
 import androidx.core.content.edit
 import app.stikling.account.Accounts
 import app.stikling.account.RemoveFromPhone
@@ -56,7 +61,15 @@ open class StiklingApplication : Application() {
             active = { sync.state.value.active }, saved = { sync.localWrite(it) }, signInRead = { sync.cachedActive() },
         )
     }
-    internal val names by lazy { BundledNames(appScope, assets::open) }
+    internal val names by lazy { BundledNames(appScope, assets::open).apply {
+        preferredLanguage = {
+            when (look.state.value.everydayNames) {
+                app.stikling.core.settings.EverydayNameLanguage.English -> "en"
+                app.stikling.core.settings.EverydayNameLanguage.Danish -> "da"
+                null -> null
+            }
+        }
+    } }
     internal val texts by lazy { app.stikling.guides.AppTexts(assets::open) }
     internal val look by lazy { PersonalLook(this) }
     internal val backupDays by lazy { BackupDays(this) }
@@ -129,8 +142,26 @@ open class StiklingApplication : Application() {
 
     private var fontScale = 0f
 
+    // Background work and view models read the application's strings, outside an activity.
+    @Volatile private var translated: android.content.Context? = null
+
+    override fun getResources(): Resources = translated?.resources ?: super.getResources()
+
+    internal fun useLanguage(code: String?) {
+        translated = code?.let {
+            baseContext.createConfigurationContext(Configuration().apply { setLocale(Locale.forLanguageTag(it)) })
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        useLanguage(look.state.value.language)
+        // Each window has its own recomposer. Keep Android's animator scale unless motion was turned off here.
+        WindowRecomposerPolicy.setFactory { view ->
+            if (look.state.value.reduceMotion) view.createLifecycleAwareWindowRecomposer(object : MotionDurationScale {
+                override val scaleFactor = 0f
+            }) else view.createLifecycleAwareWindowRecomposer()
+        }
         fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync

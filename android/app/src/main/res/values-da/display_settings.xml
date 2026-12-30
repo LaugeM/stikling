@@ -1,0 +1,22 @@
+<resources>
+    <string name="display_contrast">Højere kontrast</string>
+    <string name="display_contrast_hint">Gør tekst og kanter tydeligere.</string>
+    <string name="display_motion">Mindre bevægelse</string>
+    <string name="display_motion_hint">Vis næste skærm med det samme uden glidende overgange.</string>
+    <string name="display_buttons">Store knapper</string>
+    <string name="display_buttons_hint">Gør knapper og andre felter større så de er lettere at ramme.</string>
+    <string name="display_language">Sprog</string>
+    <string name="display_english">English</string>
+    <string name="display_danish">Dansk</string>
+    <string name="display_names">Populærnavne</string>
+    <string name="display_dates">Datoer</string>
+    <string name="display_clock">Ur</string>
+    <string name="display_clock24">24 timer</string>
+    <string name="display_clock12">12 timer</string>
+    <string name="display_changes">Seneste ændringer på en plante</string>
+    <string name="display_off">Fra</string>
+    <plurals name="display_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+</resources>
