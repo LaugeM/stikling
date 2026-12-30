@@ -172,6 +172,9 @@ public partial class GoldenVectors
             await Example("Editing a leaf with a stale link does not create a replacement.", "leafEdit", leaves:[Leaf(lineId)], timeline:[Line(same:false)]);
             await Example("A future edit is rejected before changing the linked entry.", "leafEdit", day:1, leaves:[Leaf(lineId)], timeline:[Line()]);
             await Example("An unlinked leaf can be edited.", "leafEdit", leaves:[Leaf(null)]);
+            await Example("Editing a leaf makes its line a leaf again after another device left it as a photo entry.", "leafEdit", leaves:[Leaf(lineId)], timeline:[
+                Json(new { id = lineId, subjectId = subject, kind = "Photo", @event = (string?)null, text = (string?)null,
+                    lines = (object?)null, photoIds = new[] { photo }, custom })]);
             await Example("Removing a leaf keeps the photos as a plain history entry.", "leafRemove", leaves:[Leaf(lineId)], timeline:[Line()]);
             await Example("Removing a leaf without photos also deletes its history.", "leafRemove", leaves:[Leaf(lineId)], timeline:[Line(false)]);
             await Example("When a link points to another subject the service deletes by id.", "leafRemove", leaves:[Leaf(lineId)], timeline:[Line(same:false)]);

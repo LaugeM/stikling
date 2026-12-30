@@ -890,8 +890,19 @@
       "web": "64a5a9b98d26",
       "answer": [
         {
-          "en": "The <em>Flowering</em> calendar under More shows it, and each stage is on the plant's history. For now you mark that a plant has buds, is in flower or is done on <a href=\"https://stikling.app\">stikling.app</a>, with the same account.",
-          "da": "Kalenderen <em>Blomstring</em> under Mere viser det, og hvert trin står i plantens historik. Indtil videre markerer du på <a href=\"https://stikling.app\">stikling.app</a>, med den samme konto, at en plante har knopper, blomstrer eller er færdig."
+          "from": "A1",
+          "en": [
+            [
+              " While a plant is in bud or in flower, a badge shows on it in your list.",
+              " The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
+            ]
+          ],
+          "da": [
+            [
+              " Mens en plante har knopper eller blomstrer, vises et mærke på den i din liste.",
+              " Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+            ]
+          ]
         }
       ]
     },
@@ -899,14 +910,30 @@
       "web": "0ebdf936b6a8",
       "answer": [
         {
-          "en": "Open <em>Flowering</em> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. It never says what to do about it.",
-          "da": "Åbn <em>Blomstring</em> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Den siger aldrig hvad du skal gøre ved det."
+          "en": "Open <em>Flowering</em> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. After two years with flowerings, a plant's page says when it usually starts, like by April, and says so if nothing has started yet this year. It never says what to do about it.",
+          "da": "Åbn <em>Blomstring</em> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Efter to år med blomstringer står der på plantens side hvornår den plejer at begynde, fx inden april, og der står det også hvis den ikke er begyndt endnu i år. Den siger aldrig hvad du skal gøre ved det."
         }
       ]
     },
     "variegated": {
       "web": "b325ffa2a44c",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Open More on the plant or cutting and pick",
+              "Open the menu on the plant's or cutting's page and pick"
+            ]
+          ],
+          "da": [
+            [
+              "Åbn Mere på planten eller stiklingen og vælg",
+              "Åbn menuen på plantens eller stiklingens side og vælg"
+            ]
+          ]
+        }
+      ]
     },
     "tags-for": {
       "web": "ef6c44d20ac5",
@@ -2131,26 +2158,7 @@
         }
       ]
     },
-    "name-check": {
-      "web": "365fd0d58b00",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " under the plant's name or after logging a flowering",
-              " under the plant's name"
-            ]
-          ],
-          "da": [
-            [
-              " under plantens navn eller når du har registreret en blomstring",
-              " under plantens navn"
-            ]
-          ]
-        }
-      ]
-    },
+    "name-check": "same",
     "wishlist": {
       "web": "6b9a4584a01a",
       "answer": [

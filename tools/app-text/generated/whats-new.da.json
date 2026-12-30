@@ -4,6 +4,9 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
+        },
+        {
           "text": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
         },
         {
@@ -278,6 +281,9 @@
         {
           "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",
           "page": "dictionary"
+        },
+        {
+          "text": "Et bladlog til brogede planter: skriv hvert nyt blad op med et billede og hvor broget det er, og se hvornår en plante begynder at blive grøn igen."
         },
         {
           "text": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter.",
