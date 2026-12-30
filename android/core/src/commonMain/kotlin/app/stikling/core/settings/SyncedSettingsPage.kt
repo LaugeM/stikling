@@ -27,6 +27,7 @@ data class SyncedSettingsPage(
     val potWarningCm: String, val cleanWeeks: Int, val quarantineDays: Int, val quarantineNewPlants: Boolean,
     val theme: ThemeMode = ThemeMode.System,
     val textSize: TextSize = TextSize.Normal,
+    val keepScreenOn: Boolean = true,
 ) {
     companion object {
         /** The wait when the outer pot reminder is turned on. */
@@ -59,6 +60,7 @@ class SyncedSettingsLoader(private val store: RecordStore, private val collectio
             settings.number("quarantineDays") ?: 14, settings.flag("quarantineNewPlants") ?: false,
             settings.choice("theme", ThemeMode.entries) ?: ThemeMode.System,
             settings.choice("textSize", TextSize.entries) ?: TextSize.Normal,
+            settings.flag("keepScreenOn") ?: true,
         )
     }
 

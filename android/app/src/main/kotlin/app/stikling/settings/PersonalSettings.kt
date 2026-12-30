@@ -155,6 +155,8 @@ internal fun TodaySettings(settings: PersonalSettings, page: SyncedSettingsPage)
     }
     settings.Flag(PersonalSetting.DailyRound, R.string.synced_settings_daily_round,
         R.string.synced_settings_daily_round_hint, page.dailyRound) { setDailyRound(it) }
+    settings.Flag(PersonalSetting.KeepScreenOn, R.string.screen_awake,
+        R.string.screen_awake_hint, page.keepScreenOn) { setKeepScreenOn(it) }
     settings.Control(PersonalSetting.RoundDays) {
         Text(stringResource(R.string.notify_round_days), style = MaterialTheme.typography.labelLarge)
         WeekdayChips(page.roundDays) { day, picked ->

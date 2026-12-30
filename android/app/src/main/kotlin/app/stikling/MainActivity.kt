@@ -248,6 +248,7 @@ class MainActivity : ComponentActivity() {
             }
             StiklingTheme(dynamicColor = systemColours, dark = dark) { CompositionLocalProvider(
                 LocalUnits provides units, androidx.compose.ui.platform.LocalDensity provides density,
+                LocalKeepScreenOn provides (personalSettings?.ui?.page?.keepScreenOn ?: true),
             ) {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More

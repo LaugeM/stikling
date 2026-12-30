@@ -103,6 +103,17 @@ class PersonalSettingsScreenTest {
     }
 
     @Test
+    fun keepingTheScreenOnDefaultsToOnAndCanBeTurnedOff() {
+        open()
+        val label = "Keep the screen on during a round"
+        app.onNodeWithText(label).performScrollTo().assertIsOn().performClick()
+        waitForStored("keepScreenOn", "false")
+        app.activityRule.scenario.recreate()
+        waitFor(label)
+        app.onNodeWithText(label).performScrollTo().assertIsOff()
+    }
+
+    @Test
     fun aSwitchIsSavedAndStaysOnWhenThePhoneIsTurned() {
         open()
         app.onNodeWithText("Daily round").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp).performClick()

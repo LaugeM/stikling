@@ -7,4 +7,6 @@
     <string name="appearance_textsize1">Normal</string>
     <string name="appearance_textsize2">Larger</string>
     <string name="appearance_textsize3">Largest</string>
+    <string name="screen_awake">Keep the screen on during a round</string>
+    <string name="screen_awake_hint">Also applies to stocktaking, the sitter sheet and mixing.</string>
 </resources>
