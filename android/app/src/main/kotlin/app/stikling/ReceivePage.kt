@@ -8,11 +8,11 @@ import app.stikling.receiving.ReceiveScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class ReceivePage(val token: String? = null) : MoreDestination.CollectionPage {
+internal data class ReceivePage(val token: String? = null, val unreadLink: String? = null) : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        if (pages.isEmpty()) ReceiveScreen(app, context.active, token, context.back) { pages = listOf(it) }
+        if (pages.isEmpty()) ReceiveScreen(app, context.active, token, context.back, unreadLink = unreadLink) { pages = listOf(it) }
         else OpenPages(app, context.collection, pages, R.string.more) {
             if (it.isEmpty()) context.back() else pages = it
         }

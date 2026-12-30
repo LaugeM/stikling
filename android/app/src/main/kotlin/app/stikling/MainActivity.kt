@@ -1,6 +1,7 @@
 package app.stikling
 
 import android.content.Intent
+import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
 import android.os.Build
 import android.os.Bundle
@@ -125,17 +126,17 @@ import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 import app.stikling.today.rowPhotos
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
-    // Counts taps on the daily notification or widget, so each one brings Today to the front.
+    // A tapped link that hasn't been opened yet, also one that can't be read.
     private var received by mutableStateOf<String?>(null)
 
     private fun receiveLink(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW) {
-            intent.dataString?.let(::receivedToken)?.let { received = it }
-        }
+        intent.getStringExtra(ReceiveActivity.EXTRA_LINK)?.let { received = it }
     }
 
+    // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
     // The same for photos sent here from the share menu, which open Add photos.
@@ -309,7 +310,7 @@ class MainActivity : ComponentActivity() {
                             systemColours = enabled
                         },
                         openToday = openToday.intValue,
-                        receivedToken = received, onReceived = { received = null },
+                        receivedLink = received, onReceived = { received = null },
                         removal = app.removal,
                         peopleSync = app.sync,
                         personalSettings = personalSettings,
@@ -426,7 +427,7 @@ internal fun StiklingApp(
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
     personalSettings: PersonalSettings? = null,
-    receivedToken: String? = null, onReceived: () -> Unit = {},
+    receivedLink: String? = null, onReceived: () -> Unit = {},
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -509,12 +510,15 @@ internal fun StiklingApp(
         }
     }
     fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
-    LaunchedEffect(receivedToken, sync.active) {
-        if (receivedToken != null && sync.active != null) {
+    LaunchedEffect(receivedLink, sync.active) {
+        if (receivedLink != null && sync.active != null) {
+            // The question does nothing during a save or while another one is open, and the link would be lost.
+            while (unsaved.isSaving || unsaved.asked.isNotEmpty()) delay(200)
+            val token = receivedToken(receivedLink)
             unsaved.ask({ _, drawn -> drawn }) {
                 searchOpen = false
                 problems = null
-                openMore(ReceivePage(receivedToken))
+                openMore(ReceivePage(token, receivedLink.takeIf { token == null }))
             }
             onReceived()
         }

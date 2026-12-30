@@ -21,8 +21,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
-import app.stikling.core.storage.RecordKey
+import app.stikling.Announced
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.NameQualifier
@@ -32,7 +33,6 @@ import app.stikling.plantform.GuardForm
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.problems.*
 import app.stikling.today.SubjectNames
-import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
@@ -41,133 +41,77 @@ import kotlinx.coroutines.sync.withPermit
 @Composable
 internal fun ReceiveScreen(
     app: StiklingApplication, active: ActiveRecords, initial: String?, back: () -> Unit,
-    api: SharedCopies = remember { SharedCopies() }, open: (String) -> Unit,
+    api: SharedCopies = remember { SharedCopies() }, unreadLink: String? = null, open: (String) -> Unit,
 ) {
-    var link by rememberSaveable { mutableStateOf(initial?.let { "https://stikling.app/received/$it" }.orEmpty()) }
+    var link by rememberSaveable {
+        mutableStateOf(initial?.let { "https://stikling.app/received/$it" } ?: unreadLink.orEmpty())
+    }
     var token by rememberSaveable { mutableStateOf(initial) }
-    var attempt by remember { mutableIntStateOf(0) }
-    var copy by remember(active, token) { mutableStateOf<ShareCopy?>(null) }
-    var checked by remember(active, token) { mutableStateOf<ReceiveCheck?>(null) }
-    var session by remember(active, token) { mutableStateOf<ReceiveSession?>(null) }
-    var error by remember { mutableStateOf<Int?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var interrupted by rememberSaveable { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0 to 0) }
     var nickname by rememberSaveable { mutableStateOf("") }
     var giver by rememberSaveable { mutableStateOf("") }
     var location by rememberSaveable { mutableStateOf("") }
     var count by rememberSaveable { mutableStateOf("1") }
-    val scope = rememberCoroutineScope()
     val forms = LocalUnsavedForms.current
     val visit = rememberSaveable { UUID.randomUUID().toString() }
-    val dirty = checked?.here != true && (nickname.isNotEmpty() || giver.isNotEmpty() || location.isNotEmpty() || count != "1")
+    val work = viewModel<ReceiveWork>(key = "receive").page(visit, R.string.receive_invalid.takeIf { unreadLink != null })
+    val busy = work.busy
+    val shown = work.shown(active, token)
+    val dirty = shown?.check?.here != true && (nickname.isNotEmpty() || giver.isNotEmpty() || location.isNotEmpty() || count != "1")
     GuardForm(visit, active.space.id, null, dirty || busy, false, {}, saving = busy)
     fun close() {
         if (!busy) forms?.ask({ form, _ -> form.id == visit }, back) ?: back()
     }
     BackHandler { close() }
-    LaunchedEffect(active, token, attempt) {
+    LaunchedEffect(active, token, work.attempt, busy) {
         val key = token ?: return@LaunchedEffect
-        error = null
-        try {
-            val loaded = copy ?: api.copy(key)
-            val (service, state) = withContext(Dispatchers.IO) {
-                val service = ReceiveSession(app.records.open(), app.media, active, { app.sync.state.value.active }) {
-                    app.sync.localWrite(active)
-                }
-                service to service.checkCopy(loaded)
-            }
-            session = service
-            checked = state
-            copy = loaded
-            if (interrupted && !busy) {
-                interrupted = false
-                if (!state.here) error = R.string.receive_interrupted
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = when ((e as? LinkFailure)?.problem) {
-                LinkError.NotFound -> R.string.receive_not_found
-                LinkError.Gone -> R.string.receive_gone
-                else -> R.string.receive_offline
-            }
+        work.load(app, active, key, api)
+        val loaded = work.shown(active, key) ?: return@LaunchedEffect
+        if (interrupted && !work.started) {
+            interrupted = false
+            if (!loaded.check.here) work.error = R.string.receive_interrupted
         }
     }
+    // Saved with the page, so it is still set if Android stops the app during a save.
+    LaunchedEffect(busy) { if (work.started) interrupted = busy }
 
     Page {
         BackButton(stringResource(R.string.more), ::close, !busy)
         Title(stringResource(R.string.receive_title))
         Muted(stringResource(R.string.receive_intro))
         val key = token
-        val loaded = copy
-        val state = checked
-        val service = session
-        if (key == null || loaded == null) {
-            Field(stringResource(R.string.receive_link), link, { link = it.take(512); token = null; error = null })
-            if (key != null && error == null) LinearProgressIndicator()
+        if (key == null || shown == null) {
+            Field(stringResource(R.string.receive_link), link, { link = it.take(512); token = null; work.error = null })
+            if (key != null && work.error == null) LinearProgressIndicator()
             else PrimaryButton(stringResource(R.string.receive_preview), true, {
                 val value = receivedToken(link.trim())
-                if (value == null) error = R.string.receive_invalid
-                else { token = value; attempt++ }
+                if (value == null) work.error = R.string.receive_invalid
+                else { token = value; work.attempt++ }
             })
-        } else if (state != null && service != null) {
+        } else {
+            val loaded = shown.copy
+            val state = shown.check
             Preview(loaded, key, api)
             fun arrive() {
                 forms?.forget(visit)
                 open((if (loaded.plant) "plant:" else "propagation:") + loaded.localId)
             }
-            fun save() {
-                if (busy || !active.canEdit) return
-                val form = ReceiveForm(nickname, giver, location, count.toIntOrNull() ?: 1)
-                busy = true
-                interrupted = true
-                error = null
-                progress = 0 to 0
-                scope.launch {
-                    try {
-                        val after = withContext(Dispatchers.IO) {
-                            val dir = File(app.cacheDir.resolve("received"), UUID.randomUUID().toString())
-                            try {
-                                check(dir.mkdirs())
-                                val fetched = service.download(state, dir, { api.photo(key, it) }) { done, total ->
-                                    progress = done to total
-                                }
-                                app.sync.commitReceived(active) {
-                                    service.commit(loaded, state, form, dir, fetched)
-                                }
-                                service.checkCopy(loaded)
-                            } finally {
-                                dir.deleteRecursively()
-                            }
-                        }
-                        checked = after
-                        if (after.here && after.missing.isEmpty()) arrive()
-                        else error = R.string.receive_partial
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        if (e is PendingImages) checked = state.copy(subject = withContext(Dispatchers.IO) {
-                            app.records.open().find(RecordKey(active.space, loaded.kind, loaded.localId))
-                        })
-                        error = when (e) {
-                            is PendingImages -> R.string.receive_pending
-                            is ChangedCopy -> R.string.receive_changed
-                            else -> R.string.receive_failed
-                        }
-                    } finally {
-                        interrupted = false
-                        busy = false
-                    }
+            LaunchedEffect(work.arrived) {
+                if (work.arrived) {
+                    work.arrived = false
+                    arrive()
                 }
             }
+            fun save() = work.save(app, active, ReceiveForm(nickname, giver, location, count.toIntOrNull() ?: 1), api)
+            if (busy) LinearProgressIndicator()
+            Announced {
+                val (done, total) = work.progress
+                if (busy) Muted(if (total > 0) stringResource(R.string.receive_progress, done, total) else stringResource(R.string.receive_saving))
+                else if (state.here) Heading(stringResource(R.string.receive_here))
+            }
             when {
-                busy -> {
-                    LinearProgressIndicator()
-                    if (progress.second > 0) Muted(stringResource(R.string.receive_progress, progress.first, progress.second))
-                }
+                busy -> SecondaryButton(stringResource(R.string.cancel), !work.cancelling, work::cancel)
                 state.here -> {
-                    Heading(stringResource(R.string.receive_here))
                     PrimaryButton(stringResource(R.string.receive_open), true, ::arrive)
                     if (state.missing.isNotEmpty()) {
                         Body(stringResource(R.string.receive_missing, state.missing.size))
@@ -189,10 +133,10 @@ internal fun ReceiveScreen(
                 else -> Muted(stringResource(R.string.receive_read_only))
             }
         }
-        error?.let {
+        work.error?.let {
             ErrorLine(stringResource(it))
             if (it == R.string.receive_changed || it == R.string.receive_failed) {
-                SecondaryButton(stringResource(R.string.receive_reload), !busy, { attempt++ })
+                SecondaryButton(stringResource(R.string.receive_reload), !busy, { work.attempt++ })
             }
         }
     }

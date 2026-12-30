@@ -10,12 +10,13 @@ import java.util.UUID
 import kotlinx.coroutines.*
 
 private val tokenPattern = Regex("[A-Za-z0-9_-]{22}")
-private const val prefix = "https://stikling.app/received/"
+// As on the web, what an app or a site puts after the code doesn't matter.
+private val linkPattern = Regex("https://stikling\\.app/received/([A-Za-z0-9_-]{22})/?(?:[?#].*)?",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
-internal fun receivedToken(link: String): String? =
-    link.takeIf { it.startsWith(prefix) }?.substring(prefix.length)?.takeIf(tokenPattern::matches)
+internal fun receivedToken(link: String): String? = linkPattern.matchEntire(link)?.groupValues?.get(1)
 
-internal enum class LinkError { Gone, NotFound, Offline }
+internal enum class LinkError { Gone, NotFound, Offline, Unreadable }
 internal class LinkFailure(val problem: LinkError) : Exception()
 
 /** Public GETs use no account session. Neither the paste nor the response can supply an address. */
@@ -23,7 +24,13 @@ internal class SharedCopies(
     private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) {
     suspend fun copy(token: String) = withContext(Dispatchers.IO) {
-        ShareCopy.read(get(token, null, 8 * 1024 * 1024).decodeToString(throwOnInvalidSequence = true))
+        val bytes = get(token, null, 8 * 1024 * 1024)
+        try {
+            ShareCopy.read(bytes.decodeToString(throwOnInvalidSequence = true))
+        } catch (_: Exception) {
+            // The server answered, so this is a kind of copy a newer version makes.
+            throw LinkFailure(LinkError.Unreadable)
+        }
     }
 
     suspend fun photo(token: String, id: String) = withContext(Dispatchers.IO) {
@@ -48,32 +55,38 @@ internal class SharedCopies(
         }
         val url = URL("${AccountConfig.API_BASE}/s/$token/$path")
         val http = connect(url)
-        try {
-            http.instanceFollowRedirects = false
-            http.useCaches = false
-            http.connectTimeout = 10_000
-            http.readTimeout = 20_000
-            when (http.responseCode) {
-                404 -> throw LinkFailure(LinkError.NotFound)
-                429 -> throw RateLimited(http.getHeaderFieldInt("Retry-After", 1).coerceIn(1, 10))
-                410 -> throw LinkFailure(LinkError.Gone)
-                200 -> Unit
-                else -> throw LinkFailure(LinkError.Offline)
+        return coroutineScope {
+            // Reading blocks, so only closing the connection stops it at once when the person cancels.
+            val closing = launch(start = CoroutineStart.UNDISPATCHED) {
+                try { awaitCancellation() } finally { http.disconnect() }
             }
-            return http.inputStream.use { input ->
-                val result = ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    require(result.size() + count <= limit)
-                    result.write(buffer, 0, count)
-                }
-                result.toByteArray()
+            try { read(http, limit) } finally { closing.cancel() }
+        }
+    }
+
+    private suspend fun read(http: HttpURLConnection, limit: Int): ByteArray {
+        http.instanceFollowRedirects = false
+        http.useCaches = false
+        http.connectTimeout = 10_000
+        http.readTimeout = 20_000
+        when (http.responseCode) {
+            404 -> throw LinkFailure(LinkError.NotFound)
+            429 -> throw RateLimited(http.getHeaderFieldInt("Retry-After", 1).coerceIn(1, 10))
+            410 -> throw LinkFailure(LinkError.Gone)
+            200 -> Unit
+            else -> throw LinkFailure(LinkError.Offline)
+        }
+        return http.inputStream.use { input ->
+            val result = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(result.size() + count <= limit)
+                result.write(buffer, 0, count)
             }
-        } finally {
-            http.disconnect()
+            result.toByteArray()
         }
     }
 }

@@ -30,4 +30,7 @@
     <string name="receive_counts">Billeder: %1$d · Noter: %2$d</string>
     <string name="receive_more">+%1$d</string>
     <string name="receive_interrupted">Du blev afbrudt mens du gemte. Tjek oplysningerne, og prøv igen.</string>
+    <string name="receive_unreadable">Denne version af appen kan ikke læse kopien. Opdater appen, og prøv igen.</string>
+    <string name="receive_unchecked">Kunne ikke tjekke om kopien allerede er i din samling. Tjek din forbindelse, og prøv igen.</string>
+    <string name="receive_saving">Gemmer kopien</string>
 </resources>

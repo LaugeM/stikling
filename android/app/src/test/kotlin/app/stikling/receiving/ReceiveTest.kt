@@ -34,8 +34,9 @@ class ReceiveTest {
     private val form = ReceiveForm("My fern", "Pat", "Hall / Shelf", 1)
 
     @Test fun onlyAppLinksAndCanonicalPhotoIdsCanMakeRequests() = runBlocking {
-        assertEquals(token, receivedToken(link))
-        for (bad in listOf("$link?x", "$link/", "$link#x", link.dropLast(1), link.replace("https:", "http:"),
+        for (good in listOf(link, "$link?fbclid=a%20b&x=/", "$link/", "$link/?x", "$link#x", link.replace("stikling.app", "Stikling.App")))
+            assertEquals(good, token, receivedToken(good))
+        for (bad in listOf("$link/more", "${link}A", "see $link", link.dropLast(1), link.replace("https:", "http:"),
             link.replace(".app/", ".app@other.example/"), link.replace("received", "auth/android-callback"))) {
             assertNull(receivedToken(bad))
         }
@@ -114,6 +115,47 @@ class ReceiveTest {
         assertEquals(JsonPrimitive("keep"), restored.data["laterVersion"])
         assertEquals(copy.arrivalId, store.list(owner.space, "timeline").single().key.id)
         assertEquals(copy.historyId, store.list(owner.space, "receivedHistories").single().key.id)
+    }
+
+    @Test fun aCopyFromANewerVersionIsNotAConnectionProblem() = runBlocking {
+        for (body in listOf(payload.replace("\"Photos\"", "\"Video\""), payload.replace("\"version\":1", "\"version\":2"), "<html>")) {
+            val api = SharedCopies { url ->
+                object : HttpURLConnection(url) {
+                    override fun connect() {}
+                    override fun disconnect() {}
+                    override fun usingProxy() = false
+                    override fun getResponseCode() = 200
+                    override fun getInputStream() = body.byteInputStream()
+                }
+            }
+            assertEquals(LinkError.Unreadable, (runCatching { api.copy(token) }.exceptionOrNull() as LinkFailure).problem)
+        }
+    }
+
+    @Test fun aDeletedCopyComesBackWithoutAPhotoThatCannotBeFetchedAndOffersItAgain() = runBlocking {
+        val session = session()
+        val dir = Files.createTempDirectory("receive").toFile()
+        try {
+            dir.resolve(id).writeBytes(byteArrayOf(1))
+            dir.resolve("$id.thumb").writeBytes(byteArrayOf(2))
+            session.commit(copy, session.checkCopy(copy), form, dir, setOf(id))
+            store.saveLocal(listOf(checkNotNull(sessionSubject()).editToSave(listOf(
+                JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), JsonPrimitive("2026-01-01T00:00:00Z"))))))
+            // The photo's record is still live, but its image has been freed.
+            media.removePhoto(owner.space, copy.ids.getValue(id))
+            val photo = store.list(owner.space, "photos").single().json
+
+            session.commit(copy, session.checkCopy(copy), form, dir, emptySet())
+            val here = session.checkCopy(copy)
+            assertTrue(here.here)
+            assertEquals(listOf(id), here.missing)
+            assertEquals(photo, store.list(owner.space, "photos").single().json)
+
+            session.commit(copy, here, form, dir, setOf(id))
+            assertTrue(session.checkCopy(copy).missing.isEmpty())
+            assertArrayEquals(byteArrayOf(1), media.photo(owner.space, copy.ids.getValue(id), PhotoSize.Full))
+            assertEquals(photo, store.list(owner.space, "photos").single().json)
+        } finally { dir.deleteRecursively() }
     }
 
     @Test fun abortedCommitLeavesNoRecordsOrImages() = runBlocking {

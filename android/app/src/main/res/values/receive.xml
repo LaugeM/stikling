@@ -30,4 +30,7 @@
     <string name="receive_counts">Photos: %1$d · Notes: %2$d</string>
     <string name="receive_more">+%1$d</string>
     <string name="receive_interrupted">Saving was interrupted. Check your details and try again.</string>
+    <string name="receive_unreadable">This version of the app can\'t read the copy. Update the app, and try again.</string>
+    <string name="receive_unchecked">Could not check if the copy is already in your collection. Check your connection, and try again.</string>
+    <string name="receive_saving">Saving the copy</string>
 </resources>

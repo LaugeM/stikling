@@ -1,17 +1,29 @@
 package app.stikling.receiving
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -60,5 +72,97 @@ class ReceiveScreenTest {
         }
         assertEquals("plant:85b62361-9b0a-5f6b-86d4-cd2a21cd4c22", opened)
         assertEquals(2, requests)
+    }
+
+    private val token = "abcdef0123456789ABC-_Q"
+    private val photoId = "abcdef00-1234-4567-89ab-000000000051"
+    private val withPhoto = """{"version":1,"subjectType":"Plant","subjectId":"abcdef00-1234-4567-89ab-000000000050",
+        "name":"Mona","items":[{"kind":"Photos","day":"2025-01-01","photos":[
+        {"id":"$photoId","takenAt":"2025-01-01T12:00:00+00:00","width":1,"height":1}]}]}"""
+
+    private fun waitFor(text: String) = ui.waitUntil(20_000) {
+        ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun plants() = runBlocking { app.records.open().list(app.sync.active().space, "plants") }
+
+    /** Photos fail at once until [hold] is set. Then they wait for it, or for the connection to be closed. */
+    @Volatile private var hold: CountDownLatch? = null
+    private val api = SharedCopies { url ->
+        object : HttpURLConnection(url) {
+            @Volatile private var waiting: CountDownLatch? = null
+            private var closed = false
+            override fun connect() {}
+            override fun disconnect() { if (waiting != null) { closed = true; waiting?.countDown() } }
+            override fun usingProxy() = false
+            override fun getResponseCode(): Int {
+                if (url.path.endsWith("/copy")) return 200
+                hold?.let {
+                    waiting = it
+                    it.await(20, TimeUnit.SECONDS)
+                    if (closed) throw IOException("closed")
+                }
+                return 503
+            }
+            override fun getInputStream() = withPhoto.byteInputStream()
+        }
+    }
+    private var visible by mutableStateOf(true)
+
+    private fun startSaving() {
+        val active = runBlocking { app.sync.active() }
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                // Leaving and coming back keeps what turning the phone keeps: saved state and view models.
+                val pages = rememberSaveableStateHolder()
+                StiklingTheme {
+                    if (visible) pages.SaveableStateProvider("receive") { ReceiveScreen(app, active, token, {}, api) {} }
+                }
+            }
+        }
+        waitFor("Add to my collection")
+        hold = CountDownLatch(1)
+        ui.onNodeWithText("Add to my collection").performScrollTo().performClick()
+        waitFor("Saving photos, 0 of 1")
+    }
+
+    @Test fun aSaveGoesOnWhenThePhoneIsTurned() {
+        startSaving()
+        visible = false
+        ui.waitForIdle()
+        assertTrue(plants().isEmpty())
+        visible = true
+        waitFor("Saving photos, 0 of 1")
+        checkNotNull(hold).countDown()
+        waitFor("Some photos could not be saved")
+        ui.onNodeWithText("Already in your collection").assertExists()
+        ui.onNodeWithText("Get missing photos").assertExists()
+        assertEquals(1, plants().size)
+    }
+
+    @Test fun aSaveCanBeCancelledAndLeavesNothing() {
+        startSaving()
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("Add to my collection")
+        assertTrue(plants().isEmpty())
+    }
+
+    @Test fun aLinkIsHandedToTheOpenAppAndOneThatCannotBeReadSaysSo() {
+        for (link in listOf("https://stikling.app/received/$token?fbclid=1", "https://stikling.app/received/short")) {
+            val tapped = Robolectric.buildActivity(ReceiveActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).create().get()
+            val open = shadowOf(tapped).nextStartedActivity
+            assertTrue(tapped.isFinishing)
+            assertEquals(MainActivity::class.java.name, open.component?.className)
+            assertEquals(link, open.getStringExtra(ReceiveActivity.EXTRA_LINK))
+            // Without these a second one would open on top, and nothing would ask about unsaved changes.
+            val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            assertEquals(flags, open.flags and flags)
+        }
+        ui.activityRule.scenario.onActivity {
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
+                it, Intent(it.intent).putExtra(ReceiveActivity.EXTRA_LINK, "https://stikling.app/received/short"))
+        }
+        waitFor("Use a link that starts with")
+        ui.onNodeWithText("https://stikling.app/received/short").assertExists()
     }
 }

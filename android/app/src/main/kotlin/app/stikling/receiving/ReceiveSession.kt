@@ -26,6 +26,8 @@ internal data class ReceiveCheck(
 
 internal data class ReceiveForm(val nickname: String, val giver: String, val location: String, val count: Int)
 internal class ChangedCopy : Exception()
+/** What is in the collection on the server could not be fetched first. */
+internal class NotPulled : Exception()
 internal class PendingImages : Exception()
 
 internal class ReceiveSession(
@@ -43,11 +45,13 @@ internal class ReceiveSession(
         val subject = store.find(RecordKey(space, copy.kind, copy.localId))
         val present = store.findMany(space, "photos", copy.ids.values).filter { it.isLiveForLinks() }.mapTo(hashSetOf()) { it.key.id }
         // A deleted subject may have live photo rows whose files have already been freed.
-        // For a copy already here, missing full sizes are fetched on demand as for other photos.
-        val restoring = subject?.isDeleted() == true
+        // For a copy already here, an account fetches a missing full size on demand as for other photos.
+        // Without an account, or with no thumbnail either, only the link has the image.
+        val linkOnly = subject?.isDeleted() == true || active.login == null
         val missing = copy.ordered.map { it.id }.filter {
             val local = copy.ids.getValue(it)
-            local !in present || restoring && !media.hasPhoto(space, local, PhotoSize.Full)
+            local !in present || !media.hasPhoto(space, local, PhotoSize.Full) &&
+                (linkOnly || !media.hasPhoto(space, local, PhotoSize.Thumbnail))
         }
         val places = places()
         val locations = places.currentRooms.flatMap { room ->
@@ -76,6 +80,8 @@ internal class ReceiveSession(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                // Closing the connection to cancel also fails the read.
+                currentCoroutineContext().ensureActive()
                 // A failed image remains in the history and can be fetched again from the link.
             }
             progress(index + 1, wanted.size)
@@ -99,14 +105,6 @@ internal class ReceiveSession(
                     val now = checkCopy(copy)
                     if (shown.subject?.json != now.subject?.json || now.missing.any { it !in shown.missing }) throw ChangedCopy()
                     val fetched = downloaded.intersect(now.missing.toSet())
-                    if (now.subject?.isDeleted() == true) {
-                        // Do not silently restore a live photo row without its file. Opening the link
-                        // again would see an existing record and would not offer to retry it.
-                        for (id in now.missing - fetched) {
-                            val key = RecordKey(space, "photos", copy.ids.getValue(id))
-                            check(store.find(key)?.isLiveForLinks() != true)
-                        }
-                    }
                     val ctx = context()
                     val rules = ReceivedRecords(copy, ctx)
                     val writes = if (now.here) {
@@ -131,7 +129,8 @@ internal class ReceiveSession(
                             else -> throw ChangedCopy()
                         }
                     }
-                    if (records.isEmpty()) return@withPullLock
+                    // A photo whose record is here can still need its image.
+                    if (records.isEmpty() && fetched.isEmpty()) return@withPullLock
                     check(records.all { SyncRules.problem(it.json, ctx.now, ctx.zone) == null })
                     withContext(NonCancellable) {
                         if (fetched.isEmpty()) store.saveRestore(records, originals, null, ::guard)
