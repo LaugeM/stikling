@@ -408,3 +408,15 @@ private fun DiaryLine.repeats(care: List<Pair<Instant, String?>>, created: Insta
     val name = first.text("text") ?: first.text("enum")?.substringAfter('.')
     return created != null && care.any { (at, what) -> what == name && (at - created).absoluteValue <= 5.seconds }
 }
+
+/** Mixed selections start with ordinary watering. Show the longest food wait across all selected plants. */
+suspend fun PlantReader.batchCare(rows: List<PlantRow>, places: Places, language: String): Pair<WateringForm, CareChoices> {
+    val reader = RecordReader(zone)
+    val pots = typed(RecordKinds.pots) { reader.decode<Pot>(it) }.associateBy { it.id }
+    val forms = rows.map { WateringForms.of(it.plant, pots) }.distinct()
+    val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }
+        .filter { case -> rows.any { PestService.covers(case, it.plant, places) } }
+    val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
+    return (forms.singleOrNull() ?: WateringForm.TopWatered) to
+        careChoices(reader, language, cases.map { it.id }.toSet(), treatments)
+}

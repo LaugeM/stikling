@@ -35,7 +35,7 @@ val PlantRow.listVersion get() = data.listVersion()
 val PlantRow.innerPot get() = guid(data.text("innerPotId")) != null
 val PlantRow.outerPot get() = guid(data.text("outerPotId")) != null
 
-data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: List<String> = emptyList())
+data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: Map<String, String> = emptyMap())
 
 /** Caller holds the pull lock through planning and saving. No writes escape when one plant fails. */
 suspend fun RecordStore.planBatch(
@@ -106,5 +106,7 @@ suspend fun RecordStore.planBatch(
         is PlantBatch.Care, is PlantBatch.Note, PlantBatch.Checked -> ids.size
         else -> writes.filterIsInstance<RecordWrite.Edit>().count { it.key.kind == "plants" && it.key.id in versions }
     }
-    return BatchResult(writes, count, cameIn)
+    val moved = if (cameIn.isEmpty()) emptyMap() else PlantFormSave.records(writes, chosen)
+        .filter { it.key.kind == "plants" && it.key.id in cameIn }.associate { it.key.id to it.data.listVersion() }
+    return BatchResult(writes, count, moved)
 }

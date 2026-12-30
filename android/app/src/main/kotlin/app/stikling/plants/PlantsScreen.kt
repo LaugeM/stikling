@@ -102,7 +102,10 @@ internal fun PlantsScreen(
         var failed by remember { mutableStateOf(false) }
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
-        var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var picked by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
+        var batch by rememberSaveable(stateSaver = jsonSaver<PlantSelection>()) { mutableStateOf(PlantSelection(emptyMap())) }
+        var updated by remember { mutableStateOf<Int?>(null) }
+        val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
         var shareSelection by rememberSaveable { mutableStateOf<List<String>?>(null) }
         val shareOpen = shareSelection != null
@@ -121,7 +124,7 @@ internal fun PlantsScreen(
         LaunchedEffect(canEdit) {
             if (!canEdit && sync.value.active?.space == view.space) {
                 selecting = false
-                picked = emptyList()
+                picked = emptyMap()
             }
         }
         LaunchedEffect(view.revision, logs) {
@@ -145,7 +148,8 @@ internal fun PlantsScreen(
                 LaunchedEffect(list) {
                     query = list.available(query)
                     // A picked plant that is gone is dropped, and an empty list leaves select mode
-                    picked = picked.filter { pick -> list.rows.any { it.plant.id == pick } }
+                    val live = list.rows.mapTo(mutableSetOf()) { it.plant.id }
+                    picked = picked.filterKeys { it in live }
                     if (list.rows.isEmpty()) selecting = false
                 }
                 val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -212,7 +216,7 @@ internal fun PlantsScreen(
                                     // Picking rows for labels is for someone who can change plants, as on the web
                                     if (canEdit && list.rows.isNotEmpty()) TextButton(onClick = {
                                         selecting = !selecting
-                                        if (!selecting) picked = emptyList()
+                                        if (!selecting) picked = emptyMap()
                                     }, Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(if (selecting) R.string.label_selection_done else R.string.label_selection_select))
                                     }
@@ -223,7 +227,7 @@ internal fun PlantsScreen(
                                         if (table) TextButton({ columnsOpen = true }) { Text(stringResource(R.string.list_columns)) }
                                         else TextButton({ display = display.copy(layout = PlantLayout.Table) }) { Text(stringResource(R.string.list_viewtable)) }
                                     }
-                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked else emptyList() },
+                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked.keys.toList() else emptyList() },
                                         enabled = visible.isNotEmpty() || picked.isNotEmpty(),
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.plant_list_share_as_text))
@@ -297,6 +301,13 @@ internal fun PlantsScreen(
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
+                                val quick: @Composable () -> Unit = {
+                                    if (!selecting && canLog) IconButton({
+                                        batch = PlantSelection(mapOf(id to row.listVersion), quick = true)
+                                    }) {
+                                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.list_quick, name.text))
+                                    }
+                                }
                                 val body: @Composable () -> Unit = {
                                     if (table) TableLine(cells, horizontal, row, checked.takeIf { selecting })
                                     else if (grid) {
@@ -306,7 +317,10 @@ internal fun PlantsScreen(
                                                     Modifier.fillMaxWidth().aspectRatio(1f), inRow = true)
                                                 if (selecting) Checkbox(checked, null, Modifier.align(Alignment.TopEnd))
                                             }
-                                            Identity(row, names, Modifier.padding(12.dp))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Identity(row, names, Modifier.weight(1f).padding(12.dp))
+                                                quick()
+                                            }
                                         }
                                     } else {
                                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -315,6 +329,7 @@ internal fun PlantsScreen(
                                             LocalPhoto(app.media, view.space, row.cover, name.text, Modifier.size(64.dp),
                                                 inRow = true)
                                             Identity(row, names, Modifier.weight(1f))
+                                            quick()
                                         }
                                     }
                                 }
@@ -323,7 +338,7 @@ internal fun PlantsScreen(
                                     Surface(
                                         modifier = Modifier.fillMaxWidth().toggleable(
                                             value = checked, role = Role.Checkbox,
-                                            onValueChange = { picked = if (it) picked + id else picked - id },
+                                            onValueChange = { picked = if (it) picked + (id to row.listVersion) else picked - id },
                                         ),
                                         shape = MaterialTheme.shapes.medium,
                                         color = if (checked) MaterialTheme.colorScheme.primaryContainer
@@ -338,16 +353,32 @@ internal fun PlantsScreen(
                             }
                         }
                     }
+                    updated?.let { count ->
+                        LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
+                        Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
+                    }
+                    if (selecting && picked.isNotEmpty()) Button({ batch = PlantSelection(picked) },
+                        Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.list_actions, picked.size)) }
                     if (selecting) LabelSelectionBar(
                         count = picked.size,
-                        selectAllShown = { picked = (picked + visible.map { it.plant.id }).distinct() },
-                        clear = { picked = emptyList() },
+                        selectAllShown = { picked = visible.associate { it.plant.id to it.listVersion } + picked },
+                        clear = { picked = emptyMap() },
                         labels = {
                             // Every picked plant in the order of the list, as the web app sends them
                             pages = listOf(labelsPage(plants = list.rows.filter { it.plant.id in picked }
                                 .map { it.plant.id }.joinToString(",")))
                         },
                     )
+                }
+                if (batch.versions.isNotEmpty()) key(batch) {
+                    PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) }) { result ->
+                        if (!batch.quick) {
+                            picked = emptyMap()
+                            selecting = false
+                        }
+                        updated = result.changed
+                        batch = PlantSelection(result.cameInside, inside = true)
+                    }
                 }
                 shareSelection?.let { selection ->
                     PlantListShareSheet(
