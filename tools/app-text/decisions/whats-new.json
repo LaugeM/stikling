@@ -623,6 +623,10 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "In Settings, open Collection numbers to see which plants will get a number and which cuttings will get a letter. Nothing changes until you confirm.",
+        "da": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+      },
+      {
         "en": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More.",
         "da": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
       }

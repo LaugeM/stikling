@@ -27,6 +27,9 @@ import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.edits.CollectionNumberFlow
+import app.stikling.core.edits.NumberResult
+import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
 import app.stikling.core.today.RecordWrite
@@ -55,6 +58,65 @@ import kotlin.test.assertTrue
 abstract class RecordStoreContract {
 
     protected abstract fun newStore(): SignInStore
+
+    @Test fun collectionNumberPreviewAndConfirmationUseFreshRowsAndNeverReplayACommit() = runTest {
+        val store = newStore()
+        val plant = record(collection)
+        val cutting = record(collection, "propagations", secondId, ""","parentPlantId":"$firstId"""")
+        store.saveLocal(listOf(plant, cutting))
+        val ctx = WriteContext(collection, Instant.parse("2026-03-01T10:00:00Z"), TimeZone.UTC, null) { error("No new ids") }
+        var editor = true
+        var raced = false
+        val flow = CollectionNumberFlow(store, { ctx }, { check(editor) },
+            { source, plan -> source.kinds.values.flatten().joinToString("|") { row -> row.json } + plan }) { source, edits, check ->
+            if (!raced) {
+                raced = true
+                // Simulate a plant taking #1 on another writer between the re-read and the commit.
+                store.saveLocal(listOf(record(collection, id = thirdId, extra = ""","collectionNumber":"1"""")))
+            }
+            store.saveCheckedEdits(source, source.materialize(edits), check)
+        }
+        val original = flow.open("en")
+        assertEquals("1", original.plan.plants.single().code)
+        assertEquals("1a", original.plan.cuttings.single().code)
+        val changed = flow.apply(original.stamp, "en") as NumberResult.Changed
+        assertEquals(plant, store.find(plant.key))
+        assertEquals(cutting, store.find(cutting.key))
+        assertEquals("2", changed.preview.plan.plants.single().code)
+        editor = false
+        assertFailsWith<IllegalStateException> { flow.apply(changed.preview.stamp, "en") }
+        editor = true
+        assertEquals(NumberResult.Saved(1, 1), flow.apply(changed.preview.stamp, "en"))
+        val marks = store.pending(collection, setOf("plants", "propagations"), 20, null)
+        assertTrue(flow.apply(changed.preview.stamp, "da") is NumberResult.Changed)
+        assertEquals(marks, store.pending(collection, setOf("plants", "propagations"), 20, null))
+        assertEquals(JsonPrimitive("2a"), store.find(cutting.key)!!.data["collectionNumber"])
+        assertEquals(plant.data["future"], store.find(plant.key)!!.data["future"])
+    }
+
+    @Test fun collectionNumberSnapshotRejectsNewRowsUnchangedTargetsAndLostAccessAtomically() = runTest {
+        val store = newStore()
+        val a = record(collection)
+        val b = record(collection, "propagations", secondId)
+        val held = record(collection, id = thirdId)
+        store.saveLocal(listOf(a, b))
+        suspend fun snapshot() = KindSnapshot(collection,
+            listOf("plants", "propagations").associateWith { store.list(collection, it) })
+        val before = snapshot()
+        val numbered = listOf(record(collection, extra = ""","collectionNumber":"1""""),
+            record(collection, "propagations", secondId, ""","collectionNumber":"1a""""))
+        store.saveLocal(listOf(held)) // Not one of the proposed writes, but it can take a proposed number.
+        assertFalse(store.saveCheckedEdits(before, numbered) {})
+        val newer = snapshot()
+        val marks = store.pending(collection, setOf("plants", "propagations"), 20, null)
+        assertFailsWith<IllegalStateException> { store.saveCheckedEdits(newer, numbered) { error("role changed") } }
+        assertEquals(listOf(a, b), listOf(store.find(a.key), store.find(b.key)))
+        assertEquals(marks, store.pending(collection, setOf("plants", "propagations"), 20, null))
+        assertTrue(store.saveCheckedEdits(newer, numbered) {})
+        assertFalse(store.saveCheckedEdits(newer, numbered) {}) // Same confirmation twice.
+        assertEquals(numbered, listOf(store.find(a.key), store.find(b.key)))
+        assertEquals(held, store.find(held.key))
+    }
 
     private val collection = RecordSpace(RecordOwner.Collection, "local")
     private val otherCollection = RecordSpace(RecordOwner.Collection, "elsewhere")

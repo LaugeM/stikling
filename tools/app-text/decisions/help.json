@@ -1014,26 +1014,7 @@
         }
       ]
     },
-    "collection-numbers": {
-      "web": "2a6ef8782bd9",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " To number the plants you already have, oldest first, open <em>Collection numbers</em> in Settings.",
-              ""
-            ]
-          ],
-          "da": [
-            [
-              " Vil du nummerere de planter du allerede har, med de ældste først, åbner du <em>Samlingsnumre</em> i Indstillinger.",
-              ""
-            ]
-          ]
-        }
-      ]
-    },
+    "collection-numbers": "same",
     "keep-several-plants-one-pot": {
       "web": "3cc4c02308e6",
       "answer": [

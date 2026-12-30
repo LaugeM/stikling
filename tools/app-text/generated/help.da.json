@@ -775,7 +775,7 @@
               "id": "collection-numbers",
               "question": "Hvad er et samlingsnummer?",
               "answer": [
-                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
+                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Vil du nummerere de planter du allerede har, med de ældste først, åbner du <b>Samlingsnumre</b> i Indstillinger. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
               ]
             }
           ]
