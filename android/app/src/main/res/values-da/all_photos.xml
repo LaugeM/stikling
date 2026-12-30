@@ -6,7 +6,7 @@
     <string name="all_photos_all_rooms">Alle rum</string>
     <string name="all_photos_tag_label">Tag</string>
     <string name="all_photos_all_tags">Alle tags</string>
-    <string name="all_photos_empty">Billeder du tilføjer til planter og stiklinger, vises her.</string>
+    <string name="all_photos_empty">Her ser du billeder af dine planter og stiklinger.</string>
     <string name="all_photos_empty_link">Se dine planter</string>
     <string name="all_photos_no_match">Ingen billeder passer.</string>
     <string name="all_photos_tile_label">%1$s, %2$s</string>

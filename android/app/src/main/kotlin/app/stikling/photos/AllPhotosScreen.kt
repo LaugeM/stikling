@@ -206,7 +206,7 @@ internal fun AllPhotosScreen(
 }
 
 /** What one read of the collection gives the page: the tiles, the months and the filter choices. */
-private data class AllPhotosPage(
+private class AllPhotosPage(
     val everything: List<PhotoTile>,
     val months: List<PhotoMonth>,
     val plantChoices: List<Pair<String, String>>,
@@ -342,7 +342,7 @@ private fun AllPhotoTile(
             )
             val maxPx = PhotoBitmapCache.bucketPx(targetPx, 384)
             val image by produceState<ImageBitmap?>(null, space, tile.photo.id, maxPx, revision) {
-                value = cache.decodeMedia(app.media, space, tile.photo.id, PhotoSize.Thumbnail, maxPx)
+                value = withContext(Dispatchers.IO) { cache.decodeMedia(app.media, space, tile.photo.id, PhotoSize.Thumbnail, maxPx) }
             }
             val photo = image
             Box(
