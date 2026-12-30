@@ -95,7 +95,7 @@ class ReadingPagesTest {
         visible(question)
         val label = checkNotNull(help("en").entry("wishlist")).opens.single().label
         click(label)
-        visible(word(R.string.r7_transfer_compare_entrylink))
+        visible(word(R.string.wishes_wishlist_add))
         systemBack()
         visible(question)
         assertTrue(isOpen(question))

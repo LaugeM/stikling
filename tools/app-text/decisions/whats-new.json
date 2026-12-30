@@ -567,6 +567,8 @@
   },
   "pages the app doesn't have": {
     "swap": "The app has no swap list yet.",
-    "scan": "The app can't scan a label yet."
+    "scan": "The app can't scan a label yet.",
+    "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
+    "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."
   }
 }

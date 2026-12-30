@@ -33,7 +33,7 @@ private val menuRows = mapOf(
 
 /**
  * The app's page for an address on the web, or null when the app has none. The pages it doesn't have are listed in
- * tools/app-text/decisions, so their links aren't in the text, and AppLinksTest checks that every other link is here.
+ * tools/app-text/decisions, so their links aren't in the text, and AppTextsTest checks that every other link is here.
  */
 internal fun appPage(address: String): MoreEntry? {
     val page = address.substringBefore('?').substringBefore('#')

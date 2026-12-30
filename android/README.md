@@ -46,6 +46,12 @@ In a new file in the `app.stikling` package, declare an internal `@Serializable 
 
 Add one `MoreEntry` to `moreEntries` in `MorePages.kt` in the same group and order as on the web. Use `editorOnly = true` for an editor tool and check permissions in the screen too. A page reached only from another page needs no menu entry.
 
+A page that shows no records implements `MoreDestination.ReadingPage` instead, so it opens for everyone, also signed out. Guides, Help and What's new are such pages, in `ReadingPages.kt`. A new page that Help or What's new links to on the web also gets a line in `AppLinks.kt`.
+
+## Guides, Help and What's new
+
+Their text comes from the web app's. [tools/app-text](../tools/app-text/README.md) writes it to JSON files, and says which answers and lines the app leaves out or words differently. The build copies those files and the guides' photos into the app, so all of it can be read without a connection. When the app gets something it lacked, change the decisions there so its answer and its line in What's new come along.
+
 ## Build
 
 Use JDK 21 and the Android SDK with platform 37.2 and Build Tools 36.0.0. Android Studio can install them in SDK Manager. Open this directory as a project and select JDK 21 for Gradle.

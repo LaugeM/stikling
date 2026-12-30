@@ -884,12 +884,6 @@
               "answer": [
                 "Tap <b>Select</b> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <b>Print a label</b>. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
                 "<b>Label maker app</b> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <b>Tape printer</b> is for a printer like a Brother P-touch or a Dymo. <b>Sheet</b> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers."
-              ],
-              "opens": [
-                {
-                  "page": "labels",
-                  "label": "Open Labels"
-                }
               ]
             }
           ]

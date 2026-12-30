@@ -884,12 +884,6 @@
               "answer": [
                 "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <b>Udskriv en etiket</b>. Hver etiket har samlingsnummeret med stort og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
                 "<b>Etiketmaskine-app</b> er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så bliver etiketterne delt som billeder med maskinens app. <b>Tapeprinter</b> er til en printer som en Brother P-touch eller en Dymo. <b>Ark</b> er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter, lange strimler til plantepinde eller klistermærker."
-              ],
-              "opens": [
-                {
-                  "page": "labels",
-                  "label": "Åbn Etiketter"
-                }
               ]
             }
           ]
