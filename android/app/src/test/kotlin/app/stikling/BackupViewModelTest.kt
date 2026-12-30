@@ -81,6 +81,22 @@ class BackupViewModelTest {
         assertNull(app.backupDays.read(space))
     }
 
+    @Test
+    fun aPickerReturningAnExistingBackupKeepsItsContentsAndDoesNotAdvanceTheLastBackupDay() {
+        records(photoBytes = true)
+        val old = File.createTempFile("previous", ".zip").also { it.deleteOnExit() }
+        val original = "previous export".encodeToByteArray()
+        old.writeBytes(original)
+        val model = BackupViewModel(app, runBlocking { app.sync.active() })
+        model.make()
+        assertTrue(model.waitFor { it is BackupState.Destination } is BackupState.Destination)
+        model.picked(Uri.fromFile(old))
+        val done = model.waitFor { it is BackupState.Idle } as BackupState.Idle
+        assertEquals(BackupOutcome(R.string.backup_choose_safe_destination), done.outcome)
+        org.junit.Assert.assertArrayEquals(original, old.readBytes())
+        assertNull(app.backupDays.read(space))
+    }
+
     private fun backupWith(extra: String): File {
         val file = File.createTempFile("backup", ".zip").also { it.deleteOnExit() }
         ZipOutputStream(file.outputStream()).use { zip ->

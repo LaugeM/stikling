@@ -38,12 +38,15 @@ class AllKindsBackupRoundTripTest {
                     put("id", id); put("createdAt", savedAt); put("updatedAt", savedAt)
                     put("deletedAt", if (deleted) JsonPrimitive(savedAt) else JsonNull)
                     put("futureTop", marker)
+                    // The web writes extension-data keys verbatim, not with its model's camel-case policy.
+                    put("Future_API", marker)
+                    put("VendorID", buildJsonObject { put("Count", 3) })
                     put("futureObject", buildJsonObject { put("list", sequence); put("empty", buildJsonObject {}) })
                     put("futureList", sequence)
                     // Also place newer fields inside existing shapes that older typed models might rebuild.
                     when (kind.name) {
                         "careLogs" -> put("products", buildJsonArray { add(buildJsonObject { put("name", "Sample"); put("futureDose", leaf) }) })
-                        "photos" -> put("frame", buildJsonObject { put("x", 0.5); put("y", 0.5); put("zoom", 1.0); put("futureFrame", sequence) })
+                        "photos" -> put("frame", buildJsonObject { put("x", 0.5); put("y", 0.5); put("zoom", 1.0); put("futureFrame", sequence); put("LensVendor", leaf) })
                         "timeline" -> put("lines", buildJsonArray { add(buildJsonObject {
                             put("key", "TextLine")
                             put("args", buildJsonArray { add(buildJsonObject { put("text", "Sample"); put("futureArgument", leaf) }) })

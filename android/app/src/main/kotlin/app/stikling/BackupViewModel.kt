@@ -25,8 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -215,6 +213,8 @@ internal class BackupViewModel(
                 }
             } catch (_: CancellationException) {
                 // A cancelled picker or operation returns to the backup choices.
+            } catch (_: UnsafeBackupDestination) {
+                result = BackupOutcome(R.string.backup_choose_safe_destination)
             } catch (_: RestoreNeedsConnection) {
                 result = BackupOutcome(R.string.backup_connection)
             } catch (_: RestoreAccessDenied) {
@@ -250,69 +250,42 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 
 private const val WORK_FOLDER = "backup-"
 
-// Only ever delete documents created for this export. The ZIP directory is copied last.
+// The public copy is separate from making/validating the private cache ZIPs.
 internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, checkActive: () -> Unit) {
-    val created = mutableListOf<Uri>()
-    val parent = if (!useTree) {
-        created += uri
-        null
-    } else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
-    try {
-        val publish = mutableMapOf<Int, String>()
-        for (part in parts) {
-            currentCoroutineContext().ensureActive()
-            checkActive()
-            val target = if (parent == null) uri else {
-                // Ask about the new file itself. A folder may be fixed while its children can be renamed.
-                val child = checkNotNull(DocumentsContract.createDocument(this, parent, "application/zip", part.name))
-                val index = created.size
-                created += child
-                val name = renameableName(child)
-                if (name != null) {
-                    created[index] = checkNotNull(DocumentsContract.renameDocument(this, child, "$name.partial"))
-                    publish[index] = name
-                }
-                created[index]
-            }
-            checkNotNull(openOutputStream(target, "wt")).use { output ->
-                part.inputStream().use { input -> input.copyPart(output) }
+    val resolver = this
+    val parent = if (useTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else null
+    publishBackupParts(object : BackupDocuments<Uri> {
+        override fun create(name: String): Uri =
+            checkNotNull(DocumentsContract.createDocument(resolver, checkNotNull(parent), "application/octet-stream", name))
+        override fun names(): Set<String> {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+            return checkNotNull(resolver.query(children, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)).use { cursor ->
+                buildSet { while (cursor.moveToNext()) cursor.getString(0)?.let(::add) }
             }
         }
-        for ((index, name) in publish) {
-            currentCoroutineContext().ensureActive()
-            checkActive()
-            created[index] = checkNotNull(DocumentsContract.renameDocument(this, created[index], name))
+        override fun name(document: Uri): BackupDocumentName? =
+            if (document.scheme == ContentResolver.SCHEME_FILE) BackupDocumentName(File(checkNotNull(document.path)).name, true)
+            else resolver.backupDocumentName(document)
+        override fun rename(document: Uri, name: String): Uri {
+            if (document.scheme != ContentResolver.SCHEME_FILE)
+                return checkNotNull(DocumentsContract.renameDocument(resolver, document, name))
+            val source = File(checkNotNull(document.path)).toPath()
+            return Uri.fromFile(Files.move(source, source.resolveSibling(name)).toFile())
         }
-        currentCoroutineContext().ensureActive()
-        checkActive()
-    } catch (failure: Throwable) {
-        for (target in created) {
-            try {
-                DocumentsContract.deleteDocument(this, target)
-            } catch (_: Exception) {
-                // Some document providers do not support deletion.
-            }
+        override fun open(document: Uri): OutputStream = checkNotNull(resolver.openOutputStream(document, "wt"))
+        override fun read(document: Uri): InputStream = checkNotNull(resolver.openInputStream(document))
+        override fun remove(document: Uri) {
+            if (document.scheme == ContentResolver.SCHEME_FILE) Files.deleteIfExists(File(checkNotNull(document.path)).toPath())
+            else DocumentsContract.deleteDocument(resolver, document)
         }
-        throw failure
-    }
+    }, if (useTree) null else uri, parts, checkActive)
 }
 
-private fun ContentResolver.renameableName(document: Uri): String? {
+private fun ContentResolver.backupDocumentName(document: Uri): BackupDocumentName? {
     val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME)
     return query(document, columns, null, null, null)?.use {
-        if (it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0) {
-            // Keep the unique name the provider chose if an earlier backup was already there.
-            it.getString(1)
-        } else null
-    }
-}
-
-private suspend fun InputStream.copyPart(output: OutputStream) {
-    val buffer = ByteArray(64 * 1024)
-    while (true) {
-        currentCoroutineContext().ensureActive()
-        val count = read(buffer)
-        if (count < 0) break
-        output.write(buffer, 0, count)
+        if (!it.moveToFirst()) null else it.getString(1)?.let { name ->
+            BackupDocumentName(name, it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0)
+        }
     }
 }

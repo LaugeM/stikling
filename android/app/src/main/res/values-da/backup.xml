@@ -77,4 +77,5 @@
     <string name="backup_guess">Formentlig fra</string>
     <string name="backup_reference">Referencebillede</string>
     <string name="backup_no_originals">Denne sikkerhedskopi har ingen billeder i fuld størrelse. Du kan gendanne oplysningerne og de miniaturebilleder der er med.</string>
+    <string name="backup_choose_safe_destination">Vælg en ny fil i en mappe, hvor filer kan omdøbes. Ingen eksisterende fil blev erstattet.</string>
 </resources>

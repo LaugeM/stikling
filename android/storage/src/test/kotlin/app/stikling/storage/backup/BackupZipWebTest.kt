@@ -40,6 +40,31 @@ class BackupZipWebTest : TempFolders() {
     }
 
     @Test
+    fun aMixedCaseExtensionPropertyKeepsItsSpellingThroughFullAndSmallBackups() = runTest {
+        val added = Json.parseToJsonElement("""{"Count":9007199254740993,"units":["ø",null]}""")
+        val data = expectedData.jsonObject
+        val plants = data.getValue("plants").jsonArray.map { JsonObject(it.jsonObject + ("VendorID" to added)) }
+        val extended = JsonObject(data + ("plants" to JsonArray(plants))).toString().encodeToByteArray()
+        val source = File(folder(), "from-web.zip")
+        writeZip(source, entryNames(webZip).map { it to if (it == "data.json") extended else entryBytes(webZip, it) })
+        val device = Device()
+        restore(source, device)
+        for (small in listOf(false, true)) {
+            val into = folder()
+            val result = BackupZipWriter(device.store, device.media).export(
+                collection, person, exportedAt, day, { File(into, it).outputStream() }, small = small,
+            )
+            val written = File(into, result.fileNames.single())
+            val stored = Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString())
+                .jsonObject.getValue("plants").jsonArray.single().jsonObject
+            assertEquals(added, stored["VendorID"])
+            assertNull(stored["vendorID"])
+            val sample = File("build/interop", if (small) "extensions-small.zip" else "extensions-full.zip")
+            written.copyTo(sample, overwrite = true)
+        }
+    }
+
+    @Test
     fun restoresWhatTheWebWrote() = runTest {
         val device = Device()
 
