@@ -1,6 +1,17 @@
 <resources>
-    <!-- The updates on a problem. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <!-- Changing and deleting a problem, and the updates on it. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <string name="problems_problem_change">Ret det du så</string>
+    <string name="problems_problem_delete">Slet problem</string>
+    <string name="problems_problem_delete_ask">Vil du slette problemet og dets opdateringer? Linjerne i plantens historik forsvinder også.</string>
+    <string name="problems_problem_delete_ask_photos">Vil du slette problemet og dets opdateringer? Linjerne i plantens historik forsvinder også, men billederne bliver på planten.</string>
+    <string name="problems_problem_pick_signs">Vælg hvad du ser.</string>
+    <string name="problems_problem_end_before_start">Et problem kan ikke slutte før det er begyndt.</string>
+    <string name="problems_problem_look_again_after">\"Se igen\" skal ligge efter starten.</string>
+    <string name="newer_gone_updates">Opdateringerne blev slettet samtidig og kommer ikke med tilbage.</string>
     <string name="problems_photo_to_add">Billede der skal tilføjes</string>
+    <!-- Which plant the photos on a pest case are of -->
+    <string name="problems_photo_plant">Billeder af</string>
+    <string name="problems_photo_marks_seen">Når du gemmer, markeres den som set her.</string>
     <string name="problems_update_change">Ret denne opdatering</string>
     <string name="problems_update_delete">Slet opdatering</string>
     <string name="problems_update_delete_ask">Vil du slette opdateringen?</string>
@@ -10,6 +21,19 @@
     <string name="problems_update_in_future">Datoen ligger i fremtiden.</string>
     <string name="problems_update_look_again_after">\"Se igen\" skal ligge efter opdateringen.</string>
     <string name="newer_gone_problem">Problemet er også slettet. Det kommer tilbage sammen med opdateringen, men det gør de andre opdateringer ikke.</string>
+    <!-- Looking a plant over for pests without a case -->
+    <string name="problems_check_title">Tjek for skadedyr</string>
+    <string name="problems_check_menu_hint">Log at du har tjekket den</string>
+    <string name="problems_check_day">Tjekket den</string>
+    <string name="problems_check_notes">Noter (valgfrit)</string>
+    <string name="problems_check_no_signs">Ingen tegn</string>
+    <string name="problems_check_found">Fandt nogle</string>
+    <string name="problems_check_saved">Tjekket for skadedyr, ingen tegn.</string>
+    <string name="problems_check_found_title">Fundet skadedyr</string>
+    <string name="problems_check_found_hint">Føj den til en sag, du allerede behandler, eller start en ny.</string>
+    <string name="problems_check_new_case">Ny sag</string>
+    <string name="problems_check_plant_gone">Planten er ikke i samlingen længere.</string>
+    <string name="problems_last_checked">Tjekket for skadedyr</string>
     <!-- Beside the pests and problems under More -->
     <plurals name="problems_open_count">
         <item quantity="one">%1$d i gang</item>

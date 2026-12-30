@@ -129,19 +129,34 @@ internal fun validationMessage(key: String) = when(key.substringBefore(':')) {
         else stringResource(res))
 }
 
+@Composable private fun BadNumberMessage(bad:BadNumber) {
+    val whole=bad.key=="keepsMonths" || bad.key=="daysBeforeEating"
+    val label=when(bad.key) {
+        "keepsMonths"->R.string.feeds_feeds_keeps
+        "daysBeforeEating"->R.string.problems_treat_days_before_eating
+        "per"->R.string.feeds_dose_for_water_default
+        else->R.string.feeds_dose_placeholder
+    }
+    Feedback(stringResource(if(whole)R.string.measure_not_a_whole_number else R.string.measure_not_a_number,stringResource(label)))
+}
+
 @Composable internal fun SaveFeedForm(ui:GardenUi,products:List<JsonObject>) {
     val page=ui.owner.page;val request=ui.request;val src=ui.source
     val nu=if(page==FeedCatalogue.Product) nutrientsOf(ui.draft,src) else null
-    val recipe=runCatching { tidyFields(page,JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" })) }
-    val errors=recipe.mapCatching { FeedScreenRules.errors(page,it,nu,products) }.getOrElse { listOf("InvalidNumber") }
-    if(ui.draft!=ui.start) errors.forEach { Validation(it) }
+    val checked=checkNumbers(page,JsonObject(ui.draft.filterKeys { it!="_nutrients" && it!="_origins" }))
+    val errors=runCatching { FeedScreenRules.errors(page,checked.fields,nu,products) }.getOrElse { listOf("InvalidNumber") }
+    if(ui.draft!=ui.start) {
+        // The rows share their field labels, so the same message is only shown once
+        checked.bad.distinctBy { it.key }.forEach { BadNumberMessage(it) }
+        errors.forEach { Validation(it) }
+    }
     val label = if (src.isNotEmpty()) R.string.feeds_save_changes else when (page) {
         FeedCatalogue.Feed -> R.string.feeds_feeds_submit_add
         FeedCatalogue.Product -> R.string.feeds_product_submit_add
         else -> R.string.feeds_recipes_add_button
     }
-    EditSave(ui,label,enabled=!ui.saving&&errors.isEmpty()) { answers ->
-        val wanted=recipe.getOrThrow()
+    EditSave(ui,label,enabled=!ui.saving&&checked.bad.isEmpty()&&errors.isEmpty()) { answers ->
+        val wanted=checked.fields
         ui.submit {
             commit(request) {
                 val currentProducts = if (page == FeedCatalogue.Feed) list("products") else emptyList()

@@ -1,0 +1,15 @@
+<resources>
+    <string name="quick_title">Quick add</string>
+    <string name="quick_names">Names</string>
+    <string name="quick_placeholder">Alocasia zebrina, snake plant, Monstera deliciosa \'Thai Constellation\'</string>
+    <string name="quick_hint">One plant per line, or separated by commas. Anything after a known name goes into the notes.</string>
+    <string name="quick_roomhint">Sets the room for every plant you add here.</string>
+    <string name="quick_havethis">You already have this</string>
+    <string name="quick_remove">Remove %1$s</string>
+    <string name="quick_add_one">Add %1$s plant</string>
+    <string name="quick_add_other">Add %1$s plants</string>
+    <string name="quick_add">Add plants</string>
+    <string name="quick_pick">Choose a room or spot</string>
+    <string name="quick_failed">Couldn’t read or save the list. Try again.</string>
+    <string name="quick_discard">Discard unreadable draft</string>
+</resources>

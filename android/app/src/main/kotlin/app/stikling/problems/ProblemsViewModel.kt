@@ -35,6 +35,9 @@ internal sealed interface After {
 
     /** The form is replaced by the page of what was made. */
     data class Open(val page: String) : After
+
+    /** The next page opens on top of this one. */
+    data class Then(val page: String) : After
 }
 
 internal data class ProblemsUi(

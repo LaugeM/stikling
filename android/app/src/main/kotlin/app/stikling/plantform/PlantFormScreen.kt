@@ -25,7 +25,7 @@ private val words = FormWords(R.string.plant_form_add, R.string.plant_form_edit,
 @Composable
 internal fun PlantFormRoute(
     app: StiklingApplication, subject: PlantFormSubject, formId: String, active: ActiveRecords, revision: Long, backLabel: Int,
-    openFeeds: (() -> Unit)? = null, leave: () -> Unit, saved: () -> Unit,
+    openFeeds: (() -> Unit)? = null, quickAdd: (() -> Unit)? = null, leave: () -> Unit, saved: () -> Unit,
 ) {
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
@@ -33,7 +33,7 @@ internal fun PlantFormRoute(
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val ui = plantForm(form, language, openFeeds)
-        FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier) }))
+        FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier, quickAdd) }))
     }
 }
 
@@ -52,7 +52,7 @@ private fun plantForm(form: FormView<PlantFormDraft>, language: String, openFeed
 }
 
 @Composable
-private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier) {
+private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier, quickAdd: (() -> Unit)?) {
     val draft = ui.draft
     // Decided when the form opens, so nothing moves while it is filled in
     val numberOnTop = rememberSaveable { ui.choices.numbersInUse || draft.text("collectionNumber").isNotBlank() }
@@ -63,6 +63,8 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
             fold.fields.any { it in wrong } || fold == Fold.Fields && ui.choices.fields.any { it.id in wrong }
         }
     }, edits = PlantFormWords(ui.text, ui), first = {
+        if (quickAdd != null && form.canEdit && !form.state.busy && !form.unsaved)
+            app.stikling.problems.QuietButton(stringResource(R.string.quick_title), true, quickAdd)
         NameGroup(ui, numberOnTop, openSure)
         PlaceGroup(ui)
         OriginGroup(ui)

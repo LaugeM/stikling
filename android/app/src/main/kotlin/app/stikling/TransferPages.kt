@@ -81,25 +81,6 @@ internal fun TransferPage(route: String, collection: CollectionView, parent: Int
             "place-after-move" -> PlaceAfterMoveScreen(collection, back, onRooms = { if (parent == R.string.rooms_title) back() else open("room-list:") })
             "plant-import" -> ImportPlantsScreen(collection, back)
             "cutting-import" -> ImportPropagationsScreen(collection, back)
-            "moving-catalogue" -> CatalogueOnWeb(back)
         }
-    }
-}
-
-/** The catalogue has no native screen yet. It is not a local PDF and does not send records to the site. */
-@Composable
-private fun CatalogueOnWeb(back: () -> Unit) {
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    var unavailable by rememberSaveable { mutableStateOf(false) }
-    app.stikling.problems.Page {
-        app.stikling.problems.BackButton(stringResource(R.string.r7_transfer_moving_title), back)
-        app.stikling.problems.Title(stringResource(R.string.r7_transfer_catalogue_linkfrommoving))
-        app.stikling.problems.Muted(stringResource(R.string.moving_catalogue_web_hint))
-        app.stikling.moving.TButton(stringResource(R.string.more_web_app)) {
-            try { uri.openUri("https://stikling.app/catalogue") }
-            catch (_: IllegalArgumentException) { unavailable = true }
-            catch (_: SecurityException) { unavailable = true }
-        }
-        if (unavailable) app.stikling.moving.Notice(stringResource(R.string.more_no_browser, "https://stikling.app/catalogue"))
     }
 }

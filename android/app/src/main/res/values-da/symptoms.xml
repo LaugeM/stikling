@@ -21,6 +21,7 @@
     <string name="symptoms_why">Derfor står den her:</string>
     <string name="symptoms_sources">Kilder:</string>
     <string name="symptoms_open_pest_case">Åbn en sag om skadedyr</string>
+    <string name="symptoms_guide_link">Sådan tjekker du for skadedyr</string>
     <string name="symptoms_no_clear">Svarene peger ikke på én årsag. Det er værd at kigge på, uanset hvad det er:</string>
     <string name="symptoms_cause_too_wet">For vådt ved rødderne</string>
     <string name="symptoms_cause_too_dry">For tørt</string>
@@ -94,4 +95,6 @@
     <string name="symptoms_fact_darker_half">Den mørke halvdel af året</string>
     <string name="symptoms_fact_heating_half">Den kolde halvdel af året, hvor varmen er tændt</string>
     <string name="symptoms_from_meter">Fra målingen den %1$s</string>
+    <!-- What a screen reader says for the title of a source -->
+    <string name="symptoms_opens_browser">%1$s (åbner i browseren)</string>
 </resources>

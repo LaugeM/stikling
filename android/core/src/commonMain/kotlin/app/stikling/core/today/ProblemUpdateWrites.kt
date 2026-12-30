@@ -3,10 +3,10 @@ package app.stikling.core.today
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.edits.FormEdits
+import app.stikling.core.edits.isGone
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
-import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -32,9 +32,20 @@ data class UpdateForm(
 /** Why an update can't be saved, in the order the web lists them. */
 enum class UpdateFormError { NeedsSomething, BeforeProblem, InFuture, LookAgainBefore }
 
-/** `ProblemService.AddUpdateAsync`, `EditUpdateAsync` and `RemoveUpdateAsync` in the web app's Core. Only an editor writes. */
+/** What the form for a problem holds. [signs] are the stored names, so one from a newer version stays. */
+@Serializable
+data class ProblemForm(val startedOn: LocalDate, val signs: List<String>, val note: String?, val lookAgainOn: LocalDate?)
+
+/** Why a problem can't be saved, in the order the web lists them. */
+enum class ProblemFormError { NeedsSigns, StartInFuture, EndBeforeStart, LookAgainBefore }
+
+/**
+ * `ProblemService.EditAsync`, `RemoveAsync`, `AddUpdateAsync`, `EditUpdateAsync` and `RemoveUpdateAsync` in the web app's
+ * Core. Only an editor writes.
+ */
 object ProblemUpdateWrites {
     private val edits = FormEdits(UpdateForm.serializer())
+    private val problemEdits = FormEdits(ProblemForm.serializer())
 
     /** The form as it is filled in from a stored update. */
     fun form(update: JsonObject) = ProblemWrites.run {
@@ -61,9 +72,69 @@ object ProblemUpdateWrites {
     fun lookAgainOn(day: LocalDate, choice: Int) = if (choice == 0) null else LocalDate.fromEpochDays(day.toEpochDays() + choice)
 
     /** The choice that is closest to the stored day. */
-    fun lookAgainChoice(form: UpdateForm): Int {
-        val days = (form.lookAgainOn ?: return 0).toEpochDays() - form.occurredOn.toEpochDays()
+    fun lookAgainChoice(form: UpdateForm) = lookAgainChoice(form.occurredOn, form.lookAgainOn)
+
+    /** The choice that is closest to looking again on [again], counted from [day]. */
+    fun lookAgainChoice(day: LocalDate, again: LocalDate?): Int {
+        val days = (again ?: return 0).toEpochDays() - day.toEpochDays()
         return lookAgainChoices.minBy { kotlin.math.abs(it - days) }
+    }
+
+    /** The form as it is filled in from a stored problem. */
+    fun problemForm(problem: JsonObject) = ProblemWrites.run {
+        ProblemForm(startedOn(problem), strings(problem, "signs"), problem.string("note"), problem.date("lookAgainOn"))
+    }
+
+    /** [closedOn] is the day the problem ended, null while it is open. */
+    fun errors(form: ProblemForm, closedOn: LocalDate?, today: LocalDate): List<ProblemFormError> = buildList {
+        if (form.signs.isEmpty()) add(ProblemFormError.NeedsSigns)
+        if (form.startedOn > today) add(ProblemFormError.StartInFuture)
+        if (closedOn != null && closedOn < form.startedOn) add(ProblemFormError.EndBeforeStart)
+        if (form.lookAgainOn != null && form.lookAgainOn < form.startedOn) add(ProblemFormError.LookAgainBefore)
+    }
+
+    /** The names to store for the picked signs, in the same way as [names]. */
+    fun signNames(stored: List<String>, picked: Collection<ProblemSign>) =
+        stored.filter { sign(it) == null } + ProblemSign.entries.filter { it in picked }.map { it.name }
+
+    /**
+     * Saves the form over a problem and rewrites its opening line on the history, which keeps its photos. [opened] is what
+     * the form was filled in from. Throws AskFirst when the person has to choose first, since it was changed meanwhile.
+     */
+    fun editProblem(
+        problem: EditBase, context: WriteContext, role: CollectionRole, opened: ProblemForm, mine: ProblemForm,
+        answers: EditAnswers, history: List<RawRecord>,
+    ): List<RecordWrite> {
+        editor(problem.row, context, role)
+        val data = problem.row.data
+        fun wrong(form: ProblemForm) = errors(form, closedOn(data), today(context))
+        val form = problemEdits.merge(opened, mine, problemForm(data), answers, errors = ::wrong).let {
+            it.copy(signs = it.signs.distinct(), note = ProblemWrites.clean(it.note))
+        }
+        require(wrong(form).isEmpty())
+        val changed = changed(data, listOf(
+            "startedOn" to JsonPrimitive(form.startedOn.toString()), "signs" to ProblemWrites.strings(form.signs),
+            "note" to ProblemWrites.str(form.note), "lookAgainOn" to ProblemWrites.str(form.lookAgainOn?.toString()),
+        ))
+        if (problem.comesBack) return bringBack(problem, context, history, form, changed)
+        if (changed.isEmpty()) return emptyList()
+        return listOfNotNull(CaseWrites.edit(problem.row, context, changed), line(history, data, "timelineEntryId")?.let {
+            rewrite(it, context, openedLines(form), form.startedOn)
+        })
+    }
+
+    /**
+     * Deletes a problem with its updates, and the lines they wrote on the history. A line with photos stays as a plain photo
+     * entry. [updates] can hold those of other problems too.
+     */
+    fun removeProblem(
+        problem: RawRecord, updates: List<RawRecord>, context: WriteContext, role: CollectionRole, history: List<RawRecord>,
+    ): List<RecordWrite> {
+        editor(problem, context, role)
+        if (problem.data.isGone()) return emptyList()
+        val own = updates.filter { ProblemWrites.run { it.data.string("problemId") }.equals(problem.key.id, ignoreCase = true) }
+        return own.flatMap { remove(it, context, role, history) } + CaseWrites.delete(problem, context) +
+            listOf("timelineEntryId", "closedTimelineEntryId").mapNotNull { line(history, problem.data, it) }.map { takeOff(it, context) }
     }
 
     /** A new update. The problem comes back with it when it was deleted meanwhile, and one that was closed gets it all the same. */
@@ -107,15 +178,11 @@ object ProblemUpdateWrites {
         val form = edits.merge(opened, mine, form(row.data), answers, errors = ::wrong)
         require(wrong(form).isEmpty())
 
-        val values = listOf<Pair<String, JsonElement>>(
+        val changed = changed(row.data, listOf(
             "occurredOn" to JsonPrimitive(form.occurredOn.toString()), "trend" to ProblemWrites.str(form.trend),
             "did" to ProblemWrites.strings(form.did.distinct()), "note" to ProblemWrites.str(ProblemWrites.clean(form.note)),
             "lookAgainOn" to ProblemWrites.str(form.lookAgainOn?.toString()),
-        )
-        // A field that was never written is the same as one that holds nothing
-        val changed = values.filter { (name, value) ->
-            (row.data.webField(name) ?: if (value is JsonArray && value.isEmpty()) value else JsonNull) != value
-        }
+        ))
         if (changed.isEmpty() && !update.comesBack) return bringBack(problem, context, history)
 
         // The problem's own lines come first, as on the web
@@ -130,36 +197,48 @@ object ProblemUpdateWrites {
     /** Deletes an update and its line on the history. A line with photos stays as a plain photo entry. */
     fun remove(update: RawRecord, context: WriteContext, role: CollectionRole, history: List<RawRecord>): List<RecordWrite> {
         editor(update, context, role, RecordKinds.problemUpdates.name)
-        if (ProblemWrites.run { update.data.present("deletedAt") }) return emptyList()
-        val line = line(history, update.data, "timelineEntryId")
-        return listOfNotNull(CaseWrites.delete(update, context), line?.let {
-            if (strings(it.data, "photoIds").isEmpty()) CaseWrites.delete(it, context)
-            else CaseWrites.plainPhoto(it, context, "kind", "event", "text", "lines")
-        })
+        if (update.data.isGone()) return emptyList()
+        return listOfNotNull(CaseWrites.delete(update, context), line(history, update.data, "timelineEntryId")?.let { takeOff(it, context) })
+    }
+
+    private fun takeOff(line: RawRecord, context: WriteContext): RecordWrite =
+        if (strings(line.data, "photoIds").isEmpty()) CaseWrites.delete(line, context)
+        else CaseWrites.plainPhoto(line, context, "kind", "event", "text", "lines")
+
+    /** Those of [values] that [data] doesn't hold. A field that was never written is the same as one that holds nothing. */
+    private fun changed(data: JsonObject, values: List<Pair<String, JsonElement>>) = values.filter { (name, value) ->
+        (data.webField(name) ?: if (value is JsonArray && value.isEmpty()) value else JsonNull) != value
     }
 
     /**
      * Deleting the problem took its lines off the history, so they are written again when it comes back. An opening line with
-     * photos was kept as a plain photo entry, and it says again what was seen.
+     * photos was kept as a plain photo entry, and it says again what was seen. [form] is what the problem says when it is
+     * back, and [changed] what of that isn't stored.
      */
-    private fun bringBack(problem: EditBase, context: WriteContext, history: List<RawRecord>): List<RecordWrite> {
+    private fun bringBack(
+        problem: EditBase, context: WriteContext, history: List<RawRecord>, form: ProblemForm = problemForm(problem.row.data),
+        changed: List<Pair<String, JsonElement>> = emptyList(),
+    ): List<RecordWrite> {
         if (!problem.comesBack) return emptyList()
         val data = problem.row.data
         val added = mutableMapOf<String, RecordWrite.New>()
-        val signs = strings(data, "signs").mapNotNull { name -> ProblemSign.entries.firstOrNull { it.name == name } }
-        val lines = ProblemWrites.openedLines(signs, ProblemWrites.run { clean(data.string("note")) })
+        val lines = openedLines(form)
         val opening = line(history, data, "timelineEntryId")
         if (opening == null) {
-            added["timelineEntryId"] = ProblemWrites.timeline(data, context, startedOn(data), lines, emptyList())
+            added["timelineEntryId"] = ProblemWrites.timeline(data, context, form.startedOn, lines, emptyList())
         }
-        val closed = ProblemWrites.run { data.date("closedOn") }
+        val closed = closedOn(data)
         val outcome = ProblemWrites.run { data.string("outcome") }.let { name -> CloseOutcome.entries.firstOrNull { it.name == name } }
         if (closed != null && outcome != null && line(history, data, "closedTimelineEntryId") == null)
             added["closedTimelineEntryId"] = ProblemWrites.timeline(data, context, closed, ProblemWrites.closedLines(outcome), emptyList())
-        val pointers = added.flatMap { (field, entry) -> data.setEdits(field, JsonPrimitive(entry.record.key.id)) }
-        return problem.writes(listOf(RecordWrite.Edit(problem.row.key, pointers)), context) + added.values +
-            listOfNotNull(opening?.let { rewrite(it, context, lines, startedOn(data)) })
+        val pointers = added.map { (field, entry) -> field to JsonPrimitive(entry.record.key.id) }
+        return problem.writes(listOf(CaseWrites.edit(problem.row, context, changed + pointers)), context) + added.values +
+            listOfNotNull(opening?.let { rewrite(it, context, lines, form.startedOn) })
     }
+
+    private fun openedLines(form: ProblemForm) = ProblemWrites.openedLines(form.signs.mapNotNull(::sign), ProblemWrites.clean(form.note))
+
+    private fun sign(name: String) = ProblemSign.entries.firstOrNull { it.name == name }
 
     private fun rewrite(line: RawRecord, context: WriteContext, lines: List<ProblemWrites.Line>, day: LocalDate): RecordWrite {
         val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
@@ -187,6 +266,9 @@ object ProblemUpdateWrites {
 
     /** The day the stored [problem] began, which no update can be before. */
     fun startedOn(problem: JsonObject) = ProblemWrites.run { problem.date("startedOn") } ?: LocalDate(1, 1, 1)
+
+    /** The day the stored [problem] ended, null while it is open. */
+    fun closedOn(problem: JsonObject) = ProblemWrites.run { problem.date("closedOn") }
 
     private fun today(context: WriteContext) = context.now.toLocalDateTime(context.zone).date
 

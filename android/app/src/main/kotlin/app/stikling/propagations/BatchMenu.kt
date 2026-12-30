@@ -20,10 +20,12 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
 import app.stikling.core.plantform.PlantFlag
 import app.stikling.core.propagations.BatchAction
 import app.stikling.core.propagations.BatchEndMenu
 import app.stikling.core.propagations.BatchStanding
+import app.stikling.growing.LeafMenuRow
 import app.stikling.plantform.FoldCard
 import app.stikling.plantform.SwitchRow
 import app.stikling.plants.*
@@ -172,6 +174,7 @@ private fun Rows(doing: BatchDoing, printLabel: (String) -> Unit) {
                 }
             }
         }
+        BatchEndMenu.Leaf -> LeafMenuRow(SubjectType.Propagation, standing.data.batch.id, doing.close)
         BatchEndMenu.Rest -> MenuRow(R.drawable.ic_moon, stringResource(R.string.plants_dormant), stringResource(R.string.batch_end_propagations_det_dormant_hint), true) {
             doing.open("act:dormant")
         }

@@ -7,6 +7,7 @@ import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.problems.TreatmentPlanDraft
+import app.stikling.core.pests.PestWrites
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
@@ -20,6 +21,7 @@ import app.stikling.core.today.CaseForm
 import app.stikling.core.today.CaseLogKind
 import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.CloseOutcome
+import app.stikling.core.today.ProblemForm
 import app.stikling.core.today.ProblemWrites
 import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.PutOffs
@@ -91,19 +93,23 @@ internal class ProblemsSession(
 
     suspend fun load(): ProblemBook = ProblemReader(store, space, active.person, zone).load(today(), language)
 
-    suspend fun treat(caseId: String, input: TreatInput) = write {
+    /** [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. */
+    suspend fun treat(
+        caseId: String, input: TreatInput, photos: PhotoTarget? = null, photoPlant: String? = null,
+    ) = writeWithPhotos(photoPlant, photos) { context, added ->
         val case = record(RecordKinds.pestCases, caseId)
         val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
         val check = input.kind == PestTreatmentKind.Checked
-        listOf(
-            ProblemWrites.log(
-                case, it, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
-                what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
-                daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
-                recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
-                step = input.stepId.takeUnless { check }, round = input.round,
-            ),
+        val log = ProblemWrites.log(
+            case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
+            what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
+            daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
+            recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
+            step = input.stepId.takeUnless { check }, round = input.round,
         )
+        listOf(log) + ofPlant(photoPlant, context, added) { plantId, ids ->
+            PestWrites(context, role).addLine(case, log.record, plantId, ids)
+        }
     }
 
     suspend fun skip(caseId: String, stepId: String, round: Int) = write {
@@ -148,6 +154,16 @@ internal class ProblemsSession(
         )
     }
 
+    /** A case that is only watched goes back to treating, with nothing said about where the pest was seen. */
+    suspend fun treatAgain(caseId: String) = write {
+        listOf(CaseWrites.treatAgain(record(RecordKinds.pestCases, caseId), it, role, all(RecordKinds.pestTreatments)))
+    }
+
+    /** The plant was looked over and nothing was found. */
+    suspend fun checkPlant(plantId: String, day: LocalDate, note: String) = write {
+        listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), it, role, day, note))
+    }
+
     suspend fun trapCount(caseId: String, day: LocalDate, onTrap: Int?, newTrap: Boolean, note: String) = write {
         listOf(CaseWrites.trapCount(record(RecordKinds.pestCases, caseId), it, role, day, onTrap, newTrap, note))
     }
@@ -162,10 +178,15 @@ internal class ProblemsSession(
         )
     }
 
-    /** Returns the id of the new case. */
-    suspend fun openCase(form: CaseForm, planId: String?): String {
-        val writes = write {
-            CaseWrites.openCase(it, role, form, knownPlants(), planId?.let { id -> record(RecordKinds.treatmentPlans, id) })
+    /** Returns the id of the new case. [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. */
+    suspend fun openCase(
+        form: CaseForm, planId: String?, photos: PhotoTarget? = null, photoPlant: String? = null,
+    ): String {
+        val writes = writeWithPhotos(photoPlant, photos) { context, added ->
+            val plan = planId?.let { record(RecordKinds.treatmentPlans, it) }
+            CaseWrites.openCase(
+                context, role, form, knownPlants(), plan, photoPlant.takeIf { added.isNotEmpty() }, added.map { it.id },
+            ) + ofPlant(photoPlant, context, added) { _, _ -> emptyList() }
         }
         return (writes.first() as RecordWrite.New).record.key.id
     }
@@ -235,6 +256,22 @@ internal class ProblemsSession(
         ProblemUpdateWrites.remove(record(RecordKinds.problemUpdates, updateId), it, role, all(RecordKinds.timeline))
     }
 
+    /** Saves the form over a problem. [opened] is the stored problem the form was filled in from, as in [editCase]. */
+    suspend fun editProblem(opened: String, form: ProblemForm, answers: EditAnswers = EditAnswers()) = write {
+        val was = RawRecord.read(space, RecordKinds.problems.name, opened)
+        ProblemUpdateWrites.editProblem(
+            EditBase.of(store.find(was.key), was, answers, it), it, role, ProblemUpdateWrites.problemForm(was.data), form,
+            answers, all(RecordKinds.timeline),
+        )
+    }
+
+    /** Deletes a problem and its updates. Their photos stay on the plant's history. */
+    suspend fun removeProblem(problemId: String) = write {
+        ProblemUpdateWrites.removeProblem(
+            record(RecordKinds.problems, problemId), all(RecordKinds.problemUpdates), it, role, all(RecordKinds.timeline),
+        )
+    }
+
     suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome) = write {
         ProblemWrites.close(record(RecordKinds.problems, problemId), it, role, day, outcome)
     }
@@ -252,15 +289,23 @@ internal class ProblemsSession(
         .filterNot(RawRecord::isDeleted)
         .map { it.key.id }.toSet()
 
+    /** The records of the photos that were [added] of the plant, and what [line] makes for its history. */
+    private suspend fun ofPlant(
+        plantId: String?, context: WriteContext, added: List<StoredPhoto>, line: (String, List<String>) -> List<RecordWrite>,
+    ): List<RecordWrite> {
+        if (plantId == null || added.isEmpty()) return emptyList()
+        return PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added) + line(plantId, added.map { it.id })
+    }
+
     private suspend fun write(build: suspend (WriteContext) -> List<RecordWrite>): List<RecordWrite> =
         store.saveWrites(::allowed, saved, ::ProblemGoneException) { build(context()) to Unit }.first
 
     /** With [photos] everything is saved at once with what waits for them, also when that is nothing. */
     private suspend fun writeWithPhotos(
-        plantId: String, photos: PhotoTarget?, build: suspend (WriteContext, List<StoredPhoto>) -> List<RecordWrite>,
+        plantId: String?, photos: PhotoTarget?, build: suspend (WriteContext, List<StoredPhoto>) -> List<RecordWrite>,
     ): List<RecordWrite> {
         val save = saveWithPhotos
-        if (photos == null || save == null) return write { build(it, emptyList()) }
+        if (photos == null || plantId == null || save == null) return write { build(it, emptyList()) }
         var writes = emptyList<RecordWrite>()
         save(photos, plantId) { stored, added ->
             allowed()
