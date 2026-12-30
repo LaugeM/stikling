@@ -21,6 +21,7 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
 import app.stikling.identify.cameraFile
+import app.stikling.photos.KeptPhoto
 import app.stikling.photos.OriginalPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
@@ -127,7 +128,7 @@ class PlantFormScreenTest {
         file.writeBytes(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2026:05:03 10:20:30")))
         val form = ui.runOnIdle { checkNotNull(formPhotos) }
         assertNotEquals(id(1), form.id)
-        runBlocking { assertTrue(app.photos.keepIdentification(OriginalPhoto(file, null, Instant.fromEpochSeconds(1), false), form)) }
+        runBlocking { assertEquals(KeptPhoto.Added, app.photos.keepIdentification(OriginalPhoto(file, null, Instant.fromEpochSeconds(1), false), form)) }
         awaitDescription("Photo to keep on the plant")
     }
 
