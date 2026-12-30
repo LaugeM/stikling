@@ -104,7 +104,7 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
         return listOf(change(photo, buildJsonObject { put("hiddenFromPublicPage", hidden) }))
     }
 
-    fun ensureOnHistory(photo: RawRecord, entries: List<RawRecord>): List<RecordWrite> {
+    fun ensureOnHistory(photo: RawRecord, entries: List<RawRecord>, asNote: Boolean = false): List<RecordWrite> {
         listOf(photo).historyRows(c,"photos")
         entries.historyRows(c,"timeline")
         if (!photo.live(c) || photo.data.flag("isReference")) return emptyList()
@@ -112,8 +112,9 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
         if (type != SubjectType.Plant && type != SubjectType.Propagation) return emptyList()
         val subject = requireNotNull(photo.data.idAt("subjectId"))
         if (entries.any { it.live(c) && it.data.idAt("subjectId") == subject && photo.key.id in photoIds(it) }) return emptyList()
-        // The C# method always creates a Photo entry here, never a helper's Note.
-        require(role == CollectionRole.Editor)
+        // A reference without a line needs one. A helper can send only a note of their own.
+        require(role == CollectionRole.Editor || asNote && role == CollectionRole.Helper &&
+            HelperSync.maySend("photos", photo.json, c.createdBy.orEmpty(), role))
         val at = photo.data.instant("takenAt", c)
         val raw = photo.data.text("takenAt").orEmpty().substringAfter('T',"")
         val sign = raw.indexOfFirst { it == '+' || it == '-' }
@@ -123,7 +124,7 @@ class HistoryWrites(private val c: WriteContext, private val role: CollectionRol
             else -> c.zone.offsetAt(at)
         }
         val moment = PlantLogMoment(if (at == formEpoch) c.now else at, offset)
-        return PlantLogWrites(c, role).addPhotos(subject, listOf(PlantLogPhoto(photo.key.id, moment)), subjectType = requireNotNull(type))
+        return PlantLogWrites(c, role).addPhotos(subject, listOf(PlantLogPhoto(photo.key.id, moment)), asNotes = asNote, subjectType = requireNotNull(type))
     }
 
     fun removeEmptiedEntries(subjectId: String, photoId: String, entries: List<RawRecord>, photos: List<RawRecord>,

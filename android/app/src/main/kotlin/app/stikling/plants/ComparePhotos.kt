@@ -1,6 +1,9 @@
 package app.stikling.plants
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +49,21 @@ internal fun ColumnScope.ComparePhotos(
     @Composable fun image(photo: PlantPicture, modifier: Modifier) {
         photos.Show(photo, name, modifier, large = true, crop = false, shape = RectangleShape)
     }
+    fun Modifier.selectHalf(side: Boolean, photo: PlantPicture) = clickable { first = side }
+        .pointerInput(side, photo.id, ordered) {
+            var distance = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { first = side; distance = 0f },
+                onDragEnd = {
+                    val step = when {
+                        distance > 36.dp.toPx() -> -1
+                        distance < -36.dp.toPx() -> 1
+                        else -> 0
+                    }
+                    ordered.getOrNull(ordered.indexOf(photo) + step)?.let { choose(it.id) }
+                },
+            ) { _, delta -> distance += delta }
+        }
     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
         if (sliding) {
             val color = MaterialTheme.colorScheme.primary
@@ -58,12 +76,17 @@ internal fun ColumnScope.ComparePhotos(
                 clipRect(right = x) { this@drawWithContent.drawContent() }
                 drawLine(color, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, size.height), 2.dp.toPx())
             })
+            Box(Modifier.matchParentSize().pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    split = (change.position.x / size.width).coerceIn(0f, 1f)
+                }
+            })
         } else if (maxWidth > maxHeight) Row {
-            image(a, Modifier.weight(1f).fillMaxHeight())
-            image(b, Modifier.weight(1f).fillMaxHeight())
+            image(a, Modifier.weight(1f).fillMaxHeight().selectHalf(true, a))
+            image(b, Modifier.weight(1f).fillMaxHeight().selectHalf(false, b))
         } else Column {
-            image(a, Modifier.weight(1f).fillMaxWidth())
-            image(b, Modifier.weight(1f).fillMaxWidth())
+            image(a, Modifier.weight(1f).fillMaxWidth().selectHalf(true, a))
+            image(b, Modifier.weight(1f).fillMaxWidth().selectHalf(false, b))
         }
     }
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {

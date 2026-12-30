@@ -30,6 +30,8 @@ class PhotoAlbumTest {
         var commits = 0
         override suspend fun list(space: RecordSpace, kind: String) = records.values.filter { it.key.kind == kind }
         override suspend fun find(key: RecordKey) = records[key]
+        override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
+            ids.mapNotNull { find(RecordKey(space, kind, it)) }
         override suspend fun <T> withPullLock(block: suspend () -> T): T {
             check(!locked)
             locked = true
@@ -110,6 +112,38 @@ class PhotoAlbumTest {
         assertEquals(.2, moved.points.x1)
         album.change(PhotoAction.Adjust(mark.id, null, null), moved.version)
         assertTrue(album.details(id(2)).marks.isEmpty())
+        assertEquals(photo(2), store.find(photo(2).key))
+    }
+
+    @Test fun aMeasurementKeepsItsHistoryLineWhenTheLastPhotoGoes() = runTest {
+        val measurement = record("measurements", 5, """"entryId":"${id(4)}","kind":"Height","value":12""")
+        val store = Store(plant, photo(2), entry, measurement)
+        store.album().change(PhotoAction.Delete)
+        assertEquals(measurement, store.find(measurement.key))
+        val kept = store.find(entry.key)!!
+        assertFalse(kept.isDeleted())
+        assertEquals("Measured", kept.data.str("event"))
+        assertTrue(kept.data.getValue("photoIds").jsonArray.isEmpty())
+    }
+
+    @Test fun aHelperReturningTheirOwnReferenceAddsASyncableNote() = runTest {
+        val store = Store(plant, photo(2, ""","isReference":true"""))
+        store.album(CollectionRole.Helper).change(PhotoAction.Move)
+        val note = store.list(space, "timeline").single()
+        assertEquals("Note", note.data.str("kind"))
+        assertEquals(id(8), note.data.str("createdBy"))
+        assertEquals(plant, store.find(plant.key))
+    }
+
+    @Test fun changingCollectionsBeforeCommitLeavesTheEntireBatchAlone() = runTest {
+        val store = Store(plant, photo(2), entry)
+        var checks = 0
+        assertFailsWith<IllegalStateException> {
+            store.album().save(id(2), PhotoAction.Delete, version, context, false) { ++checks == 1 }
+        }
+        assertEquals(0, store.commits)
+        assertEquals(plant, store.find(plant.key))
+        assertEquals(entry, store.find(entry.key))
         assertEquals(photo(2), store.find(photo(2).key))
     }
 

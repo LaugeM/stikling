@@ -14,14 +14,6 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -96,7 +88,7 @@ internal fun GhostCamera(
     val lifecycleOwner = LocalLifecycleOwner.current
     val zone = TimeZone.currentSystemDefault()
 
-    // Stable references for callbacks that outlive a recomposition
+    // The target belongs to the shutter tap, even if a different card is showing when the camera answers.
     val currentSaveOpacity by rememberUpdatedState(saveOpacity)
     val currentPick by rememberUpdatedState(pick)
     val currentClose by rememberUpdatedState(close)
@@ -114,7 +106,7 @@ internal fun GhostCamera(
     var busy by remember { mutableStateOf(false) }
     var saveFailed by rememberSaveable { mutableStateOf(false) }
 
-    val selected = choices.firstOrNull { it.id == selectedId }
+    val selected = choices.firstOrNull { it.id == selectedId } ?: choices.firstOrNull()
     val fraction = slideOpacity / 100f
 
     val permission = rememberLauncherForActivityResult(RequestPermission()) { granted ->
@@ -218,8 +210,7 @@ internal fun GhostCamera(
             return
         }
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
-        capture.takePicture(options, ContextCompat.getMainExecutor(context),
-            object : ImageCapture.OnImageSavedCallback {
+        val callback = object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                     app.photos.taken(file, target)
                     busy = false
@@ -231,7 +222,14 @@ internal fun GhostCamera(
                     busy = false
                     saveFailed = true
                 }
-            })
+            }
+        try {
+            capture.takePicture(options, ContextCompat.getMainExecutor(context), callback)
+        } catch (_: RuntimeException) {
+            app.photos.notTaken(file)
+            busy = false
+            saveFailed = true
+        }
     }
 
     fun retry() {
@@ -279,7 +277,7 @@ internal fun GhostCamera(
                     }
                 }
 
-                // The controls under the picture, scrollable when the text is large
+                // Leave room for the preview even in landscape with large text.
                 val scroll = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
                 Column(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).then(scroll)
@@ -310,7 +308,7 @@ internal fun GhostCamera(
                             )
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(choices, key = { it.id }) { choice ->
-                                    val current = choice.id == selectedId
+                                    val current = choice.id == selected?.id
                                     val day = choice.takenAt?.toLocalDateTime(zone)?.date?.toString() ?: ""
                                     val label = stringResource(R.string.ghost_camera_earlier_photo, day)
                                     Box(

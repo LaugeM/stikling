@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -123,13 +124,45 @@ internal fun ColumnScope.MarkPhoto(
     val draft = PhotoMark(selected, shape, points, label.ifBlank { null }, version)
     photos.Show(photo, name, Modifier.fillMaxWidth().weight(1f), large = true, crop = false, fitted = {
         MarkLayer(marks.filterNot { it.id == selected } + draft)
+        Canvas(Modifier.matchParentSize()) {
+            for ((x, y) in listOf(x1 to y1, x2 to y2)) {
+                val centre = Offset((size.width * x).toFloat(), (size.height * y).toFloat())
+                drawCircle(Color.Black, 7.dp.toPx(), centre)
+                drawCircle(Color.White, 5.dp.toPx(), centre)
+            }
+        }
+        fun move(dx: Double, dy: Double) {
+            val horizontal = dx.coerceIn(-minOf(x1, x2), 1 - maxOf(x1, x2))
+            val vertical = dy.coerceIn(-minOf(y1, y2), 1 - maxOf(y1, y2))
+            x1 += horizontal; x2 += horizontal
+            y1 += vertical; y2 += vertical
+        }
         Box(Modifier.matchParentSize().pointerInput(selected) {
-            detectDragGestures(onDragStart = {
-                x1 = (it.x / size.width).toDouble().coerceIn(0.0, 1.0)
-                y1 = (it.y / size.height).toDouble().coerceIn(0.0, 1.0)
-            }) { change, _ ->
-                x2 = (change.position.x / size.width).toDouble().coerceIn(0.0, 1.0)
-                y2 = (change.position.y / size.height).toDouble().coerceIn(0.0, 1.0)
+            detectTapGestures { move(it.x / size.width - x1, it.y / size.height - y1) }
+        }.pointerInput(selected) {
+            var drag = 0
+            detectDragGestures(onDragStart = { start ->
+                val a = Offset((size.width * x1).toFloat(), (size.height * y1).toFloat())
+                val b = Offset((size.width * x2).toFloat(), (size.height * y2).toFloat())
+                val radius = 20.dp.toPx()
+                drag = when {
+                    (start - a).getDistance() <= radius -> 1
+                    (start - b).getDistance() <= radius -> 2
+                    selected.isNotEmpty() -> 3
+                    else -> {
+                        x1 = (start.x / size.width).toDouble().coerceIn(0.0, 1.0)
+                        y1 = (start.y / size.height).toDouble().coerceIn(0.0, 1.0)
+                        2
+                    }
+                }
+            }) { change, delta ->
+                val x = (change.position.x / size.width).toDouble().coerceIn(0.0, 1.0)
+                val y = (change.position.y / size.height).toDouble().coerceIn(0.0, 1.0)
+                when (drag) {
+                    1 -> { x1 = x; y1 = y }
+                    2 -> { x2 = x; y2 = y }
+                    else -> move(delta.x.toDouble() / size.width, delta.y.toDouble() / size.height)
+                }
             }
         })
     })

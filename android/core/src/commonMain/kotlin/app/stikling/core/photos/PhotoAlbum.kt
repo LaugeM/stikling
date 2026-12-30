@@ -193,15 +193,24 @@ class PhotoAlbum(
                         writes += deletion
                         val deleted = row.edit(deletion.edits)
                         // A line may also show photos belonging to another subject.
-                        val photos = store.list(owner.space, "photos").map { if (it.key == row.key) deleted else it }
-                        writes += history.removeEmptiedEntries(owner.id, id, entries, photos,
-                            store.list(owner.space, "measurements"), asNotes = !editor)
+                        val linked = entries.filter { entry ->
+                            (entry.data.webField("photoIds") as? JsonArray)?.any { guid(it.string) == id } == true
+                        }
+                        val ids = linked.flatMap { entry ->
+                            (entry.data.webField("photoIds") as JsonArray).map { requireNotNull(guid(it.string)) }
+                        }.toSet()
+                        val photos = store.findMany(owner.space, "photos", ids - id) + deleted
+                        val lines = linked.map { it.key.id }.toSet()
+                        val measurements = store.select(owner.space, "measurements") {
+                            it.takeIf { record -> guid(record.data.webField("entryId").string) in lines }
+                        }
+                        writes += history.removeEmptiedEntries(owner.id, id, linked, photos, measurements, asNotes = !editor)
                         if (editor && cover == id) choose(null)
                     } else {
                         val move = edit(row, buildJsonObject { put("isReference", !reference) }, c)
                         writes += move
                         if (reference) {
-                            writes += history.ensureOnHistory(row.edit(move.edits), entries)
+                            writes += history.ensureOnHistory(row.edit(move.edits), entries, asNote = !editor)
                             if (editor && cover == null) choose(id)
                         } else if (editor && cover == id) {
                             choose(all().filterNot { it.key == row.key || it.isDeleted() || it.data.bool("isReference") == true }
