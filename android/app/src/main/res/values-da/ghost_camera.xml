@@ -1,0 +1,17 @@
+<resources>
+    <string name="round_align_photo">Tag et billede fra samme vinkel</string>
+    <string name="ghost_camera_starting">Starter kameraet</string>
+    <string name="ghost_camera_denied">Stikling har ikke adgang til kameraet. Du kan give adgang i Indstillinger.</string>
+    <string name="ghost_camera_unavailable">Kameraet kunne ikke starte.</string>
+    <string name="ghost_camera_try_again">Prøv igen</string>
+    <string name="ghost_camera_use_picker">Vælg et billede</string>
+    <string name="ghost_camera_ghost">Vis tidligere billede</string>
+    <string name="ghost_camera_ghost_strength">Hvor tydeligt det tidligere billede vises</string>
+    <string name="ghost_camera_earlier_photos">Tidligere billeder</string>
+    <string name="ghost_camera_earlier_photo">Billede fra %1$s</string>
+    <string name="ghost_camera_shutter">Tag billede</string>
+    <string name="ghost_camera_save_failed">Billedet kunne ikke gemmes. Prøv igen.</string>
+    <string name="ghost_camera_selected">Valgt</string>
+    <string name="ghost_camera_on">Til</string>
+    <string name="ghost_camera_off">Fra</string>
+</resources>
