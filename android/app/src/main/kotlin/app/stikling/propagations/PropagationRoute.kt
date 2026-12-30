@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -144,8 +145,15 @@ internal fun PropagationRoute(
         }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
         val swapAndBook: @Composable () -> Unit = {
-            Column {
+            val swap: @Composable () -> Unit = {
                 TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+            }
+            // Side by side on a wide screen, so a phone on its side still shows the first propagations.
+            if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
+                swap()
+            } else Column {
+                swap()
                 PropagateBookLinks(view) { openBook(it) }
             }
         }
