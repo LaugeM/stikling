@@ -184,9 +184,8 @@ internal fun ColumnScope.MarkPhoto(
                 FilterChip(selected.isEmpty() && shape == option, {
                     if (selected.isNotEmpty()) select(draft.copy(id = "", shape = option, label = null, version = ""))
                     else if (shape != option) {
-                        // Another shape for the same drawing keeps its place and text
+                        // Another shape for the same drawing keeps its place and text, and its id if a save was interrupted
                         resetConflict()
-                        drawingId = Uuid.random().toString()
                         shape = option
                     }
                 }, enabled = selected.isEmpty() || !touched, label = { Text(shapeName(option)) })

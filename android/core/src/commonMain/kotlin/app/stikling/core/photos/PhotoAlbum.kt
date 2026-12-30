@@ -185,16 +185,16 @@ class PhotoAlbum(
                     val saved = store.find(RecordKey(owner.space, "photoMarkups", markId))
                     if (saved != null) {
                         require(saved.isDeleted() || saved.data.idAt("photoId") == id)
-                        // Keep a deletion, and don't create another mark.
-                        val before = if (saved.isDeleted()) null else mark(saved)
-                        if (before == null || action.points.tidy() == before.points &&
+                        // The same drawing again keeps a deletion, and never makes another mark.
+                        val before = mark(saved)
+                        if (before != null && action.shape == before.shape && action.points.tidy() == before.points &&
                             markup.tidyLabel(action.label) == before.label) return@withPullLock
-                        // The draft was changed after that save. Somebody else's later edit is asked about first.
-                        if (before.version != saved.data.text("createdAt")) verify(before.version)
-                        val move = markup.move(listOf(saved), markId, action.points).writes
-                        if (move.isEmpty()) return@withPullLock
-                        writes += move
-                        writes += markup.setLabel(listOf(saved), markId, action.label).writes
+                        // The draft was changed after that save. What somebody did to the mark since is asked about first.
+                        val now = saved.data.text("updatedAt").orEmpty()
+                        if (saved.isDeleted() || now != saved.data.text("createdAt")) verify(now)
+                        val drawn = markup.redraw(saved, id, action.shape, action.points, action.label)
+                        if (drawn.isEmpty()) return@withPullLock
+                        writes += drawn
                     } else {
                         val added = HistoryPhotoMarkup(c.copy(newId = { markId }), role).add(id, action.shape, action.points)
                         if (added.writes.isEmpty()) return@withPullLock

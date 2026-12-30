@@ -79,6 +79,18 @@ class HistoryPhotoMarkup(private val c: WriteContext, private val role: Collecti
         return HistoryMarkupResult(key,listOf(row))
     }
 
+    /** The mark as it is drawn now, also in another shape, and also when it was deleted since. */
+    internal fun redraw(row: RawRecord, photoId: String, shape: HistoryMarkupShape, points: MarkPoints, label: String?): List<RecordWrite> {
+        val tidy = points.tidy()
+        if (tidy.tooSmall(shape)) return emptyList()
+        authorize(c,role,store)
+        return listOf(edit(row,buildJsonObject {
+            // A deleted mark can have been stripped down to its dates
+            put("photoId",id(photoId)); put("shape",shape.name); putPoints(tidy)
+            put("label",JsonPrimitive(tidyLabel(label))); put("deletedAt",JsonNull)
+        },c))
+    }
+
     fun move(rows: List<RawRecord>, key: String, points: MarkPoints): HistoryMarkupResult {
         val row = find(rows,key) ?: return nothing
         val tidy = points.tidy()

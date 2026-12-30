@@ -17,8 +17,8 @@ class PhotoAlbumTest {
     private val now = Instant.parse("2026-01-03T00:00:00Z")
     private val version = "2026-01-01T00:00:00Z"
     private val context = WriteContext(space, now, TimeZone.UTC, id(8)) { id(9) }
-    private fun record(kind: String, n: Int, fields: String) = RawRecord.read(space, kind,
-        """{"id":"${id(n)}","updatedAt":"$version","future":42,$fields}""")
+    private fun record(kind: String, n: Int, fields: String, updated: String = version) = RawRecord.read(space, kind,
+        """{"id":"${id(n)}","updatedAt":"$updated","future":42,$fields}""")
     private val plant = record("plants", 1, """"coverPhotoId":"${id(2)}" """)
     private fun photo(n: Int, extra: String = "") = record("photos", n,
         """"subjectId":"${id(1)}","createdBy":"${id(8)}","takenAt":"$version"$extra""")
@@ -242,6 +242,36 @@ class PhotoAlbumTest {
         assertEquals("Theirs", store.album().details(id(2)).marks.single().label)
         store.album().save(id(2), again, changed.version, live, false) { true }
         assertEquals("Mine", store.album().details(id(2)).marks.single().label)
+    }
+
+    @Test fun anotherShapeAfterAnInterruptedSaveChangesTheSameMark() = runTest {
+        val store = Store(plant, photo(2))
+        val draw = PhotoAction.Draw(HistoryMarkupShape.Circle, MarkPoints(.25, .6, .35, .6), "Root", id(20))
+        store.album().save(id(2), draw, "", context, false) { true }
+        store.album().save(id(2), draw.copy(shape = HistoryMarkupShape.Arrow), "", context, false) { true }
+        val mark = store.album().details(id(2)).marks.single()
+        assertEquals(HistoryMarkupShape.Arrow, mark.shape)
+        assertEquals("Root", mark.label)
+        assertEquals(id(20), mark.id)
+    }
+
+    @Test fun aChangedDrawingAsksBeforeItBringsBackAMarkThatWasDeletedSince() = runTest {
+        val store = Store(plant, photo(2))
+        val draw = PhotoAction.Draw(HistoryMarkupShape.Circle, MarkPoints(.25, .6, .35, .6), "Root", id(20))
+        store.album().save(id(2), draw, "", context, false) { true }
+        // Sync keeps only the dates of a deleted mark
+        val removed = record("photoMarkups", 20,
+            """"createdAt":"2026-03-03T07:15:00Z","deletedAt":"2031-01-01T00:00:00Z"""", "2031-01-01T00:00:00Z")
+        store.records[removed.key] = removed
+        val changed = draw.copy(label = "Mine")
+        val asked = assertFailsWith<PhotoChanged> { store.album().save(id(2), changed, "", context, false) { true } }
+        assertEquals(removed, store.find(removed.key))
+        store.album().save(id(2), changed, asked.version, context, false) { true }
+        val mark = store.album().details(id(2)).marks.single()
+        assertEquals("Mine", mark.label)
+        assertEquals(HistoryMarkupShape.Circle, mark.shape)
+        assertEquals(MarkPoints(.25, .6, .35, .6), mark.points)
+        assertTrue(mark.version > "2031-01-01")
     }
 
     @Test fun comparisonKeepsTheViewedPhotoActiveOnEitherSide() {
