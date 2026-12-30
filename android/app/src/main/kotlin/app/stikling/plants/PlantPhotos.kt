@@ -57,6 +57,13 @@ internal class PagePhotos(private val media: MediaStore, val space: RecordSpace,
 @Composable
 internal fun Hero(row: List<PlantPicture>, cover: PlantPicture, name: String, text: DiaryText, today: LocalDate, photos: PagePhotos, open: (String) -> Unit) {
     val pager = rememberPagerState(row.indexOf(cover).coerceAtLeast(0)) { row.size }
+    var previousCover by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(cover.id) }
+    LaunchedEffect(cover.id) {
+        if (cover.id != previousCover) {
+            pager.scrollToPage(row.indexOf(cover).coerceAtLeast(0))
+            previousCover = cover.id
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(pager, pageSpacing = 8.dp, key = { row[it].id }) {
             photos.Show(row[it], name, Modifier.fillMaxWidth().aspectRatio(1.5f), large = true,

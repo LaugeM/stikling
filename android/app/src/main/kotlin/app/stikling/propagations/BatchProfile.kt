@@ -259,7 +259,7 @@ private fun NoticeCard(notice: Notice, actions: ProfileActions) {
 
 @Composable
 private fun Gallery(batch: Batch, photos: LocalPhotos, text: PropagationText, open: (String) -> Unit) {
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable(batch.cover?.id) { mutableStateOf<String?>(null) }
     val current = remember(batch, picked) { batch.photos.find { it.id == picked } ?: batch.cover } ?: return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         photos.pages.Show(PlantPicture(current.id, current.takenAt, current.description, current.crop), batch.displayName,

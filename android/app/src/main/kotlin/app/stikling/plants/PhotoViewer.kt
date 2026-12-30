@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -55,6 +56,9 @@ internal fun PhotoViewer(
     }
     val id = picture.id
     var tool by rememberSaveable { mutableStateOf(Tool.View) }
+    // A dialog has its own saved state registry. Keep drafts with the profile while its records reload.
+    val tools = rememberSaveableStateHolder()
+    var draft by rememberSaveable { mutableStateOf("") }
     var expected by rememberSaveable { mutableStateOf("") }
     var conflict by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -65,7 +69,7 @@ internal fun PhotoViewer(
     LaunchedEffect(owner, active, id, revision, reload) {
         if (app == null || owner == null || active == null) return@LaunchedEffect
         try {
-            val source = PhotoAlbum(app.records.open(), owner, active.role ?: CollectionRole.Editor, active.personId)
+            val source = PhotoAlbum(app.records.open(), owner, if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer, active.personId)
             val read = withContext(Dispatchers.Default) { source.details(id) }
             album = source
             details = read
@@ -77,6 +81,8 @@ internal fun PhotoViewer(
         }
     }
     fun open(next: Tool, version: String = details?.version.orEmpty()) {
+        if (next == Tool.Caption) draft = details?.description.orEmpty()
+        if (next == Tool.View) tools.removeState(tool.name)
         editing = id.takeUnless { next == Tool.View }
         expected = version
         failed = false
@@ -133,22 +139,30 @@ internal fun PhotoViewer(
                 val editor = active?.canEdit == true
                 val own = reference == null
                 val marks = info?.marks.orEmpty()
+                var showMarks by remember(id) { mutableStateOf(true) }
                 if (failed || conflict != null) Text(stringResource(if (failed) R.string.viewer_failed else R.string.viewer_newer),
                     Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error)
                 val confirm = if (conflict == null) R.string.viewer_save else R.string.viewer_overwrite
                 when (tool) {
-                    Tool.Compare -> ComparePhotos(row, id, photos, name, text, today)
-                    Tool.Frame -> if (info != null) FramePhoto(picture, name, photos, info.frame,
-                        !busy && info.canChange, confirm) { save(PhotoAction.Frame(it)) }
-                    Tool.Marks -> if (info != null) MarkPhoto(picture, name, photos, marks, !busy && editor, confirm, ::save)
+                    Tool.Compare -> tools.SaveableStateProvider(tool.name) {
+                        ComparePhotos(row, id, photos, name, text, today)
+                    }
+                    Tool.Frame -> if (info != null) tools.SaveableStateProvider(tool.name) {
+                        FramePhoto(picture, name, photos, info.frame, !busy && info.canChange, confirm) {
+                            save(PhotoAction.Frame(it))
+                        }
+                    }
+                    Tool.Marks -> if (info != null) tools.SaveableStateProvider(tool.name) {
+                        MarkPhoto(picture, name, photos, marks, !busy && editor, confirm, ::save)
+                    }
                     else -> {
                         if (tool == Tool.View) {
                             HorizontalPager(pager, Modifier.weight(1f), key = { row[it].id }) { index ->
                                 val item = row[index]
                                 photos.Show(item, name, Modifier.fillMaxSize(), large = true, crop = false,
                                     shape = RectangleShape, reference = reference, fitted = {
-                                        if (item.id == id) MarkLayer(marks)
+                                        if (item.id == id && showMarks) MarkLayer(marks)
                                     })
                             }
                         } else photos.Show(picture, name, Modifier.fillMaxWidth().weight(1f), large = true, crop = false)
@@ -171,6 +185,9 @@ internal fun PhotoViewer(
                                         ViewerButton(R.string.viewer_caption) { open(Tool.Caption) }
                                         ViewerButton(R.string.viewer_frame) { open(Tool.Frame) }
                                     }
+                                    if (marks.isNotEmpty()) ViewerButton(if (showMarks) R.string.viewer_hide else R.string.viewer_show) {
+                                        showMarks = !showMarks
+                                    }
                                     if (editor && info != null) ViewerButton(R.string.viewer_mark) { open(Tool.Marks) }
                                     if (info?.canRemove == true && info.reference == !own) {
                                         ViewerButton(if (own) R.string.viewer_reference else R.string.viewer_history) { open(Tool.Move) }
@@ -178,7 +195,6 @@ internal fun PhotoViewer(
                                     }
                                 }
                             } else if (info != null) {
-                                var draft by rememberSaveable { mutableStateOf(info.description.orEmpty()) }
                                 val action = when (tool) {
                                     Tool.Caption -> {
                                         OutlinedTextField(draft, { draft = it.take(200) }, Modifier.fillMaxWidth(),

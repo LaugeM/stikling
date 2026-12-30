@@ -31,4 +31,6 @@
     <string name="viewer_end_x">Slut, vandret</string>
     <string name="viewer_end_y">Slut, lodret</string>
     <string name="viewer_remove_mark">Fjern markering</string>
+    <string name="viewer_hide">Skjul markeringer</string>
+    <string name="viewer_show">Vis markeringer</string>
 </resources>

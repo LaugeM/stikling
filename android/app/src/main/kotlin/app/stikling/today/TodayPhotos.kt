@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.StiklingApplication
 import app.stikling.core.media.MediaStore
 import app.stikling.core.model.Subject
-import app.stikling.core.photos.covers
+import app.stikling.core.photos.coverPictures
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -45,7 +45,7 @@ internal fun PhotoOr(
         return
     }
     LocalPhoto(
-        photos.media, photos.space, PlantPicture(photoId, null, null), row.name, least,
+        photos.media, photos.space, PlantPicture(photoId, null, null, row.photoCrop), row.name, least,
         shape = RoundedCornerShape(10.dp), inRow = true, revision = photos.revision, instead = drawing, over = over,
     )
 }
@@ -59,10 +59,13 @@ internal suspend fun TodayUi.Ready.withPhotos(
     val shown = sections.flatMap { it.rows + it.coming } + groups.flatMap { it.rows } + back?.rows.orEmpty()
     val wanted = shown.mapNotNull { it.subjectId }.toSet()
     if (wanted.isEmpty()) return this
-    val covers = store.covers(space, subjects.filter { it.id in wanted }, zone) {
+    val covers = store.coverPictures(space, subjects.filter { it.id in wanted }, zone) {
         Log.w("Stikling", "Today's photos could not be read", it)
     }
-    fun RowUi.covered() = copy(photoId = subjectId?.let(covers::get))
+    fun RowUi.covered(): RowUi {
+        val picture = subjectId?.let(covers::get)
+        return copy(photoId = picture?.id, photoCrop = picture?.crop)
+    }
     fun List<RowUi>.covered() = map { it.covered() }
     // A care card builds its rows again from its items after something is marked done, so both get the photo
     fun CareGroupUi.covered() = copy(rows = rows.covered(), items = items.map { it.copy(row = it.row.covered()) })

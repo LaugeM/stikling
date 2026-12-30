@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import app.stikling.StiklingApplication
+import app.stikling.core.photos.photoCrop
+import app.stikling.core.storage.RecordKey
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -26,7 +32,19 @@ import app.stikling.plants.PagePhotos
 internal typealias ShowPhoto = @Composable (id: String, name: String, modifier: Modifier) -> Unit
 
 internal fun PagePhotos.onCards(): ShowPhoto = { id, name, modifier ->
-    Show(PlantPicture(id, null, null), name, modifier, large = true, shape = RectangleShape)
+    val app = LocalContext.current.applicationContext as? StiklingApplication
+    val picture = produceState(PlantPicture(id, null, null), id, space) {
+        if (app == null) return@produceState
+        try {
+            val row = app.records.open().find(RecordKey(space, "photos", id))
+            value = PlantPicture(id, null, null, row?.data?.photoCrop())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            value = PlantPicture(id, null, null)
+        }
+    }
+    Show(picture.value.takeIf { it.id == id } ?: PlantPicture(id, null, null), name, modifier, large = true, shape = RectangleShape)
 }
 
 /**
