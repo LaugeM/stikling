@@ -61,6 +61,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `all-photos.json` | Compare the visible tiles, rooms and months for each filter and UTC offset. |
 | `receiving.json` | Receive the copy at `now` in UTC with the supplied request. Compare the subject, arrival, received history and distinct photos in order, including their ids. Leave out `updatedAt`, which the store sets. |
 | `photo-dates.json` | Pick when a photo was taken from the camera's text, the file name and the file's date (`PhotoDates`). Compare the time with its offset and where it came from. Cases with a `zone` run on the JVM only, the rest at `offset`. |
+| `photo-viewer.json` | Check the camera choices, comparison order and starting pair, trimmed caption and crop for a plant photo. |
 | `photo-writes.json` | Add the files to the plant or propagation with the note, day, role and person given, taking history ids from `ids` in order. Compare the refusals, the number of guessed days, each photo and history record with its field order, and the subject after its cover changed. With a picked day the web saves the photo twice, so leave `updatedAt` out there. |
 | `photo-destinations.json` | List the plants in the collection and the propagations still going by their English names, and search with `search`. Compare the ids in order. |
 | `plant-form-places.json` | Run `add` or `resolve` for a room or spot name. A name that is taken gives the place that exists (`existed`). Compare the result and the records written. |
