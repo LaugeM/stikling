@@ -1,10 +1,13 @@
 package app.stikling.identify
 
+import android.Manifest
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -88,17 +91,17 @@ internal fun identification(
             shot = file.path
             camera.launch(FileProvider.getUriForFile(app, PhotoInbox.authority(app), file))
         }
-        val permission = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        val permission = rememberLauncherForActivityResult(RequestPermission()) { granted ->
             val file = shot?.let(::File) ?: return@rememberLauncherForActivityResult
             if (granted && openFor == owner) {
                 try {
                     capture(file)
                     return@rememberLauncherForActivityResult
                 } catch (_: Exception) {
-                    android.widget.Toast.makeText(app, R.string.photos_no_app, android.widget.Toast.LENGTH_LONG).show()
+                    Toast.makeText(app, R.string.photos_no_app, Toast.LENGTH_LONG).show()
                 }
             } else if (!granted) {
-                android.widget.Toast.makeText(app, R.string.camera_denied, android.widget.Toast.LENGTH_LONG).show()
+                Toast.makeText(app, R.string.camera_denied, Toast.LENGTH_LONG).show()
             }
             shot = null
             file.delete()
@@ -114,7 +117,7 @@ internal fun identification(
                 take = { file ->
                     if (app.cameraAllowed()) capture(file) else {
                         shot = file.path
-                        permission.launch(android.Manifest.permission.CAMERA)
+                        permission.launch(Manifest.permission.CAMERA)
                     }
                 },
                 choose = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },

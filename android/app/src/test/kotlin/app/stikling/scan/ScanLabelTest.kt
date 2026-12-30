@@ -5,7 +5,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -37,6 +43,39 @@ class ScanLabelTest {
     private val app get() = ui.activity.application as StiklingApplication
 
     @After fun close() = runBlocking { app.records.close() }
+
+    @Test
+    fun onlyUseCameraAsksAndDenialLeavesSettingsAndThePicker() {
+        val application = app
+        shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        shadowOf(application).denyPermissions(android.Manifest.permission.CAMERA)
+        var requests = 0
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?,
+                ) {
+                    assertEquals(android.Manifest.permission.CAMERA, input)
+                    requests++
+                    dispatchResult(requestCode, false)
+                }
+            }
+        }
+        val restart = Restart(ui)
+        restart.show {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                ScanLabel(application, CollectionView(), {}) { fail("Unexpected navigation") }
+            }
+        }
+        ui.onNodeWithText("Use camera").assertExists()
+        assertEquals(0, requests)
+        ui.onNodeWithText("Use camera").performClick()
+        ui.onNodeWithText("Open app settings").assertExists()
+        restart.now()
+        ui.onNodeWithText("Choose a photo of the label").assertIsEnabled()
+        ui.onNodeWithText("Open app settings").assertExists()
+        assertEquals(1, requests)
+    }
 
     @Test
     fun aPhotoOpensTheLocalCuttingEvenWithoutACamera() {

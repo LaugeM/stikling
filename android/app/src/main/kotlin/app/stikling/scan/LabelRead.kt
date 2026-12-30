@@ -45,9 +45,8 @@ internal fun readPhoto(resolver: ContentResolver, uri: Uri): String? {
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     val edge = maxOf(options.outWidth, options.outHeight)
     if (edge <= 0) return null
-    while (edge / options.inSampleSize.coerceAtLeast(1) > 2048) {
-        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
-    }
+    options.inSampleSize = 1
+    while (edge / options.inSampleSize > 2048) options.inSampleSize *= 2
     options.inJustDecodeBounds = false
     val image = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
     try {
