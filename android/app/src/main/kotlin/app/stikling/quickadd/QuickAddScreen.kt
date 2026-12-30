@@ -22,14 +22,19 @@ internal fun QuickAddScreen(view: CollectionView, parent: Int, back: () -> Unit,
         var rooms by remember(batch) { mutableStateOf(emptyList<String>()) }
         var attempt by remember { mutableIntStateOf(0) }
         var failed by remember { mutableStateOf(false) }
+        var unreadable by remember(batch) { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         BackHandler(busy) {}
         LaunchedEffect(batch, attempt) {
             failed = false
             draft = null
+            unreadable = false
             try {
                 draft = withContext(Dispatchers.IO) { batch.restore() }
+            } catch (_: kotlinx.serialization.SerializationException) {
+                unreadable = true
+                failed = true
             } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
         }
         LaunchedEffect(batch, view.revision, attempt) {
@@ -45,6 +50,9 @@ internal fun QuickAddScreen(view: CollectionView, parent: Int, back: () -> Unit,
         if (failed) {
             ErrorLine(stringResource(R.string.quick_failed))
             TButton(words.get("Retry"), !busy) { attempt++ }
+            if (unreadable) TButton(stringResource(R.string.quick_discard), !busy) {
+                try { batch.discard(); attempt++ } catch (_: Exception) { failed = true }
+            }
         }
         val current = draft ?: return@TransferHost
         fun change(next: QuickDraft) {

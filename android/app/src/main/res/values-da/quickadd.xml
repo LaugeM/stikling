@@ -11,4 +11,5 @@
     <string name="quick_add">Tilføj planter</string>
     <string name="quick_pick">Vælg et rum eller en plads</string>
     <string name="quick_failed">Listen kunne ikke læses eller gemmes. Prøv igen.</string>
+    <string name="quick_discard">Slet kladden, der ikke kan læses</string>
 </resources>

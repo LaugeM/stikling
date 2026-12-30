@@ -17,12 +17,6 @@
     <string name="catalogueprint_column_received">Modtaget den</string>
     <string name="catalogueprint_column_price">Pris</string>
     <string name="catalogueprint_paper_label">Kataloget som det ser ud på print</string>
-    <string name="catalogueprint_head_photo">Billede</string>
-    <string name="catalogueprint_head_number">Nr.</string>
-    <string name="catalogueprint_head_plant">Plante</string>
-    <string name="catalogueprint_head_room">Rum</string>
-    <string name="catalogueprint_head_received">Modtaget</string>
-    <string name="catalogueprint_head_price">Pris</string>
     <string name="catalogueprint_total">I alt %1$s</string>
     <string name="catalogueprint_priced_of">(%1$d af %2$d har en pris)</string>
     <string name="catalogueprint_empty_all">Der er ingen planter i samlingen endnu.</string>
@@ -37,7 +31,7 @@
     <string name="catalogueprint_name_none">Plante uden navn</string>
     <string name="catalogueprint_add_plant">Tilføj en plante</string>
     <string name="catalogueprint_preparing">Gør kataloget klar...</string>
-    <string name="catalogueprint_print_failed">Kataloget kunne ikke gøres klar til udskrift. Tryk på knappen ovenfor for at prøve igen.</string>
+    <string name="catalogueprint_print_failed">Kataloget kunne ikke gøres klar til udskrift. Prøv igen.</string>
     <string name="catalogueprint_print_changed">Samlingen eller dine valg har ændret sig. Se siden igennem og udskriv igen.</string>
     <plurals name="catalogueprint_count_line">
         <item quantity="one">%1$d plante · printet %2$s</item>

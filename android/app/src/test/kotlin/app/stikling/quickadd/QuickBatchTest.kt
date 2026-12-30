@@ -26,6 +26,19 @@ class QuickBatchTest {
     private fun batch(records: RecordStore = store, active: ActiveRecords = ActiveRecords()) =
         QuickBatch(TransferSession(records, active, "en", dictionary, { true }, {}), file)
 
+    @Test fun unreadableDraftStaysUntilDiscardedAndCannotEraseANewerDraft() = runBlocking {
+        val batch = batch()
+        saved = "{"
+        assertTrue(runCatching { batch.restore() }.exceptionOrNull() is kotlinx.serialization.SerializationException)
+        assertEquals("{", saved)
+        saved = "newer"
+        assertTrue(runCatching { batch.discard() }.isFailure)
+        assertEquals("newer", saved)
+        runCatching { batch.restore() }
+        batch.discard()
+        assertEquals("", batch.restore().text)
+    }
+
     @Test fun repeatedNamesAndRemovedRowsSurviveReopeningAndTwoTapsCommitOnce() = runBlocking {
         val first = batch()
         val draft = first.restore().copy(text = "hoya Carnosa small; One, One\r\nTwo", room = "Kitchen / Shelf", removed = setOf(3))

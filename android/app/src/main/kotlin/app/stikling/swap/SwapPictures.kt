@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
  * [collection] is the collection the tiles were read from; its photos are only read from that space.
  * [tiles] are the filtered, localized tiles the caller built; no subject records are queried here. */
 @Composable
-internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
+internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, owner: String) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val media = remember(collection) {
@@ -72,10 +72,14 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
     var missing by remember { mutableStateOf(0) }
     var pendingFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingIdentity by rememberSaveable { mutableStateOf<String?>(null) }
-    val identity = remember(specs, collection) {
-        yearFingerprint(listOf(collection.space.id, collection.revision.toString(), format.name, title) +
+    val identity = remember(specs, collection, owner) {
+        yearFingerprint(listOf(collection.space.id, owner, format.name, title) +
             tiles.flatMap { listOf(it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
     }
+    suspend fun fingerprint() = withContext(Dispatchers.IO) {
+        yearFingerprint(listOf(identity, media.photoIdentity(tiles.mapNotNull { it.photoId }.distinct())))
+    }
+    var previewIdentity by remember(specs, media) { mutableStateOf<String?>(null) }
     val busy = working != null || pendingFolder != null
 
     // Draw the pictures in turn, off the main thread. A newer call takes over, so an older one stops.
@@ -84,6 +88,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
         drawn = null
         missing = 0
         try {
+            val before = fingerprint()
             val results = withContext(Dispatchers.IO) {
                 specs.map { spec ->
                     media.checkOwner()
@@ -91,6 +96,8 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
                 }
             }
             media.checkOwner()
+            check(fingerprint() == before)
+            previewIdentity = before
             drawn = results
             missing = results.sumOf { it.missing }
         } catch (e: CancellationException) {
@@ -105,10 +112,10 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
     // pictures are in is kept in saved state, so a recreated Activity still finds them.
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val folder = pendingFolder?.let(::File)
-        val approved = pendingIdentity == identity
+        val approved = pendingIdentity
         pendingFolder = null
         pendingIdentity = null
-        if (!approved || result.resultCode != Activity.RESULT_OK || result.data?.data == null) {
+        if (approved == null || result.resultCode != Activity.RESULT_OK || result.data?.data == null) {
             folder?.deleteRecursively()
             if (result.resultCode == Activity.RESULT_OK) message = R.string.swap_pictures_save_failed
             return@rememberLauncherForActivityResult
@@ -118,6 +125,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
             try {
                 withContext(Dispatchers.IO) {
                     media.checkOwner()
+                    check(approved == fingerprint())
                     val files = specs.indices.map { File(requireNotNull(folder), swapFileName(it, specs.size)) }
                     check(files.all { it.isFile })
                     if (files.isEmpty()) throw IllegalStateException("No file to save.")
@@ -181,21 +189,25 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>) {
         val allDrawn = drawn != null && drawn!!.size == specs.size && specs.isNotEmpty()
         PrimaryButton(stringResource(R.string.swap_pictures_share), enabled = !busy && allDrawn, onClick = {
             start {
+                val approved = requireNotNull(previewIdentity)
+                check(approved == fingerprint())
                 val files = exporter.images(specs)
                 try {
-                    media.checkOwner()
+                    check(approved == fingerprint())
                     share(files, "image/jpeg")
                 } catch (e: Throwable) { drop(files); throw e }
             }
         })
         OutlineButton(stringResource(R.string.swap_pictures_save), enabled = !busy && allDrawn, onClick = {
             start {
+                val approved = requireNotNull(previewIdentity)
+                check(approved == fingerprint())
                 val files = exporter.images(specs)
                 try {
-                    media.checkOwner()
+                    check(approved == fingerprint())
                     val mime = if (files.size == 1) "image/jpeg" else "application/zip"
                     val name = if (files.size == 1) files.single().name else "stikling-swap-list.zip"
-                    pendingIdentity = identity
+                    pendingIdentity = approved
                     pendingFolder = requireNotNull(files.first().parentFile).absolutePath
                     saver.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(mime).putExtra(Intent.EXTRA_TITLE, name))

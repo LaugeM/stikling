@@ -84,7 +84,11 @@ suspend fun loadSwap(
             else Plant("", null, subject.genus, species, subject.cultivar, subject.nameQualifier, subject.nameNote).displayName(language)
         val called = book.of(subject.genus, species, subject.cultivar)
         val type = if (batch) SubjectType.Propagation else SubjectType.Plant
-        val cover = covers[guid(raw.value("coverPhotoId"))]?.takeIf { it.first.subjectId == subject.id && it.first.subjectType == type }
+        val cover = covers[guid(raw.value("coverPhotoId"))]?.takeIf { (photo, _) ->
+            (photo.subjectId == subject.id && photo.subjectType == type) ||
+                (!batch && photo.subjectType == SubjectType.Propagation &&
+                    photo.subjectId == guid(raw.value("fromPropagationId")))
+        }
         rows += SwapRow(kind, subject.id, subject.displayName(language, list = batch),
             if (nick != null && botanical != null) botanical else called, left, (subject as? Propagation)?.stage,
             cover?.second, names, held.isNotEmpty(), botanical, nick, called,

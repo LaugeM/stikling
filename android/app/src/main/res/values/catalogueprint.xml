@@ -17,12 +17,6 @@
     <string name="catalogueprint_column_received">Day received</string>
     <string name="catalogueprint_column_price">Price</string>
     <string name="catalogueprint_paper_label">The catalogue as it will print</string>
-    <string name="catalogueprint_head_photo">Photo</string>
-    <string name="catalogueprint_head_number">No.</string>
-    <string name="catalogueprint_head_plant">Plant</string>
-    <string name="catalogueprint_head_room">Room</string>
-    <string name="catalogueprint_head_received">Received</string>
-    <string name="catalogueprint_head_price">Price</string>
     <string name="catalogueprint_total">Total %1$s</string>
     <string name="catalogueprint_priced_of">(%1$d of %2$d have a price)</string>
     <string name="catalogueprint_empty_all">No plants in the collection yet.</string>
@@ -37,7 +31,7 @@
     <string name="catalogueprint_name_none">Unnamed plant</string>
     <string name="catalogueprint_add_plant">Add a plant</string>
     <string name="catalogueprint_preparing">Getting the catalogue ready...</string>
-    <string name="catalogueprint_print_failed">Couldn\'t get the catalogue ready to print. Press the button above to try again.</string>
+    <string name="catalogueprint_print_failed">Couldn\'t get the catalogue ready to print. Try again.</string>
     <string name="catalogueprint_print_changed">The collection or your choices changed. Check the page and print again.</string>
     <plurals name="catalogueprint_count_line">
         <item quantity="one">%1$d plant · printed %2$s</item>

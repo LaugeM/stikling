@@ -20,6 +20,7 @@ import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.swap.*
 import app.stikling.moving.*
+import app.stikling.numbers.yearOwnerIdentity
 import app.stikling.problems.*
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -76,11 +77,13 @@ private suspend fun TransferSession.offers() = loadSwap(store, active.space, Rec
 
 @Composable
 internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, open: (String) -> Unit, plants: (() -> Unit)?) {
-    TransferHost(view, "swap", "Swap", parent, false, back) { session, words, _ ->
+    var sharing by rememberSaveable(view.space.id) { mutableStateOf(false) }
+    BackHandler(sharing) { sharing = false }
+    TransferHost(view, "swap", if (sharing) "SwapShare" else "Swap",
+        if (sharing) R.string.offer_swaptitle else parent, false, { if (sharing) sharing = false else back() }) { session, words, _ ->
         var attempt by remember { mutableIntStateOf(0) }
         var failed by remember { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
-        var sharing by rememberSaveable { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         var list by remember(session, view, attempt) { mutableStateOf<SwapList?>(null) }
         LaunchedEffect(session, view, attempt) {
@@ -95,9 +98,8 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
             return@TransferHost
         }
         val shown = list ?: return@TransferHost
+        LaunchedEffect(shown) { if (shown.rows.isEmpty()) sharing = false }
         if (sharing && shown.rows.isNotEmpty()) {
-            BackHandler { sharing = false }
-            BackButton(stringResource(R.string.offer_swaptitle), { sharing = false })
             ShareOptions(view, shown, session)
             return@TransferHost
         }
@@ -174,7 +176,7 @@ private fun ShareOptions(view: CollectionView, list: SwapList, session: Transfer
             }
         }
         if (tiles.isEmpty()) Muted(stringResource(R.string.offer_none))
-        else key(tiles) { SwapPictures(view, tiles) }
+        else SwapPictures(view, tiles, yearOwnerIdentity(session.active))
     } else {
         CheckRow(stringResource(R.string.offer_swapfooter), footer, { footer = it })
         if (list.rows.any { it.held.isNotEmpty() })

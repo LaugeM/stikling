@@ -52,6 +52,14 @@ class SwapListTest {
         assertEquals(plain, res.swapText(shown, false, false, false))
     }
 
+    @Test fun plantCanKeepItsOwnPropagationCover() = runBlocking {
+        store.saveLocal(listOf(
+            row("plants", 1, """"genus":"Mint","spare":"UpForSwap","fromPropagationId":"${id(2)}","coverPhotoId":"${id(3)}""""),
+            row("photos", 3, """"subjectType":"Propagation","subjectId":"${id(2)}""""),
+        ))
+        assertEquals(id(3), list().pictures("Unnamed", false).single().cover?.id)
+    }
+
     @Test fun referencePhotosAndFullyReservedCuttingsStayOffThePictures() = runBlocking {
         store.saveLocal(listOf(
             row("plants", 1, """"nickname":"One","spare":"UpForSwap","coverPhotoId":"${id(3)}""""),
