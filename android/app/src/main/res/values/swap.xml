@@ -32,8 +32,8 @@
     <string name="offer_text_swaplistcuttings">Cuttings</string>
     <string name="offer_text_swaplistonrequest">Cuttings on request</string>
     <string name="offer_text_swaplistplants">Plants</string>
-    <string name="offer_text_swapcuttingline">%1$s ×%2$s, %3$s</string>
-    <string name="offer_text_swapplantcount">%1$s ×%2$s</string>
+    <string name="offer_text_swapcuttingline">%1$s ×%2$d, %3$s</string>
+    <string name="offer_text_swapplantcount">%1$s ×%2$d</string>
     <string name="offer_text_swaptilecuttings_one">%1$s cutting, %2$s</string>
     <string name="offer_text_swaptilecuttings_other">%1$s cuttings, %2$s</string>
     <string name="offer_text_swaptileplants">%1$d plants</string>
