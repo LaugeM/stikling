@@ -18,6 +18,8 @@
     <string name="growing_was_done_flowering">done flowering %1$s</string>
     <string name="growing_still_bud">Does it still have buds? Last marked on %1$s.</string>
     <string name="growing_still_flower">Still in flower? Last marked on %1$s.</string>
+    <string name="growing_still_bud_in">Does it still have buds? Last marked in %1$s.</string>
+    <string name="growing_still_flower_in">Still in flower? Last marked in %1$s.</string>
     <string name="growing_usually">Usually starts by %1$s.</string>
     <string name="growing_usually_late">Usually starts by %1$s. Nothing yet this year.</string>
     <string name="growing_add_past">Add a past flowering</string>

@@ -30,8 +30,11 @@ public sealed record FloweringPeriod(
     /// <summary>Still going: not marked done and not closed by a later flowering.</summary>
     public bool IsOpen => Done is null && !EndUnknown;
 
-    /// <summary>The latest day any of its marks was made for, which is when it was last confirmed.</summary>
-    public DateOnly LastMarked => Marks.Max(m => m.On!.Start);
+    /// <summary>The most recent mark, as entered. Marks are ordered by their date and then creation time.</summary>
+    public LooseDate LastMarkedOn => Marks[^1].On!;
+
+    /// <summary>The first known day of that mark, used for age and calendar calculations only.</summary>
+    public DateOnly LastMarked => LastMarkedOn.Start;
 }
 
 /// <summary>Works out a plant's flowerings from its marks.</summary>

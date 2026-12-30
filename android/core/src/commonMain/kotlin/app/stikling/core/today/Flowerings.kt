@@ -22,8 +22,11 @@ class FloweringPeriod(
         get() = if (done != null) FloweringStage.Done else if (inFlower != null) FloweringStage.InFlower else FloweringStage.Buds
     val isOpen get() = done == null && !endUnknown
 
-    /** The latest day any of its marks was made for, which is when it was last confirmed. */
-    val lastMarked: LocalDate get() = marks.maxOf { it.day }
+    /** The most recent mark, as entered. Marks are ordered by their date and then creation time. */
+    val lastMarkedOn: LooseDate get() = marks.last().on!!
+
+    /** The first known day of that mark, used for age and calendar calculations only. */
+    val lastMarked: LocalDate get() = lastMarkedOn.start
 }
 
 /** Only for marks that are part of a flowering, which all have one. */
