@@ -61,12 +61,19 @@ data class CaseRead(
 data class UpdateRead(
     val id: String, val occurredOn: LocalDate, val trend: String?, val did: List<String>, val note: String?,
     val lookAgainOn: LocalDate?, val createdAt: Instant,
+    /** The ids of the photos on the history line it wrote. */
+    val photoIds: List<String>,
+    /** The update as it is stored, which its form keeps to know what is changed somewhere else meanwhile. */
+    val stored: JsonObject,
 )
 
 data class ProblemRead(
     val problem: Problem, val plant: Plant?, val note: String?, val outcome: String?, val updates: List<UpdateRead>,
     /** How many days after its newest word the next look was asked for, as one of the choices, or null. */
     val lookAgainGap: Int?,
+    /** The ids of the photos on the lines for when it was opened and when it was over. */
+    val openedPhotoIds: List<String>, val closedPhotoIds: List<String>,
+    val stored: JsonObject,
 ) {
     val id get() = problem.id
     val isOpen get() = problem.closedOn == null
@@ -107,14 +114,18 @@ class ProblemReader(
         val rawProblems = raw(RecordKinds.problems.name)
         val rawUpdates = raw(RecordKinds.problemUpdates.name)
         val linePhotos = mutableMapOf<String, MutableSet<String>>()
+        val entryPhotos = mutableMapOf<String, List<String>>()
         val casePhotos = mutableMapOf<String, MutableSet<String>>()
         for (entry in store.list(space, RecordKinds.timeline.name)) {
             val fields = entry.data
             if (fields.string("deletedAt") != null) continue
             val photos = fields.strings("photoIds")
+            if (photos.isNotEmpty()) entryPhotos[entry.key.id.lowercase()] = photos
             fields.string("pestTreatmentId")?.let { linePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
             fields.string("pestCaseId")?.let { casePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
         }
+
+        fun photosOf(record: JsonObject, line: String) = record.string(line)?.let { entryPhotos[it.lowercase()] }.orEmpty()
 
         val treatments = data.pestTreatments.filterNot { it.isDeleted }
             .sortedWith(compareByDescending<PestTreatment> { it.occurredOn }.thenByDescending { it.createdAt })
@@ -163,9 +174,11 @@ class ProblemReader(
                             UpdateRead(
                                 update.id, update.occurredOn, row.string("trend"), row.strings("did"),
                                 row.string("note"), update.lookAgainOn, update.createdAt,
+                                photosOf(row, "timelineEntryId"), row,
                             )
                         },
                     lookAgainGap(problem, updates[problem.id].orEmpty()),
+                    photosOf(fields, "timelineEntryId"), photosOf(fields, "closedTimelineEntryId"), fields,
                 )
             }
 
