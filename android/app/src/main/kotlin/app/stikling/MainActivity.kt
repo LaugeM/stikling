@@ -657,6 +657,12 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
+                app.stikling.watering.LocalWaterStart provides if (sync.active?.canLog == true) ({
+                    todayPagesIn = collection.space.id
+                    todayPages = listOf(app.stikling.watering.waterPage(fromToday = true))
+                }) else null,
+                app.stikling.watering.LocalWaterPlants provides { selectTab(Tab.Plants) },
+                app.stikling.watering.LocalCardRound provides onStartRound.takeIf { sync.active?.canRound == true },
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,

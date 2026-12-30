@@ -322,7 +322,7 @@
               "id": "go-round-room",
               "question": "Hvordan går jeg runde i et rum?",
               "answer": [
-                "Tryk på <b>Start runden</b> i I dag for at gå runden hos de planter der skal tjekkes nu. Vil du gå runden i ét rum, åbner du rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
+                "Tryk på <b>Start runden</b> i I dag og vælg et rum og <b>Én plante ad gangen</b>. Du kan også åbne rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
                 "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd.",
                 "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <b>Hold skærmen tændt under en runde</b> i Indstillinger."
               ]
@@ -371,17 +371,29 @@
           "title": "Vanding i dag",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "Hvordan vander jeg mange planter på én gang?",
+              "answer": [
+                "Tryk på <b>Vand planter</b> i Planter. På I dag kan du også trykke på <b>Start runden</b> og vælge alle planter, ét rum eller dem du vil tjekke nu. Har du flere rum, kan du vælge <b>Alle rum</b> eller trykke på rummene i den rækkefølge du vil gå igennem dem.",
+                "Vælg <b>Fugtmåler</b> eller <b>Mærk jorden</b>. Målingen eller svaret fortæller hvordan jorden føles. Først når du har vandet, trykker du på <b>Vandet</b>. Stiklinger i jord eller bark kommer efter planterne. Har planten et reservoir, tjekker du vandstanden før du logger en opfyldning.",
+                "<b>Gødning til de andre</b> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <b>Fortryd</b> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <b>Færdig</b> for at se hvad du har vandet."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "Jeg har ikke en fugtmåler",
               "answer": [
-                "Den behøver du ikke. På runden stikker du en finger et par centimeter ned i jorden. Er den tør, og vander du planten, trykker du på <b>Vandet</b>. Er den stadig fugtig, trykker du på <b>Tjekket</b>, så ved vandingspåmindelsen at den ikke er klar endnu. Fugtmålingen på kortet er kun til dem der har en måler."
+                "Vælg <b>Mærk jorden</b> under <b>Vand planter</b>. Stik en finger et par centimeter ned i jorden og vælg <b>Tør</b> eller <b>Stadig fugtig</b>. Kan du redigere samlingen, udskyder Stadig fugtig også vandingspåmindelsen. En hjælpers svar bliver på telefonen. Et tjek logger aldrig en vanding af sig selv."
               ]
             },
             {
               "id": "check-pot-by-weight",
               "question": "Kan jeg tjekke en potte på vægten?",
               "answer": [
-                "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på."
+                "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på. På <b>Vand planter</b> kan du se tørvægten mens du tjekker potten."
               ]
             },
             {
@@ -613,7 +625,7 @@
               "id": "keep-track-semi-hydro-reservoir",
               "question": "Hvordan holder jeg styr på reservoiret hos en semi-hydro-plante?",
               "answer": [
-                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
+                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også under <b>Vand planter</b> og på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
                 "Vil du mindes om at skylle, tilføjer du et interval under <b>Plejeintervaller</b> i Mere og vælger <b>Planter i LECA eller PON</b>. Planter der kommer i LECA eller PON senere, er med fra da af."
               ],
               "guides": [

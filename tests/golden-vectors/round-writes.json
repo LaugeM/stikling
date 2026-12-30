@@ -599,6 +599,733 @@
       }
     },
     {
+      "name": "watering list TopWatered no feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered",
+        "feedId": null
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "watering list TopWatered with chosen feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101",
+          "abcdef00-1234-4567-89ab-000000000102"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered",
+        "feedId": "abcdef00-1234-4567-89ab-000000000020"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Hydro fertiliser",
+                "amount": 2,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres",
+                "futureDose": {
+                  "a": 1
+                }
+              },
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000031",
+                "name": "Kept name",
+                "amount": 1.5,
+                "unit": "Grams",
+                "per": 2,
+                "perUnit": "Litres"
+              },
+              {
+                "productId": null,
+                "name": "Silica",
+                "amount": 0.5,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres"
+              }
+            ],
+            "feedId": "abcdef00-1234-4567-89ab-000000000020",
+            "feedName": "Aroid feed",
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "watering list Reservoir no feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "Reservoir",
+        "feedId": null
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "watering list Reservoir with chosen feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "Reservoir",
+        "feedId": "abcdef00-1234-4567-89ab-000000000020"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Hydro fertiliser",
+                "amount": 2,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres",
+                "futureDose": {
+                  "a": 1
+                }
+              },
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000031",
+                "name": "Kept name",
+                "amount": 1.5,
+                "unit": "Grams",
+                "per": 2,
+                "perUnit": "Litres"
+              },
+              {
+                "productId": null,
+                "name": "Silica",
+                "amount": 0.5,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres"
+              }
+            ],
+            "feedId": "abcdef00-1234-4567-89ab-000000000020",
+            "feedName": "Aroid feed",
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "watering list InWater no feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "InWater",
+        "feedId": null
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "watering list InWater with chosen feed",
+      "input": {
+        "action": "passWater",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "InWater",
+        "feedId": "abcdef00-1234-4567-89ab-000000000020"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Hydro fertiliser",
+                "amount": 2,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres",
+                "futureDose": {
+                  "a": 1
+                }
+              },
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000031",
+                "name": "Kept name",
+                "amount": 1.5,
+                "unit": "Grams",
+                "per": 2,
+                "perUnit": "Litres"
+              },
+              {
+                "productId": null,
+                "name": "Silica",
+                "amount": 0.5,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres"
+              }
+            ],
+            "feedId": "abcdef00-1234-4567-89ab-000000000020",
+            "feedName": "Aroid feed",
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
       "name": "reading new",
       "input": {
         "action": "reading",

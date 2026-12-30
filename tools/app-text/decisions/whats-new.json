@@ -76,10 +76,7 @@
       "web": "2b58c39070f3",
       "leave": "Only about the web app."
     },
-    "Dec2026RoundFeedUndo": {
-      "web": "075bd71d1a7c",
-      "leave": "About a fix in the web app."
-    },
+    "Dec2026RoundFeedUndo": "same",
     "Dec2026SmallPhotosBack": {
       "web": "d22f33b38d15",
       "leave": "About a fix in the web app."
@@ -340,13 +337,13 @@
       "en": [
         [
           "It shows on the plant, on Water plants and on the plant-sitter sheet.",
-          "It shows on the plant-sitter sheet."
+          "It shows on Water plants and on the plant-sitter sheet."
         ]
       ],
       "da": [
         [
           "Det vises på planten, på Vand planter og på plantesitterarket.",
-          "Det vises på plantesitterarket."
+          "Det vises på Vand planter og på plantesitterarket."
         ]
       ]
     },
@@ -591,10 +588,7 @@
       "web": "a9c34aa4fc00",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026RoundFeed": {
-      "web": "82133b4f1b8c",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026RoundFeed": "same",
     "Nov2026Passkeys": {
       "web": "7c35b4e76759",
       "leave": "The app doesn't have this yet."

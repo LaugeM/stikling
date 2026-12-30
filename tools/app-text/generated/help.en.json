@@ -322,7 +322,7 @@
               "id": "go-round-room",
               "question": "How do I go round a room?",
               "answer": [
-                "Tap <b>Start the round</b> on Today for the plants to check now. To go round one room, open it from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+                "Tap <b>Start the round</b> on Today and choose a room and <b>One plant at a time</b>. You can also open a room from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
                 "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
                 "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <b>Keep the screen on during a round</b> in Settings."
               ]
@@ -371,17 +371,29 @@
           "title": "Watering on the day",
           "entries": [
             {
+              "id": "water-lot-plants-at-once",
+              "question": "How do I water a lot of plants at once?",
+              "answer": [
+                "Tap <b>Water plants</b> on Plants. You can also tap <b>Start the round</b> on Today and pick all plants, one room or the ones to check now. With several rooms, choose <b>All rooms</b> or tap the rooms in the order you want to walk them.",
+                "Pick <b>Meter</b> or <b>Feel the soil</b>. The reading or touch is a check, not a watering. Tap <b>Watered</b> only after watering. Cuttings in soil or bark come after the plants. For a reservoir, check the level before logging a refill.",
+                "<b>Feed for the rest</b> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <b>Undo</b> takes back the watering and the feed logged with it. <b>Done</b> shows what was watered."
+              ],
+              "opens": [
+                "water"
+              ]
+            },
+            {
               "id": "dont-have-moisture-meter",
               "question": "I don't have a moisture meter",
               "answer": [
-                "You don't need one. In the round, push a finger a few centimetres into the soil. If it is dry and you water the plant, tap <b>Watered</b>. If it is still damp, tap <b>Looked over</b>, and the watering reminder knows it isn't ready yet. The meter reading on the card is only for those who have one."
+                "On <b>Water plants</b>, pick <b>Feel the soil</b>. Push a finger a few centimetres into the soil and choose <b>Dry</b> or <b>Still damp</b>. For someone who can edit the collection, Still damp also puts off the watering reminder. A helper’s touch stays on this phone. A check never logs a watering by itself."
               ]
             },
             {
               "id": "check-pot-by-weight",
               "question": "Can I check a pot by its weight?",
               "answer": [
-                "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check."
+                "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check. On <b>Water plants</b> you can see the dry weight while checking the pot."
               ]
             },
             {
@@ -613,7 +625,7 @@
               "id": "keep-track-semi-hydro-reservoir",
               "question": "How do I keep track of a semi-hydro reservoir?",
               "answer": [
-                "When you edit the plant, under <b>Watering</b>, <b>Fill reservoir to</b> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and the sheet for a plant-sitter says it too. To note how full the reservoir is, tap <b>Care</b> on the plant's page and pick <b>Reservoir level</b>.",
+                "When you edit the plant, under <b>Watering</b>, <b>Fill reservoir to</b> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and you can see it on <b>Water plants</b> and the sheet for a plant-sitter. To note how full the reservoir is, tap <b>Care</b> on the plant's page and pick <b>Reservoir level</b>.",
                 "To be reminded to flush, add an interval under <b>Care intervals</b> in More and pick <b>Plants in LECA or PON</b>. Plants moved to LECA or PON later are covered from then on."
               ],
               "guides": [

@@ -365,8 +365,8 @@
       "web": "bfda36c84d39",
       "answer": [
         {
-          "en": "Tap <em>Start the round</em> on Today for the plants to check now. To go round one room, open it from <em>Rooms</em> under More, then its map, and tap <em>Go round from here</em>. Each plant gets a card with its photo, a meter reading, <em>Watered</em>, <em>Looked over</em> or <em>Skip</em>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
-          "da": "Tryk på <em>Start runden</em> i I dag for at gå runden hos de planter der skal tjekkes nu. Vil du gå runden i ét rum, åbner du rummet fra <em>Rum</em> under Mere, så dets kort, og trykker på <em>Gå runden herfra</em>. Hver plante får et kort med sit billede, en fugtmåling, <em>Vandet</em>, <em>Tjekket</em> eller <em>Spring over</em>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort."
+          "en": "Tap <em>Start the round</em> on Today and choose a room and <em>One plant at a time</em>. You can also open a room from <em>Rooms</em> under More, then its map, and tap <em>Go round from here</em>. Each plant gets a card with its photo, a meter reading, <em>Watered</em>, <em>Looked over</em> or <em>Skip</em>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+          "da": "Tryk på <em>Start runden</em> i I dag og vælg et rum og <em>Én plante ad gangen</em>. Du kan også åbne rummet fra <em>Rum</em> under Mere, så dets kort, og trykker på <em>Gå runden herfra</em>. Hver plante får et kort med sit billede, en fugtmåling, <em>Vandet</em>, <em>Tjekket</em> eller <em>Spring over</em>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort."
         },
         {
           "en": "<em>Looked over</em> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
@@ -452,14 +452,27 @@
     "can-look-at-just-one-plant": "same",
     "water-lot-plants-at-once": {
       "web": "3d72573070ac",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Tap <em>Water plants</em> on Plants. You can also tap <em>Start the round</em> on Today and pick all plants, one room or the ones to check now. With several rooms, choose <em>All rooms</em> or tap the rooms in the order you want to walk them.",
+          "da": "Tryk på <em>Vand planter</em> i Planter. På I dag kan du også trykke på <em>Start runden</em> og vælge alle planter, ét rum eller dem du vil tjekke nu. Har du flere rum, kan du vælge <em>Alle rum</em> eller trykke på rummene i den rækkefølge du vil gå igennem dem."
+        },
+        {
+          "en": "Pick <em>Meter</em> or <em>Feel the soil</em>. The reading or touch is a check, not a watering. Tap <em>Watered</em> only after watering. Cuttings in soil or bark come after the plants. For a reservoir, check the level before logging a refill.",
+          "da": "Vælg <em>Fugtmåler</em> eller <em>Mærk jorden</em>. Målingen eller svaret fortæller hvordan jorden føles. Først når du har vandet, trykker du på <em>Vandet</em>. Stiklinger i jord eller bark kommer efter planterne. Har planten et reservoir, tjekker du vandstanden før du logger en opfyldning."
+        },
+        {
+          "en": "<em>Feed for the rest</em> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <em>Undo</em> takes back the watering and the feed logged with it. <em>Done</em> shows what was watered.",
+          "da": "<em>Gødning til de andre</em> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <em>Fortryd</em> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <em>Færdig</em> for at se hvad du har vandet."
+        }
+      ]
     },
     "dont-have-moisture-meter": {
       "web": "400e0e5cbf4f",
       "answer": [
         {
-          "en": "You don't need one. In the round, push a finger a few centimetres into the soil. If it is dry and you water the plant, tap <em>Watered</em>. If it is still damp, tap <em>Looked over</em>, and the watering reminder knows it isn't ready yet. The meter reading on the card is only for those who have one.",
-          "da": "Den behøver du ikke. På runden stikker du en finger et par centimeter ned i jorden. Er den tør, og vander du planten, trykker du på <em>Vandet</em>. Er den stadig fugtig, trykker du på <em>Tjekket</em>, så ved vandingspåmindelsen at den ikke er klar endnu. Fugtmålingen på kortet er kun til dem der har en måler."
+          "en": "On <em>Water plants</em>, pick <em>Feel the soil</em>. Push a finger a few centimetres into the soil and choose <em>Dry</em> or <em>Still damp</em>. For someone who can edit the collection, Still damp also puts off the watering reminder. A helper’s touch stays on this phone. A check never logs a watering by itself.",
+          "da": "Vælg <em>Mærk jorden</em> under <em>Vand planter</em>. Stik en finger et par centimeter ned i jorden og vælg <em>Tør</em> eller <em>Stadig fugtig</em>. Kan du redigere samlingen, udskyder Stadig fugtig også vandingspåmindelsen. En hjælpers svar bliver på telefonen. Et tjek logger aldrig en vanding af sig selv."
         }
       ]
     },
@@ -467,8 +480,8 @@
       "web": "b5ecc3d57281",
       "answer": [
         {
-          "en": "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <em>Watering</em>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check.",
-          "da": "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <em>Vanding</em> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på."
+          "en": "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <em>Watering</em>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check. On <em>Water plants</em> you can see the dry weight while checking the pot.",
+          "da": "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <em>Vanding</em> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på. På <em>Vand planter</em> kan du se tørvægten mens du tjekker potten."
         }
       ]
     },
@@ -793,8 +806,8 @@
       "web": "fcc6ccc51d75",
       "answer": [
         {
-          "en": "When you edit the plant, under <em>Watering</em>, <em>Fill reservoir to</em> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and the sheet for a plant-sitter says it too. To note how full the reservoir is, tap <em>Care</em> on the plant's page and pick <em>Reservoir level</em>.",
-          "da": "Når du redigerer planten, er <em>Fyld reservoiret til</em> under <em>Vanding</em> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <em>Pleje</em> på plantens side og vælger <em>Vandstand</em>."
+          "en": "When you edit the plant, under <em>Watering</em>, <em>Fill reservoir to</em> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and you can see it on <em>Water plants</em> and the sheet for a plant-sitter. To note how full the reservoir is, tap <em>Care</em> on the plant's page and pick <em>Reservoir level</em>.",
+          "da": "Når du redigerer planten, er <em>Fyld reservoiret til</em> under <em>Vanding</em> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også under <em>Vand planter</em> og på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <em>Pleje</em> på plantens side og vælger <em>Vandstand</em>."
         },
         {
           "en": "To be reminded to flush, add an interval under <em>Care intervals</em> in More and pick <em>Plants in LECA or PON</em>. Plants moved to LECA or PON later are covered from then on.",

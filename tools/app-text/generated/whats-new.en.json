@@ -20,6 +20,9 @@
           "page": "guides/taking-a-cutting"
         },
         {
+          "text": "Taking back a watering in a round now also takes back the feed that was logged with it."
+        },
+        {
           "text": "For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page."
         },
         {
@@ -158,7 +161,7 @@
           "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
         },
         {
-          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on the plant-sitter sheet."
+          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on Water plants and on the plant-sitter sheet."
         },
         {
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
@@ -278,6 +281,9 @@
         {
           "text": "A plant dictionary to browse: groups like aroids and cacti, families, every genus and species with where it grows wild, and what you have of each.",
           "page": "dictionary"
+        },
+        {
+          "text": "On Water plants, the feed picker at the top is now called Feed for the rest, and says how many plants get their own feed."
         },
         {
           "text": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",

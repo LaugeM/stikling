@@ -553,7 +553,11 @@ private fun LazyListScope.section(
                 )
             }
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
-            if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
+            val water = app.stikling.watering.LocalWaterStart.current
+            section.action?.let { action ->
+                if (action.round == RoundRequest.Due && water != null) RoundButton(action, { water() }, Modifier.padding(top = 10.dp))
+                else if (onStartRound != null) RoundButton(action, onStartRound, Modifier.padding(top = 10.dp))
+            }
         }
     }
     if (firstRow != null) item(key = "${section.key}:first") { firstRow() }

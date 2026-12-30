@@ -28,6 +28,7 @@ import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
+import app.stikling.watering.WaterRoute
 import app.stikling.StiklingApplication
 import app.stikling.maps.MapPageRoute
 import app.stikling.maps.NativeMapPage
@@ -178,6 +179,7 @@ internal fun OpenPages(
                     R.string.round_back_today_button -> R.string.today
                     else -> label
                 }, back, open)
+            "water" -> WaterRoute(app, view, id, label, back, open)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
