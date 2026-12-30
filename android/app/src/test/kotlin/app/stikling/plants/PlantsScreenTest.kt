@@ -56,6 +56,54 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun aLocalVideoKeepsItsCaptionAndPauseWhenThePhoneTurns() {
+        val space = MainSpaces.collection
+        seed(space, "Aloe")
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        runBlocking {
+            app.records.open().saveLocal((6..7).map { n ->
+                record("photos", """{"id":"${id(n)}","subjectId":"${id(1)}","takenAt":"2026-03-0${n}T12:00:00Z"}""", space)
+            })
+            for (n in listOf(4, 6, 7)) app.media.putFetchedPhoto(space, id(n), PhotoSize.Thumbnail, bytes)
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Aloe").performClick()
+        await("About this plant")
+        ui.onNodeWithContentDescription("More about this plant").performClick()
+        await("Share and print")
+        ui.onNodeWithText("Share and print").performScrollTo().performClick()
+        await("Share")
+        ui.onNodeWithText("Share").performScrollTo().performClick()
+        await("Time-lapse")
+        ui.onNodeWithText("Share a link").assertExists()
+        ui.onNodeWithText("Time-lapse").performScrollTo().performClick()
+        if (ui.onAllNodesWithText("Pause preview").fetchSemanticsNodes().isNotEmpty()) {
+            ui.onNodeWithText("Pause preview").performScrollTo().performClick()
+        }
+        ui.onNodeWithText("Caption").performScrollTo().performTextReplacement("New leaves")
+        ui.onNodeWithText("Play preview").assertExists()
+        ui.activityRule.scenario.recreate()
+        await("Play preview")
+        ui.onNodeWithText("New leaves").assertExists()
+        ui.onNodeWithText("9:16").assertIsSelected()
+    }
+
+    @Test
+    fun sharingShowsOnlyTheFilteredNamesAndNoPrivateNotes() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNode(hasSetTextAction()).performTextInput("Alo")
+        ui.onNodeWithText("Share as text").performClick()
+        await("What will be shared")
+        ui.onNodeWithText("Aloe\n\nKept in Stikling, stikling.app").assertExists()
+        ui.onNodeWithText("By the window", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

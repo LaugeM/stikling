@@ -1025,7 +1025,7 @@ class PlantActionsScreenTest {
     fun theQuestionBeforeADeleteCanBeReadToTheEnd() {
         show()
         menu("It's not here any more", "Delete plant")
-        assertTheQuestionIsReadToTheEnd("You can't put a deleted plant back.")
+        assertTheQuestionIsReadToTheEnd("You can put it back from Recently removed under More within 30 days.")
     }
 
     @Test

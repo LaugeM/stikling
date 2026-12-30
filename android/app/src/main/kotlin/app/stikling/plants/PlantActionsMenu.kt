@@ -14,9 +14,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.PromiseOf
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.Pages
+import app.stikling.growing.FloweringMenuRow
+import app.stikling.growing.LeafMenuRow
 import app.stikling.promises.PromiseMenuRow
 import app.stikling.R
 import app.stikling.core.model.PlantStatus
@@ -66,7 +69,7 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             // A dead or potted-in plant still gets its print actions here.
             if (standing?.livesElsewhere != true && !doing.page.row.plant.livesElsewhere) {
                 if (standing?.inCollection == true) PlantPrintLabelRow(doing) else PlantReaderMenuRows(doing)
-            } else Item(R.drawable.ic_note, R.string.publish_link, null) { doing.open("share") }
+            } else Item(R.drawable.ic_note, R.string.publish_share, null) { doing.open("share") }
         }
     }
 }
@@ -84,7 +87,7 @@ private fun PlantPrintLabelRow(doing: PlantDoing) {
 
 @Composable
 internal fun PlantReaderMenuRows(doing: PlantDoing) {
-    Item(R.drawable.ic_note, R.string.publish_link, null) { doing.open("share") }
+    Item(R.drawable.ic_note, R.string.publish_share, null) { doing.open("share") }
     PlantPrintLabelRow(doing)
     doing.links.story?.let { story ->
         Item(R.drawable.ic_note, R.string.plant_story_menu_title, stringResource(R.string.plant_story_menu_hint)) {
@@ -125,6 +128,8 @@ private fun Top(doing: PlantDoing, standing: PlantStanding) {
     }
     Item(R.drawable.ic_place, R.string.plant_actions_move, doing.page.row.location ?: stringResource(R.string.plant_actions_move_hint)) { doing.open("act:move") }
     Item(R.drawable.ic_flag, R.string.plant_actions_health, stringResource(R.string.plant_actions_health_hint), more = true) { doing.open("menu:health") }
+    FloweringMenuRow(doing.page.row.plant.id, doing.close)
+    LeafMenuRow(SubjectType.Plant, doing.page.row.plant.id, doing.close)
     val resting = standing.dormantSince
     if (resting == null) Item(R.drawable.ic_moon, R.string.plants_dormant, stringResource(R.string.plant_actions_dormant_hint)) { doing.open("act:dormant") }
     else Item(R.drawable.ic_sun, R.string.plant_actions_woken,

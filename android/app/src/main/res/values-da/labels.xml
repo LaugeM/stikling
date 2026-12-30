@@ -57,14 +57,6 @@
         <item quantity="one">Gemte %1$d billede.</item>
         <item quantity="other">Gemte %1$d billeder.</item>
     </plurals>
-    <string name="labels_scan_denied">Stikling må ikke bruge kameraet. Tillad det i browserens webstedsindstillinger, og prøv igen.</string>
-    <string name="labels_scan_dialog_label">Scan en etiket</string>
-    <string name="labels_scan_failed">Kameraet startede ikke.</string>
-    <string name="labels_scan_frame_hint">Ret kameraet mod QR-koden på en etiket.</string>
-    <string name="labels_scan_no_camera">Denne enhed har ikke et kamera Stikling kan bruge.</string>
-    <string name="labels_scan_not_stikling">Den kode er ikke en Stikling-etiket.</string>
-    <string name="labels_scan_page_title">Scan en etiket · Stikling</string>
-    <string name="labels_scan_starting">Starter kameraet</string>
     <string name="labels_settings">Indstillinger for etiketter</string>
     <plurals name="labels_share">
         <item quantity="one">Del %1$d etiket</item>

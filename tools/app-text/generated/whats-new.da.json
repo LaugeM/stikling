@@ -4,6 +4,9 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
+        },
+        {
           "text": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
         },
         {
@@ -23,7 +26,8 @@
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
         },
         {
-          "text": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt."
+          "text": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt.",
+          "page": "swap"
         },
         {
           "text": "Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.",
@@ -72,6 +76,12 @@
         },
         {
           "text": "Dine egne felter kan rumme et link, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i."
+        },
+        {
+          "text": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
+        },
+        {
+          "text": "Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Du kan også tage planter med der er væk. Praktisk ved flytning eller til forsikringen."
         },
         {
           "text": "Du kan skrive hvornår en vare blev åbnet og hvor mange måneder den holder, og hvor længe en gødning eller blanding til behandling holder når den er blandet. Udstyr viser så det der skal bruges snart."
@@ -202,7 +212,7 @@
           "page": "treatment-plans"
         },
         {
-          "text": "Del en stikling eller knold fra batchet, når den er kommet foran de andre."
+          "text": "Del en stikling eller knold fra batchen, når den er kommet foran de andre."
         },
         {
           "text": "Lager og en indkøbsliste under Udstyr: markér hvad der er ved at løbe tør, og sæt flueben ved det i butikken.",
@@ -284,6 +294,9 @@
         {
           "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",
           "page": "dictionary"
+        },
+        {
+          "text": "Et bladlog til brogede planter: skriv hvert nyt blad op med et billede og hvor broget det er, og se hvornår en plante begynder at blive grøn igen."
         },
         {
           "text": "Planteordbogen har fået alle kaktusser og sukkulenter fra Kews liste med og flere sorter.",

@@ -145,7 +145,7 @@
     <string name="plant_actions_example_name">Coleus</string>
     <string name="plant_actions_split_numbered">Nummereres når der er flere, fx \"%1$s 1\".</string>
 
-    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan ikke få en slettet plante tilbage.</string>
+    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan sætte den tilbage fra Fjernet for nylig under Mere inden for 30 dage.</string>
     <string name="plant_actions_delete_title">Slet planten?</string>
     <string name="plant_actions_delete_potted">%1$s der står i samme potte, bliver taget ud og får deres egen plads på listen igen.</string>
     <string name="plant_actions_delete_yes">Slet</string>
