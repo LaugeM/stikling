@@ -5,6 +5,8 @@ import app.stikling.SettingsUnavailableException
 import app.stikling.account.Login
 import app.stikling.core.model.Weekday
 import app.stikling.core.settings.LengthUnit
+import app.stikling.core.settings.TextSize
+import app.stikling.core.settings.ThemeMode
 import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.RawRecord
@@ -73,6 +75,26 @@ class PersonalSettingsSessionTest {
         }
         assertEquals(List(2) { PersonalSetting.Lengths }, saved)
         assertEquals(0, rechecks)
+    }
+
+    @Test
+    fun aWebAppearanceChoiceSurvivesEditsToOtherSettings() = runBlocking {
+        val active = signedIn(CollectionRole.Viewer)
+        pulled(active, """{"id":"${id(7)}","updatedAt":"2026-12-01T08:00:00Z","theme":"Light","textSize":"Larger","keepScreenOn":null,"later":{"n":1.0}}""")
+        val session = session(active)
+        session.choose(PersonalSetting.KeepScreenOn) { setKeepScreenOn(false) }
+        val page = checkNotNull(session.state.value.page)
+        assertEquals(ThemeMode.Light, page.theme)
+        assertEquals(TextSize.Larger, page.textSize)
+        assertFalse(page.keepScreenOn)
+
+        session.choose(PersonalSetting.ThemeMode) { setTheme(ThemeMode.Dark) }
+        session.choose(PersonalSetting.TextSize) { setTextSize(TextSize.Largest) }
+        val record = settings(active).single()
+        assertEquals(JsonPrimitive("Dark"), record["theme"])
+        assertEquals(JsonPrimitive("Largest"), record["textSize"])
+        assertEquals(JsonPrimitive(false), record["keepScreenOn"])
+        assertEquals("""{"n":1.0}""", record["later"].toString())
     }
 
     @Test

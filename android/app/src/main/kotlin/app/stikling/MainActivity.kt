@@ -649,7 +649,7 @@ internal fun StiklingApp(
         ) {
             HorizontalDivider()
             // A plant's page can also be open from the search, which would otherwise stay on top
-            // An order on Today opens on top of it. Another page is a case or a problem.
+            // Open linked records over Today. Cases and problems use their own stack.
             fun openProblems(page: String) {
                 if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("propagation:") || page.startsWith("breeding:")) {
                     todayPagesIn = collection.space.id
