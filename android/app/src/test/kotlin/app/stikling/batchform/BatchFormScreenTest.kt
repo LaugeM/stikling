@@ -341,7 +341,7 @@ class BatchFormScreenTest {
     @Config(qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
     fun largeTextInDanishKeepsEverythingReachable() {
         seed(hoya, cuttings)
-        show("editbatch:${id(2)}|form")
+        show("editbatch:${id(2)}|${id(70)}")
         await(hasSetTextAction() and hasText("Slægt"))
         for (part in listOf("Hvor den står", "Egenskaber", "Til bytte")) find(part).assertHeightIsAtLeast(48.dp).performClick()
         box("Stiklinger til bytte").performScrollTo().assertIsDisplayed()
@@ -352,7 +352,7 @@ class BatchFormScreenTest {
     fun aRestoredFormOfOneDeletedElsewhereAsksAboutTheDeletion() {
         seed(batch = cuttings)
         val restart = Restart(ui)
-        restart.show(app, listOf("editbatch:${id(2)}|form"))
+        restart.show(app, listOf("editbatch:${id(2)}|${id(70)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Nickname", "Fred")
 

@@ -96,7 +96,10 @@ class PhotoConverterTest {
         )))
 
         assertEquals("2026:05:03 10:20:30", made.cameraDate)
-        for (bytes in listOf(made.full, made.thumbnail)) {
+        val jpeg = PhotoConverter.identification(File(folder.root, "photo"))
+        assertEquals(0xff, jpeg.first().toInt() and 255)
+        assertEquals(0xd8, jpeg[1].toInt() and 255)
+        for (bytes in listOf(made.full, made.thumbnail, jpeg)) {
             assertFalse(ExifInterface(ByteArrayInputStream(bytes)).getLatLong(FloatArray(2)))
             val text = bytes.toString(Charsets.ISO_8859_1)
             assertFalse("EXIF" in text || "Exif" in text || "SecretCamera" in text || "XMP " in text)
