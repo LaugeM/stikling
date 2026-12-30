@@ -43,6 +43,13 @@ internal class DiaryText(private val resources: Resources, private val language:
     private fun format(day: LocalDate, pattern: Int): String = day.toJavaLocalDate()
         .format(formats.getOrPut(pattern) { displayFormats.date(resources.getString(pattern), locale) })
 
+    private val zone = java.time.ZoneId.systemDefault()
+
+    fun entryTime(at: kotlin.time.Instant?, kind: TimelineKind?): String? {
+        if (at == null || kind == TimelineKind.Created) return null
+        return displayFormats.time.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
+    }
+
     fun fullDate(day: LocalDate) = format(day, R.string.plant_page_format_day_year)
 
     fun shortDay(day: LocalDate) = format(day, R.string.week_screen_short_day)

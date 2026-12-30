@@ -295,7 +295,7 @@ private fun Section(label: Int) {
 @Composable
 private fun Entry(entry: BatchEntry, text: PropagationText, actions: ProfileActions, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val title = listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · ")
+        val title = listOfNotNull(entry.day?.let(text::date), text.diary.entryTime(entry.occurred, entry.kind), text.title(entry)).joinToString(" · ")
         Row(verticalAlignment = Alignment.Top) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)

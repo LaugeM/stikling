@@ -116,6 +116,12 @@ private fun Entry(
                 is DiaryNote -> text.title(entry)
             }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            val time = when (entry) {
+                is DiaryNote -> text.entryTime(entry.at, entry.kind)
+                // A backdated care entry can have a made-up noon for sorting.
+                is DiaryCare -> text.entryTime(entry.createdAt?.takeIf { it == entry.at }, null)
+            }
+            if (time != null) Meta(time)
             if (entry.canChange) EntryMenu(title, entry.canCorrect, { actions.correct(entry) }, { actions.delete(entry) })
         }
         when (entry) {

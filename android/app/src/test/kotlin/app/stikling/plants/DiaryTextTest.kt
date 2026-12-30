@@ -132,6 +132,27 @@ class DiaryTextTest {
     }
 
     @Test
+    fun diaryTimesUseTheLocalClockAndSkipEntriesWithoutARealTime() {
+        val at = kotlin.time.Instant.fromEpochMilliseconds(
+            java.time.LocalDateTime.of(2026, 11, 6, 14, 5).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        )
+        try {
+            for (language in listOf("da", "en")) {
+                RuntimeEnvironment.setQualifiers(if (language == "da") "da-rDK" else "en-rGB")
+                Look(clock = app.stikling.core.settings.ClockStyle.TwelveHour).applyFormats()
+                assertEquals("2:05 PM", text(language).entryTime(at, TimelineKind.Note))
+                assertNull(text(language).entryTime(at, TimelineKind.Created))
+                assertNull(text(language).entryTime(null, TimelineKind.Note))
+                Look().applyFormats()
+                val propagation = PropagationText(RuntimeEnvironment.getApplication().resources)
+                assertEquals("14:05", propagation.diary.entryTime(at, TimelineKind.Photo))
+            }
+        } finally {
+            Look().applyFormats()
+        }
+    }
+
+    @Test
     fun fullDatesKeepThisYearAndPartialDatesKeepTheirPrecision() {
         val date = LocalDate(2026, 11, 6)
         try {

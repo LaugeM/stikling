@@ -32,6 +32,8 @@ internal class DisplayFormats(
 
     val timePattern get() = if (clock == ClockStyle.TwelveHour) "h:mm a" else "HH:mm"
 
+    val time by lazy { DateTimeFormatter.ofPattern(timePattern, Locale.US) }
+
     fun dateTime(locale: Locale): DateTimeFormatter =
         DateTimeFormatter.ofPattern(styled(fullPattern(locale, false)) + " " + timePattern, locale)
 }
