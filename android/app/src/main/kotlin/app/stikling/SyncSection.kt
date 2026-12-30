@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 internal val SyncStatus.failureMessage: Int
     get() = when {
@@ -53,7 +52,7 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
         val time = status.lastSuccess
         val locale = LocalConfiguration.current.locales[0]
         val formats = displayFormats
-        val clock = remember(locale, formats.clock) { DateTimeFormatter.ofPattern(formats.timePattern, locale) }
+        val clock = formats.time
         val dates = remember(locale, formats.dates) { formats.fullDate(locale) }
         val zone = ZoneId.systemDefault()
         val lastSync = time?.let { Instant.ofEpochMilli(it).atZone(zone) }

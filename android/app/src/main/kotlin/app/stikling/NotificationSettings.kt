@@ -30,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -48,7 +47,6 @@ import app.stikling.settings.SettingSwitch
 import app.stikling.settings.SettingsHeading
 import app.stikling.settings.WeekdayChips
 import app.stikling.settings.shortName
-import java.util.Calendar
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -243,17 +241,8 @@ private fun Hint(text: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val pattern = displayFormats.timePattern
-    val format = remember(locale, pattern) { java.text.SimpleDateFormat(pattern, locale) }
-    fun label(value: LocalTime): String {
-        val calendar = Calendar.getInstance().apply {
-            clear()
-            set(Calendar.HOUR_OF_DAY, value.hour)
-            set(Calendar.MINUTE, value.minute)
-        }
-        return format.format(calendar.time)
-    }
+    val format = displayFormats.time
+    fun label(value: LocalTime) = format.format(java.time.LocalTime.of(value.hour, value.minute))
     var open by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val row = with(LocalDensity.current) { 48.dp.roundToPx() }
