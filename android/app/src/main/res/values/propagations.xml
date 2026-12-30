@@ -31,7 +31,6 @@
     <string name="prop_list_no_match">No propagations match.</string>
     <string name="prop_list_clear_filters">Clear filters</string>
     <string name="prop_list_clear_search">Clear search</string>
-    <string name="prop_list_clear_filters">Clear filters</string>
     <string name="prop_list_nothing_in_progress">Nothing in progress. The ones that were potted up or failed are under Finished.</string>
     <string name="prop_list_none_finished">None finished yet. A propagation is finished once all of it has been potted up or has failed.</string>
     <string name="prop_list_progress_active">In progress</string>

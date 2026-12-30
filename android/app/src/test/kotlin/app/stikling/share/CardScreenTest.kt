@@ -20,8 +20,6 @@ import app.stikling.core.stats.YearPhoto
 import app.stikling.core.settings.DateStyle
 import app.stikling.core.sync.PhotoSize
 import app.stikling.applyFormats
-import app.stikling.today.TodayRecords.id
-import app.stikling.today.TodayRecords.record
 import app.stikling.core.storage.RawRecord
 import app.stikling.numbers.YearFiles
 import app.stikling.numbers.YearSaveController

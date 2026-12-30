@@ -23,7 +23,6 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
-import app.stikling.plants.DiaryText
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
