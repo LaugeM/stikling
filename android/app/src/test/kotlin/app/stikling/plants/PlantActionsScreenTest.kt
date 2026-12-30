@@ -1,5 +1,9 @@
 package app.stikling.plants
 
+import app.stikling.Look
+import app.stikling.applyFormats
+import app.stikling.core.settings.ClockStyle
+import app.stikling.core.settings.DateStyle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -212,6 +216,22 @@ class PlantActionsScreenTest {
         ui.onNodeWithText("Correct entry").performClick()
         ui.waitForIdle()
         ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(typed)
+    }
+
+    @Test
+    fun theDiaryShowsTheChosenDateAndLocalTime() {
+        written("New leaf")
+        val local = java.time.Instant.parse("${day(-1)}T10:00:00Z").atZone(java.time.ZoneId.systemDefault())
+        val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US).format(local)
+        try {
+            Look(dates = DateStyle.YearFirst, clock = ClockStyle.TwelveHour).applyFormats()
+            show()
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(day(-1).toString()))
+            shown(day(-1).toString())
+            shown(time)
+        } finally {
+            Look().applyFormats()
+        }
     }
 
     @Test
@@ -689,7 +709,7 @@ class PlantActionsScreenTest {
         assertEquals(id(2), plant().text("pottedWithPlantId"))
         assertEquals("2", plant(2).text("count"))
 
-        ui.onNodeWithText("Potted with Ivy since 17 December").performClick()
+        ui.onNodeWithText("Potted with Ivy since 17 December 2026").performClick()
         assertEquals(listOf(id(2)), opened)
         // The rest of the menu is for a plant on its own
         menu()
