@@ -289,6 +289,40 @@ class AppSyncTest {
     }
 
     @Test
+    fun savingACopyGoesBeforeThePhotosASyncHasLeft() = exercise {
+        shown()
+        val active = checkNotNull(finished().active)
+        for (n in 7..8) {
+            store.saveLocal(listOf(record("photos", raw.replace(id(7), id(n)), own)))
+            media.putPhoto(own, id(n), byteArrayOf(2), byteArrayOf(3))
+        }
+        fun sent() = requests.filter { "PUT /collections/$home/photos/" in it }
+        val sending = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        before = { call ->
+            if ("PUT /collections/$home/photos/" in call && sending.complete(Unit)) resume.await()
+            null
+        }
+        refresh()
+        sending.await()
+        kotlinx.coroutines.coroutineScope {
+            val saved = async {
+                var during = -1
+                commitReceived(active) {
+                    during = sent().size
+                    assertFalse(state.value.failed)
+                }
+                during
+            }
+            yield()
+            resume.complete(Unit)
+            assertEquals(1, saved.await())
+        }
+        // The next run sends what was left
+        while (sent().toSet().size < 4) delay(10)
+    }
+
+    @Test
     fun switchingChangesTheViewAndRefreshKeepsTheChoiceForThisPersonOnly() = exercise {
         shown()
         val initial = checkNotNull(finished().active)

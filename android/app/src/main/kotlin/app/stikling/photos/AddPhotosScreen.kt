@@ -57,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -175,7 +176,8 @@ internal data class PhotoAccess(
 
 @Composable
 internal fun AddPhotosRoute(
-    app: StiklingApplication, sync: SyncStatus, view: CollectionView, launchers: PhotoLaunchers, onClose: () -> Unit,
+    app: StiklingApplication, sync: SyncStatus, view: CollectionView, launchers: PhotoLaunchers,
+    onChosen: (Boolean) -> Unit = {}, onClose: () -> Unit,
 ) {
     val active = sync.active
     val state by app.photos.state.collectAsStateWithLifecycle()
@@ -217,6 +219,7 @@ internal fun AddPhotosRoute(
                     onClose()
                 },
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                onChosen = onChosen,
             )
         }
     }
@@ -239,6 +242,8 @@ internal class PhotoChoices(
     var confirming by mutableStateOf(confirming)
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
+
+    val any get() = note.isNotBlank() || day != null || selected != null || unticked.isNotEmpty() || ofForms.isNotEmpty()
 
     fun isTicked(photo: WaitingPhoto) = if (photo.draft == null) photo.id !in unticked else photo.id in ofForms
 
@@ -281,10 +286,15 @@ internal fun AddPhotosScreen(
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
     zone: TimeZone = TimeZone.currentSystemDefault(),
+    /** Whether something is typed or picked for photos that aren't added yet. */
+    onChosen: (Boolean) -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     val choices = rememberSaveable(saver = PhotoChoices.Saver) { PhotoChoices() }
     val waiting = state.waiting.orEmpty()
+    // The photos are not read yet when the app has just come back, and the choices are still for them
+    val chosen = state.waiting?.isEmpty() != true && choices.any
+    SideEffect { onChosen(chosen) }
     val busy = null in state.busy
     val ticked = waiting.filter(choices::isTicked)
     val result = state.page

@@ -42,7 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -105,8 +107,8 @@ internal fun AllPhotosScreen(
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val language = stringResource(R.string.today_language)
-    val resources = LocalContext.current.resources
-    val locale = resources.configuration.locales[0]
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
     val zone = TimeZone.currentSystemDefault()
     var plantId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
     var roomId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }

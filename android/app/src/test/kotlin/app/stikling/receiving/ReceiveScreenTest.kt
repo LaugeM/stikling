@@ -10,11 +10,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.core.storage.RawRecord
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,6 +142,42 @@ class ReceiveScreenTest {
         ui.onNodeWithText("Already in your collection").assertExists()
         ui.onNodeWithText("Get missing photos").assertExists()
         assertEquals(1, plants().size)
+    }
+
+    /** Deleted by a sync or another page. Nothing tells the open page. */
+    private fun deletePlant() = runBlocking {
+        val plant = plants().single()
+        val at = "\"2099-01-01T00:00:00Z\""
+        val json = JsonObject(Json.parseToJsonElement(plant.json).jsonObject +
+            mapOf("deletedAt" to Json.parseToJsonElement(at), "updatedAt" to Json.parseToJsonElement(at)))
+        app.records.open().saveLocal(listOf(RawRecord.read(plant.key.space, plant.key.kind, json.toString())))
+    }
+
+    private fun isDeleted() = "2099-01-01" in Json.parseToJsonElement(plants().single().json).jsonObject["deletedAt"].toString()
+
+    @Test fun gettingMissingPhotosDoesNotBringBackADeletedPlant() {
+        startSaving()
+        checkNotNull(hold).countDown()
+        waitFor("Get missing photos")
+        deletePlant()
+        ui.onNodeWithText("Get missing photos").performScrollTo().performClick()
+        waitFor("The collection changed")
+        ui.onNodeWithText("Bring back").assertExists()
+        assertTrue(isDeleted())
+    }
+
+    @Test fun comingBackToThePageShowsThatThePlantWasDeleted() {
+        startSaving()
+        checkNotNull(hold).countDown()
+        waitFor("Get missing photos")
+        visible = false
+        ui.waitForIdle()
+        deletePlant()
+        visible = true
+        waitFor("You deleted this copy earlier")
+        ui.onNodeWithText("Bring back").assertExists()
+        ui.onNodeWithText("Get missing photos").assertDoesNotExist()
+        assertTrue(isDeleted())
     }
 
     @Test fun aSaveCanBeCancelledAndLeavesNothing() {

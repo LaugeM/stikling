@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.Announced
@@ -63,10 +64,14 @@ internal fun ReceiveScreen(
         if (!busy) forms?.ask({ form, _ -> form.id == visit }, back) ?: back()
     }
     BackHandler { close() }
-    LaunchedEffect(active, token, work.attempt, busy) {
+    val collection by app.collectionView.collectAsStateWithLifecycle()
+    LaunchedEffect(active, token, work.attempt, busy, collection.revision) {
         val key = token ?: return@LaunchedEffect
+        val rooms = work.shown(active, key)?.check?.locations.orEmpty()
         work.load(app, active, key, api)
         val loaded = work.shown(active, key) ?: return@LaunchedEffect
+        // The room that was picked has a new name or is gone, and saving would make it again.
+        if (!busy && !loaded.check.here && location in rooms && location !in loaded.check.locations) work.error = R.string.receive_changed
         if (interrupted && !work.started) {
             interrupted = false
             if (!loaded.check.here) work.error = R.string.receive_interrupted

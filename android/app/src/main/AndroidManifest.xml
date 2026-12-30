@@ -27,9 +27,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Hands a link to a shared plant or cutting to the app that is already open. -->
+        <!-- Hands a link to a shared plant or cutting to the app that is already open. It has a task of its
+             own, since the first activity in a task decides whether recent apps shows it. -->
         <activity
             android:name=".receiving.ReceiveActivity"
+            android:taskAffinity=""
             android:excludeFromRecents="true"
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay">

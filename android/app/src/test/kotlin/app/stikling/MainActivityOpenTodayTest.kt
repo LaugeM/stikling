@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import app.stikling.photos.ShareActivity
 import app.stikling.problems.ProblemRecords.collection
@@ -93,6 +95,30 @@ class MainActivityOpenTodayTest {
         // The next tap still closes it
         tapWidget()
         waitFor("Plants")
+    }
+
+    @Test
+    fun aTapAsksBeforeANoteThatIsNotSavedIsClosed() {
+        runBlocking { app.records.open().collection() }
+        compose.activityRule.scenario.recreate()
+        waitFor("Just one plant")
+        compose.onNodeWithText("Just one plant").performClick()
+        waitFor("Note")
+        compose.onNodeWithText("Note").performScrollTo().performClick()
+        waitFor("What did you see?")
+        compose.onNodeWithText("What did you see?").performTextInput("New leaf")
+
+        tapWidget()
+        waitFor("Leave without saving?")
+        compose.onNodeWithText("Keep editing").performClick()
+        waitGone("Leave without saving?")
+        compose.onNodeWithText("New leaf").assertExists()
+
+        tapWidget()
+        waitFor("Leave without saving?")
+        compose.onNodeWithText("Leave").performClick()
+        waitFor("Plants")
+        compose.onNodeWithText("New leaf").assertDoesNotExist()
     }
 
     @Test

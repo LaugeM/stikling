@@ -133,6 +133,8 @@ class MainActivity : ComponentActivity() {
     private var received by mutableStateOf<String?>(null)
 
     private fun receiveLink(intent: Intent) {
+        // Opening the app from recent apps can bring the same link again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(ReceiveActivity.EXTRA_LINK)?.let { received = it }
     }
 
@@ -243,21 +245,27 @@ class MainActivity : ComponentActivity() {
                 // The counts come back when the activity is recreated, so only one that has grown is a new tap
                 var seenToday by rememberSaveable { mutableIntStateOf(0) }
                 var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
-                LaunchedEffect(openToday.intValue) {
-                    if (openToday.intValue != seenToday) {
+                // A round saves each answer at once, but these two can hold a note or choices that would be lost.
+                var noteTyped by remember(onePlant) { mutableStateOf(false) }
+                var photosChosen by remember(addPhotos) { mutableStateOf(false) }
+                var askToLeave by rememberSaveable { mutableStateOf(false) }
+                val uncover = {
+                    round = null
+                    onePlant = null
+                    addPhotos = false
+                }
+                fun tapped() {
+                    if (noteTyped || photosChosen) askToLeave = true else uncover()
+                }
+                // After Android has stopped the app, the pages only know what was typed once the records are here
+                val ready = active != null || sync.localLoaded
+                LaunchedEffect(openToday.intValue, ready) {
+                    if (ready && openToday.intValue != seenToday) {
                         seenToday = openToday.intValue
-                        round = null
-                        onePlant = null
-                        addPhotos = false
+                        tapped()
                     }
                 }
-                LaunchedEffect(received) {
-                    if (received != null) {
-                        round = null
-                        onePlant = null
-                        addPhotos = false
-                    }
-                }
+                LaunchedEffect(received, ready) { if (ready && received != null) tapped() }
                 LaunchedEffect(openPhotos.intValue) {
                     if (openPhotos.intValue != seenPhotos) {
                         seenPhotos = openPhotos.intValue
@@ -270,7 +278,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
                 if (addPhotos) {
-                    AddPhotosRoute(app, sync, view, photoLaunchers) { addPhotos = false }
+                    AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
                 } else if (open != null) {
                     RoundRoute(checkNotNull(visit), open, checkNotNull(active), onOnePlant = {
                         round = null
@@ -280,7 +288,7 @@ class MainActivity : ComponentActivity() {
                         today.refresh(active)
                     }
                 } else if (onePlantOpen != null) {
-                    OnePlantRoute(onePlantOpen, checkNotNull(active)) {
+                    OnePlantRoute(onePlantOpen, checkNotNull(active), { noteTyped = it }) {
                         onePlant = null
                         today.refresh(active)
                     }
@@ -346,6 +354,13 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
+                if (askToLeave) LeaveDialog(stay = {
+                    askToLeave = false
+                    received = null
+                }) {
+                    askToLeave = false
+                    uncover()
                 }
             } }
         }

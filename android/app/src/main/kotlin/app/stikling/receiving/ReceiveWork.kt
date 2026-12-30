@@ -48,7 +48,8 @@ internal class ReceiveWork : ViewModel() {
 
         suspend fun load(app: StiklingApplication, active: ActiveRecords, token: String, api: SharedCopies) {
             val wanted = Triple(active, token, attempt)
-            if (busy || loaded == wanted) return
+            if (busy) return
+            if (loaded == wanted) return refresh(app, active, token)
             error = null
             try {
                 val copy = shown(active, token)?.copy ?: api.copy(token)
@@ -66,6 +67,21 @@ internal class ReceiveWork : ViewModel() {
                 }
             }
             loaded = wanted
+        }
+
+        /** The page is shown again, or the collection has changed. What was said about the last save stays while it is true. */
+        private suspend fun refresh(app: StiklingApplication, active: ActiveRecords, token: String) {
+            val old = shown(active, token) ?: return
+            val check = try {
+                withContext(Dispatchers.IO) { service(app, active).checkCopy(old.copy) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return
+            }
+            if (busy) return
+            if (check.here != old.check.here) error = null
+            shown = Shown(active, token, old.copy, check)
         }
 
         fun save(app: StiklingApplication, active: ActiveRecords, form: ReceiveForm, api: SharedCopies) {
@@ -122,7 +138,10 @@ internal class ReceiveWork : ViewModel() {
             if (!app.sync.pullNow(active)) throw NotPulled()
             val service = service(app, active)
             val now = service.checkCopy(copy)
-            if (!before.check.here) {
+            if (before.check.here) {
+                // Deleted elsewhere since. Only the button that brings it back may do that.
+                if (!now.here) return Saved(now, R.string.receive_changed)
+            } else {
                 if (now.here) return Saved(now)
                 if (now.subject?.json != before.check.subject?.json ||
                     form.location in before.check.locations && form.location !in now.locations
