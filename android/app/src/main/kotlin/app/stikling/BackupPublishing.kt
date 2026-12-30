@@ -106,6 +106,7 @@ private fun <D : Any> discard(documents: BackupDocuments<D>, document: D) {
 private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit): Boolean {
     documents.open(document).use { output -> part.inputStream().use { it.copyPart(output, checkActive) } }
     val waits = listOf(0L, 300L, 1_000L)
+    var short: ShortCopy? = null
     for (wait in waits) {
         delay(wait)
         val stored = try { documents.read(document) }
@@ -115,12 +116,14 @@ private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document:
             if (verifyCopy(part, stored, checkActive)) return true
         } catch (e: ShortCopy) {
             // The place may still be taking the end of it in.
-            if (wait == waits.last()) throw e
+            short = e
         } finally {
             // The bytes are compared by now, so a close that fails says nothing about the copy.
             try { stored.close() } catch (_: Exception) { }
         }
     }
+    // It never came to be whole while anybody looked
+    short?.let { throw it }
     return false
 }
 
