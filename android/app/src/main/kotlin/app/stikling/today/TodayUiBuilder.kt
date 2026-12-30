@@ -145,7 +145,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             back = back(data, sections),
             buttons = todayButtonsBoard(data, sections, resources, { plantRow(it, day) }) { format(it, R.string.today_format_date) },
             todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
-            worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
+            worthALook = if (reminders && !sections.holding) worthALook(sections, active, role) else null,
             onePlant = away == null,
             showWeek = reminders && role != CollectionRole.Viewer && (sections.wateringOn || data.careIntervals.isNotEmpty()),
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
@@ -568,12 +568,14 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         return row.copy(description = listOf(row.name, joined(group.label, due, last)).joinToString(", "))
     }
 
-    private fun worthALook(sections: TodaySections, active: Int): SectionUi {
+    private fun worthALook(sections: TodaySections, active: Int, role: CollectionRole): SectionUi {
         val day = sections.day
         val next = sections.nextRoundChecks?.let { nextRound(it, R.plurals.today_next_round_props, day) }
         val empty = if (sections.checksNow.isEmpty() && next == null) {
             text(
                 when {
+                    // Only somebody who can start one is told how
+                    active == 0 && role != CollectionRole.Editor -> R.string.today_no_propagations_reader
                     active == 0 -> R.string.today_no_propagations
                     sections.checks.isNotEmpty() -> R.string.today_nothing_else
                     else -> R.string.today_nothing_waiting

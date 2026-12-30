@@ -187,7 +187,8 @@
     </plurals>
     <string name="today_stocktake_remaining">%1$s of %2$s left to check</string>
     <string name="today_worth_a_look">Worth a look</string>
-    <string name="today_no_propagations">No propagations on the go. Open a plant and tap Propagate to start one.</string>
+    <string name="today_no_propagations_reader">No propagations on the go.</string>
+    <string name="today_no_propagations">No propagations on the go. To start one, open a plant, tap the three dots (More about this plant) and choose \"Start a propagation\".</string>
     <string name="today_nothing_else">Nothing else waiting. The ones you put off come back by themselves.</string>
     <string name="today_nothing_waiting">Nothing waiting. Every propagation has been looked at in the last week.</string>
     <string name="today_last_seen">last seen %1$s</string>
