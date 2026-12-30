@@ -80,7 +80,7 @@
     <string name="list_innerpots">Kun inderpotter</string>
     <string name="list_allpots">Alle potter</string>
     <string name="list_apply">Gem</string>
-    <string name="list_selection_lost">En af de valgte planter er ikke længere tilgængelig. Vælg planterne igen. Intet blev gemt.</string>
+    <string name="list_selection_lost">Valget er ikke længere tilgængeligt. Vælg planterne igen.</string>
     <string name="list_newer">En plante er ændret, siden du valgte den. Vil du bruge din ændring på den nyeste udgave?</string>
     <string name="list_confirm">Gem ændringen</string>
     <string name="list_back">Gå tilbage</string>

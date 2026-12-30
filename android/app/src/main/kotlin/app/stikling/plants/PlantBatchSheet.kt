@@ -18,6 +18,9 @@ import app.stikling.core.model.PlantStatus
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
@@ -40,6 +43,19 @@ internal data class PlantSelection(
 internal inline fun <reified T : Any> jsonSaver() = Saver<T, String>(
     save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<T>(it) },
 )
+
+internal fun batchTags(picked: List<String>, typed: String) =
+    (picked + typed.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }).distinct()
+
+internal fun WriteContext.withFirstId(id: String): WriteContext {
+    var first = true
+    return copy(newId = { if (first) id.also { first = false } else newId() })
+}
+
+// All the records are committed together. Wait for any previous save before checking its first id.
+internal suspend fun RecordStore.batchSaved(space: RecordSpace, id: String) = withPullLock {
+    listOf("timeline", "careLogs", "pestTreatments").any { find(RecordKey(space, it, id)) != null }
+}
 
 private enum class Action(val label: Int) {
     Care(R.string.list_care), Note(R.string.list_note), Tags(R.string.list_tagsadd),
@@ -65,11 +81,32 @@ internal fun PlantBatchSheet(
     val rows = remember(list, versions) { list.rows.filter { it.plant.id in versions } }
     var action by rememberSaveable { mutableStateOf(Action.Move.takeIf { selection.move }) }
     var problem by remember { mutableStateOf<SaveProblem?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var running by remember { mutableStateOf(false) }
+    var submitted by rememberSaveable(view.space.id) { mutableStateOf<String?>(null) }
+    val busy = running || submitted != null
+    var checkFailed by remember { mutableStateOf(false) }
+    if (!running && !checkFailed) submitted?.let { id ->
+        LaunchedEffect(id) {
+            try {
+                if (app.records.open().batchSaved(view.space, id)) saved(BatchResult(emptyList(), versions.size))
+                else submitted = null
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { checkFailed = true }
+        }
+    }
+    if (checkFailed) AlertDialog(onDismissRequest = close,
+        text = { Text(stringResource(R.string.plants_failed)) },
+        confirmButton = { TextButton({ checkFailed = false }) { Text(stringResource(R.string.plants_retry)) } },
+        dismissButton = { TextButton(close) { Text(stringResource(R.string.list_back)) } })
     var retry by remember { mutableStateOf<Pair<PlantBatch, Map<String, String>>?>(null) }
     fun write(batch: PlantBatch, expected: Map<String, String> = versions) {
-        if (busy) return
-        busy = true
+        if (running || submitted != null) return
+        running = true
+        val firstId = when (batch) {
+            is PlantBatch.Care, is PlantBatch.Note, PlantBatch.Checked -> Uuid.random().toString()
+            else -> null
+        }
+        submitted = firstId
         problem = null
         scope.launch {
             try {
@@ -80,10 +117,12 @@ internal fun PlantBatchSheet(
                 ) {
                     val context = WriteContext(view.space, Clock.System.now(), zone, active.personId) { Uuid.random().toString() }
                     val role = if (active.canEdit) CollectionRole.Editor else CollectionRole.Helper
-                    val plan = store.planBatch(context, active.person, role, expected, batch, language == "da", selection.quick)
+                    val plan = store.planBatch(firstId?.let(context::withFirstId) ?: context,
+                        active.person, role, expected, batch, language == "da", selection.quick)
                     plan.writes to plan
                 }
                 saved(result)
+                submitted = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SelectionChanged) {
@@ -94,7 +133,7 @@ internal fun PlantBatchSheet(
                 problem = SaveProblem.Refused
             } catch (_: Exception) {
                 problem = SaveProblem.Failed
-            } finally { busy = false }
+            } finally { running = false }
         }
     }
     retry?.let { (batch, current) ->
@@ -163,7 +202,8 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
     val words = listWords()
     val leaving = status in listOf(PlantStatus.Sold, PlantStatus.GivenAway)
     val askPots = leaving && rows.any { it.innerPot || it.outerPot }
-    val tags = text.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
+    var pickedTags by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val tags = batchTags(pickedTags, text)
     val batch = when (action) {
         Action.Note -> PlantBatch.Note(text).takeIf { text.isNotBlank() }
         Action.Tags -> PlantBatch.Tags(tags).takeIf { tags.isNotEmpty() }
@@ -174,7 +214,7 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
         Action.Care -> error("care form")
     }
     Sheet(stringResource(action.label), stringResource(R.string.list_apply), batch != null, busy, problem, close,
-        { batch?.let(save) }, changed = text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null, holds = true) {
+        { batch?.let(save) }, changed = pickedTags.isNotEmpty() || text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null, holds = true) {
         when (action) {
             Action.Status -> {
                 Choices(R.string.list_col_status) {
@@ -226,8 +266,8 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
                 OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 2,
                     label = { Text(stringResource(if (action == Action.Tags) R.string.list_taghint else action.label)) })
                 if (action == Action.Tags && list.tags.isNotEmpty())
-                    FilterChoices(stringResource(R.string.list_tags), list.tags, tags, { it }, multiple = true) {
-                        text = (if (it in tags) tags - it else tags + it).joinToString(", ")
+                    FilterChoices(stringResource(R.string.list_tags), list.tags, pickedTags, { it }, multiple = true) {
+                        pickedTags = if (it in pickedTags) pickedTags - it else pickedTags + it
                     }
             }
         }

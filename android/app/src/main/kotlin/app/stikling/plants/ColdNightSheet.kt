@@ -26,8 +26,9 @@ internal fun ColdNightSheet(list: PlantList, names: SubjectNames, units: PlantFo
     val symbol = if (units.fahrenheit) "°F" else "°C"
     fun number(celsius: Double) = units.boxed("lowestTemperature", JsonPrimitive(celsius))
     var typed by rememberSaveable(units) { mutableStateOf(number(5.0)) }
-    var selected by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
-    var pickLost by rememberSaveable { mutableStateOf(false) }
+    val picks = rememberSaveable(saver = plantPicksSaver) { PlantPicks() }
+    var selected by picks.plants
+    var pickLost by picks.lost
     val night = (units.read("lowestTemperature", typed) as? JsonPrimitive)?.doubleOrNull
     val result = remember(list, night, language) { night?.let { list.coldNight(it, language) } }
     ListSheet(stringResource(R.string.list_cold), close) {

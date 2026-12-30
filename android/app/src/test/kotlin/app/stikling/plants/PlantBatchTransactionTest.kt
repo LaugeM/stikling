@@ -4,12 +4,14 @@ import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.storage.saveWrites
 import java.io.IOException
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.*
 import org.junit.Test
@@ -39,6 +41,49 @@ class PlantBatchTransactionTest {
             val result = planBatch(ctx, MainSpaces.person, CollectionRole.Editor, versions, action, false)
             result.writes to result
         }
+
+    @Test fun anInterruptedSaveCanBeRecognisedByItsFirstRecord() = runBlocking {
+        store.saveLocal(listOf(host, fern))
+        val actions = listOf(PlantBatch.Note("Fresh leaves") to "timeline",
+            PlantBatch.Care(PlantCareEntry(LocalDate(2026, 3, 4))) to "careLogs",
+            PlantBatch.Checked to "pestTreatments")
+        for ((index, pair) in actions.withIndex()) {
+            val (action, kind) = pair
+            val submitted = id(100 + index)
+            val versions = pick(1, 3).first
+            assertFalse(store.batchSaved(space, submitted))
+            store.saveWrites(isCurrent = { true }, saved = { notifications++ }) {
+                val plan = store.planBatch(ctx.withFirstId(submitted), MainSpaces.person, CollectionRole.Editor,
+                    versions, action, false)
+                plan.writes to plan
+            }
+            assertTrue(store.batchSaved(space, submitted))
+            assertNotNull(store.find(RecordKey(space, kind, submitted)))
+            assertEquals(2, store.list(space, kind).size)
+        }
+    }
+
+    @Test fun onlyTypedTagsSplitAtCommasAndNewlines() = runBlocking {
+        store.saveLocal(listOf(host))
+        val tags = batchTags(listOf("Red, white", "Kitchen"), " Kitchen, Mint\n Green ")
+        assertEquals(listOf("Red, white", "Kitchen", "Mint", "Green"), tags)
+        store.write(pick(1).first, PlantBatch.Tags(tags))
+        assertTrue(store.find(host.key)!!.data["tags"].toString().contains("\"Red, white\""))
+    }
+
+    @Test fun largeSelectionsRestoreTogetherOrAskForANewSelection() {
+        val plants = (1..3000).associate { id(it) to "version" }
+        val picks = PickSnapshot(plants, plants.mapValues { emptyMap() }, PlantSelection(plants), plants.keys.toList())
+        val cache = PickCache()
+        val key = cache.save(picks)
+        assertTrue(key.length < 100)
+        assertEquals(picks, cache.restore(key))
+        assertEquals(PickSnapshot(lost = true), PickCache().restore(key))
+        val cold = PickSnapshot(plants)
+        assertEquals(PickSnapshot(lost = true), PickCache().restore(cache.save(cold)))
+        val small = PickSnapshot(mapOf(id(1) to "version"))
+        assertEquals(small, PickCache().restore(cache.save(small)))
+    }
 
     @Test fun anEditedPotMateAsksAgainAndASeparatelyDeadPlantIsNotSold() = runBlocking {
         store.saveLocal(listOf(host, mate, fern))

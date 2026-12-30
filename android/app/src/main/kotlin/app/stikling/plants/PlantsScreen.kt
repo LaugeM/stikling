@@ -104,16 +104,16 @@ internal fun PlantsScreen(
         var failed by remember { mutableStateOf(false) }
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
-        var picked by rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) { mutableStateOf(emptyMap()) }
-        // A pot-mate can change on the other device before the status sheet opens.
-        var potsWhenPicked by rememberSaveable(stateSaver = jsonSaver<Map<String, Map<String, String>>>()) { mutableStateOf(emptyMap()) }
-        var pickLost by rememberSaveable { mutableStateOf(false) }
-        var batch by rememberSaveable(stateSaver = jsonSaver<PlantSelection>()) { mutableStateOf(PlantSelection(emptyMap())) }
+        val picks = rememberSaveable(view.space.id, saver = plantPicksSaver) { PlantPicks() }
+        var picked by picks.plants
+        var potsWhenPicked by picks.pots
+        var pickLost by picks.lost
+        var batch by picks.batch
         var cold by rememberSaveable { mutableStateOf(false) }
         var updated by remember { mutableStateOf<Int?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
-        var shareSelection by rememberSaveable { mutableStateOf<List<String>?>(null) }
+        var shareSelection by picks.share
         val shareOpen = shareSelection != null
         var everyday by remember { mutableStateOf<EverydayNameBook?>(null) }
         LaunchedEffect(language, shareOpen) {
@@ -390,7 +390,7 @@ internal fun PlantsScreen(
                         LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
                         Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
                     }
-                    if (pickLost && selecting) Announced { Text(stringResource(R.string.list_selection_lost)) }
+                    if (pickLost) Announced { Text(stringResource(R.string.list_selection_lost)) }
                     if (selecting && picked.isNotEmpty()) Button({
                         val companions = picked.keys.flatMap { potsWhenPicked[it].orEmpty().entries }
                             .filter { it.key !in picked }.associate { it.key to it.value }
