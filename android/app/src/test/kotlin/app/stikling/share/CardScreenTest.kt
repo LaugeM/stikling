@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -198,11 +199,12 @@ class CardScreenTest {
         app.runOnIdle {
             source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
         }
+        // The card above grows when it is drawn, so a tap on a place on the screen can miss
         val noPhoto = hasText("No photo")
         app.waitUntilExactlyOneExists(noPhoto and isNotSelected() and isEnabled(), 10_000)
-        app.onNode(noPhoto).performScrollTo().performClick()
+        app.onNode(noPhoto).performSemanticsAction(SemanticsActions.OnClick)
         app.waitUntilExactlyOneExists(noPhoto and isSelected(), 10_000)
-        app.onNode(noPhoto).performClick()
+        app.onNode(noPhoto).performSemanticsAction(SemanticsActions.OnClick)
         app.waitUntilExactlyOneExists(noPhoto and isNotSelected(), 10_000)
     }
 

@@ -433,6 +433,7 @@ class ProblemsSessionTest {
         }.question)
         session().checkPlant(ProblemRecords.fig, day(-1), "Two webs", opening, EditAnswers(bringBack = true))
         val back = all("pestTreatments").single()
+        assertEquals("it is no longer deleted", null, back.text("deletedAt"))
         assertEquals("Two webs", back.text("notes"))
         assertEquals("Checked", back.text("kind"))
         assertEquals(ProblemRecords.fig, back.text("plantId"))
