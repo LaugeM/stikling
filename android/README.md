@@ -153,7 +153,7 @@ The first command returns before the API is ready. It is ready when `http://loca
 
 ## Run
 
-Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language and light or dark theme.
+Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language, and its light or dark theme until another is chosen in Settings.
 
 A debug build can load the records from a backup, so the screens have something to show. Take `data.json` out of a backup ZIP, copy it to the phone and start the import from a `sh` shell:
 
@@ -193,7 +193,7 @@ A new page goes in `MORE` or in `Walk.pages` in that script.
 - `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
 - `:app` signs in through Clerk with AppAuth in `account/`. [Signing in](../docs/dev/sign-in.md#the-android-app) has how it works and how to sign in on a debug build.
 - `:live-sync` holds the live sync test and no app code.
-- `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/` and Danish in `res/values-da/` under `app/src/main`.
+- `:app` holds the Compose screens, theme and Android resources. An activity that draws something extends `StiklingActivity`, which gives it the chosen theme and text size. English strings live in `res/values/` and Danish in `res/values-da/` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 
 The display font is the web app’s [Bricolage Grotesque](../src/Stikling.Web/wwwroot/fonts/bricolage-grotesque-latin.woff2), decompressed to a variable TrueType font with FontTools. Its [SIL Open Font License](app/src/main/assets/OFL.txt) is included in the APK.

@@ -3,11 +3,8 @@ package app.stikling
 import android.content.Intent
 import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
-import app.stikling.core.settings.ThemeMode
-import app.stikling.core.settings.TextSize
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -130,7 +127,7 @@ import app.stikling.today.TodayViewModel
 import app.stikling.today.rowPhotos
 import kotlinx.coroutines.delay
 
-class MainActivity : ComponentActivity() {
+class MainActivity : StiklingActivity() {
     // A tapped link that hasn't been opened yet, also one that can't be read.
     private var received by mutableStateOf<String?>(null)
 
@@ -232,22 +229,11 @@ class MainActivity : ComponentActivity() {
                 allowed = notificationsAllowed(applicationContext)
                 notifications?.refresh()
             }
-            val dark = when (personalSettings?.ui?.page?.theme) {
-                ThemeMode.Dark -> true
-                ThemeMode.Light -> false
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            LaunchedEffect(active, personalSettings?.ui) {
+                if (active != null) app.look.follow(active, personalSettings?.ui)
             }
-            val scale = when (personalSettings?.ui?.page?.textSize) {
-                TextSize.Larger -> 1.15f
-                TextSize.Largest -> 1.30f
-                else -> 1f
-            }
-            val device = androidx.compose.ui.platform.LocalDensity.current
-            val density = remember(device, scale) {
-                if (scale == 1f) device else androidx.compose.ui.unit.Density(device.density, device.fontScale * scale)
-            }
-            StiklingTheme(dynamicColor = systemColours, dark = dark) { CompositionLocalProvider(
-                LocalUnits provides units, androidx.compose.ui.platform.LocalDensity provides density,
+            StiklingTheme(dynamicColor = systemColours) { CompositionLocalProvider(
+                LocalUnits provides units,
                 LocalKeepScreenOn provides (personalSettings?.ui?.page?.keepScreenOn ?: true),
             ) {
                 val plants = rememberSaveableStateHolder()
