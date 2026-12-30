@@ -148,6 +148,9 @@ internal fun TodayScreen(
     onWeek: (() -> Unit)? = null,
     onYear: ((Int?) -> Unit)? = null,
     memoryActions: MemoryActions? = null,
+    /** Opens Add photos, where the photos the line counts are sorted. */
+    onAddPhotos: (() -> Unit)? = null,
+    waitingPhotos: Int = 0,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = androidx.compose.runtime.saveable.rememberSaveable(collection, saver = expandedTodaySaver) { mutableStateMapOf<String, Boolean>() }
@@ -227,7 +230,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions, onAddPhotos, waitingPhotos)
             }
         }
     }
@@ -257,6 +260,8 @@ private fun LazyListScope.ready(
     onPlaceAfterMove: (() -> Unit)?,
     onWeek: (() -> Unit)?,
     onYear: ((Int?) -> Unit)?, memoryActions: MemoryActions?,
+    onAddPhotos: (() -> Unit)?,
+    waitingPhotos: Int,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -297,6 +302,23 @@ private fun LazyListScope.ready(
             }
         }
     }
+    if (state.showWaitingPhotos && waitingPhotos > 0 && onAddPhotos != null) {
+        item(key = "waiting-photos") {
+            val line = pluralStringResource(R.plurals.today_waiting_photos, waitingPhotos, waitingPhotos)
+            val sort = stringResource(R.string.today_sort)
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp),
+            ) {
+                Text(line, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                OutlineButton(
+                    onClick = onAddPhotos,
+                    modifier = Modifier.padding(top = 8.dp).semantics { contentDescription = "$sort, $line" },
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) { Text(sort) }
+            }
+        }
+    }
     state.upcoming?.let { message ->
         item(key = "upcoming") {
             Column {
@@ -322,6 +344,7 @@ private fun LazyListScope.ready(
     }
     // An easy day has no such section, also not for what was said about an answer before it was chosen
     if (state.easyEnd == null && state.showLookBack) {
+        lately(state.lately)
         photoMemories(state.lookBack, memoryActions)
         comingBack(state.comingBack, comingBack)
         yearPromotion(state.lookBack?.year, memoryActions, onYear)
@@ -337,6 +360,71 @@ private fun LazyListScope.ready(
                 }
             }
         }
+    }
+}
+
+/** What was written down in the last 30 days. The empty text stands when there is nothing, as on the web. */
+private fun LazyListScope.lately(entries: List<LatelyUi>) {
+    item(key = "lately:head") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            Text(
+                stringResource(R.string.today_lately).uppercase(),
+                Modifier.semantics { heading() },
+                style = labelStyle(),
+            )
+        }
+    }
+    if (entries.isEmpty()) {
+        item(key = "lately:empty") {
+            Text(
+                stringResource(R.string.today_lately_empty),
+                Modifier.padding(bottom = SectionGap),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    items(entries, key = { "lately:${it.id}" }, contentType = { "lately" }) { entry ->
+        LatelyRow(entry, Modifier.padding(bottom = RowGap))
+    }
+    item(key = "lately:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
+}
+
+/** One Lately row: the name, what happened and the day. A tap opens the plant or propagation. */
+@Composable
+private fun LatelyRow(entry: LatelyUi, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    val openProblem = LocalOpenProblem.current
+    val tap: (() -> Unit)? = openProblem?.let { open -> { open(entry.page) } }
+    Column(
+        modifier.fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape)
+            .then(if (tap != null) Modifier.clickable(role = Role.Button, onClick = tap) else Modifier)
+            .padding(11.dp)
+            .clearAndSetSemantics {
+                contentDescription = entry.description
+                if (tap != null) onClick { tap(); true }
+            },
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            entry.name,
+            style = if (entry.italicName) {
+                // Bricolage has no italic, so a botanical name is set in the system font.
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 16.sp,
+                )
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            color = colors.onSurface,
+        )
+        Text(entry.summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        Text(entry.day, style = metaStyle())
     }
 }
 

@@ -47,8 +47,27 @@ sealed interface TodayUi {
         val buttons: TodayButtonsBoard? = null,
         val lookBack: TodayLookBack? = null,
         val showLookBack: Boolean = true,
+        /** What was written down in the last 30 days, newest first. Empty on an easy day. */
+        val lately: List<LatelyUi> = emptyList(),
+        /** Whether the line about photos waiting in Add photos belongs on this day. */
+        val showWaitingPhotos: Boolean = false,
     ) : TodayUi
 }
+
+/** One entry in the Lately list: whose it is, what happened and when. A tap opens the subject. */
+@Immutable
+data class LatelyUi(
+    val id: String,
+    val name: String,
+    val italicName: Boolean,
+    val summary: String,
+    /** "today", "yesterday" or the date. */
+    val day: String,
+    /** "plant:{id}" or "propagation:{id}". */
+    val page: String,
+    /** One sentence a screen reader reads for the whole row. */
+    val description: String,
+)
 
 @Immutable
 data class ComingBackUi(

@@ -40,6 +40,10 @@ data class TodayData(
     val unreadable: Int = 0,
     /** Already decoded for newestPhotos; the Today tab also uses the older ones. */
     val photos: List<Photo> = emptyList(),
+    /** The whole history, for the Lately list at the end of Today. */
+    val entries: List<TimelineEntry> = emptyList(),
+    /** Photos that only show what a plant or propagation looks like, not one of its own. */
+    val referencePhotoIds: Set<String> = emptySet(),
 ) {
     val index by lazy { TodayIndex(careLogs, plantChanges) }
     val propagationCareDays by lazy {

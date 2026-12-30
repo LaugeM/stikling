@@ -137,6 +137,8 @@ import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 import app.stikling.today.rowPhotos
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 
 class MainActivity : StiklingActivity() {
@@ -284,6 +286,10 @@ class MainActivity : StiklingActivity() {
                     // Capture the tab while its actual forms are still drawn, not after a Scaffold subcomposition is disposed.
                     unsaved.beforeCover?.invoke()?.let { external = external.copy(tabs = it) }
                 }
+                // Only the count, so a photo on its way doesn't draw the whole app again
+                val waitingPhotos by remember { app.photos.state.map { it.waiting?.size ?: 0 }.distinctUntilChanged() }
+                    .collectAsStateWithLifecycle(0)
+                LaunchedEffect(Unit) { app.photos.load() }
                 fun showPhotos() {
                     beforeCover()
                     addPhotos = true
@@ -364,6 +370,8 @@ class MainActivity : StiklingActivity() {
                         onAnswerNote = { owner, note, again -> today.answerComingBack(owner, note, again) },
                         photos = { AddPhotosRow(app, active, ::showPhotos) },
                         missingPhotos = { open -> MissingPhotosCard(app, active, open, ::showPhotos) },
+                        onAddPhotos = ::showPhotos,
+                        waitingPhotos = waitingPhotos,
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -524,6 +532,9 @@ internal fun StiklingApp(
     unsaved: UnsavedForms = rememberUnsavedForms(),
     takeApproval: (String) -> List<String>? = { null },
     notificationSettings: @Composable () -> Unit = {},
+    /** Opens Add photos over Today, where the photos its line counts are sorted. */
+    onAddPhotos: (() -> Unit)? = null,
+    waitingPhotos: Int = 0,
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
@@ -839,7 +850,8 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories,
+                                            onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -848,7 +860,8 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories)
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = openYear, memoryActions = memories,
+                                    onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos)
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
