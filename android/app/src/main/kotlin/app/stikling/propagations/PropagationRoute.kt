@@ -1,5 +1,6 @@
 package app.stikling.propagations
 import app.stikling.sharing.ShareSheet
+import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -84,6 +86,8 @@ internal fun PropagationRoute(
     edit: ((String) -> Unit)? = null,
     /** Opens the form for a new one, once. [onStarted] is told when that is done. */
     startNew: Boolean = false, onStarted: () -> Unit = {},
+    /** Follow a diary link on the same navigation stack. */
+    openMention: ((String) -> Unit)? = null,
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
     empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
@@ -124,6 +128,7 @@ internal fun PropagationRoute(
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
         val language = stringResource(R.string.today_language)
+        val mentionSource = selected?.let { rememberMentionSource(app, view, it) }
         val resources = LocalResources.current
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
@@ -143,6 +148,19 @@ internal fun PropagationRoute(
             pages = listOf("breeding:$route")
         }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
+        val swapAndBook: @Composable () -> Unit = {
+            val swap: @Composable () -> Unit = {
+                TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+            }
+            // Side by side on a wide screen, so a phone on its side still shows the first propagations.
+            if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
+                swap()
+            } else Column {
+                swap()
+                PropagateBookLinks(view) { openBook(it) }
+            }
+        }
         val openImport = { pages = listOf("cutting-import:") }.takeIf { add != null && start == null }
         if (startNew && active != null) LaunchedEffect(Unit) {
             add?.invoke()
@@ -152,7 +170,7 @@ internal fun PropagationRoute(
         if (pages.isNotEmpty()) {
             val fromBook = pages.first().startsWith("breeding:")
             CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
-                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:")) R.string.propagate else R.string.back) { pages = it }
+                OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:") || pages.first() == "swap:") R.string.propagate else R.string.back) { pages = it }
             }
         } else {
             // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
@@ -161,7 +179,7 @@ internal fun PropagationRoute(
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
-                PropagationSheets(actions, view, text, formId)
+                CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
             }
             doing?.let { d -> BatchMenuSheets(d) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
@@ -205,7 +223,7 @@ internal fun PropagationRoute(
                             val viewport = maxHeight
                             LazyColumn(Modifier.fillMaxSize()) {
                                 item {
-                                    Box(Modifier.padding(16.dp)) { PropagateBookLinks(view) { openBook(it) } }
+                                    Box(Modifier.padding(16.dp)) { swapAndBook() }
                                 }
                                 // The empty state can scroll internally: give it a bounded viewport.
                                 item { Box(Modifier.heightIn(max = viewport)) { empty(add, openImport) } }
@@ -225,7 +243,7 @@ internal fun PropagationRoute(
                                 BatchList(rows, search, progress, selected, state, text, photos,
                                     Modifier.fillMaxWidth().weight(1f), add,
                                     onImport = openImport,
-                                    breeding = { PropagateBookLinks(view) { openBook(it) } },
+                                    breeding = swapAndBook,
                                     selecting = selecting, picked = picked,
                                     onSelecting = {
                                         selecting = !selecting
@@ -293,27 +311,31 @@ internal fun PropagationRoute(
                                             { loader.history(batch, language == "da", active?.personId, role) }) { history ->
                                             val diaryEntries = remember(history) { history.entries.map { it.id }.toSet() }
                                             val growth = rememberGrowthRow(view, batch.id, SubjectType.Propagation, diaryEntries)
-                                            BatchProfile(batch, history, text, photos, ProfileActions(
-                                                canLog = active?.canLog == true,
-                                                canEdit = active?.canEdit == true,
-                                                breeding = {
-                                                    Column {
-                                                        DictionaryLink(batch.propagation) { pages = listOf(it) }
-                                                        BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
-                                                    }
-                                                },
-                                                notice = notice,
-                                                open = { actions.open(it, batch.id, view.space) },
-                                                openPlant = openPlant ?: { pages = listOf("plant:$it") },
-                                                dismissNotice = actions::dismissNotice,
-                                                onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
-                                                addPhoto = {
-                                                    AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
-                                                },
-                                                doing = doing,
-                                                correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
-                                                delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                            ), growth = growth, openPhoto = startPhoto)
+                                            val outgoing = remember(history) { history.entries.flatMap { it.mentions } }
+                                            WithNoteLinks(checkNotNull(mentionSource), outgoing, active?.canEdit == true,
+                                                openMention ?: { pages = listOf(it) }) {
+                                                BatchProfile(batch, history, text, photos, ProfileActions(
+                                                    canLog = active?.canLog == true,
+                                                    canEdit = active?.canEdit == true,
+                                                    breeding = {
+                                                        Column {
+                                                            DictionaryLink(batch.propagation) { pages = listOf(it) }
+                                                            BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
+                                                        }
+                                                    },
+                                                    notice = notice,
+                                                    open = { actions.open(it, batch.id, view.space) },
+                                                    openPlant = openPlant ?: { pages = listOf("plant:$it") },
+                                                    dismissNotice = actions::dismissNotice,
+                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
+                                                    addPhoto = {
+                                                        AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
+                                                    },
+                                                    doing = doing,
+                                                    correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
+                                                    delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
+                                                ), growth = growth, openPhoto = startPhoto)
+                                            }
                                         }
                                     }
                                 }

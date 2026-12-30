@@ -28,6 +28,9 @@ import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
+import app.stikling.quickadd.QuickAddScreen
+import app.stikling.swap.SwapScreen
+import app.stikling.catalogueprint.CatalogueScreen
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.TransferPage
@@ -127,6 +130,7 @@ internal fun OpenPages(
     backLabel: Int,
     /** Where the figures on Your collection lead. */
     lists: CollectionLists? = null,
+    quickAdded: (() -> Unit)? = null,
     show: (List<String>) -> Unit,
 ) {
     // A page keeps where it was read to and what was typed on it while another one is on top
@@ -163,6 +167,7 @@ internal fun OpenPages(
     val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
     val label = when {
         current.value.size == 1 -> backLabel
+        previousKind == "swap" -> R.string.offer_swaptitle
         previousKind == "compare" -> R.string.r7_transfer_compare_heading
         previousKind == "move" -> R.string.r7_transfer_moving_title
         previousKind == "place-after-move" -> R.string.r7_transfer_moving_placetitle
@@ -177,13 +182,24 @@ internal fun OpenPages(
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
     CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
-            "move", "compare", "place-after-move", "plant-import", "cutting-import", "moving-catalogue" ->
+            "move", "compare", "place-after-move", "plant-import", "cutting-import" ->
                 TransferPage(page, view, when (label) {
                     R.string.plants_back -> R.string.plants
                     R.string.round_back_today_button -> R.string.today
                     else -> label
                 }, back, open)
             "water" -> WaterRoute(app, view, id, label, back, open)
+            "catalogue", "moving-catalogue" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else CatalogueScreen(view, active, id.ifBlank { null },
+                    if (previousKind == "collection") R.string.collection_title else label,
+                    back, { open(newPlantPage()) })
+            }
+            "swap" -> SwapScreen(view, label, back, open, lists?.plants)
+            "quick-add" -> QuickAddScreen(view,
+                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -215,7 +231,7 @@ internal fun OpenPages(
                         breeding = { open("breeding:$it") },
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, plantId)) },
-                        names = NameLinks(view, open), flowering = { open("flowering:") }),
+                        names = NameLinks(view, open), flowering = { open("flowering:") }, mentionPage = open),
                     openPhoto = photoId)
             }
             "flowering" -> {
@@ -251,7 +267,9 @@ internal fun OpenPages(
                 val subject = if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
+                    quickAdd = if (isNew && about.isEmpty() && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
                 })
@@ -393,11 +411,11 @@ internal fun OpenPages(
             // A cutting opened from All photos, at the photo its tile showed
             "propagation" -> {
                 val (batchId, photoId) = pageAtPhoto(id)
-                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
+                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                     Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                 }
             }
-            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) { _, _ ->
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }

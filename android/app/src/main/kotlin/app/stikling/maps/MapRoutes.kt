@@ -42,7 +42,7 @@ internal fun NativeMapPage(
     val round = LocalMapRound.current
     val go: (MapLink) -> Unit = { link ->
         if (link is MapLink.Round) {
-            if (active.canRound) round?.invoke(link.request())
+            if (active.canLog) round?.invoke(link.request())
         } else open(route.next(link))
     }
     CompositionLocalProvider(LocalMapParent provides route.parent,

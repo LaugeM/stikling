@@ -178,10 +178,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Dec2026LeaveReasons": "same",
-    "Dec2026LeadUp": {
-      "web": "9f4360f700c0",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
       "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
@@ -213,10 +210,7 @@
       "en": "Share a plant or propagation as a picture or a silent time-lapse. A 2:3 card can show how you rooted a cutting. You can also share the plant list as text.",
       "da": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
     },
-    "Dec2026Catalogue": {
-      "web": "e413244d651a",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026Catalogue": "same",
     "Dec2026OpenedUseBy": "same",
     "Dec2026DaysBeforeEating": "same",
     "Nov2026DescribePlant": {
@@ -296,8 +290,8 @@
     },
     "Nov2026NotesAndTidying": {
       "web": "fdf6b6879c6a",
-      "en": "A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
-      "da": "En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark."
+      "en": "Type @ in a note to link to another plant, propagation or pot, and the plant gets a Mentioned in card. A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
+      "da": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark."
     },
     "Nov2026Light": {
       "web": "bad9fdeeee30",
@@ -456,10 +450,7 @@
       "en": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name.",
       "da": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
     },
-    "Nov2026PestPhotos": {
-      "web": "7a6679d301e5",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "Nov2026PestPhotos": "same",
     "Nov2026PestFoundOn": "same",
     "Nov2026PestHints": "same",
     "Nov2026FirstSignDates": {
@@ -576,7 +567,8 @@
     },
     "Nov2026SameAngle": {
       "web": "89f1cdfbe67b",
-      "leave": "The app doesn't have this yet."
+      "en": "In the daily round, Same angle opens the camera with a faint copy of an earlier photo, so you can line the plant up the same way.",
+      "da": "På den daglige runde åbner Samme vinkel kameraet med en svag kopi af et tidligere billede, så du kan stille planten op på samme måde."
     },
     "Nov2026BrowseDictionary": "same",
     "Nov2026UpdatesStuck": {
@@ -617,6 +609,10 @@
         "da": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
       },
       {
+        "en": "In Settings, open Collection numbers to see which plants will get a number and which cuttings will get a letter. Nothing changes until you confirm.",
+        "da": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+      },
+      {
         "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
         "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
       },
@@ -627,7 +623,6 @@
     ]
   },
   "pages the app doesn't have": {
-    "swap": "The app has no swap list yet.",
     "scan": "The app can't scan a label yet.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
     "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."

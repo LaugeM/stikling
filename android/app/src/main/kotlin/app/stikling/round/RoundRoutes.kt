@@ -33,10 +33,11 @@ internal fun RoundRoute(
     }
     val state by round.state.collectAsStateWithLifecycle()
     val photo = cardPhotos(LocalActivity.current?.application as StiklingApplication, active)
+    val camera = roundCameraActions(visit.key, active, state, round::photosAdded)
     Surface(Modifier.fillMaxSize()) {
         RoundScreen(
             state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant, photo,
-            fromMap = (request as? RoundRequest.Room)?.fromMap == true,
+            fromMap = (request as? RoundRequest.Room)?.fromMap == true, camera = camera,
         )
     }
 }

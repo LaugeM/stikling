@@ -256,7 +256,7 @@
               "id": "limit-on-photos",
               "question": "Er der en grænse for billeder?",
               "answer": [
-                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads. Når samlingen har brugt mindst 80 % af pladsen, kan du se forbruget under din konto i Mere."
               ]
             },
             {
@@ -737,6 +737,13 @@
           "title": "Nye planter og import",
           "entries": [
             {
+              "id": "add-lot-plants-at-once",
+              "question": "Kan jeg tilføje mange planter på én gang?",
+              "answer": [
+                "Ja. Åbn <b>Hurtig tilføjelse</b> under Mere. Skriv eller indsæt ét navn pr. linje, eller adskil navnene med komma. Det, du skriver efter et kendt navn, kommer i noterne. Du kan vælge et rum til alle planterne. Se listen igennem, og fjern dem, du ikke vil have med, før du tilføjer resten."
+              ]
+            },
+            {
               "id": "identify-from-photo",
               "question": "Kan Stikling sige hvilken plante det er?",
               "answer": [
@@ -815,7 +822,7 @@
               "id": "collection-numbers",
               "question": "Hvad er et samlingsnummer?",
               "answer": [
-                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
+                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Vil du nummerere de planter du allerede har, med de ældste først, åbner du <b>Samlingsnumre</b> i Indstillinger. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
               ]
             }
           ]
@@ -912,6 +919,13 @@
               "answer": [
                 "Ja, til at give en plante væk med dens historie eller til at gemme. Åbn menuen på plantens side, tryk på Del og udskriv, og vælg <b>Skriv dens historie ud</b>. Du får én side med dens billeder efter dato, dens noter, hvor den kom fra, og hvad der er kommet fra den, og du vælger selv hvad der skal med.",
                 "Androids printvindue åbner, hvor du også kan gemme den som PDF. Hvad planten kostede, og hvem du har givet planter til, kommer ikke med."
+              ]
+            },
+            {
+              "id": "catalogue",
+              "question": "Kan jeg printe en liste over mine planter?",
+              "answer": [
+                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <b>Print eller gem som PDF</b>."
               ]
             },
             {
@@ -1104,6 +1118,13 @@
               "answer": [
                 "Ja, med mikrofonknappen på dit tastatur. Den sidder på selve tastaturet eller kommer frem med et langt tryk på kommaet eller mellemrumstasten. Den virker i alle felter i appen, og appen hører aldrig optagelsen."
               ]
+            },
+            {
+              "id": "link-to-another-plant-in-note",
+              "question": "Kan jeg linke til en anden plante i en note?",
+              "answer": [
+                "Skriv @ i en note på en plante eller stikling og vælg et navn. Du kan nævne flere i samme note. Tryk på et linket navn i historikken for at åbne siden. Hvis planten er slettet eller ikke er på telefonen, står navnet som almindelig tekst. Fjern navnet fra noten for at fjerne linket. Under <b>Nævnt i</b> på den nævnte plante eller stikling står de nyeste noter først. Hvis du kan redigere samlingen, kan du også åbne en potte fra et link."
+              ]
             }
           ]
         },
@@ -1145,6 +1166,15 @@
         {
           "title": "Sammenligning af billeder",
           "entries": [
+            {
+              "id": "same-angle",
+              "question": "Hvordan tager jeg et billede fra samme vinkel hver gang?",
+              "answer": [
+                "På den daglige runde kan du trykke på <b>Samme vinkel</b> ved siden af <b>Billede</b> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken.",
+                "<b>Spøgelse</b> skjuler eller viser den svage kopi, og skyderen ved siden af bestemmer hvor tydelig den er. Stikling husker styrken. Er der flere billeder, kan du trykke på et i rækken over for at stille op efter det til netop dette billede. Det ændrer ikke noget i historikken.",
+                "Kan kameraet ikke starte, kan du trykke på <b>Brug den almindelige billedvælger</b> og vælge et billede, eller lukke kameraet og fortsætte runden."
+              ]
+            },
             {
               "id": "growth",
               "question": "Hvordan følger jeg en plantes vækst?",
@@ -1487,6 +1517,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Kan jeg tilføje billeder til en skadedyrssag?",
+              "answer": [
+                "Ja. Når du opretter en sag, eller logger en behandling eller et tjek, kan du tilføje billeder og vælge hvilken plante de viser. De kommer på plantens historik og vises på sagen. En behandling du har logget ved en fejl, kan du fjerne fra dens række i sagen. Fjerner du en behandling eller sletter sagen, bliver billederne på planten."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Hvor finder jeg skadedyr?",
               "answer": [
@@ -1533,6 +1570,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "Hvad er \"De 30 dage før\" på et problem?",
+              "answer": [
+                "Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "Hvad gør \"Se igen\"?",
               "answer": [
@@ -1554,6 +1601,16 @@
         {
           "title": "Behandling",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Kan jeg tjekke en plante uden at åbne en sag?",
+              "answer": [
+                "Ja. Tryk på de tre prikker på plantens side og så på <b>Sundhed</b> og <b>Tjek for skadedyr</b>. <b>Ingen tegn</b> logger at du har set den efter, og plantens side viser så hvornår den sidst blev tjekket. <b>Fandt nogle</b> åbner en sag i stedet. Et tjek i en sag tæller også."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "Hvad er forskellen på at behandle og at holde øje?",
@@ -1993,10 +2050,24 @@
               "id": "swap",
               "question": "Hvordan markerer jeg hvad jeg kan bytte?",
               "answer": [
-                "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
+                "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Du finder listen under <b>Tilgængelig til bytte</b> i Mere."
+              ],
+              "opens": [
+                "swap"
               ],
               "related": [
+                "swap-list",
                 "promises"
+              ]
+            },
+            {
+              "id": "swap-list",
+              "question": "Hvad er siden \"Tilgængelig til bytte\"?",
+              "answer": [
+                "Åbn <b>Tilgængelig til bytte</b> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
+              ],
+              "related": [
+                "swap"
               ]
             },
             {

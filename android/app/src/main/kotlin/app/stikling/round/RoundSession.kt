@@ -217,7 +217,8 @@ internal class RoundSession(
                         days = days,
                         careLogs = loaded.careLogs,
                         today = day,
-                        covers = covers, canLookOver = active.canEdit,
+                        covers = covers,
+                        canLookOver = active.canEdit,
                     ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString())
                         .let { round -> if (reviewing) round.skipped() else round }
                         .stayOn(keep)
@@ -317,6 +318,17 @@ internal class RoundSession(
     suspend fun skip() {
         if (current() == null) return
         act(step = 1) { emptyList() }
+    }
+
+    /** Photos has committed the picture already. Never log or advance a second time here. */
+    suspend fun photosAdded(id: String) {
+        val subject = snapshot.index?.let { snapshot.cards[it].subject }?.takeIf { it.id == id } ?: return
+        alone {
+            check(canWrite())
+            val cover = store.covers(space, listOf(subject), zone, failed)
+            refreshDays()
+            update { it.copy(covers = it.covers - id + cover) }
+        }
     }
 
     suspend fun back() {

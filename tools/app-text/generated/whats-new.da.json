@@ -7,6 +7,9 @@
           "text": "I dag viser et gammelt billede af en plante ved siden af det nyeste og markerer planternes årsdage. I december kan du åbne dit år med dine planter eller skjule det for denne sæson."
         },
         {
+          "text": "Under Samlingsnumre i Indstillinger kan du se hvilke planter der får et nummer, og hvilke stiklinger der får et bogstav. Intet ændres før du siger ja."
+        },
+        {
           "text": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
         },
         {
@@ -32,7 +35,8 @@
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
         },
         {
-          "text": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt."
+          "text": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt.",
+          "page": "swap"
         },
         {
           "text": "Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.",
@@ -77,6 +81,9 @@
           "text": "Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen."
         },
         {
+          "text": "Et problem viser nu hvad der skete med planten i de 30 dage før det begyndte."
+        },
+        {
           "text": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
         },
         {
@@ -84,6 +91,9 @@
         },
         {
           "text": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
+        },
+        {
+          "text": "Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Du kan også tage planter med der er væk. Praktisk ved flytning eller til forsikringen."
         },
         {
           "text": "Du kan skrive hvornår en vare blev åbnet og hvor mange måneder den holder, og hvor længe en gødning eller blanding til behandling holder når den er blandet. Udstyr viser så det der skal bruges snart."
@@ -150,7 +160,7 @@
           "page": "dictionary"
         },
         {
-          "text": "En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
+          "text": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
           "page": "settings/tidy-up"
         },
         {
@@ -245,6 +255,9 @@
           "text": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
         },
         {
+          "text": "Sager kan have billeder. Tilføj dem når du opretter en sag eller logger en behandling eller et tjek, og fjern en behandling du kom til at logge."
+        },
+        {
           "text": "Sager kan markere de planter skadedyret er set på, mens de øvrige stadig behandles."
         },
         {
@@ -292,6 +305,9 @@
         },
         {
           "text": "Billeder fra dit galleri kan tilføjes til en plante på én gang fra den nye side Tilføj billeder og fra delingsmenuen."
+        },
+        {
+          "text": "På den daglige runde åbner Samme vinkel kameraet med en svag kopi af et tidligere billede, så du kan stille planten op på samme måde."
         },
         {
           "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",

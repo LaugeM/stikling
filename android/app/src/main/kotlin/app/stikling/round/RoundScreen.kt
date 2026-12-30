@@ -96,6 +96,7 @@ internal fun RoundScreen(
     onOnePlant: (() -> Unit)? = null,
     photo: ShowPhoto = { _, _, space -> Box(space) },
     fromMap: Boolean = false,
+    camera: @Composable (RoundCardUi, Boolean) -> Unit = { _, _ -> },
 ) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
@@ -148,7 +149,7 @@ internal fun RoundScreen(
                         )
                         Button(onClick = onClose, shape = Control) { Text(back) }
                     }
-                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo)
+                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo, camera)
                     is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved, back)
                 }
             }
@@ -169,6 +170,7 @@ internal fun Title(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Going(
     state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?, moved: Boolean, photo: ShowPhoto,
+    camera: @Composable (RoundCardUi, Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val where: @Composable RowScope.() -> Unit = {
@@ -231,7 +233,7 @@ private fun Going(
         val settled = {
             transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
         }
-        Card(shown, actions.onlyWhen(settled), moved, photo)
+        Card(shown, actions.onlyWhen(settled), moved, photo) { card, enabled -> camera(card, enabled && settled()) }
     }
 }
 
@@ -261,7 +263,8 @@ private fun RoundActions.onlyWhen(settled: () -> Boolean): RoundActions {
 }
 
 @Composable
-private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, photo: ShowPhoto) {
+private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, photo: ShowPhoto,
+    camera: @Composable (RoundCardUi, Boolean) -> Unit) {
     val card = state.card
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
@@ -324,6 +327,7 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, ph
                         .semantics { toggleableState = ToggleableState(card.lookedOver) },
                 ) { Answer(stringResource(R.string.round_looked_over), card.lookedOver) }
             }
+            camera(card, !state.busy)
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = actions::skip, enabled = !state.busy) {
                     Text(stringResource(R.string.round_skip))

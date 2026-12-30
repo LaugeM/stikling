@@ -63,7 +63,10 @@ internal class RoundUiBuilder(
         return RoundUi.Done(
             title = if (request is RoundRequest.Room) text(R.string.round_room_done, title(snapshot)) else text(R.string.round_all_done),
             tiles = tiles,
-            meta = summary.readings.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.round_readings, it, it) },
+            meta = listOfNotNull(
+                summary.readings.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.round_readings, it, it) },
+                summary.photos.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.round_camera_photos, it, it) },
+            ).joinToString(SEPARATOR).ifEmpty { null },
             goThroughSkipped = summary.skipped.takeIf { it > 0 && snapshot.queue.isNotEmpty() }
                 ?.let { text(R.string.round_go_through_skipped, it) },
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.queue.isEmpty() },
@@ -90,7 +93,8 @@ internal class RoundUiBuilder(
             mapBackName = snapshot.mapBackName,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today)
-                .copy(photoId = snapshot.covers[card.subject.id], canLookOver = snapshot.canLookOver),
+                .copy(photoId = snapshot.covers[card.subject.id], photoToday = snapshot.days[index].photo,
+                    canLookOver = snapshot.canLookOver),
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed) },
         )

@@ -172,6 +172,10 @@ internal fun PlantsScreen(
                                         onClick = { pages = listOf("stocktake") },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) { Text(stringResource(R.string.today_stocktake)) }
+                                    if (canEdit && !selecting) TextButton(onClick = { pages = listOf("quick-add:") },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.quick_title))
+                                    }
                                     if (canEdit && !selecting) TextButton(onClick = { pages = listOf("plant-import:") },
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.r7_transfer_account_importtitle))
@@ -306,7 +310,10 @@ internal fun PlantsScreen(
         }
     }
 
-    OpenPages(app, view, pages, R.string.plants_back) { pages = it }
+    OpenPages(app, view, pages, R.string.plants_back, quickAdded = {
+        query = PlantQuery()
+        pages = emptyList()
+    }) { pages = it }
 }
 
 /** The plants with one tag, gone ones too, which is where a tag in the search leads. */

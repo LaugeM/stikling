@@ -15,7 +15,7 @@ import kotlinx.serialization.json.*
 class PestWrites(
     private val context: WriteContext,
     private val role: CollectionRole,
-    private val english: (String) -> String = { it },
+    private val english: (String) -> String = { name -> Pest.entries.firstOrNull { it.name == name }?.let(CaseWrites::pestEnglish) ?: name },
 ) {
     private val today get() = context.now.toLocalDateTime(context.zone).date
 

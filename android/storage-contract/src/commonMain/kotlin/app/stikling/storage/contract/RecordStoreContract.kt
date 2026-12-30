@@ -27,6 +27,17 @@ import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.edits.CollectionNumberFlow
+import app.stikling.core.care.SubjectType
+import app.stikling.core.photos.PhotoWrites
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.photos.ghostChoices
+import app.stikling.core.timeline.MentionReader
+import app.stikling.core.timeline.MentionTarget
+import app.stikling.core.today.Mentions
+import app.stikling.core.today.PlantLogWrites
+import app.stikling.core.edits.NumberResult
+import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
 import app.stikling.core.today.RecordWrite
@@ -55,6 +66,106 @@ import kotlin.test.assertTrue
 abstract class RecordStoreContract {
 
     protected abstract fun newStore(): SignInStore
+
+    @Test fun collectionNumberPreviewAndConfirmationUseFreshRowsAndNeverReplayACommit() = runTest {
+        val store = newStore()
+        val plant = record(collection)
+        val cutting = record(collection, "propagations", secondId, ""","parentPlantId":"$firstId"""")
+        store.saveLocal(listOf(plant, cutting))
+        val ctx = WriteContext(collection, Instant.parse("2026-03-01T10:00:00Z"), TimeZone.UTC, null) { error("No new ids") }
+        var editor = true
+        var raced = false
+        val flow = CollectionNumberFlow(store, { ctx }, { check(editor) },
+            { source, plan -> source.kinds.values.flatten().joinToString("|") { row -> row.json } + plan }) { source, edits, check ->
+            if (!raced) {
+                raced = true
+                // Simulate a plant taking #1 on another writer between the re-read and the commit.
+                store.saveLocal(listOf(record(collection, id = thirdId, extra = ""","collectionNumber":"1"""")))
+            }
+            store.saveCheckedEdits(source, source.materialize(edits), check)
+        }
+        val original = flow.open("en")
+        assertEquals("1", original.plan.plants.single().code)
+        assertEquals("1a", original.plan.cuttings.single().code)
+        val changed = flow.apply(original.stamp, "en") as NumberResult.Changed
+        assertEquals(plant, store.find(plant.key))
+        assertEquals(cutting, store.find(cutting.key))
+        assertEquals("2", changed.preview.plan.plants.single().code)
+        editor = false
+        assertFailsWith<IllegalStateException> { flow.apply(changed.preview.stamp, "en") }
+        editor = true
+        assertEquals(NumberResult.Saved(1, 1), flow.apply(changed.preview.stamp, "en"))
+        val marks = store.pending(collection, setOf("plants", "propagations"), 20, null)
+        assertTrue(flow.apply(changed.preview.stamp, "da") is NumberResult.Changed)
+        assertEquals(marks, store.pending(collection, setOf("plants", "propagations"), 20, null))
+        assertEquals(JsonPrimitive("2a"), store.find(cutting.key)!!.data["collectionNumber"])
+        assertEquals(plant.data["future"], store.find(plant.key)!!.data["future"])
+    }
+
+    @Test fun collectionNumberConfirmationKeepsTheCuttingsNoteLinksAndCameraTarget() = runTest {
+        val store = newStore()
+        val plant = record(collection, extra = ""","nickname":"Fern"""")
+        val cutting = record(collection, "propagations", secondId, ""","nickname":"Baby fern","parentPlantId":"$firstId"""")
+        store.saveLocal(listOf(plant, cutting))
+        // Two collections really can contain the same record ids, e.g. after a backup restore.
+        store.saveLocal(listOf(record(otherCollection, "propagations", secondId, ""","nickname":"Other cutting""""),
+            record(otherCollection, "photos", firstId, ""","subjectType":"Propagation","subjectId":"$secondId","takenAt":"2026-03-01T09:00:00Z"""")))
+        var next = 10
+        val now = Instant.parse("2026-03-01T10:00:00Z")
+        val ctx = WriteContext(collection, now, TimeZone.UTC, thirdId) {
+            "abcdef00-1234-4567-89ab-" + (++next).toString().padStart(12, '0')
+        }
+        val numbers = CollectionNumberFlow(store, { ctx }, {},
+            { source, plan -> source.kinds.values.flatten().joinToString("|") { it.json } + plan }) { source, edits, check ->
+            store.saveCheckedEdits(source, source.materialize(edits), check)
+        }
+        val preview = numbers.open("en")
+
+        // While the editor has the preview open, the helper picks this cutting in a plant note
+        // and adds a photo on the round. Both go through the ordinary offline write rules.
+        fun reader(space: RecordSpace) = MentionReader(store, space, TimeZone.UTC, "en") { "Pot" }
+        val target = reader(collection).choices(firstId).single()
+        assertEquals(MentionTarget(SubjectType.Propagation, secondId), target.target)
+        val note = PlantLogWrites(ctx, CollectionRole.Helper).addNote(listOf(firstId), "Beside @Baby fern", picked = listOf(target.raw()))
+        val photo = StoredPhoto(thirdId, 120, 80, null, null, now)
+        val pictures = PhotoWrites(ctx, CollectionRole.Helper).add(cutting, listOf(photo))
+        store.saveLocal((note + pictures).map { (it as RecordWrite.New).record })
+
+        assertEquals(NumberResult.Saved(1, 1), numbers.apply(preview.stamp, "en"))
+        assertEquals(JsonPrimitive("1a"), store.find(cutting.key)!!.data["collectionNumber"])
+        val saved = store.find((note.single() as RecordWrite.New).record.key)!!
+        assertEquals(setOf(target.target), reader(collection).profile(firstId, Mentions.stored(saved.data)).live)
+        assertEquals(firstId, reader(collection).profile(secondId, emptyList()).notes.single().sourceId)
+        assertEquals(listOf(thirdId), store.ghostChoices(collection, target.target.kind, secondId, TimeZone.UTC).map { it.id })
+
+        assertTrue(reader(otherCollection).profile(secondId, emptyList()).notes.isEmpty())
+        assertEquals(listOf(firstId), store.ghostChoices(otherCollection, target.target.kind, secondId, TimeZone.UTC).map { it.id })
+        assertNull(store.find(RecordKey(otherCollection, "propagations", secondId))!!.data["collectionNumber"])
+    }
+
+    @Test fun collectionNumberSnapshotRejectsNewRowsUnchangedTargetsAndLostAccessAtomically() = runTest {
+        val store = newStore()
+        val a = record(collection)
+        val b = record(collection, "propagations", secondId)
+        val held = record(collection, id = thirdId)
+        store.saveLocal(listOf(a, b))
+        suspend fun snapshot() = KindSnapshot(collection,
+            listOf("plants", "propagations").associateWith { store.list(collection, it) })
+        val before = snapshot()
+        val numbered = listOf(record(collection, extra = ""","collectionNumber":"1""""),
+            record(collection, "propagations", secondId, ""","collectionNumber":"1a""""))
+        store.saveLocal(listOf(held)) // Not one of the proposed writes, but it can take a proposed number.
+        assertFalse(store.saveCheckedEdits(before, numbered) {})
+        val newer = snapshot()
+        val marks = store.pending(collection, setOf("plants", "propagations"), 20, null)
+        assertFailsWith<IllegalStateException> { store.saveCheckedEdits(newer, numbered) { error("role changed") } }
+        assertEquals(listOf(a, b), listOf(store.find(a.key), store.find(b.key)))
+        assertEquals(marks, store.pending(collection, setOf("plants", "propagations"), 20, null))
+        assertTrue(store.saveCheckedEdits(newer, numbered) {})
+        assertFalse(store.saveCheckedEdits(newer, numbered) {}) // Same confirmation twice.
+        assertEquals(numbered, listOf(store.find(a.key), store.find(b.key)))
+        assertEquals(held, store.find(held.key))
+    }
 
     private val collection = RecordSpace(RecordOwner.Collection, "local")
     private val otherCollection = RecordSpace(RecordOwner.Collection, "elsewhere")

@@ -4,6 +4,7 @@ package app.stikling
 private val menuRows = mapOf(
     "away" to R.string.away_title,
     "care-intervals" to R.string.ci_title,
+    "catalogue" to R.string.catalogueprint_heading,
     "compare" to R.string.r7_transfer_compare_entrylink,
     "crosses" to R.string.breeding_nav_book,
     "dictionary" to R.string.dictionary_title,
@@ -15,6 +16,7 @@ private val menuRows = mapOf(
     "orders" to R.string.orders_list_title,
     "pests" to R.string.problems_pests_title,
     "plant-names" to R.string.plant_names_title,
+    "plants/quick-add" to R.string.quick_title,
     "pollen" to R.string.breeding_nav_book,
     "pots" to R.string.pots_title,
     "propagations/results" to R.string.more_propagation_results,
@@ -28,6 +30,7 @@ private val menuRows = mapOf(
     "soil-mixes" to R.string.soil_mixes_mixes_title,
     "stock" to R.string.more_all_supplies,
     "stocktake" to R.string.today_stocktake,
+    "swap" to R.string.offer_swaptitle,
     "treatment-plans" to R.string.treatment_plans_plans_title,
     "week" to R.string.week_flowering_week_title,
     "wishlist" to R.string.wishes_wishlist_title,

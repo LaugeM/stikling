@@ -101,14 +101,6 @@ object BatchFormRules {
     /** The editable number suggested from the parent skips numbers used anywhere in the collection. */
     fun nextNumber(parent: String?, used: List<String?>): String? {
         val code = PlantRecordRules.collectionNumber(parent) ?: return null
-        val prefix = if (code.any { it in 'a'..'z' }) "$code-" else code
-        val taken = used.mapNotNull(PlantRecordRules::collectionNumber).toSet()
-        var i = 1
-        while (true) {
-            var n = i++
-            var part = ""
-            while (n > 0) { n--; part = ('a' + n % 26) + part; n /= 26 }
-            if (prefix + part !in taken) return prefix + part
-        }
+        return CuttingLetters(used.mapNotNull(PlantRecordRules::collectionNumber).toMutableSet()).take(code)
     }
 }

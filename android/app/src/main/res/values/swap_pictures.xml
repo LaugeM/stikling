@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="swap_pictures_title">Available for swap</string>
+  <string name="swap_pictures_size">Size</string>
+  <string name="swap_pictures_page">%1$d of %2$d</string>
+  <string name="swap_pictures_alt">Picture %1$d of %2$d of the swap list</string>
+  <plurals name="swap_pictures_missing">
+    <item quantity="one">%1$d photo isn\'t on this device, so it shows the leaf.</item>
+    <item quantity="other">%1$d photos aren\'t on this device, so those show the leaf.</item>
+  </plurals>
+  <string name="swap_pictures_share">Share</string>
+  <string name="swap_pictures_save">Save</string>
+  <string name="swap_pictures_saved">Saved</string>
+  <string name="swap_pictures_draw_failed">Couldn\'t draw the pictures</string>
+  <string name="swap_pictures_export_failed">The picture couldn\'t be made. Try again.</string>
+  <string name="swap_pictures_save_failed">The file was not saved. Try again.</string>
+</resources>

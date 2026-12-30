@@ -1,0 +1,1191 @@
+{
+  "description": "Number unnumbered plants oldest first and give active batches their parent's unused letters.",
+  "cases": [
+    {
+      "name": "empty en",
+      "input": {
+        "language": "en",
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "plants": [],
+        "propagations": [],
+        "summary": "Every plant here has a number."
+      }
+    },
+    {
+      "name": "both en",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Plant 8",
+            "collectionNumber": null,
+            "acquiredOn": "2026-01",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Plant 3",
+            "collectionNumber": null,
+            "acquiredOn": "2026",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Plant 2",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2025-12-31T23:55:00-03:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-01-01T00:02:00+05:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Plant 4",
+            "collectionNumber": " #37A ",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Plant 5",
+            "collectionNumber": "53c",
+            "acquiredOn": null,
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Plant 6",
+            "collectionNumber": "99",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Plant 7",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Plant 9",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Batch 11",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Batch 12",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Batch 13",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Batch 14",
+            "collectionNumber": "56A",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Batch 15",
+            "collectionNumber": "56b",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Batch 16",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Batch 17",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000007",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "nickname": "Batch 18",
+            "collectionNumber": null,
+            "parentPlantId": null,
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "nickname": "Batch 19",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 4,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Plant 2",
+            "code": "54"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "55"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Plant 3",
+            "code": "56"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Plant 8",
+            "code": "57"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Batch 11",
+            "code": "56b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Batch 12",
+            "code": "56c"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Batch 13",
+            "code": "37a-a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Batch 16",
+            "code": "53c-a"
+          }
+        ],
+        "summary": "Numbers 4 plants, 54 to 57, and gives 4 going cuttings a letter."
+      }
+    },
+    {
+      "name": "reverse en",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Plant 9",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Plant 7",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Plant 6",
+            "collectionNumber": "99",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Plant 5",
+            "collectionNumber": "53c",
+            "acquiredOn": null,
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Plant 4",
+            "collectionNumber": " #37A ",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-01-01T00:02:00+05:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Plant 2",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2025-12-31T23:55:00-03:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Plant 3",
+            "collectionNumber": null,
+            "acquiredOn": "2026",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Plant 8",
+            "collectionNumber": null,
+            "acquiredOn": "2026-01",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "nickname": "Batch 19",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 4,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "nickname": "Batch 18",
+            "collectionNumber": null,
+            "parentPlantId": null,
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Batch 17",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000007",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Batch 16",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Batch 15",
+            "collectionNumber": "56b",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Batch 14",
+            "collectionNumber": "56A",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Batch 13",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Batch 12",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Batch 11",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Plant 2",
+            "code": "54"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "55"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Plant 3",
+            "code": "56"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Plant 8",
+            "code": "57"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Batch 11",
+            "code": "56b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Batch 12",
+            "code": "56c"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Batch 13",
+            "code": "37a-a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Batch 16",
+            "code": "53c-a"
+          }
+        ],
+        "summary": "Numbers 4 plants, 54 to 57, and gives 4 going cuttings a letter."
+      }
+    },
+    {
+      "name": "one plant en",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "1"
+          }
+        ],
+        "propagations": [],
+        "summary": "Numbers 1 plant, 1."
+      }
+    },
+    {
+      "name": "only cuttings en",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": "7",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "nickname": "Batch 21",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Batch 22",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Batch 21",
+            "code": "7a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Batch 22",
+            "code": "7b"
+          }
+        ],
+        "summary": "Gives 2 going cuttings a letter."
+      }
+    },
+    {
+      "name": "empty da",
+      "input": {
+        "language": "da",
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "plants": [],
+        "propagations": [],
+        "summary": "Alle planterne her har et nummer."
+      }
+    },
+    {
+      "name": "both da",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Plant 8",
+            "collectionNumber": null,
+            "acquiredOn": "2026-01",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Plant 3",
+            "collectionNumber": null,
+            "acquiredOn": "2026",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Plant 2",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2025-12-31T23:55:00-03:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-01-01T00:02:00+05:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Plant 4",
+            "collectionNumber": " #37A ",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Plant 5",
+            "collectionNumber": "53c",
+            "acquiredOn": null,
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Plant 6",
+            "collectionNumber": "99",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Plant 7",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Plant 9",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Batch 11",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Batch 12",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Batch 13",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Batch 14",
+            "collectionNumber": "56A",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Batch 15",
+            "collectionNumber": "56b",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Batch 16",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Batch 17",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000007",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "nickname": "Batch 18",
+            "collectionNumber": null,
+            "parentPlantId": null,
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "nickname": "Batch 19",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 4,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Plant 2",
+            "code": "54"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "55"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Plant 3",
+            "code": "56"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Plant 8",
+            "code": "57"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Batch 11",
+            "code": "56b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Batch 12",
+            "code": "56c"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Batch 13",
+            "code": "37a-a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Batch 16",
+            "code": "53c-a"
+          }
+        ],
+        "summary": "Giver 4 planter numrene 54 til 57, og 4 stiklinger i gang får et bogstav."
+      }
+    },
+    {
+      "name": "reverse da",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Plant 9",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Plant 7",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Plant 6",
+            "collectionNumber": "99",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Plant 5",
+            "collectionNumber": "53c",
+            "acquiredOn": null,
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Plant 4",
+            "collectionNumber": " #37A ",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-01-01T00:02:00+05:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Plant 2",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2025-12-31T23:55:00-03:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Plant 3",
+            "collectionNumber": null,
+            "acquiredOn": "2026",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Plant 8",
+            "collectionNumber": null,
+            "acquiredOn": "2026-01",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "nickname": "Batch 19",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 4,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "nickname": "Batch 18",
+            "collectionNumber": null,
+            "parentPlantId": null,
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Batch 17",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000007",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Batch 16",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Batch 15",
+            "collectionNumber": "56b",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Batch 14",
+            "collectionNumber": "56A",
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Batch 13",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Batch 12",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Batch 11",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Plant 2",
+            "code": "54"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "55"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Plant 3",
+            "code": "56"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Plant 8",
+            "code": "57"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Batch 11",
+            "code": "56b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Batch 12",
+            "code": "56c"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Batch 13",
+            "code": "37a-a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Batch 16",
+            "code": "53c-a"
+          }
+        ],
+        "summary": "Giver 4 planter numrene 54 til 57, og 4 stiklinger i gang får et bogstav."
+      }
+    },
+    {
+      "name": "one plant da",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": null,
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Plant 1",
+            "code": "1"
+          }
+        ],
+        "propagations": [],
+        "summary": "Giver 1 plante nummer 1."
+      }
+    },
+    {
+      "name": "only cuttings da",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Plant 1",
+            "collectionNumber": "7",
+            "acquiredOn": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "createdAt": "2026-04-04T12:00:00Z",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "nickname": "Batch 21",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Batch 22",
+            "collectionNumber": null,
+            "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "stage": 0,
+            "startedOn": "2026-11-01",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "plants": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Batch 21",
+            "code": "7a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Batch 22",
+            "code": "7b"
+          }
+        ],
+        "summary": "Giver 2 stiklinger i gang et bogstav."
+      }
+    }
+  ]
+}
