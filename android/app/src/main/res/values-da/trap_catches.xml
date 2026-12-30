@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="trap_catches_new">
+        <item quantity="one">%1$s ny</item>
+        <item quantity="other">%1$s nye</item>
+    </plurals>
+    <string name="trap_catches_caught">%1$s på fælden på %2$s</string>
+    <string name="trap_catches_about">%1$s, cirka %2$s om ugen.</string>
+    <string name="trap_catches_plain">%1$s.</string>
+    <string name="trap_catches_caption">Fanget pr. uge, regnet ud fra hver optælling.</string>
+    <string name="trap_catches_chart">Fanget pr. uge: %1$s</string>
+    <string name="trap_catches_point">%1$s frem til %2$s</string>
+</resources>

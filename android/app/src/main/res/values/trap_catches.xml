@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The sticky trap on a pest case: what the last count caught, and the catch per week -->
+    <plurals name="trap_catches_new">
+        <item quantity="one">%1$s new one</item>
+        <item quantity="other">%1$s new ones</item>
+    </plurals>
+    <string name="trap_catches_caught">%1$s on the trap in %2$s</string>
+    <string name="trap_catches_about">%1$s, about %2$s a week.</string>
+    <string name="trap_catches_plain">%1$s.</string>
+    <string name="trap_catches_caption">Caught per week, worked out from each count.</string>
+    <string name="trap_catches_chart">Caught per week: %1$s</string>
+    <string name="trap_catches_point">%1$s by %2$s</string>
+</resources>
