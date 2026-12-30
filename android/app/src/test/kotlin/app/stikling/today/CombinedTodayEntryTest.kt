@@ -122,6 +122,8 @@ class CombinedTodayEntryTest {
     }
     private fun index(key: String) = list.fetchSemanticsNode().config[SemanticsProperties.IndexForKey](key)
     private fun assertRolePage() {
+        // The last section, so the page is whole also right after an easy day is opened up.
+        reach("year")
         reach("changeWater:${id(3)}")
         val who = checkNotNull(app.sync.state.value.active)
         assertEquals(app.memberRole, who.role)
@@ -172,7 +174,7 @@ class CombinedTodayEntryTest {
         choose(R.string.wp_round_one_at_a_time)
         choose(R.string.wp_water_start)
         ui.waitUntil(20_000) { ui.onAllNodesWithText(text(R.string.round_skip)).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Room plant").assertExists()
+        ui.waitUntil(20_000) { ui.onAllNodesWithText("Room plant").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(text(R.string.round_looked_over)).assertDoesNotExist()
         val water = text(R.string.round_done_watered)
         ui.onNodeWithText(water).performScrollTo().performClick()

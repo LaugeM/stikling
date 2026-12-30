@@ -51,9 +51,9 @@ private fun Resources.age(age: MemoryAge): String {
     val years = age.months / 12
     val months = age.months % 12
     return when {
-        years == 0 -> getString(R.string.memory_months, months)
-        months == 0 -> getString(R.string.memory_age_years, years)
-        else -> getString(R.string.memory_years_months, years, months)
+        years == 0 -> getString(R.string.memory_months, months.toString())
+        months == 0 -> getString(R.string.memory_age_years, years.toString())
+        else -> getString(R.string.memory_years_months, years.toString(), months.toString())
     }
 }
 
@@ -77,7 +77,7 @@ internal suspend fun readLookBack(
         val heading = when (pick.months) {
             6 -> resources.getString(R.string.memory_half_year)
             12 -> resources.getString(R.string.memory_year)
-            else -> resources.getString(R.string.memory_years, pick.months / 12)
+            else -> resources.getString(R.string.memory_years, (pick.months / 12).toString())
         }
         MemoryPair(pick.plant.id, name, heading, picture(pick.old), picture(pick.newest))
     }

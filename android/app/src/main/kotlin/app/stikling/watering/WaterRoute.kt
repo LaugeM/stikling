@@ -108,8 +108,10 @@ private fun WaterPage(
         return
     }
     // As on the web, the feeds and answers by touch belong to this visit. Going to a plant and back is still the same one.
+    var opening by remember(owner, page) { mutableStateOf(false) }
     val leave = {
-        keep(picked.copy(choices = WaterPassChoice()))
+        // A quick Back can come here before the plant is drawn. It closes the plant, not this list.
+        if (opening) opening = false else keep(picked.copy(choices = WaterPassChoice()))
         back()
     }
     BackHandler(onBack = leave)
@@ -149,7 +151,7 @@ private fun WaterPage(
                             WaterTap.Damp -> app.getString(R.string.wp_water_damp_announce, name)
                             WaterTap.Water -> app.getString(R.string.wp_water_watered_announce, name, app.getString(doneLabel(card)).lowercase())
                             WaterTap.Undo -> app.getString(R.string.wp_water_undone, name)
-                            is WaterTap.Reading -> app.getString(R.string.wp_water_reads, name, tap.value)
+                            is WaterTap.Reading -> app.getString(R.string.wp_water_reads, name, tap.value.toString())
                         }
                         if (tap == WaterTap.Water || tap == WaterTap.Undo) focus = if (tap == WaterTap.Water) "next:${card.key}" else card.key
                     } else issue = R.string.wp_changed_card
@@ -169,6 +171,6 @@ private fun WaterPage(
     }
     WaterScreen(shown, picked, owner.canEdit, names, reader::mayEdit, busy, issue, notice, focus,
         onFocus = { focus = null }, change = { if (!busy) { issue = 0; keep(it) } }, method = ::choose, tap = ::act,
-        backLabel = stringResource(backLabel), back = leave, open = open,
+        backLabel = stringResource(backLabel), back = leave, open = { opening = true; open(it) },
         one = oldRound?.let { go -> { req -> back(); go(req) } })
 }
