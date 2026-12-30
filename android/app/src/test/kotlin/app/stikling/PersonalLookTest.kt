@@ -152,7 +152,11 @@ class PersonalLookTest {
         val first = controller.get()
         var background = 0f
         choose(ThemeMode.Dark)
-        compose.waitUntil(10_000) { controller.get() !== first }
+        compose.waitUntil(10_000) {
+            // Lets Robolectric's paused main looper advance
+            compose.waitForIdle()
+            controller.get() !== first
+        }
         controller.get().setContent { StiklingTheme { background = MaterialTheme.colorScheme.background.luminance() } }
         compose.waitForIdle()
         assertTrue(controller.get().night)
