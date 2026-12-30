@@ -113,7 +113,7 @@ class ReceiveScreenTest {
     }
     private var visible by mutableStateOf(true)
 
-    private fun startSaving() {
+    private fun startSaving(location: String? = null) {
         val active = runBlocking { app.sync.active() }
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
@@ -125,9 +125,26 @@ class ReceiveScreenTest {
             }
         }
         waitFor("Add to my collection")
+        if (location != null) ui.onNodeWithText("Room or spot").performScrollTo().performTextInput(location)
         hold = CountDownLatch(1)
         ui.onNodeWithText("Add to my collection").performScrollTo().performClick()
         waitFor("Saving photos, 0 of 1")
+    }
+
+    @Test fun aRoomRenamedDuringTheDownloadIsNotCreatedAgainFromTheTypedName() {
+        val space = runBlocking { app.sync.active().space }
+        fun room(name: String) = RawRecord.read(space, "places",
+            """{"id":"abcdef00-1234-4567-89ab-000000000001","name":"$name"}""")
+        runBlocking { app.records.open().saveLocal(listOf(room("Hall"))) }
+        startSaving(location = " hall ")
+        try {
+            runBlocking { app.records.open().saveLocal(listOf(room("Kitchen"))) }
+        } finally {
+            checkNotNull(hold).countDown()
+        }
+        waitFor("The collection changed")
+        assertTrue(plants().isEmpty())
+        assertEquals(listOf(room("Kitchen")), runBlocking { app.records.open().list(space, "places") })
     }
 
     @Test fun aSaveGoesOnWhenThePhoneIsTurned() {

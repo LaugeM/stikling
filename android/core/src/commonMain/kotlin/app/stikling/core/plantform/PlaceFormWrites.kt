@@ -13,7 +13,8 @@ data class PlaceFormResult(val id: String?, val existed: Boolean?, val writes: L
 
 /** These actions make collection records and are only available to editors and the local owner. */
 object PlaceFormWrites {
-    private fun same(a: String?, b: String?) = formTextKey(formPlace(a)) == formTextKey(formPlace(b))
+    /** The same typed room or spot, as the web's RoomName.Same compares it. */
+    fun sameName(a: String?, b: String?) = formTextKey(formPlace(a)) == formTextKey(formPlace(b))
 
     fun addPlace(name: String?, roomId: String?, places: Places, role: CollectionRole, ctx: WriteContext): PlaceFormResult {
         require(role == CollectionRole.Editor && ctx.space.owner == app.stikling.core.storage.RecordOwner.Collection) { "role" }
@@ -21,7 +22,7 @@ object PlaceFormWrites {
         require(roomId != null || '/' !in clean) { "name" }
         val parent = roomId?.let { requireNotNull(places.find(it)) { "roomId" }.id }
         val candidates = if (parent == null) places.currentRooms else places.spotsIn(parent)
-        val match = candidates.firstOrNull { same(it.name, clean) }
+        val match = candidates.firstOrNull { sameName(it.name, clean) }
         if (match != null) return PlaceFormResult(match.id, true, emptyList())
         val created = newPlace(clean, parent, ctx)
         return PlaceFormResult(created.record.key.id, false, listOf(created))
@@ -32,14 +33,14 @@ object PlaceFormWrites {
         val clean = formPlace(text) ?: return PlaceFormResult(null, null, emptyList())
         val kept = places.find(current)
         if (kept != null && (kept.leftOn != null || places.find(kept.roomId)?.leftOn != null) &&
-            same(if (kept.roomId == null) kept.name else formPlace(places.find(kept.roomId)?.name.orEmpty() + "/" + kept.name), clean)) return PlaceFormResult(kept.id, null, emptyList())
+            sameName(if (kept.roomId == null) kept.name else formPlace(places.find(kept.roomId)?.name.orEmpty() + "/" + kept.name), clean)) return PlaceFormResult(kept.id, null, emptyList())
 
         val writes = mutableListOf<RecordWrite.New>()
         fun add(name: String, parent: String?) = newPlace(name, parent, ctx).also(writes::add).record.key.id
         val roomName = clean.substringBefore(" / ")
-        val room = places.currentRooms.firstOrNull { same(it.name, roomName) }?.id ?: add(roomName, null)
+        val room = places.currentRooms.firstOrNull { sameName(it.name, roomName) }?.id ?: add(roomName, null)
         val spot = clean.substringAfter(" / ", "")
-        val id = if (spot.isEmpty()) room else places.spotsIn(room).firstOrNull { same(it.name, spot) }?.id ?: add(spot, room)
+        val id = if (spot.isEmpty()) room else places.spotsIn(room).firstOrNull { sameName(it.name, spot) }?.id ?: add(spot, room)
         return PlaceFormResult(id, null, writes)
     }
 
