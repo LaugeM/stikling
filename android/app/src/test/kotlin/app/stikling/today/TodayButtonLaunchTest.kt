@@ -3,6 +3,7 @@ package app.stikling.today
 import android.app.Activity
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
@@ -173,7 +174,12 @@ class TodayButtonLaunchTest {
         ui.onNodeWithContentDescription(name).performClick()
         ui.waitUntil(20_000) { runBlocking { store.list(MainSpaces.collection, RecordKinds.propagationCareLogs.name).isNotEmpty() } }
         ui.activityRule.scenario.recreate()
-        ui.waitUntil(20_000) { ui.onAllNodesWithText(app.getString(R.string.today)).fetchSemanticsNodes().isNotEmpty() }
+        // Today can still show its previous snapshot while it reads the saved change.
+        ui.waitUntil("The saved water change leaves the due list", 20_000) {
+            val index = ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().singleOrNull()
+                ?.config?.get(SemanticsProperties.IndexForKey)
+            index != null && index("counts") >= 0 && index("changeWater:$id") == -1
+        }
         val rows = runBlocking { store.list(MainSpaces.collection, RecordKinds.propagationCareLogs.name) }
         assertEquals(1, rows.size)
         assertEquals(JsonPrimitive("ChangedWater"), rows.single().data.webField("kind"))

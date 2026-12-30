@@ -173,8 +173,8 @@ class CombinedTodayEntryTest {
         ui.onNodeWithText("Small room").performClick()
         choose(R.string.wp_round_one_at_a_time)
         choose(R.string.wp_water_start)
-        ui.waitUntil(20_000) { ui.onAllNodesWithText(text(R.string.round_skip)).fetchSemanticsNodes().isNotEmpty() }
-        ui.waitUntil(20_000) { ui.onAllNodesWithText("Room plant").fetchSemanticsNodes().isNotEmpty() }
+        // The card exposes its name and details as one announcement for TalkBack.
+        ui.waitUntilAtLeastOneExists(hasContentDescription("Room plant", substring = true), timeoutMillis = 20_000)
         ui.onNodeWithText(text(R.string.round_looked_over)).assertDoesNotExist()
         val water = text(R.string.round_done_watered)
         ui.onNodeWithText(water).performScrollTo().performClick()
