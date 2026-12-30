@@ -1,5 +1,5 @@
 <resources>
-    <string name="camera_denied">Giv adgang til kameraet i Indstillinger, eller vælg et billede.</string>
+    <string name="camera_denied">Tillad kameraet i Indstillinger.</string>
     <string name="scan_title">Scan en etiket</string>
     <string name="scan_intro">Ret kameraet mod QR-koden på en etiket fra Stikling for at åbne planten eller stiklingen. Du kan også vælge et billede af etiketten.</string>
     <string name="scan_start">Brug kameraet</string>
