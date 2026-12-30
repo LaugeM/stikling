@@ -1,4 +1,5 @@
 package app.stikling.plants
+import app.stikling.sharing.ShareSheet
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -134,6 +135,9 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     val growth = if (days == null) null else {
         val entries = remember(days) { days.flatMap { day -> day.entries.map { it.id } + day.lines.map { it.id } }.toSet() }
         rememberGrowthRow(CollectionView(active.space, revision), plantId, SubjectType.Plant, entries)
+    }
+    if (sheet.value == "share" && state.page != null) {
+        ShareSheet(active, plantId, false) { sheet.value = null }
     }
     PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth, openPhoto = openPhoto) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
@@ -559,6 +563,7 @@ private fun Ready(
         }), busy, state.problem, close) {
             send { actions.delete(entry) }
         }
+        which == "share" -> Unit
         which == "menu" && links.edit == null && links.story != null ->
             MenuSheet("menu", R.string.plant_form_actions, doing) { PlantReaderMenuRows(doing) }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->

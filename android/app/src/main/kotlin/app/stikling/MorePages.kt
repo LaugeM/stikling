@@ -72,6 +72,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.plant_form_fields, OwnFieldsDestination, editorOnly = true),
+    MoreEntry(MoreGroup.Settings, R.string.publish_title, PublicDestination),
     MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
 

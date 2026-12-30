@@ -40,6 +40,8 @@ private val Light = lightColorScheme(
     onBackground = Color(0xFF1D2520),
     surface = Color.White,
     onSurface = Color(0xFF1D2520),
+    // Material's own is lilac
+    surfaceVariant = Color(0xFFEDF1EB),
     onSurfaceVariant = Color(0xFF5F6B63),
     outline = Color(0xFF5F6B63),
     outlineVariant = Color(0xFFDDE3DC),
@@ -69,6 +71,7 @@ private val Dark = darkColorScheme(
     onBackground = Color(0xFFE3E9E4),
     surface = Color(0xFF1A221D),
     onSurface = Color(0xFFE3E9E4),
+    surfaceVariant = Color(0xFF232D26),
     onSurfaceVariant = Color(0xFF9AA89F),
     outline = Color(0xFF9AA89F),
     outlineVariant = Color(0xFF2C3830),

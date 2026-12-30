@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
@@ -60,6 +61,7 @@ open class StiklingApplication : Application() {
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
     internal val removal by lazy { RemoveFromPhone(appScope, account, sync::onPhone, sync::removeFromPhone) }
+    internal val pageRenames by lazy { app.stikling.sharing.PageRenames(noBackupFilesDir) }
     internal val sync by lazy {
         AppSync(
             appScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
@@ -70,6 +72,12 @@ open class StiklingApplication : Application() {
             clearNotification = { ReminderNotification.clear(this) },
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
             jobs = SyncWork(this),
+            sendPageRenames = { login, person, collection ->
+                pageRenames.send(collectionSpace(person, collection)) { data ->
+                    app.stikling.sharing.sharingApi(account, login, collection) { true }.rename(data)
+                }
+            },
+            pageRenames = { space -> withContext(Dispatchers.IO) { pageRenames.waiting(space) } },
             refreshWidgets = { clear -> TodayWidgetReceiver.refresh(this, clear) },
             forget = ::forget,
             clearViewerCopies = {
@@ -98,6 +106,7 @@ open class StiklingApplication : Application() {
         app.stikling.numbers.cleanYearCopies(cacheDir, Long.MAX_VALUE)
         app.stikling.numbers.cleanYearSaves(noBackupFilesDir, Long.MAX_VALUE)
         if (space.owner == RecordOwner.Collection) {
+            pageRenames.forget(space)
             check(app.stikling.sitter.SitterNotes.folder(noBackupFilesDir, space).deleteRecursively())
         }
         if (space.owner == RecordOwner.Person) {

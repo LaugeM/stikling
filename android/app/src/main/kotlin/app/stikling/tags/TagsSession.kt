@@ -21,7 +21,7 @@ internal class TagSelectionGone : Exception()
 internal class TagChanged(val spelling: String, val targets: List<String>) : Exception()
 
 /** What the person should see after the records have actually been saved. No record payload is kept by the UI. */
-internal data class TagReceipt(val message: TagMessage, val count: Int, val name: String)
+internal data class TagReceipt(val message: TagMessage, val count: Int, val name: String, val pageFailed: Boolean = false)
 
 /** Reads and writes only the signed-in owner's collection, or the local collection when signed out. */
 internal class TagsSession(
@@ -32,6 +32,7 @@ internal class TagsSession(
     private val clock: Clock = Clock.System,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val newId: () -> String = { Uuid.random().toString() },
+    private val queueRename: (app.stikling.core.tags.PageTagRename, kotlin.time.Instant) -> Unit = { _, _ -> },
 ) {
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private fun allowed() = check(active.canEdit && isCurrent())
@@ -46,7 +47,8 @@ internal class TagsSession(
     suspend fun save(from: String?, name: String, selected: Set<String>, language: String,
                      targets: List<String> = emptyList()): TagReceipt {
         allowed()
-        return store.saveWrites(isCurrent, saved, ::TagSelectionGone) {
+        val at = clock.now()
+        val (writes, result) = store.saveWrites(isCurrent, {}, ::TagSelectionGone) {
             val rows = store.list(active.space, RecordKinds.plants.name)
             val page = TagsPageLoader.read(rows, zone, language)
             val result: TagResult = if (from == null) {
@@ -59,7 +61,18 @@ internal class TagsSession(
                 if (current != targets) throw TagChanged(tag.name, current)
                 TagActions.rename(rows, from, name, language, role, ctx())
             }
-            result.writes to TagReceipt(result.message, result.count, result.name)
-        }.second
+            result.writes to result
+        }
+        val failed = try {
+            if (active.login != null) result.publicRename?.let { queueRename(it, at) }
+            false
+        } catch (_: java.io.IOException) {
+            true
+        } catch (_: IllegalStateException) {
+            true
+        } finally {
+            if (writes.isNotEmpty()) saved()
+        }
+        return TagReceipt(result.message, result.count, result.name, failed)
     }
 }

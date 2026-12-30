@@ -69,6 +69,7 @@ MORE = [
     ("care-intervals", "ci_title", "ci_add"),
     ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
     ("own-fields", "plant_form_fields", "own_fields_hint"),
+    ("public-page", "publish_title", "publish_intro"),
     ("tidy-up", "tidy_up_title", "tidy_up_intro"),
 ]
 TABS = ("today", "plants", "propagate", "more")
