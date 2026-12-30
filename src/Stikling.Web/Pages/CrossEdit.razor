@@ -199,6 +199,8 @@ else
     private string? flowersText;
     private string? podsText;
     private string? amountText;
+    // As the form opened it. The cross itself can hold what an earlier try to save read
+    private string? openedAmount;
     private Cross? cross;
     private RecordEdit<Cross>? edit; // null for a new one
     private IReadOnlyList<PollenView> storedPollen = [];
@@ -258,7 +260,7 @@ else
         confirmDelete = false;
         flowersText = null;
         podsText = null;
-        amountText = null;
+        amountText = openedAmount = null;
         cross = null;
         edit = null;
 
@@ -293,7 +295,7 @@ else
         notFound = cross is null;
         flowersText = cross?.FlowersPollinated?.ToString();
         podsText = cross?.PodsSet?.ToString();
-        amountText = TypedNumber.Show(cross?.SeedAmount);
+        amountText = openedAmount = TypedNumber.Show(cross?.SeedAmount);
         edit = cross is null ? null : new(cross, Tidy);
         await LoadPollenAsync();
     }
@@ -355,7 +357,7 @@ else
             return;
 
         // A count of seeds is often in the thousands, a weight has decimals. An amount left as it was is no guess
-        if (cross.SeedAmountUnit is null or SeedUnit.Seeds && amountText != TypedNumber.Show(cross.SeedAmount) && TypedNumber.LooksGrouped(amountText))
+        if (cross.SeedAmountUnit is null or SeedUnit.Seeds && amountText != openedAmount && TypedNumber.LooksGrouped(amountText))
         {
             errors = [Strings.Shared.NumberGrouped];
             focusErrors = true;

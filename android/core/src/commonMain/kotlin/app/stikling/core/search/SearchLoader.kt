@@ -456,11 +456,12 @@ class SearchLoader(
             text: String?,
             extras: List<SearchIndex.Extra> = emptyList(),
             opens: String = ownerId,
+            showsNumbers: Boolean = false,
         ) {
             if (text.isNullOrBlank()) return
             val joined = SearchIndex.collapse(text)
             if (joined.isNotEmpty()) {
-                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined, extras, opens)
+                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined, extras, opens, showsNumbers)
             }
         }
 
@@ -500,7 +501,8 @@ class SearchLoader(
                 language,
                 if (entry.kind == TimelineKind.Note) "SearchLabelNote" else "SearchLabelUpdate",
             )
-            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown)
+            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown,
+                showsNumbers = entry.kind == TimelineKind.Change)
         }
 
         for (log in careLogs) {

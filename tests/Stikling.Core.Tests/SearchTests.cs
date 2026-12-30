@@ -506,6 +506,40 @@ public class SearchTests
     }
 
     [Fact]
+    public async Task The_numbers_of_a_history_line_are_found_with_a_comma_and_with_a_point_in_danish()
+    {
+        var plant = AddPlant("Monstera");
+        var care = new CareLog { Kind = CareKind.Fertilised, WaterLitres = 7.5m, Ec = 1.2m };
+        var entry = AddNote(plant.Id, "Fertilised (7.5 L): Bloom 2.5, 0.5 ml/L · EC 1.2", Now.AddDays(-1), kind: TimelineKind.Change);
+        entry.Lines = [HistoryText.CareLine(care, null, "Bloom 2.5, 0.5 ml/L")];
+        AddNote(plant.Id, "Paid 9,25 for it", Now.AddDays(-2));
+
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("da-DK");
+        try
+        {
+            var index = await Index();
+            foreach (var typed in new[] { "7,5", "7.5", "EC 1,2", "EC 1.2", "0.5 7,5", "2.5" })
+                Assert.Equal(entry.Id, Assert.Single(index.Find(typed).Notes).Id);
+
+            // The match is marked as it is shown
+            var note = index.Find("7.5").Notes[0].Note!;
+            Assert.Equal(["7,5"], note.Ranges.Select(r => note.Snippet.Substring(r.Start, r.Length)));
+
+            // A person's own words are only found as they were typed
+            Assert.Single(index.Find("9,25").Notes);
+            Assert.Empty(index.Find("9.25").Notes);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+
+        Assert.Single((await Find("EC 1.2")).Notes);
+        Assert.Empty((await Find("EC 1,2")).Notes);
+    }
+
+    [Fact]
     public async Task A_history_line_is_searched_in_the_language_of_the_app()
     {
         var plant = AddPlant("Monstera");

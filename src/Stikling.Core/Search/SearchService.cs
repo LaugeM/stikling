@@ -298,8 +298,12 @@ public sealed class SearchService(
                 continue;
 
             var route = owner.Type == SubjectType.Plant ? "plants" : "propagations";
-            Add(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
-                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, null, shown);
+            var isNote = entry.Kind == TimelineKind.Note;
+            var text = SearchIndex.Collapse(shown);
+            if (text.Length > 0)
+                notes.Add(new(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
+                    entry.SubjectId, owner.Name, isNote ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, text, [],
+                    ShowsNumbers: !isNote));
         }
 
         var ownKinds = CareLabels.Names(allOwnCareKinds);

@@ -1937,6 +1937,22 @@
               "kind": "Change",
               "occurredAt": "2026-10-30T12:00:00.1234567+00:00",
               "text": "Stod i Stue"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000162",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Change",
+              "occurredAt": "2026-10-28T12:00:00.1234567+00:00",
+              "text": "Kom i en potte på 7,5 cm"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000163",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Note",
+              "occurredAt": "2026-10-27T12:00:00.1234567+00:00",
+              "text": "Kostede 8,5 kr"
             }
           ],
           "careLogs": [
@@ -1983,7 +1999,11 @@
           "stod",
           "gennemvandet",
           "vandstand",
-          "frisk vand"
+          "frisk vand",
+          "7,5",
+          "potte 7.5",
+          "8,5",
+          "8.5"
         ]
       },
       "expected": [
@@ -2453,6 +2473,122 @@
               }
             }
           ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "7,5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000162",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-28T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Opdatering",
+                "snippet": "Kom i en potte på 7,5 cm",
+                "ranges": [
+                  {
+                    "start": 18,
+                    "length": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "potte 7.5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000162",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-28T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Opdatering",
+                "snippet": "Kom i en potte på 7,5 cm",
+                "ranges": [
+                  {
+                    "start": 9,
+                    "length": 5
+                  },
+                  {
+                    "start": 18,
+                    "length": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "8,5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000163",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-27T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Note",
+                "snippet": "Kostede 8,5 kr",
+                "ranges": [
+                  {
+                    "start": 8,
+                    "length": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "8.5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
           "wishes": [],
           "pots": [],
           "tags": []
