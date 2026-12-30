@@ -1,5 +1,6 @@
 package app.stikling.dictionary
 
+import android.os.Looper
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
@@ -32,6 +34,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.pots.PotHelperApplication
 import app.stikling.pots.PotRoleTest
 import app.stikling.pots.PotViewerApplication
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -42,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -132,6 +136,26 @@ class DictionaryScreenTest {
         ui.onNodeWithText("Save").performScrollTo().performClick()
         waitFor("Theirs", substring = true)
         assertEquals("Theirs", notes().single().data["text"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun aTripToTheBackgroundKeepsTheDraftAndReadsTheAreasAgain() {
+        openMore("Plant dictionary")
+        search("monstera deliciosa")
+        tap("dictionary", "Monstera deliciosa")
+        waitFor("Grows wild in")
+        ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag("dictionary-name").performScrollToNode(hasText("Add a note")) }.isSuccess }
+        ui.onNodeWithText("Add a note").performClick()
+        waitFor("Save")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Half a thought")
+        ui.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // Longer than the areas and the search are kept for
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+        ui.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitFor("Half a thought")
+        ui.onNodeWithText("Save").performScrollTo().performClick()
+        ui.waitUntil(20_000) { pump(); notes().isNotEmpty() && ui.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
+        ui.waitUntil(30_000) { pump(); runCatching { ui.onNodeWithTag("dictionary-name").performScrollToNode(hasText("Grows wild in")) }.isSuccess }
     }
 
     @Test
