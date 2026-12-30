@@ -58,6 +58,7 @@ import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordKey
 import app.stikling.measures.DraftMeasurements
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -481,8 +482,10 @@ private fun Ready(
 
     viewer?.let { id ->
         val others = page.row.references.any { it.id == id }
-        PhotoViewer(if (others) page.row.references else page.row.pictures, id, name, text, today, photos,
-            reference.takeIf { others }) { viewer = null }
+        val row = if (others) page.row.references else page.row.pictures
+        // It closes itself when the photo is gone, unless something was being written about it
+        PhotoViewer(row, id, name, text, today, photos,
+            reference.takeIf { others }, owner = RecordKey(photos.space, "plants", page.row.plant.id), onPage = { viewer = it }) { viewer = null }
     }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy

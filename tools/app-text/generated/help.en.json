@@ -1102,7 +1102,20 @@
               "id": "reference-photos",
               "question": "What is a reference photo?",
               "answer": [
-                "A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant. Photos on a wish move to the plant as reference photos when you get it, and they show in a row under the plant's history. Adding one straight to a plant is only on stikling.app for now, and it shows here after a sync."
+                "A reference photo shows something other than your own plant, like the seller's photo. Photos from a wish become references when you get the plant. Open a photo and tap <b>Move to references</b> to keep it out of the history and off the cover. <b>Move to history</b> puts it back."
+              ],
+              "related": [
+                "describe-photo"
+              ]
+            },
+            {
+              "id": "describe-photo",
+              "question": "Can I write what a photo shows?",
+              "answer": [
+                "Open the photo and tap <b>Describe photo</b>. Write a line about what you see, like a new leaf with a brown tip. The description appears under the photo and a screen reader reads it aloud."
+              ],
+              "related": [
+                "reference-photos"
               ]
             },
             {
@@ -1140,6 +1153,26 @@
                 "In the daily round, tap <b>Same angle</b> beside <b>Photo</b> on a plant or propagation that already has a photo. Line it up with the faint copy of the latest photo, then take the new one. Only the new photo goes into the history.",
                 "<b>Ghost</b> hides or shows the faint copy, and the slider next to it sets how strong it is. Stikling remembers the strength. When there are several photos, tap one in the row above to line up with that one for this shot. That changes nothing in the history.",
                 "If the camera can't start, tap <b>Use the normal picker</b> to choose a photo, or close the camera and carry on with the round."
+              ],
+              "related": [
+                "compare-photos"
+              ]
+            },
+            {
+              "id": "compare-photos",
+              "question": "How do I compare two photos?",
+              "answer": [
+                "Open a photo on a plant or propagation and tap <b>Compare photos</b>. You get the oldest photo and the one you opened, or the newest if you opened the oldest. Tap a date and pick another photo in the row. Tap <b>Slide between photos</b> and move the slider to see what changed."
+              ],
+              "related": [
+                "same-angle"
+              ]
+            },
+            {
+              "id": "mark-up-photos",
+              "question": "Can I point something out on a photo?",
+              "answer": [
+                "Open the photo and tap <b>Mark up photo</b>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <b>Save</b>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was."
               ]
             },
             {
@@ -1148,6 +1181,13 @@
               "answer": [
                 "Tap <b>Note</b> on the page of a plant or cutting, then <b>Measure</b>. Fill in what you measured: height, width, leaves and root length. Leave out what you did not measure. You can save measurements with no note. For something of your own, like nodes, add a kind under <b>Measurements</b> in More.",
                 "Once there are three measurements of a kind, its growth curve shows. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with."
+              ]
+            },
+            {
+              "id": "change-photo-at-top-or",
+              "question": "How do I change the photo at the top, or get the plant in frame?",
+              "answer": [
+                "Open a photo and choose <b>Set as cover</b> to show it at the top. With <b>Frame photo</b> you can drag and zoom to choose the part that shows when the photo is cropped. Open it full screen to see the whole photo. To remove just one photo, tap <b>Delete photo</b> and confirm."
               ]
             }
           ]

@@ -223,10 +223,7 @@
       "web": "4dc98404c057",
       "leave": "Only about the web app."
     },
-    "Nov2026DescribePhoto": {
-      "web": "bb7018a7ff46",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026DescribePhoto": "same",
     "Nov2026WishPriority": "same",
     "Nov2026AllPhotos": "same",
     "Nov2026PairHistory": "same",
@@ -383,10 +380,7 @@
       "web": "80b2f433cca8",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026MarkUp": {
-      "web": "8f1f2732a66d",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026MarkUp": "same",
     "Nov2026Measure": {
       "web": "57384f664b71",
       "en": [
@@ -404,7 +398,8 @@
     },
     "Nov2026ComparePhotos": {
       "web": "4cc478e81a0e",
-      "leave": "The app doesn't have this yet."
+      "en": "Open a photo on a plant or propagation and compare two photos side by side or with a slider.",
+      "da": "Åbn et billede på en plante eller stikling og sammenlign to billeder ved siden af hinanden eller med en skyder."
     },
     "Nov2026Compare": {
       "web": "7eb736f9e792",
@@ -444,7 +439,12 @@
     "Nov2026SymptomCheck": {
       "web": "31894af86004",
       "en": [],
-      "da": [["Noget er galt har Hvad kan det være?:", "Under Der er noget galt finder du nu Hvad kan det være?:"]]
+      "da": [
+        [
+          "Noget er galt har Hvad kan det være?:",
+          "Under Der er noget galt finder du nu Hvad kan det være?:"
+        ]
+      ]
     },
     "Nov2026SpeciesFacts": {
       "web": "450b8c7f7310",

@@ -1,5 +1,7 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.photos.Crop
+import app.stikling.core.photos.photoCrop
 import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
@@ -20,7 +22,7 @@ import kotlinx.serialization.json.*
 
 enum class Progress { Active, Finished, All }
 
-data class BatchPhoto(val id: String, val takenAt: Instant?, val description: String?)
+data class BatchPhoto(val id: String, val takenAt: Instant?, val description: String?, val crop: Crop? = null)
 
 /** Only the record store holds a complete record. These values are for display. */
 class Batch internal constructor(
@@ -120,7 +122,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             val data = raw.data
             val subject = data.id("subjectId") ?: return@select null
             if (subject !in ids || !data.ownEntry()) return@select null
-            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
+            (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"), data.photoCrop())
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },

@@ -58,6 +58,12 @@ class PhotoBitmapCacheTest {
     }
 
     @Test
+    fun comparingPanoramasLimitsBothDecodedDimensions() {
+        assertEquals(16, PhotoBitmapCache.sampleSize(30000, 800, 1280))
+        assertEquals(8, PhotoBitmapCache.sampleSize(9000, 12000, 1280))
+    }
+
+    @Test
     fun sampleSizeKeepsTheShortSideOfPortraitAndLandscapePhotosAtTheTarget() {
         for ((width, height) in listOf(1200 to 1600, 1600 to 1200)) {
             assertEquals(1, PhotoBitmapCache.sampleSize(width, height, 768))
