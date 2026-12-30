@@ -52,6 +52,17 @@ class WishScreenTest {
     }
 
     @Test
+    fun aPriceIsWrittenWithTheDecimalSignOfTheLanguageAndKeptAsItIsStored() {
+        val stored = row("""{"id":"${id(1)}","name":"Hoya","mostToPay":79.50}""")
+        val s = WishScreenLoader.read(mapOf("wishes" to listOf(stored)), zone, "da", labels)
+        for ((language, price) in listOf("da" to "79,5", "en" to "79.5")) {
+            assertEquals(price, s.list(language, CollectionRole.Editor).open.single().price)
+            assertTrue(price in WishScreenRules.share(s.wishes, language, share, WishShareOptions(price = true)))
+        }
+        assertEquals("79.50", (s.wishes.single().form.mostToPay as JsonPrimitive).content)
+    }
+
+    @Test
     fun suggestsNamesFromTheSameCatalogAndPersonalCollectionAsCore() {
         val c=wireJson.parseToJsonElement(goldenVectors("wish-screen")).jsonObject.rows("cases").single { "languages" in it.getValue("input").jsonObject }
         val i=c.getValue("input").jsonObject; val e=c.getValue("expected").jsonObject

@@ -6430,7 +6430,7 @@
           "Trækul",
           "Soil"
         ],
-        "recipe": "Bark 10.51%, Soil 20%",
+        "recipe": "Bark 10,51%, Soil 20%",
         "total": "32.505",
         "percentAddsUp": false,
         "canMeasureOut": true,
@@ -6438,7 +6438,7 @@
           "0.3615882642189804950008195378",
           "0.6884117357810195049991804622"
         ],
-        "volumeText": "1.1 L",
+        "volumeText": "1,1 L",
         "links": [
           "abcdef00-1234-4567-89ab-000000000080",
           "abcdef00-1234-4567-89ab-000000000081",
@@ -9653,7 +9653,7 @@
           "Trækul",
           "Soil"
         ],
-        "recipe": "1 × Bark, -0.5 × Soil",
+        "recipe": "1 × Bark, -0,5 × Soil",
         "total": "2.5",
         "percentAddsUp": true,
         "canMeasureOut": true,

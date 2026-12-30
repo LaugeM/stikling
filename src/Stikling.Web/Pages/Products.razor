@@ -327,7 +327,7 @@ else
         foreach (var amount in product.Nutrients)
         {
             listed.Add(amount.Nutrient);
-            texts[amount.Nutrient] = Doses.Number(amount.Percent);
+            texts[amount.Nutrient] = TypedNumber.Show(amount.Percent) ?? "";
         }
     }
 

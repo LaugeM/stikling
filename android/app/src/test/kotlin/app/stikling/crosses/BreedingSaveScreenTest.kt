@@ -100,6 +100,10 @@ class BreedingSaveScreenTest {
         ui.onNodeWithText(w.t("ErrAmount"), useUnmergedTree = true).assertIsDisplayed()
         assertNull(arrived)
         runBlocking { assertEquals(JsonPrimitive(3), app.records.open().find(cross.key)!!.data["seedAmount"]) }
+        type(field, "1,125")
+        click(w.t("Save"))
+        ui.waitUntil(10_000) { ui.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Error, w.t("NumberGrouped")) and hasText(field)).fetchSemanticsNodes().isNotEmpty() }
+        runBlocking { assertEquals(JsonPrimitive(3), app.records.open().find(cross.key)!!.data["seedAmount"]) }
         type(field, "1,5")
         click(w.t("Save"))
         verify("crosses", "seedAmount", JsonPrimitive(1.5))

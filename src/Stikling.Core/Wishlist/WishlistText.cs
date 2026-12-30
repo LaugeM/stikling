@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Text;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
+using Stikling.Core.Text;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
 
@@ -35,7 +35,7 @@ public static class WishlistText
             if (options.Notes && wish.Notes?.Trim() is { Length: > 0 } notes)
                 text.Append("\n  ").Append(notes.ReplaceLineEndings(" "));
             if (options.MostToPay && wish.MostToPay is { } price)
-                text.Append("\n  ").Append(F(Strings.Shared.WishlistTextWouldPay, price.ToString("0.##", CultureInfo.InvariantCulture)));
+                text.Append("\n  ").Append(F(Strings.Shared.WishlistTextWouldPay, ShownNumber.Of(price)));
         }
 
         if (options.AppLine)

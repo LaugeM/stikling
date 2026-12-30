@@ -40,6 +40,16 @@ class FeedCatalogueRecoveryTest {
         assertEquals(obj("""{"nutrient":"Iron","percent":0.75,"futureNote":"also keep"}"""), rows[1])
     }
 
+    @Test fun aNutrientOpensWithEveryDecimalAndTypingItAgainWithACommaKeepsIt() {
+        val prior = stored()
+        val before = FeedScreenRules.productNutrients(prior.data)
+        assertEquals("1.2345", before.text.values.first())
+        val typed = before.copy(text = before.text.mapValues { it.value.replace('.', ',') })
+        val action = FeedScreenActions(ctx, CollectionRole.Editor)
+        val edit = action.saveProduct(obj("{}"), typed, prior) as RecordWrite.Edit
+        assertEquals(prior.data["nutrients"], prior.edit(edit.edits).data["nutrients"])
+    }
+
     @Test fun aProductWithAnUnreadableDoseNeverReachesTheView() {
         val bad = obj("""{"id":"$id","name":"Synthetic","per":null}""")
         assertFailsWith<IllegalArgumentException> {

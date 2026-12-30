@@ -12,6 +12,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
 import app.stikling.core.today.sortName
@@ -103,7 +104,7 @@ class PropagationSheetLoader(
             Room.list(places, plants, standing, language), choices, pots(),
             store.personalUnits(person, zone).inches,
             live(RecordKinds.soilMixes.name)
-                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.batchPresent("retiredOn")) },
+                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data, language), data.batchPresent("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
             MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), isDanish(language)),
@@ -168,15 +169,15 @@ suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, 
     .filterNot { it.batchPresent("deletedAt") }.maxByOrNull { it.webField("updatedAt").string.orEmpty() }
     ?.webField("lengths").string == "Inches"
 
-/** `SoilMix.Recipe`: what is in it, in the order of the mix. */
-internal fun soilMixRecipe(mix: JsonObject): String {
+/** `SoilMix.Recipe`: what is in it, in the order of the mix, with the amounts as [language] writes them. */
+internal fun soilMixRecipe(mix: JsonObject, language: String): String {
     val unit = mix.webField("unit").string
     return (mix.webField("ingredients") as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
         val name = ingredient.webField("name").string?.trim()?.ifEmpty { null } ?: return@mapNotNull null
         val amount = (ingredient.webField("amount") as? JsonPrimitive)?.doubleOrNull
         when {
-            unit == "Parts" && amount != null -> "${twoDecimals(amount)} × $name"
-            unit == "Percent" && amount != null -> "$name ${twoDecimals(amount)}%"
+            unit == "Parts" && amount != null -> "${shownNumber(twoDecimals(amount), language)} × $name"
+            unit == "Percent" && amount != null -> "$name ${shownNumber(twoDecimals(amount), language)}%"
             else -> name
         }
     }.joinToString(", ")

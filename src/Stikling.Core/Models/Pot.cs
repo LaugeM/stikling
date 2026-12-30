@@ -214,7 +214,10 @@ public sealed class Pot : Entity
         _ => Strings.Supplies.PotColourPatterned
     };
 
-    /// <summary>A number without trailing zeros, so 13 stays "13" and 5.8 stays "5.8".</summary>
+    /// <summary>
+    /// A number without trailing zeros, so 13 stays "13" and 5.8 stays "5.8". It is part of <see cref="StoredName"/>,
+    /// which is saved, so it has a point in every language. <see cref="Lengths.Cm"/> is the one for showing.
+    /// </summary>
     public static string Size(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     public Pot Copy() => (Pot)MemberwiseClone();

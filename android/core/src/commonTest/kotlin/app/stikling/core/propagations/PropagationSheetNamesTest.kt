@@ -30,16 +30,23 @@ open class PropagationSheetNamesTest {
         override suspend fun find(key: RecordKey) = list(key.space, key.kind).firstOrNull { it.key.id == key.id }
     }
 
-    private suspend fun sheet(): PropagationSheetData {
+    private suspend fun sheet(language: String = "en"): PropagationSheetData {
         put("propagations", 1, """"startedOn":"2026-01-03","stage":"Started","parentPlantId":"${id(10)}"""")
         return assertNotNull(PropagationSheetLoader(store, space, person, TimeZone.UTC)
-            .load(id(1), CollectionRole.Editor, null, "en"))
+            .load(id(1), CollectionRole.Editor, null, language))
     }
 
     @Test
     fun careCanBeStoredByNumber() = runTest {
         put("propagationCareLogs", 50, """"propagationId":"${id(1)}","occurredOn":"2026-01-05","kind":1""")
         assertEquals(PropagationCareKind.ChangedWater, sheet().care.single().kind)
+    }
+
+    @Test
+    fun aMixIsWrittenWithTheDecimalSignOfTheLanguage() = runTest {
+        put("soilMixes", 30, """"name":"Chunky","unit":"Parts","ingredients":[{"name":"Bark","amount":2.5},{"name":"Soil","amount":1}]""")
+        assertEquals("2,5 × Bark, 1 × Soil", sheet("da").mixes.single().recipe)
+        assertEquals("2.5 × Bark, 1 × Soil", sheet("en").mixes.single().recipe)
     }
 
     @Test

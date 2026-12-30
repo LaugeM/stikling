@@ -8,6 +8,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.wireJson
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
@@ -19,7 +20,8 @@ object SoilMixPageRules {
     val units = listOf("None","Parts","Percent")
     fun warning(plants: Int, cuttings: Int) = when { cuttings > 0 -> SoilWarning.PlantsAndCuttings
         plants > 0 -> SoilWarning.Plants; else -> SoilWarning.None }
-    fun volumeLabel(litres: String) = SoilNumbers.volume(requireNotNull(storedDecimal(JsonPrimitive(litres))))
+    fun volumeLabel(litres: String, language: String) =
+        shownNumber(SoilNumbers.volume(requireNotNull(storedDecimal(JsonPrimitive(litres)))), language)
     fun litres(amount: String?, millilitres: Boolean): String? {
         // Input can be incomplete while the person types. The stored-record reader stays strict.
         val n = try { storedDecimal(amount?.let(::JsonPrimitive)) } catch (_: IllegalArgumentException) { return null }

@@ -4,6 +4,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.FoldedText
 import app.stikling.core.model.SearchText
+import app.stikling.core.text.shownNumber
 import app.stikling.core.today.sortName
 import kotlin.time.Instant
 
@@ -43,8 +44,19 @@ class SearchIndex internal constructor(
         val text: String,
         val extras: List<Extra> = emptyList(),
         val opens: String = ownerId,
+        private val showsNumbers: Boolean = false,
     ) {
         val folded: FoldedText = FoldedText.from(text)
+
+        /**
+         * The word as it stands in the text, or null when it isn't there. A line the app wrote shows its numbers
+         * with the sign of the language, so "7.5" also finds "7,5" there in Danish.
+         */
+        fun inText(word: String, language: String): String? {
+            if (word in folded.text) return word
+            if (!showsNumbers || word.none { it in '0'..'9' }) return null
+            return shownNumber(word, language).takeIf { it in folded.text }
+        }
     }
 
     /**
@@ -92,8 +104,13 @@ class SearchIndex internal constructor(
         for (note in notes) {
             var reason: String? = null
             var all = true
+            val inText = mutableListOf<String>()
             for (word in words) {
-                if (word in note.folded.text) continue
+                val written = note.inText(word, language)
+                if (written != null) {
+                    inText += written
+                    continue
+                }
                 val extra = note.extras.firstOrNull { it.matches(word) }
                 if (extra == null) {
                     all = false
@@ -103,7 +120,7 @@ class SearchIndex internal constructor(
             }
             if (!all) continue
 
-            val snippet = TextSnippet.around(note.text, note.folded, words)
+            val snippet = TextSnippet.around(note.text, note.folded, inText)
             found += SearchItem(
                 kind = SearchKind.Note,
                 id = note.recordId,
