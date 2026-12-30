@@ -1,0 +1,110 @@
+package app.stikling.core.plants
+
+import app.stikling.core.fields.OwnFieldWrites
+import app.stikling.core.model.*
+import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.PlantActionWrites
+import app.stikling.core.plantform.PlantFormSave
+import app.stikling.core.plantform.PlantLookups
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.latestSettings
+import app.stikling.core.today.*
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.*
+
+sealed interface PlantBatch {
+    data class Care(val entry: PlantCareEntry) : PlantBatch
+    data class Note(val text: String) : PlantBatch
+    data class Tags(val names: List<String>) : PlantBatch
+    data class Field(val id: String?, val value: String?) : PlantBatch
+    data class Move(val place: String) : PlantBatch
+    data class Status(val status: PlantStatus, val pots: String) : PlantBatch
+    data object Quarantine : PlantBatch
+    data object Checked : PlantBatch
+}
+
+class SelectionChanged(val current: Map<String, String>) : Exception()
+class SelectionGone : Exception()
+
+/** Keep the revision from the moment of selection, even if a pull redraws the cards before saving. */
+internal fun JsonObject.listVersion() = text("updatedAt").orEmpty() + "/" + hashCode()
+val PlantRow.listVersion get() = data.listVersion()
+val PlantRow.innerPot get() = guid(data.text("innerPotId")) != null
+val PlantRow.outerPot get() = guid(data.text("outerPotId")) != null
+
+data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: List<String> = emptyList())
+
+/** Caller holds the pull lock through planning and saving. No writes escape when one plant fails. */
+suspend fun RecordStore.planBatch(
+    context: WriteContext, person: RecordSpace, role: CollectionRole, versions: Map<String, String>,
+    action: PlantBatch, danish: Boolean, quick: Boolean = false,
+): BatchResult {
+    require(versions.isNotEmpty())
+    require(role == CollectionRole.Editor || role == CollectionRole.Helper && quick && versions.size == 1 &&
+        (action is PlantBatch.Care || action is PlantBatch.Note))
+    val space = context.space
+    require(space.owner == RecordOwner.Collection)
+    val plants = list(space, "plants")
+    val byId = plants.associateBy { it.key.id }
+    val chosen = versions.keys.map { id ->
+        byId[id]?.takeUnless { it.data.isDeleted() || it.data.webField("livesElsewhere") == JsonPrimitive(true) }
+            ?: throw SelectionGone()
+    }
+    val current = chosen.associate { it.key.id to it.data.listVersion() }
+    if (versions != current) throw SelectionChanged(current)
+    val ids = versions.keys.toList()
+    val today = context.now.toLocalDateTime(context.zone).date
+    var cameIn = emptyList<String>()
+    val writes = when (action) {
+        is PlantBatch.Care -> {
+            val more = listOf("careLogs", "feeds", "products", "ownCareKinds").flatMap { list(space, it) }
+            PlantCareWrites(context, role, chosen + more).logMany(ids, action.entry).writes
+        }
+        is PlantBatch.Note -> PlantLogWrites(context, role).addNote(ids, action.text)
+        is PlantBatch.Tags -> PlantActionWrites.addTags(chosen, action.names, role, context)
+        is PlantBatch.Field -> if (action.id == null) PlantActionWrites.setRaised(chosen, action.value, role, context)
+            else OwnFieldWrites(list(space, "ownFields"), chosen, context, role, danish)
+                .setValue(action.id, ids, action.value).writes
+        is PlantBatch.Status -> {
+            val changes = buildJsonObject {
+                put("status", action.status.name)
+                put("potsTaken", action.pots)
+            }
+            // A selected companion gets its own change, otherwise it follows its host once.
+            val others = plants.filterNot { it.key.id in versions }
+            chosen.filterNot { it.data.text("status")?.equals(action.status.name, true)
+                ?: (action.status == PlantStatus.Active) }.flatMap {
+                FullPlantFormWrites.setStatus(it, changes, others, role, context)
+            }
+        }
+        is PlantBatch.Move, PlantBatch.Quarantine -> {
+            val reader = RecordReader(context.zone)
+            val places = Places(list(space, "places").mapNotNull { reader.decode<Place>(it.data, keepMerges = true) })
+            val lights = list(space, "growLights").mapNotNull { reader.decode<GrowLight>(it.data) }
+            val lookups = PlantLookups(places, lights)
+            if (action is PlantBatch.Move) {
+                val to = places.find(action.place)?.id ?: throw SelectionGone()
+                cameIn = chosen.filter {
+                    it.data.day("quarantinedSince") == null &&
+                        PlantActionWrites.cameInside(guid(it.data.text("placeId")), to, places)
+                }.map { it.key.id }
+                PlantActionWrites.move(chosen, to, lookups, role, context)
+            } else {
+                val days = SettingsReader(latestSettings(person, context.zone)?.data).number("quarantineDays")
+                    ?.takeIf { it > 0 } ?: 14
+                chosen.filter { it.data.day("quarantinedSince") == null }.flatMap {
+                    PlantActionWrites.setQuarantine(it, today, days, lookups, role, context)
+                }
+            }
+        }
+        PlantBatch.Checked -> ids.map { PlantFormSave.plantCheck(it, today, context) }
+    }
+    val count = when (action) {
+        is PlantBatch.Care, is PlantBatch.Note, PlantBatch.Checked -> ids.size
+        else -> writes.filterIsInstance<RecordWrite.Edit>().count { it.key.kind == "plants" && it.key.id in versions }
+    }
+    return BatchResult(writes, count, cameIn)
+}
