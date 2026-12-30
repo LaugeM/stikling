@@ -22,7 +22,7 @@ Crosses and seeds under More opens the cross log, seed lots and stored pollen. T
 
 Select plants or propagations for labels, or print one from its page. Android can share PNGs with a label maker or print tape and sheets, including partially used sticker sheets. QR codes open the web app.
 
-Find the name from a photo is beside the name search on plant and propagation forms and under missing or unsure names on their pages. It needs a connection and a signed-in editor. Stikling sends a JPEG without location data through its own API to Pl@ntNet. Tap a suggestion to fill the form or save a guess on the page. A new photo only goes into the collection if you choose to keep it. On a form it is added when you save, and it keeps the day it was taken.
+Find the name from a photo is beside the name search on plant and propagation forms and under missing or unsure names on their pages. It needs a connection and a signed-in editor. Stikling sends a JPEG without location data through its own API to Pl@ntNet. Tap a suggestion to fill the form or save a guess on the page. A new photo only goes into the collection if you choose to keep it. On a form it is added when you save, and it keeps the day it was taken. If there is no room to keep a photo from the camera, it waits under Add photos after the next start.
 
 On a plant with cf., aff. or sp. in its name, Check the name records the day, how you checked and an optional photo of that plant. This works offline. Every check stays in the history.
 
