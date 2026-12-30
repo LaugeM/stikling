@@ -395,6 +395,11 @@ private fun BatchList(
                 }
             }
         }
+        if (search.isNotEmpty() || progress != Progress.Active) item {
+            TextButton(onClick = { onFilter("", Progress.Active) }) {
+                Text(stringResource(R.string.prop_list_clear_filters))
+            }
+        }
         if (rows.isEmpty()) item {
             Text(stringResource(when {
                 search.isNotBlank() -> R.string.prop_list_no_match
