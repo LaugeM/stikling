@@ -73,6 +73,25 @@ class TodayLatelyTest {
     }
 
     @Test
+    fun matchingPlantAndBatchIdsOpenTheirOwnPagesAndOrphansDoNotUseUpTheEightPlaces() {
+        val data = TodayData(
+            plants = listOf(Plant(id(1), nickname = "Fern")),
+            propagations = listOf(Propagation(id(1), nickname = "Jar")),
+            entries = (1..8).map {
+                entry(100 + it, 1, "Plant note", "2026-12-16T09:00:00Z")
+            } + entry(20, 1, "Batch note", "2026-12-17T09:00:00Z", subjectType = SubjectType.Propagation),
+        )
+        val both = build(data).lately
+        assertEquals("Jar", both.first().name)
+        assertEquals("propagation:${id(1)}", both.first().page)
+        assertEquals("Fern", both[1].name)
+        assertEquals("plant:${id(1)}", both[1].page)
+        val plantsOnly = build(data.copy(propagations = emptyList())).lately
+        assertEquals(8, plantsOnly.size)
+        assertTrue(plantsOnly.all { it.summary == "Plant note" })
+    }
+
+    @Test
     fun latelyShowsAtMostEight() {
         val data = TodayData(
             plants = listOf(Plant(id(1), nickname = "Fern")),

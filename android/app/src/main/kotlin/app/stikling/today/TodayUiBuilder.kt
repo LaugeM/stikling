@@ -8,6 +8,7 @@ import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
 import app.stikling.core.care.GrowingSeason
+import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.care.WateringForm
 import app.stikling.core.care.WateringGuess
@@ -189,15 +190,23 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         inches: Boolean, zone: TimeZone,
     ): List<LatelyUi> {
         // Only what's still here: an entry left behind by a deleted plant has nowhere to go
-        val subjects = (plants + propagations).associateBy { it.id }
+        val plantsById = plants.associateBy { it.id }
+        val batchesById = propagations.associateBy { it.id }
+        fun subjectOf(entry: TimelineEntry): Subject? = when (entry.subjectType) {
+            SubjectType.Plant -> plantsById[entry.subjectId]
+            SubjectType.Propagation -> batchesById[entry.subjectId]
+            else -> null
+        }
+        // An imported batch can share a plant's id. Reject orphans before taking the newest eight.
         val entries = TodayBoard.recentActivity(
-            data.entries, subjects.keys, TodayBoard.latelySince(day, zone), referencePhotoIds = data.referencePhotoIds,
+            data.entries.filter { subjectOf(it) != null }, plantsById.keys + batchesById.keys,
+            TodayBoard.latelySince(day, zone), referencePhotoIds = data.referencePhotoIds,
         )
         if (entries.isEmpty()) return emptyList()
         val diary = DiaryText(resources, language, inches)
         val propagationText = PropagationText(resources, inches)
         return entries.mapNotNull { entry ->
-            val subject = subjects[entry.subjectId] ?: return@mapNotNull null
+            val subject = subjectOf(entry) ?: return@mapNotNull null
             val name = if (subject is Plant) names.plant(subject) else names.propagation(subject as Propagation)
             val lines = entry.lines.orEmpty().map { lineJson.encodeToJsonElement(HistoryLine.serializer(), it) as JsonObject }
             val written = if (subject is Plant) diary.lines(entry.text, lines, entry.kind, entry.event)
