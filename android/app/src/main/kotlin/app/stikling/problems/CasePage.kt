@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val open = view.case.isOpen
     // How many catches there were when the count under way was started. A count that added one can lead to a question.
     var countedFrom by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Treating again answers it, so it isn't asked about the same count when the case is watched once more
+    LaunchedEffect(view.isCheck, countedFrom) { if (!view.isCheck) countedFrom = null }
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))

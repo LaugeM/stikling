@@ -311,6 +311,14 @@ class SymptomPageTest {
         tap("Back")
         waitFor("Count trap")
         app.onNodeWithText(askOne).assertDoesNotExist()
+
+        // Nor is it asked about the same count when the case is watched once more
+        tap("Edit")
+        waitFor("Watching")
+        tap("Watching")
+        tap("Save")
+        waitFor("Log check")
+        app.onNodeWithText(askOne).assertDoesNotExist()
     }
 
     @Test
