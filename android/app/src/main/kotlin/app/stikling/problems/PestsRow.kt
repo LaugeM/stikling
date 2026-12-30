@@ -7,8 +7,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,9 +39,10 @@ internal fun PestsRow(open: Int, onOpen: () -> Unit) {
 @Composable
 internal fun PestsRow(collection: CollectionView?, records: suspend () -> RecordStore, onOpen: () -> Unit) {
     // Keep the count during a refresh, never while a different collection is being read.
-    val open = if (collection == null) 0 else key(collection.space) {
-        produceState(0, collection.revision) {
-            value = try {
+    val open = remember(collection?.space) { mutableIntStateOf(0) }
+    LaunchedEffect(open, collection?.revision) {
+        if (collection != null) {
+            open.intValue = try {
                 withContext(Dispatchers.Default) { openCount(records(), collection.space, TimeZone.currentSystemDefault()) }
             } catch (e: CancellationException) {
                 throw e
@@ -49,7 +51,7 @@ internal fun PestsRow(collection: CollectionView?, records: suspend () -> Record
                 Log.e("PestsRow", "Counting the open cases failed: ${e.javaClass.name}")
                 0
             }
-        }.value
+        }
     }
-    PestsRow(open, onOpen)
+    PestsRow(open.intValue, onOpen)
 }
