@@ -29,6 +29,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Hands a link to a shared plant or cutting to the app that is already open. It has a task of its
+             own, since the first activity in a task decides whether recent apps shows it. -->
+        <activity
+            android:name=".receiving.ReceiveActivity"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="stikling.app" android:pathPrefix="/received/" />
+            </intent-filter>
+        </activity>
+
         <!-- Sign-in comes back through the verified App Link only. This replaces AppAuth's
              declaration, which would also take a custom scheme any app could claim. -->
         <activity

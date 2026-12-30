@@ -49,6 +49,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Collection, R.string.breeding_nav_book, CrossBookPage),
     MoreEntry(MoreGroup.Collection, R.string.more_propagation_results, PropagationResultsDestination),
     MoreEntry(MoreGroup.Collection, R.string.photos_title),
+    MoreEntry(MoreGroup.Collection, R.string.receive_title, ReceivePage()),
     MoreEntry(MoreGroup.Collection, R.string.prop_tl_kind_flowering, FloweringPage),
     MoreEntry(MoreGroup.Collection, R.string.collection_title, YourCollectionPage),
     MoreEntry(MoreGroup.Collection, R.string.today_stocktake, MoreDestination.Stocktake, editorOnly = true),
@@ -74,6 +75,7 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.plant_form_fields, OwnFieldsDestination, editorOnly = true),
+    MoreEntry(MoreGroup.Settings, R.string.publish_title, PublicDestination),
     MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
 

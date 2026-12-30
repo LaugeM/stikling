@@ -134,7 +134,7 @@ class PhoneTransferTest {
             // What waited still waits, and the cursor belongs to the records it came with.
             assertEquals(1, store.pending(home, setOf("plants"), 10, null).size)
             assertEquals(SyncState(42, "plants"), store.syncState(home))
-            assertEquals("Sam", LocalRemoval(store, phone.media()) {}.people().single().name)
+            assertEquals("Sam", LocalRemoval(store, phone.media(), {}).people().single().name)
         }
         assertArrayEquals(byteArrayOf(1), phone.media().photo(main, id(1), PhotoSize.Full))
         assertArrayEquals(byteArrayOf(2), phone.media().photo(main, id(1), PhotoSize.Thumbnail))
@@ -636,7 +636,7 @@ class PhoneTransferTest {
         }
         val new = Phone("new6")
         send(old, new)
-        new.records { LocalRemoval(it, new.media()) {}.finish() }
+        new.records { LocalRemoval(it, new.media(), {}).finish() }
         assertEquals(setOf(main), new.media().spaces())
         assertEquals(300, new.plants().size)
     }

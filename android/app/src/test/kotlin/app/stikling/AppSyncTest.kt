@@ -101,6 +101,9 @@ class AppSyncTest {
     private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
     private var refused = ""
+    /** Tag renames waiting for the main collection, and what happens when they are sent. */
+    private var renames = setOf<String>()
+    private var sendRenames: () -> Unit = {}
     /** The cursor of each pull of the main collection. */
     private val pulls = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
@@ -205,6 +208,8 @@ class AppSyncTest {
                 freeFailed = { freeFailures += it },
                 adoptFailed = { adoptFailures += it },
                 forget = { choices.remove(it.id) },
+                sendPageRenames = { _, _, id -> if (id == home) sendRenames() },
+                pageRenames = { if (it == own) renames else emptySet() },
             )
             try {
                 sync.block()
@@ -272,6 +277,43 @@ class AppSyncTest {
         assertEquals(other, finished().active?.personId)
         assertEquals(listOf(true, false), widgetClears)
         ifCurrent(first) { error("The same collection belongs to a different account now.") }
+    }
+
+    @Test
+    fun receivingACopyWaitsForWhatWasSavedOnAnotherDevice() = exercise {
+        shown()
+        val active = checkNotNull(finished().active)
+        incoming = """{"kind":"plants","data":$raw}"""
+        assertTrue(pullNow(active))
+        assertEquals(id(7), store.list(own, "plants").single().key.id)
+        before = { throw IOException("offline") }
+        assertFalse(pullNow(active))
+        session.signOut()
+        assertFalse(pullNow(active))
+        assertTrue(pullNow(active()))
+    }
+
+    @Test
+    fun theSyncBeforeSavingACopyCanBeCancelled() = exercise {
+        shown()
+        val active = checkNotNull(finished().active)
+        val syncing = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        before = {
+            syncing.complete(Unit)
+            resume.await()
+            null
+        }
+        kotlinx.coroutines.coroutineScope {
+            val pulled = async { pullNow(active) }
+            syncing.await()
+            pulled.cancel()
+            pulled.join()
+        }
+        // Only the wait ends. The sync itself goes on.
+        assertTrue(state.value.running)
+        resume.complete(Unit)
+        assertFalse(state.first { !it.running }.failed)
     }
 
     @Test
@@ -366,6 +408,21 @@ class AppSyncTest {
         assertEquals(pushes.first(), pushes.last())
         assertFalse(store.isPending(plant.key))
         assertTrue(store.onlyHere(own).records.isEmpty())
+    }
+
+    @Test
+    fun aRefusedRecordDoesNotHoldTagRenamesBackAndOneNotSentCountsAsWaiting() = exercise {
+        renames = setOf("1 a")
+        sendRenames = { throw IOException("offline") }
+        shown()
+        finished()
+        assertEquals(1, state.value.pending)
+        store.saveLocal(listOf(record("plants", raw, own)))
+        refused = """{"index":0,"reason":"Not this one."}"""
+        sendRenames = { renames = emptySet() }
+        refreshed()
+        assertEquals(1, pushes.size)
+        assertTrue(renames.isEmpty())
     }
 
     @Test

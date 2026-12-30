@@ -67,7 +67,8 @@ internal class TagsViewModel(application: Application) : AndroidViewModel(applic
                 val currentSession = session ?: run {
                     val store = openStore()
                     if (!current()) return@launch
-                    TagsSession(store, active, isCurrent = ::current, saved = { app.sync.localWrite(active) }).also {
+                    TagsSession(store, active, isCurrent = ::current, saved = { app.sync.localWrite(active) },
+                        queueRename = { rename, at -> app.pageRenames.add(active.space, rename, at) }).also {
                         session = it
                         owner = active
                     }
