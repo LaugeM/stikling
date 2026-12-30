@@ -600,8 +600,10 @@ class PlantFormScreenTest {
         openPlant()
         editFern()
         staysAndThenLeaves { tap("Today") }
-        // The tab it is on keeps it, and with nothing changed no one is asked
-        openPlant()
+        // The tab it is on keeps it, and with nothing changed no one is asked.
+        // The plant itself is still open in the tab, so there is no list to find it in.
+        tap("Plants")
+        await(hasContentDescription("Edit plant"))
         ui.onNodeWithContentDescription("Edit plant").performClick()
         await(hasSetTextAction() and hasText("Genus"))
         tap("Plants")
