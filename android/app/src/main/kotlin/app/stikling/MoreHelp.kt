@@ -76,8 +76,17 @@ internal fun MoreHelpRows(onOpen: (MoreDestination) -> Unit, signedIn: Boolean =
     }
     HelpRow(R.string.more_migrate, { onOpen(MoreDestination.Migration) })
     HelpRow(R.string.more_report, { onOpen(MoreDestination.Report) })
+    BrowserRow(R.string.more_privacy, "$WebAppUrl/privacy")
     HelpRow(R.string.more_delete, { noBrowser = !context.tryToOpen(deletionInstructions()) }, R.string.more_delete_hint)
     if (noBrowser) HelpMessage(stringResource(R.string.more_no_browser, DeletionPage))
+}
+
+@Composable
+private fun BrowserRow(@StringRes title: Int, url: String) {
+    val context = LocalContext.current
+    var failed by rememberSaveable(url) { mutableStateOf(false) }
+    HelpRow(title, { failed = !context.tryToOpen(browserLink(url)) })
+    if (failed) HelpMessage(stringResource(R.string.more_no_browser, url))
 }
 
 /** A row on the More page. */
