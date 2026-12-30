@@ -96,5 +96,5 @@
   <string name="story_family_tree_link">family tree</string>
   <string name="story_see_family_tree">See the family tree</string>
   <string name="story_share_and_print">Share and print</string>
-  <string name="story_share_print_hint">Label and story</string>
+  <string name="story_share_print_hint">Picture, video, link, label and story</string>
 </resources>

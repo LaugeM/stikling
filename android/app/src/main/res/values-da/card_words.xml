@@ -1,0 +1,89 @@
+<resources>
+    <string name="card_words_type_cutting">Stikling</string>
+    <string name="card_words_type_corm">Knold</string>
+    <string name="card_words_type_offset">Aflægger</string>
+    <string name="card_words_type_seed">Frø</string>
+    <string name="card_words_type_division">Deling</string>
+    <string name="card_words_type_air_layer">Luftaflægger</string>
+    <string name="card_words_type_leaf">Bladstikling</string>
+    <string name="card_words_type_other">Ny plante</string>
+    <string name="card_words_type_from_my">%1$s fra %2$s</string>
+    <string name="card_words_line">%1$s, %2$s.</string>
+    <string name="card_words_join">%1$s, %2$s</string>
+    <string name="card_words_first_roots">første rødder på dag %1$d%2$s</string>
+    <string name="card_words_first_seedling">første kimplante på dag %1$d%2$s</string>
+    <string name="card_words_rooted_in">slog rødder på %1$s%2$s</string>
+    <string name="card_words_came_up_in">spirede på %1$s%2$s</string>
+    <string name="card_words_started_today">startet i dag%1$s</string>
+    <string name="card_words_day_n">dag %1$d%2$s</string>
+    <string name="card_words_some_potted_up">. %1$d af %2$d er pottet op</string>
+    <string name="card_words_it_didnt_make_it">. Den klarede den ikke</string>
+    <string name="card_words_didnt_make_it_after">klarede den ikke efter %1$s%2$s</string>
+    <string name="card_words_didnt_make_it">klarede den ikke%1$s</string>
+    <string name="card_words_potted_up_after">pottet op efter %1$s%2$s</string>
+    <string name="card_words_potted_up">pottet op%1$s</string>
+    <plurals name="card_words_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+    <plurals name="card_words_figure_to_root">
+        <item quantity="one">dag om at slå rødder</item>
+        <item quantity="other">dage om at slå rødder</item>
+    </plurals>
+    <plurals name="card_words_figure_to_come_up">
+        <item quantity="one">dag om at spire</item>
+        <item quantity="other">dage om at spire</item>
+    </plurals>
+    <plurals name="card_words_figure_to_pot_up">
+        <item quantity="one">dag til den blev pottet op</item>
+        <item quantity="other">dage til den blev pottet op</item>
+    </plurals>
+    <plurals name="card_words_figure_it_ran">
+        <item quantity="one">dag den klarede sig</item>
+        <item quantity="other">dage den klarede sig</item>
+    </plurals>
+    <plurals name="card_words_figure_so_far">
+        <item quantity="one">dag indtil nu</item>
+        <item quantity="other">dage indtil nu</item>
+    </plurals>
+    <plurals name="card_words_figure_propagation">
+        <item quantity="one">stikling</item>
+        <item quantity="other">stiklinger</item>
+    </plurals>
+    <plurals name="card_words_figure_days_with_me">
+        <item quantity="one">dag hos mig</item>
+        <item quantity="other">dage hos mig</item>
+    </plurals>
+    <plurals name="card_words_figure_months_with_me">
+        <item quantity="one">måned hos mig</item>
+        <item quantity="other">måneder hos mig</item>
+    </plurals>
+    <plurals name="card_words_figure_years_with_me">
+        <item quantity="one">år hos mig</item>
+        <item quantity="other">år hos mig</item>
+    </plurals>
+    <string name="card_words_propagated_from_my">Formeret fra %1$s</string>
+    <string name="card_words_grown_from_seed">Dyrket fra frø</string>
+    <string name="card_words_a_gift">En gave</string>
+    <string name="card_words_from_a_swap">Fra et bytte</string>
+    <string name="card_words_with_me_since">Hos mig siden %1$s</string>
+    <string name="card_words_medium_soil">\u0020i jord</string>
+    <string name="card_words_medium_orchid_bark">\u0020i orkidébark</string>
+    <string name="card_words_medium_leca">\u0020i LECA</string>
+    <string name="card_words_medium_pon">\u0020i PON</string>
+    <string name="card_words_medium_perlite">\u0020i perlit</string>
+    <string name="card_words_medium_sphagnum">\u0020i sphagnummos</string>
+    <string name="card_words_medium_water">\u0020i vand</string>
+    <string name="card_words_medium_corm_riser">\u0020på et knoldstativ</string>
+    <string name="card_words_photo_day">dag %1$d</string>
+    <string name="card_words_age_first_day">første dag</string>
+    <plurals name="card_words_age_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+    <string name="card_words_age_months">%1$d md.</string>
+    <string name="card_words_age_years">%1$d år</string>
+    <string name="card_words_age_years_months">%1$d år %2$d md.</string>
+    <string name="card_words_acquired_month_format">MMMM yyyy</string>
+    <string name="card_words_acquired_day_format">d. MMM yyyy</string>
+</resources>

@@ -1,0 +1,89 @@
+<resources>
+    <string name="card_words_type_cutting">Cutting</string>
+    <string name="card_words_type_corm">Corm</string>
+    <string name="card_words_type_offset">Offset</string>
+    <string name="card_words_type_seed">Seeds</string>
+    <string name="card_words_type_division">Division</string>
+    <string name="card_words_type_air_layer">Air layer</string>
+    <string name="card_words_type_leaf">Leaf cutting</string>
+    <string name="card_words_type_other">Propagation</string>
+    <string name="card_words_type_from_my">%1$s from my %2$s</string>
+    <string name="card_words_line">%1$s, %2$s.</string>
+    <string name="card_words_join">%1$s, %2$s</string>
+    <string name="card_words_first_roots">first roots on day %1$d%2$s</string>
+    <string name="card_words_first_seedling">first seedling on day %1$d%2$s</string>
+    <string name="card_words_rooted_in">rooted in %1$s%2$s</string>
+    <string name="card_words_came_up_in">came up in %1$s%2$s</string>
+    <string name="card_words_started_today">started today%1$s</string>
+    <string name="card_words_day_n">day %1$d%2$s</string>
+    <string name="card_words_some_potted_up">. %1$d of %2$d potted up</string>
+    <string name="card_words_it_didnt_make_it">. It didn\'t make it</string>
+    <string name="card_words_didnt_make_it_after">didn\'t make it after %1$s%2$s</string>
+    <string name="card_words_didnt_make_it">didn\'t make it%1$s</string>
+    <string name="card_words_potted_up_after">potted up after %1$s%2$s</string>
+    <string name="card_words_potted_up">potted up%1$s</string>
+    <plurals name="card_words_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="card_words_figure_to_root">
+        <item quantity="one">day to root</item>
+        <item quantity="other">days to root</item>
+    </plurals>
+    <plurals name="card_words_figure_to_come_up">
+        <item quantity="one">day to come up</item>
+        <item quantity="other">days to come up</item>
+    </plurals>
+    <plurals name="card_words_figure_to_pot_up">
+        <item quantity="one">day to pot up</item>
+        <item quantity="other">days to pot up</item>
+    </plurals>
+    <plurals name="card_words_figure_it_ran">
+        <item quantity="one">day it ran</item>
+        <item quantity="other">days it ran</item>
+    </plurals>
+    <plurals name="card_words_figure_so_far">
+        <item quantity="one">day so far</item>
+        <item quantity="other">days so far</item>
+    </plurals>
+    <plurals name="card_words_figure_propagation">
+        <item quantity="one">propagation</item>
+        <item quantity="other">propagations</item>
+    </plurals>
+    <plurals name="card_words_figure_days_with_me">
+        <item quantity="one">day with me</item>
+        <item quantity="other">days with me</item>
+    </plurals>
+    <plurals name="card_words_figure_months_with_me">
+        <item quantity="one">month with me</item>
+        <item quantity="other">months with me</item>
+    </plurals>
+    <plurals name="card_words_figure_years_with_me">
+        <item quantity="one">year with me</item>
+        <item quantity="other">years with me</item>
+    </plurals>
+    <string name="card_words_propagated_from_my">Propagated from my %1$s</string>
+    <string name="card_words_grown_from_seed">Grown from seed</string>
+    <string name="card_words_a_gift">A gift</string>
+    <string name="card_words_from_a_swap">From a swap</string>
+    <string name="card_words_with_me_since">With me since %1$s</string>
+    <string name="card_words_medium_soil">\u0020in soil</string>
+    <string name="card_words_medium_orchid_bark">\u0020in orchid bark</string>
+    <string name="card_words_medium_leca">\u0020in LECA</string>
+    <string name="card_words_medium_pon">\u0020in PON</string>
+    <string name="card_words_medium_perlite">\u0020in perlite</string>
+    <string name="card_words_medium_sphagnum">\u0020in sphagnum moss</string>
+    <string name="card_words_medium_water">\u0020in water</string>
+    <string name="card_words_medium_corm_riser">\u0020on a corm riser</string>
+    <string name="card_words_photo_day">day %1$d</string>
+    <string name="card_words_age_first_day">first day</string>
+    <plurals name="card_words_age_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="card_words_age_months">%1$d mo</string>
+    <string name="card_words_age_years">%1$d yr</string>
+    <string name="card_words_age_years_months">%1$d yr %2$d mo</string>
+    <string name="card_words_acquired_month_format">MMMM yyyy</string>
+    <string name="card_words_acquired_day_format">d MMM yyyy</string>
+</resources>

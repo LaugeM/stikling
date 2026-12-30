@@ -212,7 +212,8 @@
     },
     "Dec2026ShareCards": {
       "web": "25efa5b37c22",
-      "leave": "The app doesn't have this yet."
+      "en": "Share a plant or propagation as a picture or a silent time-lapse. A 2:3 card can show how you rooted a cutting. You can also share the plant list as text.",
+      "da": "Del en plante eller stikling som et billede eller en video uden lyd. Et kort i 2:3 kan vise hvordan du fik stiklingen til at slå rødder. Du kan også dele plantelisten som tekst."
     },
     "Dec2026Catalogue": "same",
     "Dec2026OpenedUseBy": "same",
@@ -584,10 +585,7 @@
       "web": "2abb4bab9982",
       "leave": "About a fix in the web app."
     },
-    "Nov2026LeafLog": {
-      "web": "a9c34aa4fc00",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026LeafLog": "same",
     "Nov2026RoundFeed": {
       "web": "82133b4f1b8c",
       "leave": "The app doesn't have this yet."
@@ -619,6 +617,10 @@
   },
   "only in the app": {
     "2026-12": [
+      {
+        "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
+        "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
+      },
       {
         "en": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More.",
         "da": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."

@@ -6,6 +6,7 @@
         <item quantity="other">%1$s new ones</item>
     </plurals>
     <string name="trap_catches_caught">%1$s on the trap in %2$s</string>
+    <string name="trap_catches_caught_no_days">%1$s on the trap</string>
     <string name="trap_catches_about">%1$s, about %2$s a week.</string>
     <string name="trap_catches_plain">%1$s.</string>
     <string name="trap_catches_caption">Caught per week, worked out from each count.</string>

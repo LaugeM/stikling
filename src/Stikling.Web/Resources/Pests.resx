@@ -627,6 +627,10 @@
     <value>{0} on the trap in {1}</value>
     <comment>Part of a sentence about a sticky trap. {0} is a count of new pests, like '3 new ones'. {1} is a count of days, like '5 days'.</comment>
   </data>
+  <data name="CaseCaughtNoDays" xml:space="preserve">
+    <value>{0} on the trap</value>
+    <comment>Part of a sentence about a sticky trap, when the count is on the same day as the last one. {0} is a count of new pests, like '3 new ones'.</comment>
+  </data>
   <data name="CaseNew_One" xml:space="preserve">
     <value>{0} new one</value>
     <comment>A count of new pests on a trap.</comment>

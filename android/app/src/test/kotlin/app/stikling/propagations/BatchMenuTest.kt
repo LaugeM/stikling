@@ -459,7 +459,7 @@ class BatchMenuTest {
         show()
         menu("Delete propagation")
         await(hasText("Delete the propagation?"))
-        assertTheQuestionIsReadToTheEnd("You can't put a deleted propagation back.")
+        assertTheQuestionIsReadToTheEnd("You can put it back from Recently removed under More within 30 days.")
     }
 
     @Test

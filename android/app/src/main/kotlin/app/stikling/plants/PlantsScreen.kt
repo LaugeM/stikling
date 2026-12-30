@@ -42,7 +42,10 @@ import app.stikling.largeText
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
+import app.stikling.share.PlantListShareSheet
+import app.stikling.share.plantsToShare
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +93,21 @@ internal fun PlantsScreen(
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        // Keep the scope of a selected share even if sync removes the last picked plant.
+        var shareSelection by rememberSaveable { mutableStateOf<List<String>?>(null) }
+        val shareOpen = shareSelection != null
+        var everyday by remember { mutableStateOf<EverydayNameBook?>(null) }
+        LaunchedEffect(language, shareOpen) {
+            if (shareOpen && everyday == null) {
+                try {
+                    everyday = app.names.everyday(language)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The botanical names alone still make a usable list.
+                }
+            }
+        }
         LaunchedEffect(canEdit) {
             if (!canEdit && sync.value.active?.space == view.space) {
                 selecting = false
@@ -170,6 +188,11 @@ internal fun PlantsScreen(
                                     }
                                     if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
                                         Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
+                                    }
+                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked else emptyList() },
+                                        enabled = visible.isNotEmpty() || picked.isNotEmpty(),
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.plant_list_share_as_text))
                                     }
                                     // Everyone can see all the photos, as on the web
                                     if (!selecting) TextButton(onClick = { pages = listOf(allPhotosPage()) },
@@ -267,6 +290,15 @@ internal fun PlantsScreen(
                             pages = listOf(labelsPage(plants = list.rows.filter { it.plant.id in picked }
                                 .map { it.plant.id }.joinToString(",")))
                         },
+                    )
+                }
+                shareSelection?.let { selection ->
+                    PlantListShareSheet(
+                        plants = remember(list, visible, selection) { plantsToShare(list.rows, visible, selection) },
+                        selected = selection.isNotEmpty(),
+                        everyday = everyday,
+                        language = language,
+                        onDismiss = { shareSelection = null },
                     )
                 }
             }

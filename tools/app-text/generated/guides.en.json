@@ -3130,7 +3130,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "A pup with its own roots is a plant: add it with its parent picked. Before that it can be tracked as a propagation of the kind Offset."
+                  "text": "A pup with its own roots is a plant: add it with its parent picked. Before that it can be tracked as a propagation of the kind Offset. Flowering in the menu on the plant's page keeps when it flowered."
                 }
               ]
             }
@@ -3861,7 +3861,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month."
+                  "text": "Flowering in the menu on the plant's page keeps when it budded and flowered, and after two years says when it usually starts."
                 }
               ]
             }
@@ -4052,7 +4052,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month. A keiki with its own roots is a plant: add it with its parent picked."
+                  "text": "Flowering in the menu on the plant's page keeps spikes, flowers and when it's done, and after two years says when it usually starts. A keiki with its own roots is a plant: add it with its parent picked."
                 }
               ]
             }

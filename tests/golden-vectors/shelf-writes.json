@@ -1456,6 +1456,151 @@
       }
     },
     {
+      "name": "Editing a leaf makes its line a leaf again after another device left it as a photo entry.",
+      "input": {
+        "action": "leafEdit",
+        "type": "Plant",
+        "rating": "Medium",
+        "note": "  new leaf \t",
+        "day": "2026-11-01",
+        "answer": "NotFound",
+        "role": "Editor",
+        "subject": "abcdef00-1234-4567-89ab-000000000101",
+        "photo": "abcdef00-1234-4567-89ab-000000000102",
+        "leafId": "abcdef00-1234-4567-89ab-000000000103",
+        "markId": "abcdef00-1234-4567-89ab-000000000501",
+        "captureIds": [
+          "abcdef00-1234-4567-89ab-000000000102",
+          "abcdef00-1234-4567-89ab-000000000300"
+        ],
+        "x": ".5",
+        "y": ".3",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "leaves": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "subjectType": "Plant",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000101",
+            "on": "2026-10-30",
+            "rating": "Reverted",
+            "note": "before",
+            "timelineEntryId": "abcdef00-1234-4567-89ab-000000000104",
+            "custom": {
+              "word": "keep",
+              "nested": [
+                2,
+                1
+              ]
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Photo",
+            "event": null,
+            "text": null,
+            "lines": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000102"
+            ],
+            "custom": {
+              "word": "keep",
+              "nested": [
+                2,
+                1
+              ]
+            }
+          }
+        ],
+        "photoMarks": [],
+        "stocktakeEntries": [],
+        "photos": [],
+        "plants": [],
+        "propagations": [],
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000701",
+          "abcdef00-1234-4567-89ab-000000000702"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Change",
+              "event": "NewLeaf",
+              "text": "New leaf: Medium\nnew leaf",
+              "lines": [
+                {
+                  "key": "NewLeaf",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "Variegation.Medium",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "new leaf",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000102"
+              ],
+              "custom": {
+                "word": "keep",
+                "nested": [
+                  2,
+                  1
+                ]
+              },
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          },
+          {
+            "kind": "leaves",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000101",
+              "on": "2026-11-01",
+              "rating": "Medium",
+              "note": "new leaf",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000104",
+              "custom": {
+                "word": "keep",
+                "nested": [
+                  2,
+                  1
+                ]
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Removing a leaf keeps the photos as a plain history entry.",
       "input": {
         "action": "leafRemove",

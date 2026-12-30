@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="growing_stage_buds">Blomsterstilk eller knopper</string>
+    <string name="growing_stage_in_flower">I blomst</string>
+    <string name="growing_stage_done">Færdig</string>
+    <string name="growing_badge_bud">I knop</string>
+    <string name="growing_badge_flower">I blomst</string>
+    <string name="growing_marked_buds">Markeret som blomsterstilk eller knopper.</string>
+    <string name="growing_marked_in_flower">Markeret som blomstrende.</string>
+    <string name="growing_marked_done">Markeret som afblomstret.</string>
+    <string name="growing_menu_hint">Blomsterstilk, knopper eller blomster</string>
+    <string name="growing_since_bud">I knop siden %1$s</string>
+    <string name="growing_since_flower">I blomst siden %1$s</string>
+    <string name="growing_was_spike">blomsterstilk %1$s</string>
+    <string name="growing_was_flower_to">i blomst %1$s til %2$s</string>
+    <string name="growing_was_flower_from">i blomst fra %1$s</string>
+    <string name="growing_was_done">færdig %1$s</string>
+    <string name="growing_was_done_flowering">afblomstret %1$s</string>
+    <string name="growing_still_bud">Har den stadig knopper? Sidst markeret den %1$s.</string>
+    <string name="growing_still_flower">Stadig i blomst? Sidst markeret den %1$s.</string>
+    <string name="growing_usually">Starter som regel senest i %1$s.</string>
+    <string name="growing_usually_late">Starter som regel senest i %1$s. Intet endnu i år.</string>
+    <string name="growing_add_past">Tilføj en tidligere blomstring</string>
+    <string name="growing_see_calendar">Se blomstringskalenderen</string>
+    <string name="growing_this">Denne blomstring</string>
+    <string name="growing_when">Hvornår</string>
+    <string name="growing_mark_line">%1$s · %2$s</string>
+    <string name="growing_mark_remove">Fjern %1$s</string>
+    <string name="growing_past_from">I blomst fra</string>
+    <string name="growing_past_until">Til (valgfrit)</string>
+    <string name="growing_past_buds">Stilk eller knopper fra (valgfrit)</string>
+    <string name="growing_past_hint">En måned er nok. Lad det du ikke husker, stå tomt.</string>
+    <string name="growing_past_in_future">En blomstring kan ikke have en dato i fremtiden.</string>
+    <string name="growing_past_buds_after">Knopperne skal komme før blomsterne.</string>
+    <string name="growing_past_end_before">Blomstringen kan ikke slutte før den begyndte.</string>
+    <string name="growing_leaves">Blade</string>
+    <string name="growing_leaf_new">Nyt blad</string>
+    <string name="growing_leaf_menu_hint">Skriv ned hvor broget et nyt blad er</string>
+    <string name="growing_this_leaf">Dette blad</string>
+    <string name="growing_leaf_how">Hvor broget er det?</string>
+    <string name="growing_leaf_day">Dag</string>
+    <string name="growing_leaf_in_future">Dagen kan ikke ligge i fremtiden.</string>
+    <string name="growing_leaf_no_rating">Vælg hvor broget bladet er.</string>
+    <string name="growing_leaf_add_note">Tilføj en note</string>
+    <string name="growing_leaf_remove_confirm">Fjern dette blad? Billederne bliver i historikken.</string>
+    <string name="growing_leaf_newest_reverted">Det nyeste blad er grønt igen.</string>
+    <string name="growing_leaf_less_twice">De to sidste blade var mindre brogede.</string>
+    <string name="growing_leaf_show_all">Vis alle (%1$d)</string>
+    <string name="growing_leaf_as_cutting">som stikling</string>
+    <string name="growing_leaf_photo_of">Billede af bladet</string>
+    <string name="growing_leaf_photo_hint">Et billede af det nye blad gør det nemmere at sammenligne senere.</string>
+    <string name="growing_leaf_photo_to_add">Billede der skal tilføjes</string>
+    <plurals name="growing_learned_from">
+        <item quantity="one">Ud fra %1$d år</item>
+        <item quantity="other">Ud fra %1$d år</item>
+    </plurals>
+</resources>
