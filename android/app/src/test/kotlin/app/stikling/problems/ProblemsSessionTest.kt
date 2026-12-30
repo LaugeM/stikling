@@ -13,6 +13,7 @@ import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.problems.CaseRead
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -166,6 +167,35 @@ class ProblemsSessionTest {
         assertEquals("Resolved", case.text("status"))
         assertEquals("true", case.text("fromNewerVersion"))
         assertEquals("On the new leaf", case.text("notes"))
+    }
+
+    @Test
+    fun resumingTheCaseKeepsAnUntouchedFindingAndItsHistoryThatArrivedWhileTheFormWasOpen() = runBlocking {
+        val session = session()
+        val caseId = ProblemRecords.thrips
+        val fern = ProblemRecords.fern
+        val fig = ProblemRecords.fig
+        store.edit(RecordKey(space, "pestCases", caseId),
+            listOf(JsonEdit.Set(listOf(JsonStep.Field("status")), JsonPrimitive("Monitoring"))))
+        fun found(view: CaseRead) = view.view.case.foundOnPlantIds.toSet()
+        val opened = session.load().cases.first { it.id == caseId }
+        assertTrue(opened.view.isCheck)
+        // The user takes their tick off Fern. Fig is marked on another device before Save.
+        val before = found(opened)
+        val mine = FoundChecks().pick(fern, false, before)
+        session.seen(caseId, listOf(fig), emptyList())
+        val latest = session.load().cases.first { it.id == caseId }
+        val fresh = found(latest)
+        val undone = mine.pick(fern, true, before)
+        assertEquals(FoundChecks(), undone)
+        assertEquals(fresh, undone.checked(fresh))
+        assertEquals(setOf(fig), mine.checked(fresh))
+        val (add, remove) = mine.changes(latest.view.plants.map { it.id }.toSet())
+        session.seen(caseId, add, remove, resume = true)
+
+        assertEquals(listOf(fig), data("pestCases", caseId).list("foundOnPlantIds"))
+        val keptLine = all("timeline").single { it.text("subjectId") == fig }
+        assertEquals(null, keptLine.text("deletedAt"))
     }
 
     @Test

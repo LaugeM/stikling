@@ -87,19 +87,43 @@ internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
     })
 }
 
+/** Core's non-null lists keep their default for null; its list converter skips null slots, not other bad values. */
+@PublishedApi
+internal fun JsonObject.withStoredLists(vararg names: String): JsonObject {
+    val replacements = names.mapNotNull { name ->
+        when (val value = this[name]) {
+            JsonNull -> name to JsonArray(emptyList())
+            is JsonArray -> if (JsonNull in value) name to JsonArray(value.filterNot { it == JsonNull }) else null
+            else -> null
+        }
+    }
+    return if (replacements.isEmpty()) this else JsonObject(this + replacements)
+}
+
 /** The record with the names [T] reads. The web takes a field in any letter case, and so does the app. */
 @OptIn(ExperimentalSerializationApi::class)
 @PublishedApi
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
     val fields = when (T::class) {
         CareInterval::class -> careIntervalFields(stored)
+        Plant::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredPlantTags()
         Place::class -> placeFields(stored)
         CareLog::class -> return careLogFields(stored)
         TimelineEntry::class -> return timelineFields(stored)
         AwayStretch::class -> awayFields(stored)
+        Problem::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredLists("signs")
+        PestCase::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredLists("plantIds", "foundOnPlantIds", "planSteps")
         else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
     }
     return objectsInAnyCase(fields, serializer<T>().descriptor)
+}
+
+/** Like StoredJson.WithoutNulls: old null tag lists are empty and nulls between real tags are skipped. */
+@PublishedApi
+internal fun JsonObject.withStoredPlantTags(): JsonObject = when (val tags = this["tags"]) {
+    JsonNull -> JsonObject(this - "tags")
+    is JsonArray -> if (JsonNull in tags) JsonObject(this + ("tags" to JsonArray(tags.filterNot { it == JsonNull }))) else this
+    else -> this
 }
 
 /**
@@ -156,11 +180,24 @@ internal fun placeFields(stored: JsonObject): JsonObject = stored.inAnyCase(plac
 internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonObject =
     stored.inAnyCase((0 until type.elementsCount).map(type::getElementName).toSet() + "deletedAt" + "mergedIntoId" - "id")
 
+/** These case-list relations are Guid values in Core, although the read model stores their text.
+ * Null slots have already been removed. Missing step ids keep the model's older default. */
+@PublishedApi
+internal fun checkCaseListIds(fields: JsonObject) {
+    for (name in listOf("plantIds", "foundOnPlantIds")) {
+        (fields[name] as? JsonArray)?.forEach { require(guid(it.string) != null) { "Invalid plant id in $name." } }
+    }
+    for (step in (fields["planSteps"] as? JsonArray).orEmpty()) {
+        (step as? JsonObject)?.get("id")?.let { require(guid(it.string) != null) { "Invalid case step id." } }
+    }
+}
+
 /** Decode only live records, except for the links left by a merge. */
 class RecordReader(private val zone: TimeZone) {
     inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false, keepDeleted: Boolean = false): T? {
         val fields = asRead<T>(stored)
         if (!keepDeleted && fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
+        if (T::class == PestCase::class) checkCaseListIds(fields)
         return records.decodeFromJsonElement<T>(normalize(fields))
     }
 
@@ -181,6 +218,13 @@ class RecordReader(private val zone: TimeZone) {
             }
         })
     }
+}
+
+/** A recognised value of C#'s JsonStringEnumConverter, including its numeric wire form.
+ * A missing field uses the model's default; an unknown value is never replaced with it. */
+fun <T : Enum<T>> JsonObject.webChoice(name: String, choices: List<T>, missing: T? = null): T? {
+    val value = webField(name) ?: return missing
+    return (value as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, choices, ignoreCase = true) }
 }
 
 // Only fields using TolerantNullableEnumConverter in Core accept unknown values.

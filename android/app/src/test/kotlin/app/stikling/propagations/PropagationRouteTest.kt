@@ -136,6 +136,32 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun aRestoredBatchOffersItsPicturesForBothPairAndTimeLapseOffline() {
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        runBlocking {
+            val photos = listOf("1", "\"1\"", "\"Propagation\"").mapIndexed { index, kind ->
+                val key = TodayRecords.id(10 + index)
+                app.media.putFetchedPhoto(main, key, PhotoSize.Thumbnail, bytes)
+                RawRecord.read(main, "photos",
+                    """{"id":"$key","subjectId":"$id","subjectType":$kind,"takenAt":"2026-03-0${index + 1}T12:00:00Z"}""")
+            }
+            app.records.open().saveLocal(photos + batch("Basil"))
+        }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Share")
+        ui.onNodeWithText("Share").performClick()
+        waitFor("Before and after")
+        ui.onNodeWithText("Before and after").performScrollTo().performClick()
+        ui.onNodeWithText("Choose two photos.").assertExists()
+        ui.onNodeWithText("Time-lapse").performScrollTo().performClick()
+        ui.onNodeWithText("3 of 3 photos.", substring = true).assertExists()
+    }
+
+    @Test
     fun labelsOpenFromSelectionAndFromThePropagationMenu() {
         runBlocking { app.records.open().saveLocal(listOf(batch("Basil"))) }
         ui.onNodeWithText("Propagate").performClick()

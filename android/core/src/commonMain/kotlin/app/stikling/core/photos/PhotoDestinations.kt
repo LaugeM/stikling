@@ -6,6 +6,7 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.SearchText
 import app.stikling.core.model.Subject
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -67,7 +68,7 @@ class PhotoDestination internal constructor(val subject: Subject, private val nu
 class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
     /** Every word has to appear in one of the names or start the number. */
     fun search(text: String): List<PhotoDestination> {
-        val words = text.split(Regex("\\s+")).map(::folded).filter { it.isNotEmpty() }
+        val words = SearchText.words(text)
         return if (words.isEmpty()) all else all.filter { row -> words.all(row::matches) }
     }
 
@@ -75,10 +76,10 @@ class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
         suspend fun load(store: RecordStore, space: RecordSpace, zone: TimeZone, language: String): PhotoDestinations {
             require(space.owner == RecordOwner.Collection)
             // The web hides known references and deletions. A chosen photo may not have synced yet.
-            val hidden = store.list(space, RecordKinds.photos.name)
+            val hidden = store.listReadable(space, RecordKinds.photos.name)
                 .filter { it.data.hidesCover() }.mapTo(mutableSetOf()) { it.key.id }
             val reader = RecordReader(zone)
-            suspend fun read(kind: RecordKind, decode: (JsonObject) -> Subject?) = store.list(space, kind.name).mapNotNull { raw ->
+            suspend fun read(kind: RecordKind, decode: (JsonObject) -> Subject?) = store.listReadable(space, kind.name).mapNotNull { raw ->
                 val subject = try { decode(raw.data) } catch (_: IllegalArgumentException) { null } ?: return@mapNotNull null
                 val chosen = guid(raw.data.webField("coverPhotoId").string)
                 PhotoDestination(subject, raw.data.webField("collectionNumber").string, chosen?.takeUnless { it in hidden })

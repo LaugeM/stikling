@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -101,6 +102,25 @@ class PlantsScreenTest {
         await("What will be shared")
         ui.onNodeWithText("Aloe\n\nKept in Stikling, stikling.app").assertExists()
         ui.onNodeWithText("By the window", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun sharingAnOfferFromAnOlderBackupSendsItsMarkToTheChooser() {
+        val space = MainSpaces.collection
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("plants",
+                """{"id":"${id(1)}","nickname":"Aloe","spare":1}""", space)))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Share as text").performClick()
+        val expected = "Aloe, up for swap\n\nKept in Stikling, stikling.app"
+        await(expected)
+        ui.onNodeWithText("Share").performScrollTo().performClick()
+        val chooser = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals(expected, sent?.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test

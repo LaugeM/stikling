@@ -13,6 +13,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -93,17 +95,21 @@ class NameNotes(private val store: RecordStore, private val space: RecordSpace) 
                 return shape.merge(fields(opened.text), fields(mine), fields(row.data.noteText()), answers)["text"].string.orEmpty()
             }
 
-            if (stored != null && !stored.data.isRemoved()) return write(listOf(stored), merged(stored))
+            // Sync may have deleted the note under its exact field name while an older alias still looks live.
+            // Compare against that deletion; it takes the same explicit answer as any other restore.
+            val latest = if (stored != null && stored.data.isDeletedByNameOnly())
+                stored.edit(stored.data.setEdits("deletedAt", stored.data.getValue("deletedAt"))) else stored
+            if (latest != null && !latest.data.isRemoved()) return write(listOf(latest), merged(latest))
             if (mine.isEmpty()) return emptyList()
             if (opened.row != null) {
-                val base = EditBase.of(stored, RawRecord.read(context.space, RecordKinds.nameNotes.name, opened.row.toString()), answers, context)
+                val base = EditBase.of(latest, RawRecord.read(context.space, RecordKinds.nameNotes.name, opened.row.toString()), answers, context)
                 return base.writes(write(listOf(base.row), merged(base.row)), context)
             }
             // The first note on a name also goes over one removed before the writing began
-            if (stored == null || at(stored.data.webField("updatedAt").string, context) == at(opened.removedAt, context))
-                return write(listOfNotNull(stored), mine)
+            if (latest == null || at(latest.data.webField("updatedAt").string, context) == at(opened.removedAt, context))
+                return write(listOfNotNull(latest), mine)
             if (!answers.bringBack) throw AskFirst(EditQuestion.Deleted)
-            return write(listOf(stored), merged(stored))
+            return write(listOf(latest), merged(latest))
         }
 
         private fun at(text: String?, context: WriteContext) = timestamp(text, context.zone)

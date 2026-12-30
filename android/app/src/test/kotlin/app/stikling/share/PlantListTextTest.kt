@@ -262,6 +262,19 @@ class PlantListTextTest {
     }
 
     @Test
+    fun swapMarksInAWebBackupReachTheSharedText() = runBlocking {
+        val store = MemoryRecordStore()
+        val space = MainSpaces.collection
+        fun row(n: Int, name: String, mark: String) = RawRecord.read(space, "plants",
+            """{"id":"00000000-0000-4000-8000-00000000000$n","genus":"$name","spare":$mark}""")
+        store.saveLocal(listOf(row(1, "Aloe", "1"), row(2, "Mint", "\"cuttingstospare\""),
+            row(3, "Fern", "null")))
+        val all = PlantReader(store, space, TimeZone.UTC).load("en").rows
+        assertEquals("Aloe, up for swap\nFern\nMint, cuttings to spare",
+            build(plantsToShare(all, all, emptyList()), footer = false))
+    }
+
+    @Test
     fun danishLabelsProduceDanishMarks() {
         val daLabels = PlantShareLabels(
             unnamedPlant = "Plante uden navn",

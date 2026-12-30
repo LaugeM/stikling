@@ -1986,8 +1986,8 @@
               "id": "leave-collection",
               "question": "Hvad sker der når jeg forlader en samling, eller en anden fjerner mig?",
               "answer": [
-                "Når du forlader en samling, forsvinder den fra denne telefon, og det du har logget, bliver i samlingen hos de andre. Du kan være med igen hvis du får en ny invitation.",
-                "Fjerner en anden dig, bliver samlingen liggende på denne enhed til du selv fjerner den, og du kan stadig se den. Men der bliver ikke synkroniseret eller ændret noget i den. Ejeren kan ikke forlade samlingen uden først at give den videre."
+                "Når du forlader samlingen, kan de andre stadig se det du har synkroniseret. Hvis nogle ændringer kun er på denne telefon, så annullér og gem en sikkerhedskopi først hvis du vil beholde dem.",
+                "Når du har forladt samlingen, eller appen får besked om at du er blevet fjernet, kan du ikke åbne samlingen her. Der kan stadig ligge en kopi på telefonen. Du skal have en ny invitation for at være med igen. Ejeren skal give samlingen videre før det er muligt at forlade den."
               ]
             },
             {

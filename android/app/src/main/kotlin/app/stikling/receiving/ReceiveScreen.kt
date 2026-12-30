@@ -68,11 +68,11 @@ internal fun ReceiveScreen(
     val collection by app.collectionView.collectAsStateWithLifecycle()
     LaunchedEffect(active, token, work.attempt, busy, collection.revision) {
         val key = token ?: return@LaunchedEffect
-        val rooms = work.shown(active, key)?.check?.locations.orEmpty()
+        val before = work.shown(active, key)?.check
         work.load(app, active, key, api)
         val loaded = work.shown(active, key) ?: return@LaunchedEffect
         // The room that was picked has a new name or is gone, and saving would make it again.
-        if (!busy && !loaded.check.here && location in rooms && location !in loaded.check.locations) work.error = R.string.receive_changed
+        if (!busy && !loaded.check.here && loaded.check.lostLocation(before, location)) work.error = R.string.receive_changed
         if (interrupted && !work.started) {
             interrupted = false
             if (!loaded.check.here) work.error = R.string.receive_interrupted

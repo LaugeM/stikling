@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.jsonPrimitive
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -230,6 +231,19 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("Done").performClick()
         waitFor("Settings")
         assertEquals(3, all("photos").size)
+    }
+
+    @Test
+    fun aPhotoCanBeSentToTheBotanicalNamePastedFromAnotherApp() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Monstera","species":"deliciosa"}""")
+        openWith(gallery("leaf"))
+        waitFor("Fern")
+        compose.onNodeWithText("Search your plants and propagations").performTextInput("MONSTERA\u00a0deliciosa")
+        scrollTo("Fern")
+        compose.onNodeWithText("Fern").performClick()
+        compose.onNodeWithText("Add 1 photo").performClick()
+        waitFor("1 photo added to Fern.")
+        assertEquals(id(1), all("photos").single().data.getValue("subjectId").jsonPrimitive.content)
     }
 
     @Test
