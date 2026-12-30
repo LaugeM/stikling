@@ -62,6 +62,7 @@ open class StiklingApplication : Application() {
     internal val names by lazy { BundledNames(appScope, assets::open) }
     internal val texts by lazy { app.stikling.guides.AppTexts(assets::open) }
     internal val look by lazy { PersonalLook(this) }
+    internal val pickedCopies by lazy { PickedCopies(noBackupFilesDir) }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }

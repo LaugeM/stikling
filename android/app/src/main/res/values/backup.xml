@@ -72,6 +72,8 @@
     <string name="backup_prop_csv">Propagations as CSV</string>
     <string name="backup_csv_saved">CSV file saved.</string>
     <string name="backup_export_busy">Preparing files…</string>
+    <string name="backup_csv_incomplete">INCOMPLETE</string>
+    <string name="backup_copy_interrupted">Stikling stopped while saving a file. The last copy may be incomplete. Save it again before using it.</string>
     <string name="backup_export_failed">Could not save the files. Check that the device has room.</string>
     <string name="backup_no_photos">No photos match your choices.</string>
     <string name="backup_no_local">No full-size photos were available. Check your connection and try again.</string>

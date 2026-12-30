@@ -3,6 +3,7 @@ package app.stikling
 import java.io.EOFException
 import java.io.IOException
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
@@ -10,10 +11,31 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
+/**
+ * Only a notice survives a stopped copy. A provider can reuse a URI or show a stale prefix
+ * of a finished copy, so reopening it to delete or truncate it on startup is unsafe.
+ */
+internal class PickedCopies(private val directory: File) {
+    private val previous = directory.listFiles { file -> file.name.startsWith("picked-copy-") }.orEmpty()
+    val interrupted get() = previous.any { it.exists() }
+
+    fun acknowledge() = previous.forEach { it.delete() }
+
+    suspend fun <T> saving(copy: suspend () -> T): T {
+        val marker = File.createTempFile("picked-copy-", ".pending", directory)
+        try {
+            return copy()
+        } finally {
+            marker.delete()
+        }
+    }
+}
+
 /** One directory grant or one file picked for this export. The provider owns the document names. */
 internal data class BackupDocumentName(val value: String, val canRename: Boolean, val size: Long? = null)
 
 internal interface BackupDocuments<D : Any> {
+    val csvWarning: String? get() = null
     fun create(name: String): D
     fun names(): Set<String>
     fun name(document: D): BackupDocumentName?
@@ -49,8 +71,14 @@ internal suspend fun <D : Any> publishBackupParts(
             // A picker can return an existing file. Never truncate or delete someone else's backup.
             if (picked != null && mayHaveContent(documents, picked, documents.name(picked))) throw UnsafeBackupDestination()
             val document = picked ?: documents.create(availableName(part.name, documents.names()))
-            created += document
+            // The first size can be stale. Until the last check passes the picked file must
+            // also stay out of the list that is discarded on failure.
+            if (picked == null) created += document
             val info = documents.name(document)
+            if (picked != null) {
+                if (info?.size != 0L) throw UnsafeBackupDestination()
+                created += document
+            }
             // Android gives access to the picked file under the name it has, and a phone can take it away
             // when the file is renamed. Access to a folder also covers the new name.
             if (picked == null && info?.canRename == true) {
@@ -106,7 +134,23 @@ private fun <D : Any> discard(documents: BackupDocuments<D>, document: D) {
 // Write the part and read it back. A cloud folder may not have the copy ready at once, so it gets a
 // little time. False when it still can't be read.
 private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit): Boolean {
-    documents.open(document).use { output -> part.inputStream().use { it.copyPart(output, checkActive) } }
+    documents.open(document).use { output ->
+        part.inputStream().use { input ->
+            val warning = documents.csvWarning?.takeIf { part.extension == "csv" }?.encodeToByteArray()
+            if (warning != null && part.length() >= warning.size && output is FileOutputStream && output.canSeek()) {
+                // A CSV can look complete at any row. Keep a warning in place of its first
+                // bytes until the last row is written, even if the process dies mid-copy.
+                val header = ByteArray(warning.size)
+                java.io.DataInputStream(input).readFully(header)
+                output.write(warning)
+                input.copyPart(output, checkActive)
+                output.channel.position(0)
+                output.write(header)
+            } else {
+                input.copyPart(output, checkActive)
+            }
+        }
+    }
     val waits = listOf(0L, 300L, 1_000L)
     var short: ShortCopy? = null
     for (wait in waits) {
@@ -127,6 +171,14 @@ private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document:
     // It never came to be whole while anybody looked
     short?.let { throw it }
     return false
+}
+
+// A cloud provider may give us a pipe. It gets the same restart notice but only one pass.
+private fun FileOutputStream.canSeek(): Boolean = try {
+    channel.position(0)
+    true
+} catch (_: IOException) {
+    false
 }
 
 // Whether a picked file has content, or can't be shown to be empty. It is never written into then.

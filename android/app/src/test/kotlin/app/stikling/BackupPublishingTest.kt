@@ -32,7 +32,8 @@ class BackupPublishingTest {
         var failsAfterShort = false
         private var shortened = false
         var nameFailsWhenFinished = false
-        var size: Long? = null
+        var size: Long? = 0
+        var afterQuery: () -> Unit = {}
         var renameAnswer: ((String) -> String)? = null
         var opened: (String) -> Unit = {}
 
@@ -47,7 +48,7 @@ class BackupPublishingTest {
         override fun name(document: String): BackupDocumentName {
             checkAccess(document)
             if (nameFailsWhenFinished && files.getValue(document).isNotEmpty()) throw IOException("synthetic query failure")
-            return BackupDocumentName(document, renameable, size)
+            return BackupDocumentName(document, renameable, size).also { afterQuery() }
         }
         override fun rename(document: String, name: String): String {
             if (ignoreRename) return document
@@ -106,6 +107,52 @@ class BackupPublishingTest {
             file.writeText("Name,Nickname\r\nFern,Sample\r\n")
             test(file)
         } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun aSecondSizeThatIsPositiveOrUnknownProtectsThePickedFile() = withExport { file ->
+        val original = "old export".encodeToByteArray()
+        for (later in listOf(original.size.toLong(), null)) {
+            val docs = Documents().apply {
+                files[file.name] = original
+                readFails = true
+                afterQuery = { size = later }
+            }
+            val result = runCatching { publishBackupParts(docs, file.name, listOf(file)) {} }
+            assertTrue(result.exceptionOrNull() is UnsafeBackupDestination)
+            assertTrue(docs.writes.isEmpty())
+            assertArrayEquals(original, docs.files[file.name])
+        }
+    }
+
+    @Test fun onlyAnInterruptedCopyLeavesANoticeAndAcknowledgingItNeverTouchesTheFile() = withExport { file ->
+        val dir = file.parentFile!!
+        val copies = PickedCopies(dir)
+        val original = file.readBytes()
+        copies.saving {
+            assertFalse(copies.interrupted)
+            val restart = PickedCopies(dir)
+            assertTrue(restart.interrupted)
+            restart.acknowledge()
+            assertFalse(PickedCopies(dir).interrupted)
+            assertArrayEquals(original, file.readBytes())
+        }
+        copies.saving { }
+        assertFalse(PickedCopies(dir).interrupted)
+    }
+
+    @Test fun aSeekableCsvWarnsUntilTheLastRowIsWritten() = withExport { file ->
+        val target = File(file.parentFile, "picked.csv").apply { createNewFile() }
+        val docs = object : BackupDocuments<String> by Documents() {
+            override val csvWarning = "INCOMPLETE"
+            override fun open(document: String) = target.outputStream()
+            override fun read(document: String) = target.inputStream()
+        }
+        var warned = false
+        assertTrue(publishBackupParts(docs, target.name, listOf(file)) {
+            if (target.readText().startsWith(docs.csvWarning)) warned = true
+        })
+        assertTrue(warned)
+        assertArrayEquals(file.readBytes(), target.readBytes())
     }
 
     @Test fun diskFullNeverLeavesAValidLookingCsvEvenIfDeletionFails() = withExport { file ->
@@ -238,7 +285,7 @@ class BackupPublishingTest {
 
     @Test fun aPickedFileThatCannotBeReadIsOnlyWrittenWhenItsSizeIsZero() = withExport { file ->
         val original = "previous export".encodeToByteArray()
-        val unknown = Documents().apply { files[file.name] = original; readFails = true }
+        val unknown = Documents().apply { files[file.name] = original; readFails = true; size = null }
         assertTrue(runCatching { publishBackupParts(unknown, file.name, listOf(file)) {} }.exceptionOrNull() is UnsafeBackupDestination)
         assertArrayEquals(original, unknown.files[file.name])
         val empty = Documents().apply { create(file.name); readFails = true; size = 0 }

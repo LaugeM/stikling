@@ -239,6 +239,18 @@ class MainActivity : StiklingActivity() {
                 LocalUnits provides units,
                 LocalKeepScreenOn provides (personalSettings?.ui?.page?.keepScreenOn ?: true),
             ) {
+                var interrupted by remember { mutableStateOf(app.pickedCopies.interrupted) }
+                if (interrupted) {
+                    fun dismiss() {
+                        app.pickedCopies.acknowledge()
+                        interrupted = false
+                    }
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = ::dismiss,
+                        text = { Text(stringResource(R.string.backup_copy_interrupted)) },
+                        confirmButton = { Button(onClick = ::dismiss) { Text(stringResource(android.R.string.ok)) } },
+                    )
+                }
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()

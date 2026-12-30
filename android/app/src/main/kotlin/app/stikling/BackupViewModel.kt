@@ -138,7 +138,10 @@ internal class BackupViewModel(
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
         mutable.value = BackupState.Busy(R.string.backup_saving)
-        return app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+        if (parts.size > 1) return app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+        return app.pickedCopies.saving {
+            app.contentResolver.saveBackup(uri, parts, warning = app.getString(R.string.backup_csv_incomplete), checkActive = ::checkActive)
+        }
     }
 
     fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
@@ -257,10 +260,11 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 private const val WORK_FOLDER = "backup-"
 
 // The public copy is separate from making/validating the private cache ZIPs.
-internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, checkActive: () -> Unit): Boolean {
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, warning: String? = null, checkActive: () -> Unit): Boolean {
     val resolver = this
     val parent = if (useTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else null
     return publishBackupParts(object : BackupDocuments<Uri> {
+        override val csvWarning = warning
         override fun create(name: String): Uri =
             checkNotNull(DocumentsContract.createDocument(resolver, checkNotNull(parent), "application/octet-stream", name))
         override fun names(): Set<String> {
