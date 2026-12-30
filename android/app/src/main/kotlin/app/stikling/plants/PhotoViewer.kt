@@ -62,6 +62,8 @@ internal fun PhotoViewer(
     var draft by rememberSaveable { mutableStateOf("") }
     var toReferences by rememberSaveable { mutableStateOf(false) }
     var expected by rememberSaveable { mutableStateOf("") }
+    // Hidden marks stay hidden on the next photo too, until the viewer closes or a mark is changed.
+    var showMarks by rememberSaveable { mutableStateOf(true) }
     var removing by rememberSaveable { mutableStateOf(false) }
     var conflict by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -116,6 +118,7 @@ internal fun PhotoViewer(
                     }
                     app.sync.localWrite(active)
                 }
+                if (action is PhotoAction.Draw || action is PhotoAction.Adjust) showMarks = true
                 if (action == PhotoAction.Delete || action is PhotoAction.Move) close() else {
                     reload++
                     open(Tool.View)
@@ -147,7 +150,6 @@ internal fun PhotoViewer(
                 val editor = active?.canEdit == true
                 val own = reference == null
                 val marks = info?.marks.orEmpty()
-                var showMarks by remember(id) { mutableStateOf(true) }
                 if (failed || conflict != null) Text(stringResource(if (failed) R.string.viewer_failed else R.string.viewer_newer),
                     Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error)

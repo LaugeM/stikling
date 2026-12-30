@@ -143,6 +143,30 @@ class PhotoViewerTest {
         assertArrayEquals(image, runBlocking { app.media.photo(space, id(2), PhotoSize.Full) })
     }
 
+    @Test fun hiddenMarksStayHiddenOnTheNextPhotoUntilAMarkIsChanged() {
+        val restart = show()
+        fun mark(label: String) {
+            ui.onNodeWithText("Mark up photo").performScrollTo().performClick()
+            ui.onNode(hasSetTextAction()).performTextReplacement(label)
+            ui.onNodeWithText("Save").performScrollTo().performClick()
+            waitFor("Hide marks")
+        }
+        mark("New root")
+        ui.onNodeWithContentDescription("Next photo").performScrollTo().performClick()
+        waitFor("Leaf")
+        ui.waitUntil(20_000) { ui.onAllNodesWithText("Hide marks").fetchSemanticsNodes().isEmpty() }
+        mark("Second leaf")
+        ui.onNodeWithText("Hide marks").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Previous photo").performScrollTo().performClick()
+        waitFor("Show marks")
+        ui.onNodeWithText("New root").assertDoesNotExist()
+        restart.turn()
+        waitFor("Show marks")
+        // Saving a mark shows them again, as on the web
+        mark("New shoot")
+        ui.onNodeWithText("Hide marks").assertExists()
+    }
+
     @Test fun aDrawingStillHasTheSameIdIfItsFirstSaveDidNotReturnToTheViewer() {
         val actions = mutableListOf<PhotoAction.Draw>()
         val photos = PagePhotos(app.media, space) { false }
