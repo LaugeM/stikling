@@ -688,7 +688,7 @@ private fun dateText(day: LocalDate): String {
 }
 
 @Composable
-private fun takenText(day: LocalDate, now: Instant, zone: TimeZone): String {
+internal fun takenText(day: LocalDate, now: Instant, zone: TimeZone): String {
     val today = now.toLocalDateTime(zone).date
     return when (day) {
         today -> stringResource(R.string.photos_taken_today)

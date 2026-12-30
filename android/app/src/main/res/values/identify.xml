@@ -4,7 +4,7 @@
     <string name="identify_take">Take a photo</string>
     <string name="identify_choose">Choose from gallery</string>
     <string name="identify_existing">Or use a photo you already have here</string>
-    <string name="identify_alt">Photo to identify</string>
+    <string name="identify_alt">Photo</string>
     <string name="identify_busy">Looking at your photo</string>
     <string name="identify_results">Could it be one of these?</string>
     <string name="identify_good">Good match</string>
