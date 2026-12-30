@@ -77,6 +77,12 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         }
     }
 
+    if (closed == null && plant.inCollection) {
+        SecondaryButton(words.text(R.string.symptoms_check_button), nav.enabled, {
+            nav.open(Pages.symptoms(plant.id, problem.knownSigns))
+        })
+    }
+
     val name = words.name(plant).text
     Heading(words.text(R.string.problems_problem_what_happened_heading))
     fun day(on: LocalDate) = when (on.daysUntil(book.today)) {
@@ -281,6 +287,9 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
             options.map { it to words.sign(it) }, { it in seen },
             { picked -> signs = (if (picked in seen) seen - picked else seen + picked).joinToString(",") { it.name } },
         )
+    }
+    if (seen.isNotEmpty()) {
+        SecondaryButton(words.text(R.string.symptoms_check_button), nav.enabled, { nav.open(Pages.symptoms(plant.id, seen)) })
     }
     Muted(words.text(R.string.problems_sheet_bugs_question, "").trim())
     QuietButton(words.text(R.string.problems_sheet_open_pest_case), nav.enabled, { nav.open("new:${plant.id}") })

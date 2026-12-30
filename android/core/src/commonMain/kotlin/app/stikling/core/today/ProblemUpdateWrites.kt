@@ -118,11 +118,13 @@ object ProblemUpdateWrites {
         }
         if (changed.isEmpty() && !update.comesBack) return bringBack(problem, context, history)
 
+        // The problem's own lines come first, as on the web
+        val back = bringBack(problem, context, history)
         val added = if (line == null && update.comesBack)
             ProblemWrites.timeline(parent, context, form.occurredOn, lines(form), emptyList()) else null
         val pointer = listOfNotNull(added?.let { "timelineEntryId" to JsonPrimitive(it.record.key.id) })
         val saved = update.writes(listOf(CaseWrites.edit(row, context, changed + pointer)), context)
-        return bringBack(problem, context, history) + saved + listOfNotNull(added ?: line?.let { rewrite(it, context, form) })
+        return back + saved + listOfNotNull(added ?: line?.let { rewrite(it, context, form) })
     }
 
     /** Deletes an update and its line on the history. A line with photos stays as a plain photo entry. */

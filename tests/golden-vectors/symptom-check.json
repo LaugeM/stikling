@@ -1,0 +1,6991 @@
+{
+  "description": "The likely causes the symptom check lists for the signs picked, for each answer and each fact.",
+  "cases": [
+    {
+      "name": "YellowLeaves",
+      "input": {
+        "signs": [
+          "YellowLeaves"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "RecentChange 4 [Arrived] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Pests 3 [Arrived] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "RecentChange 4 [Repotted] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "RecentChange 4 [Moved] [Isu]",
+            "TooLittleLight 3 [Moved] [UcIpm Rhs]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 4 [HeatingHalf] [Rhs Isu]",
+            "RecentChange 3 [] [Isu]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BrownTips",
+      "input": {
+        "signs": [
+          "BrownTips"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 3 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooMuchSun 3 [Moved] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooMuchSun 3 [BrighterThanItLikes] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 3 [LikesDryOut] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "DryAir 3 [LikesHumidity] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 3 [MeterReading] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 3 [MeterReading] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 3 [LongerThanUsual] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Salts 3 [FedOften] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooDry 3 [NotRepotted] [UcIpm Rhs]",
+            "Salts 3 [NotRepotted] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 3 [Resting] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "DryAir 3 [HeatingHalf] [UcIpm Rhs Caes Isu]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drooping",
+      "input": {
+        "signs": [
+          "Drooping"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "RecentChange 4 [Arrived] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "RecentChange 4 [Repotted] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "RecentChange 4 [Moved] [UcIpm]",
+            "TooMuchSun 3 [Moved] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooMuchSun 3 [BrighterThanItLikes] [UcIpm]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 3 [LikesDryOut] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 3 [MeterReading] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 3 [MeterReading] [UcIpm]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 3 [LongerThanUsual] [UcIpm]",
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]",
+            "Salts 3 [FedOften] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "RecentChange 3 [] [UcIpm]",
+            "Cold 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 4 [HeatingHalf] [Caes]",
+            "RecentChange 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Spots",
+      "input": {
+        "signs": [
+          "Spots"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]",
+            "LeafSpot 3 [] [UcIpm Rhs Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]",
+            "Cold 3 [] [UcIpm]",
+            "LeafSpot 3 [] [UcIpm Rhs Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Cold 3 [] [UcIpm]",
+            "LeafSpot 3 [Arrived] [UcIpm Rhs Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooMuchSun 3 [Moved] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooMuchSun 3 [BrighterThanItLikes] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 3 [LikesDryOut] [UcIpm Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 3 [MeterReading] [UcIpm Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 3 [Resting] [UcIpm Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 4 [HeatingHalf] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LeafDrop",
+      "input": {
+        "signs": [
+          "LeafDrop"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 3 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "RecentChange 4 [Arrived] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]",
+            "Pests 3 [Arrived] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "RecentChange 4 [Repotted] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "RecentChange 4 [Moved] [UcIpm Caes]",
+            "TooLittleLight 3 [Moved] [UcIpm Isu]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooLittleLight 3 [DarkerThanItLikes] [UcIpm Isu]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 3 [LikesDryOut] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 3 [MeterReading] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 3 [MeterReading] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 3 [LongerThanUsual] [UcIpm Caes]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]",
+            "Pests 3 [PestCase] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooLittleLight 3 [DarkerHalf] [UcIpm Isu]",
+            "RecentChange 3 [] [UcIpm Caes]",
+            "Cold 3 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 4 [HeatingHalf] [Caes Isu]",
+            "RecentChange 3 [] [UcIpm Caes]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RootRot",
+      "input": {
+        "signs": [
+          "RootRot"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 4 [LikesDryOut] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 4 [MeterReading] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 4 [Resting] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MushyStem",
+      "input": {
+        "signs": [
+          "MushyStem"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 4 [LikesDryOut] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 4 [MeterReading] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 4 [Resting] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooWet 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sunburn",
+      "input": {
+        "signs": [
+          "Sunburn"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooMuchSun 4 [Moved] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooMuchSun 4 [BrighterThanItLikes] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooMuchSun 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Leggy",
+      "input": {
+        "signs": [
+          "Leggy"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooLittleLight 4 [Moved] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooLittleLight 4 [DarkerThanItLikes] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooLittleLight 4 [DarkerHalf] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooLittleLight 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Edema",
+      "input": {
+        "signs": [
+          "Edema"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 4 [LikesDryOut] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 4 [MeterReading] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 4 [Resting] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooWet 3 [] [Rhs]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PaleLeaves",
+      "input": {
+        "signs": [
+          "PaleLeaves"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Hungry 4 [NotFed] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Hungry 4 [NotRepotted] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Hungry 3 [] [Caes]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PaleNewGrowth",
+      "input": {
+        "signs": [
+          "PaleNewGrowth"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooLittleLight 3 [Moved] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooLittleLight 3 [DarkerThanItLikes] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 3 [MeterReading] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 3 [LongerThanUsual] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Hungry 3 [NotFed] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooDry 3 [NotRepotted] [Caes]",
+            "Hungry 3 [NotRepotted] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooLittleLight 3 [DarkerHalf] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": []
+        }
+      ]
+    },
+    {
+      "name": "LostVariegation",
+      "input": {
+        "signs": [
+          "LostVariegation"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooLittleLight 4 [Moved] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooLittleLight 4 [DarkerThanItLikes] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooLittleLight 4 [DarkerHalf] [Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooLittleLight 3 [] [Rhs]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Speckled",
+      "input": {
+        "signs": [
+          "Speckled"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Pests 4 [Arrived] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Pests 4 [PestCase] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sticky",
+      "input": {
+        "signs": [
+          "Sticky"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Pests 4 [Arrived] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Pests 4 [PestCase] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Pests 3 [] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Curled",
+      "input": {
+        "signs": [
+          "Curled"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Pests 4 [Arrived] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Pests 4 [PestCase] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Pests 3 [] [Caes]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Other",
+      "input": {
+        "signs": [
+          "Other"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": []
+        }
+      ]
+    },
+    {
+      "name": "YellowLeaves, Drooping",
+      "input": {
+        "signs": [
+          "YellowLeaves",
+          "Drooping"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]",
+            "TooDry 4 [] [UcIpm Rhs Isu]",
+            "Cold 4 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]",
+            "TooDry 4 [] [UcIpm Rhs Isu]",
+            "Cold 4 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]",
+            "TooDry 4 [] [UcIpm Rhs Isu]",
+            "Cold 4 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Rhs Caes Isu]",
+            "Cold 4 [] [Rhs Caes Isu]",
+            "TooDry 3 [] [UcIpm Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]",
+            "TooDry 4 [] [UcIpm Rhs Isu]",
+            "Cold 4 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 5 [] [UcIpm Rhs Isu]",
+            "Cold 4 [] [Rhs Caes Isu]",
+            "TooWet 3 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Rhs Caes Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "RecentChange 6 [Arrived] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "RecentChange 6 [Repotted] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "RecentChange 6 [Moved] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 5 [LikesDryOut] [UcIpm Rhs Caes Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 5 [MeterReading] [UcIpm Rhs Caes Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 5 [MeterReading] [UcIpm Rhs Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 5 [LongerThanUsual] [UcIpm Rhs Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooDry 4 [] [UcIpm Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Isu]",
+            "Cold 5 [] [Rhs Caes Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 6 [HeatingHalf] [Rhs Caes Isu]",
+            "RecentChange 5 [] [UcIpm Isu]",
+            "TooWet 4 [] [UcIpm Rhs Caes Isu]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drooping, LeafDrop",
+      "input": {
+        "signs": [
+          "Drooping",
+          "LeafDrop"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Caes]",
+            "Cold 4 [] [Caes Isu]",
+            "RootsFillPot 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": []
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooDry 5 [] [UcIpm Caes]",
+            "Cold 4 [] [Caes Isu]",
+            "RootsFillPot 4 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Caes]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "RecentChange 6 [Arrived] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "RecentChange 6 [Repotted] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "RecentChange 6 [Moved] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 5 [LikesDryOut] [UcIpm Caes]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 5 [MeterReading] [UcIpm Caes]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooDry 5 [MeterReading] [UcIpm Caes]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooDry 5 [LongerThanUsual] [UcIpm Caes]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": []
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooDry 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "RecentChange 5 [] [UcIpm Caes]",
+            "Cold 5 [] [Caes Isu]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Cold 6 [HeatingHalf] [Caes Isu]",
+            "RecentChange 5 [] [UcIpm Caes]",
+            "TooWet 4 [] [UcIpm Caes]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BrownTips, Spots",
+      "input": {
+        "signs": [
+          "BrownTips",
+          "Spots"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "LeafSpot 3 [] [UcIpm Rhs Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "TooWet 3 [] [UcIpm Rhs Caes]",
+            "TooDry 3 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 5 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooMuchSun 5 [Moved] [UcIpm Rhs]",
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 3 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooMuchSun 5 [BrighterThanItLikes] [UcIpm Rhs]",
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 5 [LikesDryOut] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 5 [MeterReading] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "TooDry 3 [MeterReading] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "TooDry 3 [LongerThanUsual] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "TooDry 3 [NotRepotted] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 5 [Resting] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "TooWet 3 [] [UcIpm Rhs Caes]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 3 [] [UcIpm]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooWet 4 [] [UcIpm Rhs Caes]",
+            "TooMuchSun 4 [] [UcIpm Rhs]",
+            "Cold 4 [HeatingHalf] [UcIpm]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PaleLeaves, PaleNewGrowth",
+      "input": {
+        "signs": [
+          "PaleLeaves",
+          "PaleNewGrowth"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooDry 3 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooLittleLight 3 [Moved] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooLittleLight 3 [DarkerThanItLikes] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooDry 3 [MeterReading] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooDry 3 [LongerThanUsual] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Hungry 4 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Hungry 6 [NotFed] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Hungry 6 [NotRepotted] [Caes]",
+            "TooDry 3 [NotRepotted] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "Hungry 4 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Hungry 5 [] [Caes]",
+            "TooLittleLight 3 [DarkerHalf] [Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Hungry 5 [] [Caes]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sticky, Curled, YellowLeaves",
+      "input": {
+        "signs": [
+          "Sticky",
+          "Curled",
+          "YellowLeaves"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "Ageing 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooWet 3 [] [UcIpm Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooDry 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooWet 3 [] [UcIpm Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "Pests 9 [Arrived] [UcIpm Caes]",
+            "RecentChange 4 [Arrived] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 4 [Repotted] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 4 [Moved] [Isu]",
+            "TooLittleLight 3 [Moved] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooLittleLight 3 [DarkerThanItLikes] [UcIpm Rhs]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooWet 3 [LikesDryOut] [UcIpm Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooWet 3 [MeterReading] [UcIpm Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooDry 3 [MeterReading] [Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooDry 3 [LongerThanUsual] [Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooDry 3 [NotRepotted] [Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "Pests 9 [PestCase] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooWet 3 [Resting] [UcIpm Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "RecentChange 3 [] [Isu]",
+            "Cold 3 [] [Rhs Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "TooLittleLight 3 [DarkerHalf] [UcIpm Rhs]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "Pests 8 [] [UcIpm Caes]",
+            "Cold 4 [HeatingHalf] [Rhs Isu]",
+            "RecentChange 3 [] [Isu]"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "YellowLeaves, BrownTips, Drooping, Spots, LeafDrop, RootRot, MushyStem, Sunburn, Leggy, Edema, PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other",
+      "input": {
+        "signs": [
+          "YellowLeaves",
+          "BrownTips",
+          "Drooping",
+          "Spots",
+          "LeafDrop",
+          "RootRot",
+          "MushyStem",
+          "Sunburn",
+          "Leggy",
+          "Edema",
+          "PaleLeaves",
+          "PaleNewGrowth",
+          "LostVariegation",
+          "Speckled",
+          "Sticky",
+          "Curled",
+          "Other"
+        ]
+      },
+      "expected": [
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Newest",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "AllOver",
+          "speed": "NotSure",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooMuchSun 11 [] [UcIpm Rhs]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "Weeks",
+          "soil": "NotSure",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 20 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Damp",
+          "fact": null,
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 10 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "NotSure",
+          "speed": "NotSure",
+          "soil": "Dry",
+          "fact": null,
+          "causes": [
+            "TooWet 18 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooDry 11 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "Wet",
+          "fact": null,
+          "causes": [
+            "TooWet 20 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Arrived",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 14 [Arrived] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Repotted",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Moved",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "TooLittleLight 13 [Moved] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerThanItLikes",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "TooLittleLight 13 [DarkerThanItLikes] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "BrighterThanItLikes",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 11 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesDryOut",
+          "causes": [
+            "TooWet 20 [LikesDryOut] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LikesHumidity",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:8:3",
+          "causes": [
+            "TooWet 20 [MeterReading] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:3",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Meter:5:5",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WateredRecently",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "LongerThanUsual",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "FedLastMonth",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:4",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:3",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Feedings:0",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "NotRepotted",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "PestCase",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 14 [PestCase] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "Resting",
+          "causes": [
+            "TooWet 20 [Resting] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "WaterCulture",
+          "causes": [
+            "TooWet 18 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "DarkerHalf",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "TooLittleLight 13 [DarkerHalf] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]"
+          ]
+        },
+        {
+          "leaves": "Older",
+          "speed": "FewDays",
+          "soil": "NotSure",
+          "fact": "HeatingHalf",
+          "causes": [
+            "TooWet 19 [] [UcIpm Rhs Caes Isu]",
+            "Pests 13 [] [UcIpm Caes]",
+            "TooLittleLight 12 [] [UcIpm Rhs Caes Isu]"
+          ]
+        }
+      ]
+    }
+  ]
+}

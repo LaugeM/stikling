@@ -313,6 +313,26 @@ class ProblemFormsTest {
     )
 
     @Test
+    fun theSymptomCheckKeepsItsAnswersAndTheFormBelowItWhenThePhoneIsTurned() {
+        report()
+        tap("Yellow leaves")
+        type("Note", "Since Monday")
+        tap("What could it be?")
+        await("Likely causes")
+        tap("Wet")
+
+        ui.activityRule.scenario.recreate()
+        await("Likely causes")
+        chip("Wet").assertIsSelected()
+
+        back()
+        aForm()
+        typed("Note", "Since Monday")
+        back()
+        await(question)
+    }
+
+    @Test
     fun aStatusChangedOnACaseFromTodayIsNotDroppedByTheTodayTab() {
         await(hasContentDescription("Thrips", substring = true))
         ui.onNodeWithContentDescription("Thrips", substring = true).performClick()

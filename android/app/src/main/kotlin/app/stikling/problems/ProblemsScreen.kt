@@ -33,6 +33,7 @@ import app.stikling.plantform.GuardFormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
+import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemRead
@@ -53,6 +54,11 @@ internal object Pages {
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
     fun editUpdate(updateId: String) = "editUpdate:$updateId"
+
+    /** The symptom check for the picked [signs], which may not be saved yet. */
+    fun symptoms(plantId: String, signs: List<ProblemSign>) = "symptoms:$plantId:${signs.joinToString(",") { it.name }}"
+
+    fun signs(page: String) = page.substringAfterLast(':').split(',').mapNotNull { name -> ProblemSign.entries.firstOrNull { it.name == name } }
 
     fun id(page: String) = page.substringAfter(':', "").substringBefore(':')
 
@@ -254,6 +260,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
         "report" -> ReportPage(nav, book, id)
         "problem" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ProblemPage(nav, book, problem)
         "update" -> UpdatePage(nav, book, problem)
+        "symptoms" -> SymptomPage(nav, book, id, Pages.signs(nav.page))
         "editUpdate" -> EditUpdatePage(nav, book, id)
         "close" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ClosePage(nav, book, problem)
         else -> if (case == null) {

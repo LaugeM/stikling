@@ -91,6 +91,8 @@ data class ProblemBook(
     val places: Places,
     val recipes: List<RecipeRead>,
     val plans: List<PlanRead>,
+    /** What the symptom check knows about a plant, by its id. Null for a plant that is gone. It takes some working out. */
+    val symptoms: (plantId: String) -> SymptomContext? = { null },
 )
 
 /**
@@ -189,7 +191,10 @@ class ProblemReader(
                 fields.number("repeatAfterDays"),
             )
         }.sortedBy { it.name.sortName(language) }
-        return ProblemBook(today, cases, problems, plants, data.places, recipes, plans)
+        val needs = store.list(space, RecordKinds.plants.name).associate { it.key.id to PlantNeeds.of(it.data) }
+        return ProblemBook(today, cases, problems, plants, data.places, recipes, plans) { id ->
+            plantsById[id]?.let { SymptomGathering.of(it, needs.getValue(it.id), data, today, zone) }
+        }
     }
 
     private suspend fun raw(kind: String) = store.list(space, kind).associate { it.key.id to it.data }
