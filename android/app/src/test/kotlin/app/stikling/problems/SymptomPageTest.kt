@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -165,13 +167,30 @@ class SymptomPageTest {
     }
 
     @Test
+    fun theGuideAboutLookingForPestsOpensOverTheCheck() {
+        show("problem:${ProblemRecords.yellow}")
+        waitFor("What could it be?")
+        tap("What could it be?")
+        waitFor("Likely causes")
+
+        tap("How to check for pests")
+        waitFor("Checking for pests")
+
+        app.onAllNodesWithText("Back").onLast().performClick()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Checking for pests").fetchSemanticsNodes().isEmpty() }
+        app.onNodeWithText("Likely causes").assertExists()
+    }
+
+    @Test
     fun aSourceOpensInTheBrowser() {
         show("problem:${ProblemRecords.yellow}")
         waitFor("What could it be?")
         tap("What could it be?")
         waitFor("Likely causes")
 
-        app.onAllNodesWithText("UC IPM, Houseplant Problems (2020)")[0].performScrollTo().performClick()
+        val source = app.onAllNodesWithText("UC IPM, Houseplant Problems (2020)")[0].performScrollTo()
+        source.assertContentDescriptionEquals("UC IPM, Houseplant Problems (2020) (opens in the browser)")
+        source.performClick()
 
         val opened = shadowOf(app.activity.application as Application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, opened.action)
@@ -264,5 +283,74 @@ class SymptomPageTest {
 
         waitFor("A new trap is up. Count it next time you look.")
         app.onNode(chart).assertDoesNotExist()
+    }
+
+    private fun watched(status: String = "Monitoring") = runBlocking {
+        store.put(
+            "pestCases",
+            """{"id":"${ProblemRecords.thrips}","pest":"Thrips","startedOn":"${day(-30)}","status":"$status","scope":"PickedPlants","plantIds":["${ProblemRecords.fern}"],"foundOnPlantIds":["${ProblemRecords.fern}"],"intervalDays":7}""",
+        )
+        count(910, on = -9, onTrap = 2)
+        show("case:${ProblemRecords.thrips}")
+        waitFor("Count trap")
+    }
+
+    private fun countNow(onTrap: Int) {
+        tap("Count trap")
+        waitFor("Log count")
+        app.onAllNodes(hasSetTextAction())[0].performTextInput(onTrap.toString())
+        tap("Log count")
+        app.waitUntil(10_000) { app.onAllNodesWithText("Log count").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private val askOne = "There's a new one on the trap. Start treating again?"
+
+    @Test
+    fun aNewOneOnTheTrapOfAWatchedCaseAsksAboutTreatingAgain() {
+        watched()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+
+        countNow(3)
+        waitFor(askOne)
+        tap("Treat again")
+
+        // The case is treated again, and the form for the first treatment is open on top of it
+        waitFor("What you used")
+        val case = runBlocking { store.list(MainSpaces.collection, "pestCases") }.single { it.key.id == ProblemRecords.thrips }
+        assertEquals("\"Active\"", case.data["status"].toString())
+        tap("Back")
+        waitFor("Count trap")
+        app.onNodeWithText(askOne).assertDoesNotExist()
+
+        // Nor is it asked about the same count when the case is watched once more
+        tap("Edit")
+        waitFor("Watching")
+        tap("Watching")
+        tap("Save")
+        waitFor("Log check")
+        app.onNodeWithText(askOne).assertDoesNotExist()
+    }
+
+    @Test
+    fun theQuestionGoesAwayWithNotNowAndWithACountThatFoundNone() {
+        watched()
+        countNow(5)
+        waitFor("There are new ones on the trap. Start treating again?")
+
+        tap("Not now")
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+
+        countNow(5)
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCaseThatIsTreatedIsNotAskedAbout() {
+        watched("Active")
+        countNow(5)
+        app.waitForIdle()
+        app.onNodeWithText("Treat again").assertDoesNotExist()
     }
 }

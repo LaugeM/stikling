@@ -10,12 +10,14 @@ internal fun yearOwnerIdentity(owner: ActiveRecords): String = yearFingerprint(
 
 /** [revision] is that of the collection the cards were read at. */
 internal data class YearSaveSnapshot(val year: Int,val selected: List<YearArtwork>,val media: YearMediaAccess,
-    val revision: Long? = null) {
+    val revision: Long? = null, val subjectOptions: String? = null) {
     val owner get()=media.ownerIdentity
     val deck: String get()=yearFingerprint(buildList {
+        subjectOptions?.let { add(it) }
         add(year.toString());add(selected.size.toString())
         selected.forEach { spec ->
             val card=spec.card
+            if (subjectOptions != null) { add(spec.subtitle);add(spec.pin.toString());add(spec.footer) }
             add(card.id);add(spec.format.name);add(card.heading);add(card.title);add(card.line);add(card.before);add(card.after)
             add(card.figures.size.toString());card.figures.forEach { add(it.value.toString());add(it.caption) }
             add(spec.photos.size.toString());spec.photos.forEach { add(it.id);add(it.x.toString());add(it.y.toString());add(it.zoom.toString()) }

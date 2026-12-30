@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="growing_stage_buds">Spike or buds</string>
+    <string name="growing_stage_in_flower">In flower</string>
+    <string name="growing_stage_done">Done</string>
+    <string name="growing_badge_bud">In bud</string>
+    <string name="growing_badge_flower">In flower</string>
+    <string name="growing_marked_buds">Marked as spike or buds.</string>
+    <string name="growing_marked_in_flower">Marked in flower.</string>
+    <string name="growing_marked_done">Marked done flowering.</string>
+    <string name="growing_menu_hint">Spike, buds or flowers</string>
+    <string name="growing_since_bud">In bud since %1$s</string>
+    <string name="growing_since_flower">In flower since %1$s</string>
+    <string name="growing_was_spike">spike %1$s</string>
+    <string name="growing_was_flower_to">in flower %1$s to %2$s</string>
+    <string name="growing_was_flower_from">in flower from %1$s</string>
+    <string name="growing_was_done">done %1$s</string>
+    <string name="growing_was_done_flowering">done flowering %1$s</string>
+    <string name="growing_still_bud">Does it still have buds? Last marked on %1$s.</string>
+    <string name="growing_still_flower">Still in flower? Last marked on %1$s.</string>
+    <string name="growing_usually">Usually starts by %1$s.</string>
+    <string name="growing_usually_late">Usually starts by %1$s. Nothing yet this year.</string>
+    <string name="growing_add_past">Add a past flowering</string>
+    <string name="growing_see_calendar">See the flowering calendar</string>
+    <string name="growing_this">This flowering</string>
+    <string name="growing_when">When</string>
+    <string name="growing_mark_line">%1$s · %2$s</string>
+    <string name="growing_mark_remove">Remove %1$s</string>
+    <string name="growing_past_from">In flower from</string>
+    <string name="growing_past_until">Until (optional)</string>
+    <string name="growing_past_buds">Spike or buds from (optional)</string>
+    <string name="growing_past_hint">A month is enough. Leave out what you don\'t remember.</string>
+    <string name="growing_past_in_future">A flowering can\'t be dated in the future.</string>
+    <string name="growing_past_buds_after">The buds have to come before the flowers.</string>
+    <string name="growing_past_end_before">The flowering can\'t end before it began.</string>
+    <string name="growing_leaves">Leaves</string>
+    <string name="growing_leaf_new">New leaf</string>
+    <string name="growing_leaf_menu_hint">Log a leaf and how variegated it is</string>
+    <string name="growing_this_leaf">This leaf</string>
+    <string name="growing_leaf_how">How variegated is it?</string>
+    <string name="growing_leaf_day">Day</string>
+    <string name="growing_leaf_in_future">The day can\'t be in the future.</string>
+    <string name="growing_leaf_no_rating">Pick how variegated the leaf is.</string>
+    <string name="growing_leaf_add_note">Add a note</string>
+    <string name="growing_leaf_remove_confirm">Remove this leaf? Its photos stay in the history.</string>
+    <string name="growing_leaf_newest_reverted">The newest leaf reverted.</string>
+    <string name="growing_leaf_less_twice">The last two leaves had less variegation.</string>
+    <string name="growing_leaf_show_all">Show all (%1$d)</string>
+    <string name="growing_leaf_as_cutting">as a cutting</string>
+    <string name="growing_leaf_photo_of">Photo of the leaf</string>
+    <string name="growing_leaf_photo_hint">A photo of the new leaf helps you compare later.</string>
+    <string name="growing_leaf_photo_to_add">Photo to add</string>
+    <plurals name="growing_learned_from">
+        <item quantity="one">Learned from %1$d year</item>
+        <item quantity="other">Learned from %1$d years</item>
+    </plurals>
+</resources>

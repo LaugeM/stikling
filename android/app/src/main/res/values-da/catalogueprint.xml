@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalogueprint_page_title">Plantekatalog</string>
+    <string name="catalogueprint_heading">Print et katalog</string>
+    <string name="catalogueprint_intro">En liste over dine planter som du kan printe eller gemme som PDF, når du flytter, til forsikringen eller til en udstilling. Vælg hvad der skal med. Intet bliver gemt.</string>
+    <string name="catalogueprint_options_label">Hvad der kommer med i kataloget</string>
+    <string name="catalogueprint_which_plants">Hvilke planter</string>
+    <string name="catalogueprint_whole_collection">Hele samlingen</string>
+    <string name="catalogueprint_group_by">Grupper efter</string>
+    <string name="catalogueprint_group_room">Rum</string>
+    <string name="catalogueprint_group_genus">Slægt</string>
+    <string name="catalogueprint_columns">Kolonner</string>
+    <string name="catalogueprint_column_photo">Billede</string>
+    <string name="catalogueprint_column_number">Nummer</string>
+    <string name="catalogueprint_column_botanical">Botanisk navn</string>
+    <string name="catalogueprint_column_room">Rum</string>
+    <string name="catalogueprint_column_received">Modtaget den</string>
+    <string name="catalogueprint_column_price">Pris</string>
+    <string name="catalogueprint_paper_label">Kataloget som det ser ud på print</string>
+    <string name="catalogueprint_total">I alt %1$s</string>
+    <string name="catalogueprint_priced_of">(%1$d af %2$d har en pris)</string>
+    <string name="catalogueprint_empty_all">Der er ingen planter i samlingen endnu.</string>
+    <string name="catalogueprint_empty_room">Der er ingen planter i dette rum.</string>
+    <string name="catalogueprint_print">Print eller gem som PDF</string>
+    <string name="catalogueprint_include_gone">Tag også planter med der er væk</string>
+    <string name="catalogueprint_empty_only_gone">Der er ingen planter i samlingen at vise.</string>
+    <string name="catalogueprint_no_room">Intet rum</string>
+    <string name="catalogueprint_no_genus">Ingen slægt</string>
+    <string name="catalogueprint_gone_group">Væk</string>
+    <string name="catalogueprint_name_unknown">Navn ukendt</string>
+    <string name="catalogueprint_name_none">Plante uden navn</string>
+    <string name="catalogueprint_add_plant">Tilføj en plante</string>
+    <string name="catalogueprint_preparing">Gør kataloget klar...</string>
+    <string name="catalogueprint_print_failed">Kataloget kunne ikke gøres klar til udskrift. Prøv igen.</string>
+    <string name="catalogueprint_print_changed">Samlingen eller dine valg har ændret sig. Se siden igennem og udskriv igen.</string>
+    <plurals name="catalogueprint_count_line">
+        <item quantity="one">%1$d plante · printet %2$s</item>
+        <item quantity="other">%1$d planter · printet %2$s</item>
+    </plurals>
+    <plurals name="catalogueprint_gone_left_out">
+        <item quantity="one">%1$d plante der er væk, er ikke med.</item>
+        <item quantity="other">%1$d planter der er væk, er ikke med.</item>
+    </plurals>
+    <plurals name="catalogueprint_gone_listed">
+        <item quantity="one">%1$d af dem er væk.</item>
+        <item quantity="other">%1$d af dem er væk.</item>
+    </plurals>
+</resources>

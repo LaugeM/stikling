@@ -17,7 +17,7 @@ internal fun careHistory(
 
     val ownName = cleanCareText(own?.webField("name").string) ?: entry.ownKindId?.let { cleanCareText(entry.ownKindName) }
     val feed = cleanCareText(entry.feedName)
-    val products = entry.products.takeIf { it.isNotEmpty() }?.joinToString(" + ", transform = ::describeDose)
+    val products = products(entry)
     val notes = cleanCareText(entry.notes)
     val text = buildString {
         append(ownName ?: entry.kind.name)
@@ -28,14 +28,7 @@ internal fun careHistory(
         entry.ec?.let { append(" · EC ${rounded(it, reading = true)}") }
         entry.ph?.let { append(" · pH ${rounded(it, reading = true)}") }
     }
-    val line = buildJsonObject {
-        put("key", "Care")
-        put("args", JsonArray(listOf(
-            if (ownName == null) arg(enumName = "CareKind.${entry.kind.name}") else arg(ownName),
-            arg(), arg(feed), arg(number = entry.waterLitres), arg(products), arg(notes),
-            arg(number = entry.ec), arg(number = entry.ph),
-        )))
-    }
+    val line = careLine(entry, ownName)
 
     val at = if (entry.occurredOn == context.now.toLocalDateTime(context.zone).date) context.now
         else entry.occurredOn.atTime(12, 0).toInstant(context.zone)
@@ -60,6 +53,19 @@ internal fun careHistory(
     }
     return RecordWrite.New(RawRecord.read(context.space, "timeline", fields.toString()))
 }
+
+/** The history line of a care entry, under [ownName] when it is one of the person's own kinds. The meter's number is not in it. */
+internal fun careLine(entry: PlantCareEntry, ownName: String?) = buildJsonObject {
+    put("key", "Care")
+    put("args", JsonArray(listOf(
+        if (ownName == null) arg(enumName = "CareKind.${entry.kind.name}") else arg(ownName),
+        arg(), arg(cleanCareText(entry.feedName)), arg(number = entry.waterLitres), arg(products(entry)),
+        arg(cleanCareText(entry.notes)), arg(number = entry.ec), arg(number = entry.ph),
+    )))
+}
+
+private fun products(entry: PlantCareEntry) =
+    entry.products.takeIf { it.isNotEmpty() }?.joinToString(" + ", transform = ::describeDose)
 
 private fun arg(text: String? = null, enumName: String? = null, number: String? = null) = buildJsonObject {
     put("text", JsonPrimitive(text))

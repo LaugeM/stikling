@@ -666,14 +666,21 @@
               "id": "flowering",
               "question": "How do I keep track of when a plant flowers?",
               "answer": [
-                "The <b>Flowering</b> calendar under More shows it, and each stage is on the plant's history. For now you mark that a plant has buds, is in flower or is done on <a href=\"https://stikling.app\">stikling.app</a>, with the same account."
+                "Open the plant's page, tap the three dots and choose <b>Flowering</b>. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under <b>Add a past flowering</b>. The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
               ]
             },
             {
               "id": "flowering-calendar-show",
               "question": "What does the flowering calendar show?",
               "answer": [
-                "Open <b>Flowering</b> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. It never says what to do about it."
+                "Open <b>Flowering</b> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. After two years with flowerings, a plant's page says when it usually starts, like by April, and says so if nothing has started yet this year. It never says what to do about it."
+              ]
+            },
+            {
+              "id": "variegated",
+              "question": "How do I follow a variegated plant?",
+              "answer": [
+                "Open the menu on the plant's or cutting's page and pick <b>New leaf</b> each time a leaf opens. Add a photo if you like, and pick how variegated it is, from Reverted to All white. The Leaves card on the page lists them, and says so when the newest leaf is plain green or the last two had less variegation each time. A cutting's leaves carry on to the plant it becomes."
               ]
             },
             {
@@ -696,6 +703,13 @@
         {
           "title": "Adding plants and importing",
           "entries": [
+            {
+              "id": "add-lot-plants-at-once",
+              "question": "Can I add a lot of plants at once?",
+              "answer": [
+                "Yes. Open <b>Quick add</b> under More. Type or paste one name per line, or separate names with commas. Anything after a known name goes in the notes. You can choose a room for all the plants. Check the list and remove any plants you don’t want before adding the rest."
+              ]
+            },
             {
               "id": "identify-from-photo",
               "question": "Can Stikling tell me what plant it is?",
@@ -872,6 +886,13 @@
               "answer": [
                 "Yes, for giving a plant away with its story or for keeping. Open the menu on the plant's page, tap Share and print and pick <b>Print its story</b>. You get one page with its photos by date, its notes, where it came from and what has come from it, and you choose what goes on it.",
                 "Android's print dialog opens, where you can also save it as a PDF. What the plant cost and who you gave plants to stay off the page."
+              ]
+            },
+            {
+              "id": "catalogue",
+              "question": "Can I print a list of my plants?",
+              "answer": [
+                "Open <b>Print a catalogue</b> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <b>Print or save as PDF</b>."
               ]
             },
             {
@@ -1454,6 +1475,13 @@
               ]
             },
             {
+              "id": "pest-case-photos",
+              "question": "Can I add photos to a pest case?",
+              "answer": [
+                "Yes. When you open a case, or log a treatment or a check, add photos and pick which plant they show. They go on that plant's history and show on the case page. A treatment logged by mistake can be removed from its row on the case. Removing a treatment or deleting the case keeps the photos on the plant."
+              ]
+            },
+            {
               "id": "where-pests-when-have-nothing",
               "question": "Where do I find pests?",
               "answer": [
@@ -1500,6 +1528,16 @@
               ]
             },
             {
+              "id": "lead-up-on-problem",
+              "question": "What is \"In the 30 days before\" on a problem?",
+              "answer": [
+                "While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
               "id": "look-again",
               "question": "What does Look again do?",
               "answer": [
@@ -1521,6 +1559,16 @@
         {
           "title": "Treatment",
           "entries": [
+            {
+              "id": "check-plant-without-opening-case",
+              "question": "Can I check a plant without opening a case?",
+              "answer": [
+                "Yes. Tap the three dots on the plant's page, then <b>Health</b> and <b>Check for pests</b>. <b>No signs</b> logs that you looked it over, and the plant's page then shows when it was last checked. <b>Found some</b> opens a case instead. A check on a case counts too."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
             {
               "id": "difference-between-treating-watching",
               "question": "What is the difference between treating and watching?",
@@ -1784,7 +1832,7 @@
               "id": "name-check",
               "question": "Can I write down that I checked an unsure name?",
               "answer": [
-                "Yes. If the name includes cf., aff. or sp., tap <b>Check the name</b> under the plant's name. Choose the date and how you checked the name. You can also pick one of your photos of the plant, such as a close-up of a flower. The latest check appears under the name. You can still see all your checks after you change the name."
+                "Yes. If the name includes cf., aff. or sp., tap <b>Check the name</b> under the plant's name or after logging a flowering. Choose the date and how you checked the name. You can also pick one of your photos of the plant, such as a close-up of a flower. The latest check appears under the name. You can still see all your checks after you change the name."
               ],
               "related": [
                 "name-note"
@@ -1973,10 +2021,24 @@
               "id": "swap",
               "question": "How do I mark what I can swap?",
               "answer": [
-                "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now."
+                "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. Find the list under <b>Available for swap</b> in More."
+              ],
+              "opens": [
+                "swap"
               ],
               "related": [
+                "swap-list",
                 "promises"
+              ]
+            },
+            {
+              "id": "swap-list",
+              "question": "What is the Available for swap page?",
+              "answer": [
+                "Open <b>Available for swap</b> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one."
+              ],
+              "related": [
+                "swap"
               ]
             },
             {
@@ -1997,13 +2059,30 @@
           "title": "Sharing a plant",
           "entries": [
             {
+              "id": "share-plant-or-cutting",
+              "question": "How do I share a plant or a cutting?",
+              "answer": [
+                "On a plant’s page open the menu, tap <b>Share and print</b> and then <b>Share</b>. On a propagation tap <b>Share</b> at the top. Choose the size and photo, edit the name and caption and tap <b>Make picture</b>. Then tap <b>Share</b> or <b>Save</b>. You can do this offline without making a public link.",
+                "Choose <b>No photo</b> to show a number instead, like the days to first roots. Changes to the words only apply to the card.",
+                "With two or more photos you can also make a before and after. Tap <b>Share</b>, then <b>Before and after</b>. It puts two photos side by side with the date on each and how long apart they were. It starts on the first and the newest photo, and you can change either one.",
+                "With at least three photos on this device, choose <b>Time-lapse</b>. Pick a speed and size. Tap photos to leave them out or put them back. Keep between 2 and 60. Tap <b>Make a video</b> to make a silent MP4 on the phone. You can cancel while it runs, then share or save the finished video.",
+                "On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. The card starts with the first photo, the one taken nearest the first roots and the newest. Tap a photo to take it off the card or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller."
+              ],
+              "related": [
+                "share-link-plants-page"
+              ]
+            },
+            {
               "id": "share-link-plants-page",
               "question": "Can I share a link to a plant's page?",
               "answer": [
-                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share a link</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Share a link</b> and <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
                 "You choose what is on it. Your notes are only shown if you turn on <b>Show my notes</b>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
                 "<b>Turn off the link</b> stops the page within a few minutes, and so does deleting the plant, and anyone who opens the link sees that it is gone. Turning it on again makes a new link. A link needs an account because the page is shown from the Stikling server, using the photos your device has uploaded.",
                 "A plant that was potted up from a propagation shows the rooting it came from at the start of its page, up to the day it was potted up. When you have marked a plant or a cutting as given away or sold, whoever has the link can keep a copy of its history in their own Stikling."
+              ],
+              "related": [
+                "share-plant-or-cutting"
               ]
             },
             {
@@ -2011,6 +2090,13 @@
               "question": "How do I compare lists with a friend?",
               "answer": [
                 "Open <b>Compare with a friend</b> under More and paste their link or a list they sent. You'll see what they have from your wishlist and what you have from theirs, and you can send them a reply from there. Nothing about your friend is saved."
+              ]
+            },
+            {
+              "id": "share-list",
+              "question": "How do I share my plant list?",
+              "answer": [
+                "Tap <b>Share as text</b> on the Plants page. Check the preview. It includes the plants you selected, or those shown by your search and filters. It groups identical names and includes collection numbers and swap marks. A plant without a botanical name uses its nickname. Other nicknames are optional, as is the last line about Stikling. Rooms, prices, sources and tags stay private."
               ]
             }
           ]

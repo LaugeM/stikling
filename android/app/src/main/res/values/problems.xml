@@ -145,6 +145,11 @@
     <string name="problems_pests_title">Pests and problems</string>
     <string name="problems_plan_summary">%1$s over %2$s</string>
     <string name="problems_plan_summary_repeats">%1$s, starts over after %2$s</string>
+    <string name="problems_lead_up_heading">In the 30 days before</string>
+    <string name="problems_lead_up_hint">What the history and care log show, oldest first. It doesn\'t say what caused it.</string>
+    <string name="problems_lead_up_none">Nothing was logged in the 30 days before.</string>
+    <string name="problems_lead_up_pest">%1$s on %2$s nearby</string>
+    <string name="problems_lead_up_reading">Reading at %1$s: %2$s</string>
     <string name="problems_problem_closed_on">On</string>
     <string name="problems_problem_day_today">Today</string>
     <string name="problems_problem_day_yesterday">Yesterday</string>

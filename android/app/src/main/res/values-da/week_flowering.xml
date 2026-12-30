@@ -26,7 +26,7 @@
     <string name="week_flowering_today_care_undo_failed">Kunne ikke fortryde det: %1$s</string>
     <string name="week_flowering_flowering_page_title">Blomstring · Stikling</string>
     <string name="week_flowering_flowering_empty_title">Intet har blomstret endnu</string>
-    <string name="week_flowering_flowering_empty_body">Du kan markere at en plante blomstrer på dens side under \"Mere\". Der kan du også tilføje tidligere blomstringer, så kalenderen har noget at gå ud fra.</string>
+    <string name="week_flowering_flowering_empty_body">Åbn en plante, tryk på de tre prikker, og vælg Blomstring. Der kan du også tilføje tidligere blomstringer, så kalenderen har noget at gå ud fra.</string>
     <string name="week_flowering_flowering_help_link">Mere om blomstring i Hjælp</string>
     <string name="week_flowering_flowering_in_flower_now">I blomst nu</string>
     <string name="week_flowering_flowering_since">siden %1$s</string>

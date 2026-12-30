@@ -90,6 +90,7 @@ internal fun CollectionScreen(
     PageList("collection-page", rememberKeptListState(view.space.id, ready = counted != null)) {
         item(key = "back") { BackButton(backLabel, back) }
         item(key = "title") { NameTitle(stringResource(R.string.collection_title), italic = false) }
+        item(key = "catalogue") { QuietButton(stringResource(R.string.catalogueprint_heading), true, { open("catalogue:") }) }
         item(key = "dictionary") { QuietButton(stringResource(R.string.dictionary_browse_link), true, { open(dictionaryPath()) }) }
         if (counted == null) {
             item(key = "wait") { if (read.failed) Retry(R.string.dictionary_collection_failed, read.retry) else Loading(Modifier.padding(16.dp)) }

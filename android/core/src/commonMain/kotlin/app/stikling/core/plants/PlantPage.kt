@@ -31,6 +31,8 @@ class PlantPage internal constructor(
     val unreadable: Int,
     val problems: List<Problem>,
     val pests: List<PestCase>,
+    /** The day it was last looked over for pests, on its own or on a case. */
+    val lastChecked: LocalDate?,
     val propagations: List<Batch>,
     val youngPlants: List<PlantRow>,
     val parent: PlantRow?,
@@ -199,6 +201,7 @@ private suspend fun PlantReader.read(
         innerPotId = link("innerPotId"), outerPotId = link("outerPotId"),
     )
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
+    val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
     val ownNames = careNames(reader)
@@ -212,6 +215,7 @@ private suspend fun PlantReader.read(
         problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
             .filter { it.subjectId == id && it.closedOn == null }.sortedBy { it.startedOn },
         pests = cases.filter { it.isOpen }.sortedBy { it.startedOn },
+        lastChecked = PestService.lastChecked(plant, cases, treatments, places),
         propagations = batches.filter { it.parentId == id },
         youngPlants = rows.filter { it.plant.id in children },
         parent = plant("parentPlantId"),
@@ -226,7 +230,7 @@ private suspend fun PlantReader.read(
             !cross.data.isDeleted() && (guid(cross.data.text("podParentPlantId")) == id ||
                 guid(cross.data.text("pollenParentPlantId")) == id)
         },
-        choices = careChoices(reader, language, cases.map { it.id }.toSet()),
+        choices = careChoices(reader, language, cases.map { it.id }.toSet(), treatments),
         ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), isDanish(language)),
     )
 }
@@ -237,7 +241,7 @@ private suspend fun <T : Any> PlantReader.typed(kind: RecordKind, read: (JsonObj
         readable { read(it.data) }
     }
 
-private suspend fun PlantReader.careChoices(reader: RecordReader, language: String, cases: Set<String>): CareChoices {
+private suspend fun PlantReader.careChoices(reader: RecordReader, language: String, cases: Set<String>, treatments: List<PestTreatment>): CareChoices {
     val products = store.list(space, RecordKinds.products.name)
     return CareChoices(
         feeds = typed(RecordKinds.feeds) { reader.decode<Feed>(it) }.mapNotNull { feed ->
@@ -253,7 +257,7 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
         }.sortedBy { it.name.sortName(language) },
         ownKinds = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
             .filter { it.id != PlantCareEntry.RESERVOIR_ID && it.name.isNotBlank() }.sortedBy { it.name.sortName(language) },
-        eatingWaits = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }.mapNotNull {
+        eatingWaits = treatments.mapNotNull {
             val days = it.daysBeforeEating ?: 0
             if (it.caseId !in cases || days <= 0 || it.skipped || it.kind != PestTreatmentKind.Treated) null
             else it.occurredOn..it.occurredOn.plusDays(days)

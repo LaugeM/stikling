@@ -890,8 +890,19 @@
       "web": "64a5a9b98d26",
       "answer": [
         {
-          "en": "The <em>Flowering</em> calendar under More shows it, and each stage is on the plant's history. For now you mark that a plant has buds, is in flower or is done on <a href=\"https://stikling.app\">stikling.app</a>, with the same account.",
-          "da": "Kalenderen <em>Blomstring</em> under Mere viser det, og hvert trin står i plantens historik. Indtil videre markerer du på <a href=\"https://stikling.app\">stikling.app</a>, med den samme konto, at en plante har knopper, blomstrer eller er færdig."
+          "from": "A1",
+          "en": [
+            [
+              " While a plant is in bud or in flower, a badge shows on it in your list.",
+              " The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
+            ]
+          ],
+          "da": [
+            [
+              " Mens en plante har knopper eller blomstrer, vises et mærke på den i din liste.",
+              " Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+            ]
+          ]
         }
       ]
     },
@@ -899,14 +910,30 @@
       "web": "0ebdf936b6a8",
       "answer": [
         {
-          "en": "Open <em>Flowering</em> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. It never says what to do about it.",
-          "da": "Åbn <em>Blomstring</em> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Den siger aldrig hvad du skal gøre ved det."
+          "en": "Open <em>Flowering</em> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. After two years with flowerings, a plant's page says when it usually starts, like by April, and says so if nothing has started yet this year. It never says what to do about it.",
+          "da": "Åbn <em>Blomstring</em> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Efter to år med blomstringer står der på plantens side hvornår den plejer at begynde, fx inden april, og der står det også hvis den ikke er begyndt endnu i år. Den siger aldrig hvad du skal gøre ved det."
         }
       ]
     },
     "variegated": {
       "web": "b325ffa2a44c",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Open More on the plant or cutting and pick",
+              "Open the menu on the plant's or cutting's page and pick"
+            ]
+          ],
+          "da": [
+            [
+              "Åbn Mere på planten eller stiklingen og vælg",
+              "Åbn menuen på plantens eller stiklingens side og vælg"
+            ]
+          ]
+        }
+      ]
     },
     "tags-for": {
       "web": "ef6c44d20ac5",
@@ -919,7 +946,12 @@
     },
     "add-lot-plants-at-once": {
       "web": "4afcd5784d04",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Yes. Open <em>Quick add</em> under More. Type or paste one name per line, or separate names with commas. Anything after a known name goes in the notes. You can choose a room for all the plants. Check the list and remove any plants you don’t want before adding the rest.",
+          "da": "Ja. Åbn <em>Hurtig tilføjelse</em> under Mere. Skriv eller indsæt ét navn pr. linje, eller adskil navnene med komma. Det, du skriver efter et kendt navn, kommer i noterne. Du kan vælge et rum til alle planterne. Se listen igennem, og fjern dem, du ikke vil have med, før du tilføjer resten."
+        }
+      ]
     },
     "identify-from-photo": {
       "web": "d2ce0b7f0edc",
@@ -1176,7 +1208,12 @@
     },
     "catalogue": {
       "web": "9c04b3da1759",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <em>Print or save as PDF</em>.",
+          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <em>Print eller gem som PDF</em>."
+        }
+      ]
     },
     "labels": {
       "web": "8d74ad548f39",
@@ -1863,10 +1900,7 @@
         }
       ]
     },
-    "pest-case-photos": {
-      "web": "186397644043",
-      "leave": "The app can't add photos to a pest case yet, only to a problem."
-    },
+    "pest-case-photos": "same",
     "where-pests-when-have-nothing": {
       "web": "b24dc7dcba72",
       "question": {
@@ -1919,15 +1953,17 @@
         {
           "from": "A1",
           "en": [],
-          "da": [["<em>Noget er galt</em>", "<em>Der er noget galt</em>"]]
+          "da": [
+            [
+              "<em>Noget er galt</em>",
+              "<em>Der er noget galt</em>"
+            ]
+          ]
         }
       ]
     },
     "difference-between-a-problem-and-a-pest": "same",
-    "lead-up-on-problem": {
-      "web": "f6f77856d22d",
-      "leave": "A problem in the app doesn't list the 30 days before it yet."
-    },
+    "lead-up-on-problem": "same",
     "look-again": {
       "web": "7510bee832ac",
       "answer": [
@@ -1946,7 +1982,23 @@
     "will-app-tell-me": "same",
     "check-plant-without-opening-case": {
       "web": "8b7e4ec591af",
-      "leave": "A plant's page in the app has no Check for pests yet."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "then <em>Check for pests</em>",
+              "then <em>Health</em> and <em>Check for pests</em>"
+            ]
+          ],
+          "da": [
+            [
+              "og så på <em>Tjek for skadedyr</em>",
+              "og så på <em>Sundhed</em> og <em>Tjek for skadedyr</em>"
+            ]
+          ]
+        }
+      ]
     },
     "check-neighbours-mean": {
       "web": "71046344a5bd",
@@ -2141,26 +2193,7 @@
         }
       ]
     },
-    "name-check": {
-      "web": "365fd0d58b00",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              " under the plant's name or after logging a flowering",
-              " under the plant's name"
-            ]
-          ],
-          "da": [
-            [
-              " under plantens navn eller når du har registreret en blomstring",
-              " under plantens navn"
-            ]
-          ]
-        }
-      ]
-    },
+    "name-check": "same",
     "wishlist": {
       "web": "6b9a4584a01a",
       "answer": [
@@ -2330,14 +2363,19 @@
       "web": "0729dfac3f2e",
       "answer": [
         {
-          "en": "Open the menu on the plant's page, tap Crossing and swapping and <em>For swap</em>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <em>For swap</em> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now.",
-          "da": "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <em>Til bytte</em>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <em>Til bytte</em> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
+          "en": "Open the menu on the plant's page, tap Crossing and swapping and <em>For swap</em>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <em>For swap</em> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. Find the list under <em>Available for swap</em> in More.",
+          "da": "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <em>Til bytte</em>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <em>Til bytte</em> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Du finder listen under <em>Tilgængelig til bytte</em> i Mere."
         }
       ]
     },
     "swap-list": {
       "web": "d0eee67049a5",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Open <em>Available for swap</em> under More. You can copy the list or share it as text or pictures. Check the preview first. A plant without a botanical name always appears under its nickname if it has one.",
+          "da": "Åbn <em>Tilgængelig til bytte</em> under Mere. Du kan kopiere listen eller dele den som tekst eller billeder. Se listen igennem først. Hvis en plante kun har et kælenavn, kommer det altid med."
+        }
+      ]
     },
     "promises": {
       "web": "f6dc17102152",
@@ -2369,14 +2407,29 @@
     },
     "share-plant-or-cutting": {
       "web": "78b5894765f8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On a plant’s page open the menu, tap <em>Share and print</em> and then <em>Share</em>. On a propagation tap <em>Share</em> at the top. Choose the size and photo, edit the name and caption and tap <em>Make picture</em>. Then tap <em>Share</em> or <em>Save</em>. You can do this offline without making a public link.",
+          "da": "Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så på <em>Del</em>. På en stikling trykker du på <em>Del</em> øverst. Vælg størrelse og billede, ret navnet og teksten og tryk på <em>Lav billede</em>. Tryk så på <em>Del</em> eller <em>Gem</em>. Det virker uden net, og du opretter ikke et offentligt link."
+        },
+        {
+          "en": "Choose <em>No photo</em> to show a number instead, like the days to first roots. Changes to the words only apply to the card.",
+          "da": "Vælg <em>Uden billede</em> for at vise et tal i stedet, fx antal dage til de første rødder. Når du retter teksten, gælder det kun for kortet."
+        },
+        "A3",
+        {
+          "en": "With at least three photos on this device, choose <em>Time-lapse</em>. Pick a speed and size. Tap photos to leave them out or put them back. Keep between 2 and 60. Tap <em>Make a video</em> to make a silent MP4 on the phone. You can cancel while it runs, then share or save the finished video.",
+          "da": "Med mindst tre billeder på telefonen kan du vælge <em>Timelapse</em>. Vælg hastighed og størrelse. Tryk på billederne for at tage dem ud eller med igen. Behold mellem 2 og 60. Tryk på <em>Lav en video</em> for at lave en MP4 uden lyd på telefonen. Du kan afbryde undervejs og dele eller gemme den færdige video."
+        },
+        "A6"
+      ]
     },
     "share-link-plants-page": {
       "web": "ab6a76e3e888",
       "answer": [
         {
-          "en": "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <em>Share and print</em> and then <em>Share a link</em>. On a propagation, tap <em>Share</em> at the top. Then tap <em>Make link</em>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
-          "da": "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så <em>Del et link</em>. På en stikling trykker du på <em>Del</em> øverst. Tryk så på <em>Lav link</em>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering."
+          "en": "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <em>Share and print</em> and then <em>Share</em>. On a propagation, tap <em>Share</em> at the top. Then tap <em>Share a link</em> and <em>Make link</em>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+          "da": "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <em>Del og udskriv</em> og så <em>Del</em>. På en stikling trykker du på <em>Del</em> øverst. Tryk så på <em>Del et link</em> og <em>Lav link</em>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering."
         },
         {
           "en": "You choose what is on it. Your notes are only shown if you turn on <em>Show my notes</em>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
@@ -2403,7 +2456,12 @@
     },
     "share-list": {
       "web": "060bb783f47a",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Tap <em>Share as text</em> on the Plants page. Check the preview. It includes the plants you selected, or those shown by your search and filters. It groups identical names and includes collection numbers and swap marks. A plant without a botanical name uses its nickname. Other nicknames are optional, as is the last line about Stikling. Rooms, prices, sources and tags stay private.",
+          "da": "Tryk på <em>Del som tekst</em> på siden Planter. Tjek listen før du deler. Den viser de planter du har valgt, eller dem du ser med din søgning og dine filtre. Ens navne samles, og numre og byttemærker kommer med. En plante uden botanisk navn står med sit kælenavn. Du vælger selv om andre kælenavne og den sidste linje om Stikling skal med. Rum, priser, hvor planterne kommer fra og tags kommer aldrig med."
+        }
+      ]
     },
     "can-i-show-my-whole-collection": {
       "web": "84313570661d",
@@ -2491,7 +2549,6 @@
   "lines": {},
   "only in the app": {},
   "pages the app doesn't have": {
-    "swap": "The app has no swap list yet.",
     "labels": "Labels are made for the plants or cuttings that were picked, so the page can't be opened without them."
   }
 }

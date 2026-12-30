@@ -52,6 +52,8 @@ class PlantRow internal constructor(
     val livesWith: String?,
     /** What a plant like it looks like, newest first. They are never photos of this one. */
     val references: List<PlantPicture>,
+    /** What the plant is offered for, as stored: "CuttingsToSpare" or "UpForSwap". Null when not offered. */
+    val spare: String? = null,
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -192,6 +194,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             data.text("acquiredOn"), data.enumOrDefault("origin", PlantOriginName.Purchased)?.name, data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
             data.text("livesWith"), references.sortedByDescending { it.takenAt },
+            data.text("spare")?.takeIf { it == "CuttingsToSpare" || it == "UpForSwap" },
         )
     }
 }

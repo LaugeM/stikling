@@ -76,8 +76,8 @@
     <string name="batch_end_propagations_det_split_off">Split off</string>
     <string name="batch_end_propagations_det_split_stage">How far have they got?</string>
     <plurals name="batch_end_propagations_det_swap_hint">
-        <item quantity="one">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
-        <item quantity="other">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
+        <item quantity="one">Up to %1$d, what is left. It shows on the Available for swap page, and giving some away takes them off first.</item>
+        <item quantity="other">Up to %1$d, what is left. It shows on the Available for swap page, and giving some away takes them off first.</item>
     </plurals>
     <plurals name="batch_end_left_now">
         <item quantity="one">There is %1$d left now.</item>
