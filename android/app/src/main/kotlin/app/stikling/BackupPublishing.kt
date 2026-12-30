@@ -69,14 +69,17 @@ internal suspend fun <D : Any> publishBackupParts(
             currentCoroutineContext().ensureActive()
             checkActive()
             // A picker can return an existing file. Never truncate or delete someone else's backup.
-            if (picked != null && mayHaveContent(documents, picked, documents.name(picked))) throw UnsafeBackupDestination()
+            val before = picked?.let { documents.name(it) }
+            if (picked != null && mayHaveContent(documents, picked, before)) throw UnsafeBackupDestination()
             val document = picked ?: documents.create(availableName(part.name, documents.names()))
             // The first size can be stale. Until the last check passes the picked file must
             // also stay out of the list that is discarded on failure.
             if (picked == null) created += document
             val info = documents.name(document)
             if (picked != null) {
-                if (info?.size != 0L) throw UnsafeBackupDestination()
+                // Some places never tell a size. Then the file was read above and found empty.
+                val size = info?.size
+                if (if (size == null) before?.size != null else size > 0) throw UnsafeBackupDestination()
                 created += document
             }
             // Android gives access to the picked file under the name it has, and a phone can take it away

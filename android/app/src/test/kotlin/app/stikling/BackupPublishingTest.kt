@@ -32,7 +32,7 @@ class BackupPublishingTest {
         var failsAfterShort = false
         private var shortened = false
         var nameFailsWhenFinished = false
-        var size: Long? = 0
+        var size: Long? = null
         var afterQuery: () -> Unit = {}
         var renameAnswer: ((String) -> String)? = null
         var opened: (String) -> Unit = {}
@@ -115,6 +115,7 @@ class BackupPublishingTest {
             val docs = Documents().apply {
                 files[file.name] = original
                 readFails = true
+                size = 0
                 afterQuery = { size = later }
             }
             val result = runCatching { publishBackupParts(docs, file.name, listOf(file)) {} }
@@ -122,6 +123,12 @@ class BackupPublishingTest {
             assertTrue(docs.writes.isEmpty())
             assertArrayEquals(original, docs.files[file.name])
         }
+    }
+
+    @Test fun aNewPickedFileInAPlaceThatNeverTellsASizeIsWritten() = withExport { file ->
+        val docs = Documents().apply { create(file.name); size = null }
+        assertTrue(publishBackupParts(docs, file.name, listOf(file)) {})
+        assertArrayEquals(file.readBytes(), docs.files[file.name])
     }
 
     @Test fun onlyAnInterruptedCopyLeavesANoticeAndAcknowledgingItNeverTouchesTheFile() = withExport { file ->
@@ -285,7 +292,7 @@ class BackupPublishingTest {
 
     @Test fun aPickedFileThatCannotBeReadIsOnlyWrittenWhenItsSizeIsZero() = withExport { file ->
         val original = "previous export".encodeToByteArray()
-        val unknown = Documents().apply { files[file.name] = original; readFails = true; size = null }
+        val unknown = Documents().apply { files[file.name] = original; readFails = true }
         assertTrue(runCatching { publishBackupParts(unknown, file.name, listOf(file)) {} }.exceptionOrNull() is UnsafeBackupDestination)
         assertArrayEquals(original, unknown.files[file.name])
         val empty = Documents().apply { create(file.name); readFails = true; size = 0 }
