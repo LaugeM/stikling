@@ -1,14 +1,14 @@
-package app.stikling.catalogueprint
+package app.stikling.core.catalogueprint
 
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Place
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 private val words = CatalogueWords(
     title = "Plant catalogue",
@@ -279,15 +279,15 @@ class CatalogueModelTest {
                 placeId = "room-${(i % 10) + 1}", number = "$i",
                 price = if (i % 3 == 0) "10.00" else null)
         }
-        val start = System.nanoTime()
+        val start = kotlin.time.TimeSource.Monotonic.markNow()
         val view = CatalogueBuilder.build(plants, manyPlaces, { null }, emptySet(),
             CatalogueChoices(showPrice = true), words, "en")
-        val elapsed = System.nanoTime() - start
+        val elapsed = start.elapsedNow().inWholeNanoseconds
         assertEquals(500, view.count)
         assertEquals(10, view.groups.size)
         val expectedPriced = (1..500).count { it % 3 == 0 }
         assertEquals(expectedPriced, view.pricedCount)
-        assertTrue("Build of 500 rows took ${elapsed / 1_000_000} ms", elapsed < 5_000_000_000L)
+        assertTrue(elapsed < 5_000_000_000L, "Build of 500 rows took ${elapsed / 1_000_000} ms")
     }
 
     @Test fun normalizeCodeTrimsLowercasesAndStripsHash() {

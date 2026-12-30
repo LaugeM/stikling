@@ -38,7 +38,10 @@ import androidx.compose.foundation.lazy.items
 import app.stikling.R
 import app.stikling.RecordsPage
 import app.stikling.StiklingApplication
-import app.stikling.core.model.NameQualifier
+import app.stikling.core.catalogueprint.*
+import app.stikling.core.model.Plant
+import androidx.compose.runtime.saveable.Saver
+import kotlinx.serialization.json.Json
 import app.stikling.core.model.displayNameOrder
 import app.stikling.core.model.Place
 import app.stikling.core.model.PlantStatus
@@ -93,32 +96,26 @@ private fun JsonObject.flagOrFalse(name: String): Boolean =
 private fun JsonObject.deleted(): Boolean =
     webField("deletedAt")?.let { it != JsonNull } == true
 
-private fun readPlant(id: String, data: JsonObject): CataloguePlant {
-    val status = PlantStatus.entries.firstOrNull {
-        it.name.equals(data.textOrNull("status"), ignoreCase = true)
-    } ?: PlantStatus.Active
-    val qualifier = NameQualifier.entries.firstOrNull {
-        it.name.equals(data.textOrNull("nameQualifier"), ignoreCase = true)
-    }
+private fun readPlant(plant: Plant, data: JsonObject): CataloguePlant {
     return CataloguePlant(
-        id = id,
-        nickname = data.textOrNull("nickname"),
-        genus = data.textOrNull("genus"),
-        species = data.textOrNull("species"),
-        cultivar = data.textOrNull("cultivar"),
-        nameQualifier = qualifier,
-        nameNote = data.textOrNull("nameNote"),
-        placeId = guid(data.textOrNull("placeId")),
-        status = status,
+        id = plant.id,
+        nickname = plant.nickname,
+        genus = plant.genus,
+        species = plant.species,
+        cultivar = plant.cultivar,
+        nameQualifier = plant.nameQualifier,
+        nameNote = plant.nameNote,
+        placeId = plant.placeId,
+        status = plant.status,
         statusSince = data.textOrNull("statusSince")?.let {
             try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
         },
-        pottedWithPlantId = guid(data.textOrNull("pottedWithPlantId")),
-        livesElsewhere = data.flagOrFalse("livesElsewhere"),
+        pottedWithPlantId = plant.pottedWithPlantId,
+        livesElsewhere = plant.livesElsewhere,
         collectionNumber = data.textOrNull("collectionNumber"),
-        acquiredOn = data.textOrNull("acquiredOn"),
+        acquiredOn = plant.acquiredOn?.text,
         pricePaid = (data.webField("pricePaid") as? JsonPrimitive)?.contentOrNull
-            ?.trim()?.toBigDecimalOrNull()?.toPlainString(),
+            ?.trim()?.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }?.toPlainString(),
         coverPhotoId = guid(data.textOrNull("coverPhotoId")),
         isDeleted = data.deleted(),
     )
@@ -133,7 +130,7 @@ private suspend fun loadCatalogue(app: StiklingApplication, space: RecordSpace, 
     val photoRecords = store.list(space, RecordKinds.photos.name)
 
     val plants = plantRecords.mapNotNull { record ->
-        try { readPlant(record.key.id, record.data) } catch (_: Exception) { null }
+        try { reader.decode<Plant>(record.data)?.let { readPlant(it, record.data) } } catch (_: Exception) { null }
     }
     val placeList = placeRecords.mapNotNull { record ->
         try { reader.decode<Place>(record.data, keepMerges = true) } catch (_: IllegalArgumentException) { null }
@@ -182,7 +179,9 @@ internal fun CatalogueScreen(
     }
 
     // The room in the address is only the starting point. After that, what is picked here stands.
-    var choices by rememberSaveable(space.id) { mutableStateOf(CatalogueChoices(roomId = roomId)) }
+    var choices by rememberSaveable(space.id, stateSaver = Saver<CatalogueChoices, String>(
+        save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<CatalogueChoices>(it) },
+    )) { mutableStateOf(CatalogueChoices(roomId = roomId)) }
 
     val words = CatalogueWords(
         title = stringResource(R.string.catalogueprint_page_title),

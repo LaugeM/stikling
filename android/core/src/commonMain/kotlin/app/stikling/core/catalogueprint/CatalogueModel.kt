@@ -1,4 +1,4 @@
-package app.stikling.catalogueprint
+package app.stikling.core.catalogueprint
 
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.PlantStatus
@@ -7,12 +7,14 @@ import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
 
 /** What a catalogue is grouped by. */
+@kotlinx.serialization.Serializable
 enum class CatalogueGrouping { Room, Genus }
 
 /**
  * What someone has picked for a printed catalogue. Nothing here is stored: it lives as long as the page
  * is open. The name always shows.
  */
+@kotlinx.serialization.Serializable
 data class CatalogueChoices(
     /** The room to list, spots in it included. Null for the whole collection. */
     val roomId: String? = null,
@@ -25,7 +27,7 @@ data class CatalogueChoices(
     val showPrice: Boolean = false,
     /** Also list the plants that died, were given away or sold, as a group of their own at the end. */
     val includeGone: Boolean = false,
-) : java.io.Serializable
+)
 
 /** The fields of a plant the catalogue reads, taken from its stored record. */
 data class CataloguePlant(
@@ -260,11 +262,7 @@ private val ExamplePlantIds = setOf(
 )
 
 /** Trims, lower-cases and removes a leading #. Null when nothing is left. */
-internal fun normalizeCode(code: String?): String? {
-    var text = (code ?: "").trim().lowercase()
-    if (text.startsWith('#')) text = text.substring(1).trim()
-    return if (text.isEmpty()) null else text
-}
+internal fun normalizeCode(code: String?) = app.stikling.core.plantform.PlantFormChecks.number(code)
 
 /** For sorting: the leading number, then the whole code as text. Null for no code, which sorts last. */
 internal fun sortKey(code: String?): Pair<Int, String>? {
@@ -275,11 +273,7 @@ internal fun sortKey(code: String?): Pair<Int, String>? {
 }
 
 /** "monstera " becomes "Monstera". Null when nothing was typed. */
-internal fun genusOf(genus: String?): String? {
-    if (genus.isNullOrBlank()) return null
-    val g = genus.trim()
-    return g[0].uppercaseChar() + g.substring(1).lowercase()
-}
+internal fun genusOf(genus: String?) = app.stikling.core.names.PlantNames.genus(genus)
 
 /** Formats a botanical name the usual way, with how sure it is. Null when there is nothing to show. */
 internal fun botanicalName(
@@ -311,4 +305,4 @@ internal fun displayName(plant: CataloguePlant, words: CatalogueWords): String {
 
 /** Adds two exact decimal strings without going through Double. */
 internal fun addDec(a: String, b: String): String =
-    a.toBigDecimal().add(b.toBigDecimal()).stripTrailingZeros().toPlainString()
+    app.stikling.core.stock.addDecimal(a, b)
