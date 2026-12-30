@@ -18,6 +18,15 @@ internal class CardExport : ViewModel() {
     private var job: Job? = null
     private var ready by mutableStateOf<Pair<CardPlan, File>?>(null)
     private var shared = false
+    private var photoIdentity: String? = null
+
+    suspend fun checkReady(plan: CardPlan, media: YearMediaAccess) {
+        val expected = photoIdentity
+        val file = file(plan)
+        val current = withContext(Dispatchers.IO) { media.photoIdentity(plan.cards.photoIds()) }
+        check(file != null && file == file(plan) && file.isFile && expected == current)
+        media.checkOwner()
+    }
 
     fun file(plan: CardPlan) = ready?.takeIf { it.first == plan }?.second
     fun shared() { shared = true }
@@ -28,6 +37,7 @@ internal class CardExport : ViewModel() {
         busy = false
         failed = false
         if (!shared) ready?.second?.parentFile?.deleteRecursively()
+        photoIdentity = null
         ready = null
         shared = false
     }
@@ -41,7 +51,9 @@ internal class CardExport : ViewModel() {
         job = viewModelScope.launch {
             var output: File? = null
             try {
-                withContext(Dispatchers.IO) {
+                val identity = withContext(Dispatchers.IO) {
+                    val ids = plan.cards.photoIds()
+                    val before = media.photoIdentity(ids)
                     output = YearFiles(media).export(plan.filename) { file ->
                         if (plan.video) {
                             encodeCards(file, plan.cards, media, plan.shots, plan.speed.fade) {
@@ -57,8 +69,11 @@ internal class CardExport : ViewModel() {
                             }
                         }
                     }
+                    check(before == media.photoIdentity(ids))
+                    before
                 }
                 media.checkOwner()
+                photoIdentity = identity
                 ready = plan to checkNotNull(output)
                 output = null
             } catch (e: CancellationException) {

@@ -17,8 +17,14 @@ internal data class SharePlant(
     val spare: String?,
 )
 
+internal fun plantsToShare(all: List<PlantRow>, visible: List<PlantRow>, selected: List<String>): List<SharePlant> {
+    val ids = selected.toSet()
+    val rows = if (ids.isEmpty()) visible else all.filter { it.plant.id in ids }
+    return rows.map { it.toSharePlant() }
+}
+
 /** Maps a plant row to the fields the shared text uses. No rooms, prices, sources or tags cross over. */
-internal fun PlantRow.toSharePlant() = SharePlant(
+private fun PlantRow.toSharePlant() = SharePlant(
     nickname = plant.nickname,
     genus = plant.genus,
     species = plant.species,

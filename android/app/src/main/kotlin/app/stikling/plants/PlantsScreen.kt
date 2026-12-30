@@ -45,7 +45,7 @@ import app.stikling.core.model.PlantStatus
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
 import app.stikling.share.PlantListShareSheet
-import app.stikling.share.toSharePlant
+import app.stikling.share.plantsToShare
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +93,9 @@ internal fun PlantsScreen(
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        var shareOpen by rememberSaveable { mutableStateOf(false) }
+        // Keep the scope of a selected share even if sync removes the last picked plant.
+        var shareSelection by rememberSaveable { mutableStateOf<List<String>?>(null) }
+        val shareOpen = shareSelection != null
         var everyday by remember { mutableStateOf<EverydayNameBook?>(null) }
         LaunchedEffect(language, shareOpen) {
             if (shareOpen && everyday == null) {
@@ -183,7 +185,7 @@ internal fun PlantsScreen(
                                     if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
                                         Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
                                     }
-                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareOpen = true },
+                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked else emptyList() },
                                         enabled = visible.isNotEmpty() || picked.isNotEmpty(),
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.plant_list_share_as_text))
@@ -286,18 +288,13 @@ internal fun PlantsScreen(
                         },
                     )
                 }
-                if (shareOpen) {
-                    val shareRows = if (selecting && picked.isNotEmpty()) {
-                        list.rows.filter { it.plant.id in picked }
-                    } else {
-                        visible
-                    }
+                shareSelection?.let { selection ->
                     PlantListShareSheet(
-                        plants = shareRows.map { it.toSharePlant() },
-                        selected = selecting && picked.isNotEmpty(),
+                        plants = remember(list, visible, selection) { plantsToShare(list.rows, visible, selection) },
+                        selected = selection.isNotEmpty(),
                         everyday = everyday,
                         language = language,
-                        onDismiss = { shareOpen = false },
+                        onDismiss = { shareSelection = null },
                     )
                 }
             }

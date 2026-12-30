@@ -223,12 +223,23 @@ private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardE
     var preparing by remember { mutableStateOf(false) }
     YearSaveMessage(save)
     val file = plan?.let(export::file)
-    fun launch(action: () -> Unit) {
-        try {
-            media.checkOwner()
-            action()
-        } catch (_: Exception) {
-            export.failed = true
+    val currentPlan by rememberUpdatedState(plan)
+    fun useFile(action: suspend () -> Unit) {
+        if (preparing || plan == null) return
+        preparing = true
+        scope.launch {
+            try {
+                export.checkReady(plan, media)
+                check(currentPlan == plan)
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                export.clear()
+                export.failed = true
+            } finally {
+                preparing = false
+            }
         }
     }
     Announced {
@@ -243,25 +254,14 @@ private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardE
         plan == null -> Unit
         file != null -> Buttons {
             PrimaryButton(stringResource(R.string.publish_share), true, {
-                launch {
+                useFile {
                     val intent = yearShareIntent(context, listOf(file), plan.mime)
                     context.startActivity(Intent.createChooser(intent, null))
                     export.shared()
                 }
             })
             SecondaryButton(stringResource(R.string.numbers_year_save), true, {
-                preparing = true
-                scope.launch {
-                    try {
-                        save.save(file, plan.mime, checkNotNull(snapshot))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        export.failed = true
-                    } finally {
-                        preparing = false
-                    }
-                }
+                useFile { save.save(file, plan.mime, checkNotNull(snapshot)) }
             })
         }
         plan.video && !remember(plan.cards.first().format) { yearVideoAvailable(plan.cards.first()) } ->

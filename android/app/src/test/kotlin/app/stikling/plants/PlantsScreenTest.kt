@@ -56,6 +56,18 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun sharingShowsOnlyTheFilteredNamesAndNoPrivateNotes() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNode(hasSetTextAction()).performTextInput("Alo")
+        ui.onNodeWithText("Share as text").performClick()
+        await("What will be shared")
+        ui.onNodeWithText("Aloe\n\nKept in Stikling, stikling.app").assertExists()
+        ui.onNodeWithText("By the window", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun labelsIncludeBothPicksAndBackKeepsTheSelection() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

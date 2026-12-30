@@ -125,7 +125,7 @@ class CardWordsTest {
     @Test fun failedPropagationWithSignAddsItDidntMakeIt() {
         val data = propagation(stage = "Failed", firstRootOn = "2024-06-15", finishedOn = "2024-07-01")
         val result = cardWords(data, true, LocalDate(2024, 7, 5), null, null, 0, en)
-        assertEquals("Cutting, rooted in 14 days in soil. It didn't make it", result.line)
+        assertEquals("Cutting, rooted in 14 days in soil. It didn't make it.", result.line)
         assertEquals(14, result.number)
         assertEquals("days to root", result.caption)
     }
@@ -147,7 +147,7 @@ class CardWordsTest {
             pottedUpCount = 2,
         )
         val result = cardWords(data, true, LocalDate(2024, 7, 5), null, null, 0, en)
-        assertEquals("Cutting, rooted in 14 days in soil. 2 of 3 potted up", result.line)
+        assertEquals("Cutting, rooted in 14 days in soil. 2 of 3 potted up.", result.line)
     }
 
     @Test fun donePropagationWithoutFinishedOnHasNoFigure() {

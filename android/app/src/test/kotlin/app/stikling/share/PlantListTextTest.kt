@@ -1,8 +1,13 @@
 package app.stikling.share
 
 import app.stikling.core.model.NameQualifier
+import app.stikling.core.plants.PlantReader
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.storage.contract.MemoryRecordStore
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -240,23 +245,20 @@ class PlantListTextTest {
     }
 
     @Test
-    fun noPrivateFieldsLeakIntoOutput() {
-        // SharePlant only carries name fields, number, active and spare.
-        // Rooms, prices, sources, notes and tags have no path into the text.
-        val text = build(listOf(
-            plant(nickname = "Monty", genus = "Monstera", species = "deliciosa",
-                cultivar = "Thai", note = "Variegated", number = "#42",
-                spare = "CuttingsToSpare"),
-        ), nicknames = true, footer = true)
-        assertFalse(text.contains("room", ignoreCase = true))
-        assertFalse(text.contains("price", ignoreCase = true))
-        assertFalse(text.contains("source", ignoreCase = true))
-        assertFalse(text.contains("tag", ignoreCase = true))
-        assertFalse(text.contains("kitchen", ignoreCase = true))
-        assertTrue(text.contains("Monstera deliciosa 'Thai' Variegated"))
-        assertTrue(text.contains("\"Monty\""))
-        assertTrue(text.contains("#42"))
-        assertTrue(text.contains("cuttings to spare"))
+    fun selectionNeverWidensWhenSyncRemovesTheSelectedPlant() = runBlocking {
+        val store = MemoryRecordStore()
+        val space = MainSpaces.collection
+        fun row(n: Int, genus: String, spare: String) = RawRecord.read(space, "plants",
+            """{"id":"00000000-0000-4000-8000-00000000000$n","genus":"$genus","spare":"$spare",
+                "notes":"private","nickname":"private","source":"private","price":91,"tags":["private"]}""")
+        val chosen = row(1, "Mint", "UpForSwap")
+        store.saveLocal(listOf(chosen, row(2, "Aloe", "private")))
+        val all = PlantReader(store, space, TimeZone.UTC).load("en").rows
+        val visible = all.filter { it.plant.id != chosen.key.id }
+        val ids = listOf(chosen.key.id)
+        assertEquals("Aloe", build(plantsToShare(all, visible, emptyList()), footer = false))
+        assertEquals("Mint, up for swap", build(plantsToShare(all, visible, ids), footer = false))
+        assertTrue(plantsToShare(visible, visible, ids).isEmpty())
     }
 
     @Test

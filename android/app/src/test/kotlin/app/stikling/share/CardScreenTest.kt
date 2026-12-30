@@ -1,5 +1,6 @@
 package app.stikling.share
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -40,7 +41,19 @@ class CardScreenTest {
         app.onNodeWithText("A gift").performScrollTo().performTextReplacement("New words")
         app.onNodeWithText("2:3").performScrollTo().performClick()
         app.onNodeWithText("New words").assertExists()
-        app.onNodeWithText("Make picture").performScrollTo().assertIsEnabled()
+        app.onNodeWithText("Make picture").performScrollTo().performClick()
+        app.waitUntil("Picture ready", 10000) { !export.busy }
+        val plan = source.plan(CardMode.Picture, "2:3", Speed.Normal, "Mint", "New words", emptyList())
+        val file = checkNotNull(export.file(plan))
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        assertEquals(1000, bounds.outWidth)
+        assertEquals(1500, bounds.outHeight)
+        assertEquals("image/jpeg", bounds.outMimeType)
+        app.onNodeWithText("Save").assertIsEnabled()
+        app.onNodeWithText("Share").assertIsEnabled()
+        app.runOnIdle { export.clear() }
+        assertFalse(file.exists())
         app.onNodeWithText("Time-lapse").assertDoesNotExist()
     }
 
