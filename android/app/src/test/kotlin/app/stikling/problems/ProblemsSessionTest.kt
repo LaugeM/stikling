@@ -378,6 +378,11 @@ class ProblemsSessionTest {
         val original = all("pestTreatments").single()
         session().checkPlant(ProblemRecords.fig, day(0), "Clean", opening)
         assertEquals(listOf(original), all("pestTreatments"))
+        // What was changed on the restored form is kept, on the same check
+        session().checkPlant(ProblemRecords.fig, day(-1), "One web", opening)
+        val changed = all("pestTreatments").single()
+        assertEquals("One web", changed.text("notes"))
+        assertEquals(day(-1).toString(), changed.text("occurredOn"))
         // A separate inspection can still be recorded on the same day.
         session().checkPlant(ProblemRecords.fig, day(0), "Checked again", id(81))
         assertEquals(2, all("pestTreatments").size)

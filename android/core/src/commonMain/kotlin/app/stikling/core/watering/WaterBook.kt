@@ -45,7 +45,8 @@ data class WaterVisit(
         return WaterVisit(today, page,
             if (fromToday) WaterStage.Start else if (single != null) WaterStage.List else WaterStage.Rooms,
             rooms = single?.let { listOf(it.id) } ?: picked,
-            choices = if (this.day == today) choices else WaterPassChoice(),
+            // What the soil felt like holds for the day. A feed was picked for the earlier round only.
+            choices = if (this.day == today) WaterPassChoice(choices.dryByTouch) else WaterPassChoice(),
             which = if (this.day == today) which else "due", one = this.day == today && one,
             room = room?.takeIf { id -> available.any { it.id == id } } ?: available.firstOrNull()?.id,
             localCheck = localCheck.takeIf { this.day == today })

@@ -210,6 +210,19 @@ object CaseWrites {
         return PlantFormSave.plantCheck(plant.key.id, day, context, ProblemWrites.clean(note))
     }
 
+    /** The same form saved again after its check was already stored: only what was changed since is written. */
+    fun correctCheck(
+        check: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, note: String?,
+    ): List<RecordWrite> {
+        require(check.key.space == context.space && check.key.kind == RecordKinds.pestTreatments.name)
+        require(role == CollectionRole.Editor)
+        val text = ProblemWrites.clean(note)
+        // One that was deleted since stays deleted
+        if (check.data.present("deletedAt") || check.data.string("occurredOn") == day.toString() && check.data.string("notes") == text) return emptyList()
+        require(day <= today(context))
+        return listOf(edit(check, context, listOf("occurredOn" to JsonPrimitive(day.toString()), "notes" to ProblemWrites.str(text))))
+    }
+
     /** Both answers on Check for pests apply only while the plant is still in the collection. */
     fun requireCheckablePlant(plant: RawRecord, context: WriteContext, role: CollectionRole) {
         require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)

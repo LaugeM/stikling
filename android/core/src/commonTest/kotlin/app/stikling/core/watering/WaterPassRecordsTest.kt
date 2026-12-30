@@ -123,6 +123,10 @@ class WaterPassRecordsTest {
         assertEquals(WaterStage.Start, reopened.stage)
         assertTrue(reopened.one); assertEquals("room", reopened.which); assertEquals(id(50), reopened.room)
         assertEquals("Soil", reopened.localCheck); assertEquals(picked.choices, reopened.choices)
+        // A feed belongs to the round it was picked for
+        val fed = picked.copy(choices = picked.choices.copy(roundFeed = id(60), overrides = mapOf(id(1) to id(61))))
+        assertEquals(fed.choices, fed.forPage(b.day, fed.visit, b.rooms).choices)
+        assertEquals(picked.choices, fed.forPage(b.day, "start/later", b.rooms).choices)
         assertTrue(checkNotNull(b.card(restored,1).answer(restored,WaterCheck.Soil,true)).dry)
         now = Instant.parse("2026-02-02T10:00:00Z")
         assertEquals(emptyList<RecordWrite>() to false, r.plan(b,b.card(v,1),v,WaterTap.Water))
