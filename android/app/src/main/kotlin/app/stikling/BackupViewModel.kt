@@ -60,6 +60,7 @@ internal data class BackupOutcome(val message: Int, val photos: Int = 0, val fil
  * As on the web, a photo is missing when its full size or its thumbnail is.
  */
 internal fun BackupWriteResult.outcome() = when {
+    small -> BackupOutcome(R.string.backup_small_saved, missingThumbnails, missingFiles)
     complete -> BackupOutcome(R.string.backup_saved)
     else -> BackupOutcome(R.string.backup_partial, missingPhotos + missingThumbnails, missingFiles)
 }
@@ -67,7 +68,7 @@ internal fun BackupWriteResult.outcome() = when {
 internal sealed interface BackupState {
     data class Idle(val outcome: BackupOutcome? = null) : BackupState
     data class Busy(val message: Int) : BackupState
-    class Destination(val names: List<String>) : BackupState {
+    class Destination(val names: List<String>, val fallback: Boolean = false) : BackupState {
         val picked = CompletableDeferred<Uri?>()
         var launched = false
     }
@@ -81,6 +82,7 @@ internal class BackupViewModel(
     private val app: StiklingApplication,
     private val active: ActiveRecords,
 ) : ViewModel() {
+    val choices = BackupChoices(app, active.space.id)
     private val mutable = MutableStateFlow<BackupState>(BackupState.Idle())
     val state = mutable.asStateFlow()
     private var work: Job? = null
@@ -100,15 +102,44 @@ internal class BackupViewModel(
         else mutable.value = BackupState.Idle(BackupOutcome(R.string.backup_read_failed))
     }
 
-    fun make() = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
-        val (result, day) = app.sync.export(active, folder)
-        val destination = BackupState.Destination(result.fileNames)
+    fun folderFailed() {
+        mutable.value = BackupState.Idle(BackupOutcome(R.string.backup_folder_failed))
+    }
+
+    fun chooseFolder(uri: Uri?) = run(R.string.backup_folder_busy, R.string.backup_folder_failed) {
+        check(app.sync.state.value.active == active)
+        choices.folder(uri)
+        BackupOutcome(if (uri == null) R.string.backup_folder_stopped else R.string.backup_folder_set)
+    }
+
+    private suspend fun save(folder: File, names: List<String>, tree: Uri? = null) {
+        val parts = names.map { File(folder, it) }
+        fun checkActive() = check(app.sync.state.value.active == active)
+        checkActive()
+        if (tree != null) {
+            mutable.value = BackupState.Busy(R.string.backup_saving)
+            try {
+                app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                checkActive()
+                choices.folder(null)
+            }
+        }
+        val destination = BackupState.Destination(names, fallback = tree != null)
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
         mutable.value = BackupState.Busy(R.string.backup_saving)
-        app.contentResolver.saveBackup(uri, result.fileNames.map { File(folder, it) }) {
-            check(app.sync.state.value.active == active)
-        }
+        app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+    }
+
+    fun make(pages: BackupPages? = null) = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
+        val options = choices.options.value
+        val readable = if (options.readable) pages ?: BackupPages(app.resources) else null
+        val (result, day) = app.sync.export(active, folder, options.small, readable)
+        save(folder, result.fileNames, options.folder)
         // As on the web, an incomplete backup is saved anyway but isn't the last one, so the date and
         // the reminder stay as they were.
         if (result.complete) {
@@ -206,9 +237,9 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 private const val WORK_FOLDER = "backup-"
 
 // Only ever delete documents created for this export. The ZIP directory is copied last.
-internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, checkActive: () -> Unit) {
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, checkActive: () -> Unit) {
     val created = mutableListOf<Uri>()
-    val parent = if (parts.size == 1) {
+    val parent = if (!useTree) {
         created += uri
         null
     } else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))

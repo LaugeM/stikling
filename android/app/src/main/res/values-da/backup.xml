@@ -43,4 +43,21 @@
         <item quantity="one">%d fil blev ikke fundet på denne enhed, så den kommer ikke med i sikkerhedskopien.</item>
         <item quantity="other">%d filer blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</item>
     </plurals>
+    <string name="backup_readable">Medtag en side du kan åbne uden Stikling</string>
+    <string name="backup_small">Lille sikkerhedskopi med miniaturebilleder</string>
+    <string name="backup_small_warning">Du kan ikke gendanne billeder i fuld størrelse fra denne kopi. Datoen for din seneste fulde sikkerhedskopi ændres ikke.</string>
+    <string name="backup_small_saved">Lille sikkerhedskopi gemt. Billeder er kun med som miniaturebilleder.</string>
+    <string name="backup_folder_name">Gem sikkerhedskopier i %1$s</string>
+    <string name="backup_choose">Vælg mappe til sikkerhedskopier</string>
+    <string name="backup_change">Skift mappe</string>
+    <string name="backup_stop">Stop med at bruge mappen</string>
+    <string name="backup_folder_busy">Opdaterer mappen til sikkerhedskopier…</string>
+    <string name="backup_folder_failed">Kunne ikke bruge mappen. Prøv en anden.</string>
+    <string name="backup_folder_fallback">Kunne ikke skrive til den valgte mappe. Vælg hvor du vil gemme sikkerhedskopien.</string>
+    <string name="backup_folder_stopped">Du kan nu vælge hvor du vil gemme hver sikkerhedskopi.</string>
+    <string name="backup_folder_set">Din næste sikkerhedskopi bliver gemt i denne mappe.</string>
+    <string name="backup_read_me">Åbn index.html i en browser for at se din samling. Gem de oprindelige ZIP-filer sammen så du kan gendanne sikkerhedskopien i Stikling.</string>
+    <string name="backup_part">Del %1$d af %2$d. Åbn de andre dele for at se resten af billederne.</string>
+    <string name="backup_elsewhere">Bor et andet sted</string>
+    <string name="backup_children">Fra denne plante</string>
 </resources>

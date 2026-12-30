@@ -43,4 +43,21 @@
         <item quantity="one">%d file couldn\'t be found on this device, so it isn\'t in the backup.</item>
         <item quantity="other">%d files couldn\'t be found on this device, so they aren\'t in the backup.</item>
     </plurals>
+    <string name="backup_readable">Include a page you can open without Stikling</string>
+    <string name="backup_small">Small backup with thumbnails only</string>
+    <string name="backup_small_warning">You cannot restore full-size photos from this copy. The date of your last full backup stays the same.</string>
+    <string name="backup_small_saved">Small backup saved. Only thumbnails are included for photos.</string>
+    <string name="backup_folder_name">Save backups to %1$s</string>
+    <string name="backup_choose">Choose a backup folder</string>
+    <string name="backup_change">Change folder</string>
+    <string name="backup_stop">Stop using this folder</string>
+    <string name="backup_folder_busy">Updating the backup folder…</string>
+    <string name="backup_folder_failed">Could not use that folder. Try another one.</string>
+    <string name="backup_folder_fallback">Could not write to the saved folder. Choose where to save this backup.</string>
+    <string name="backup_folder_stopped">You can now choose where to save each backup.</string>
+    <string name="backup_folder_set">Your next backup will go to this folder.</string>
+    <string name="backup_read_me">Open index.html in a browser to see your collection. Keep the original ZIP files together to restore the backup in Stikling.</string>
+    <string name="backup_part">Part %1$d of %2$d. Open the other parts to see the rest of the photos.</string>
+    <string name="backup_elsewhere">Lives elsewhere</string>
+    <string name="backup_children">Grown from this plant</string>
 </resources>
