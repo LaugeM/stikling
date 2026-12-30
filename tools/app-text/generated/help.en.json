@@ -1925,12 +1925,6 @@
               "answer": [
                 "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now."
               ],
-              "opens": [
-                {
-                  "page": "swap",
-                  "label": "Open the swap list"
-                }
-              ],
               "related": [
                 "promises"
               ]

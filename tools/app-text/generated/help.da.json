@@ -1925,12 +1925,6 @@
               "answer": [
                 "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
               ],
-              "opens": [
-                {
-                  "page": "swap",
-                  "label": "Åbn byttelisten"
-                }
-              ],
               "related": [
                 "promises"
               ]
