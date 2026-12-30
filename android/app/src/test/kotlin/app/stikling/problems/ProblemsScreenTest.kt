@@ -417,11 +417,13 @@ class ProblemsScreenTest {
     @Test
     fun anUpdateWithOnlyPhotosCanComeBackWhenItWasDeletedMeanwhile() {
         putUpdate(photos = "\"${id(77)}\"")
+        runBlocking {
+            store.put("problemUpdates", """{"id":"${id(810)}","problemId":"${ProblemRecords.yellow}","occurredOn":"${TodayRecords.day(-2)}","note":"Spreading","timelineEntryId":"${id(850)}"}""")
+        }
         val model = model()
         show(model, "editUpdate:${id(810)}")
         waitFor("Delete update")
         app.onNodeWithText("Spreading").performScrollTo().performTextReplacement("")
-        app.onNodeWithText("Worse").performScrollTo().performClick()
         runBlocking {
             val stored = store.find(RecordKey(space, "problemUpdates", id(810)))!!.data
             store.put("problemUpdates", JsonObject(stored + ("deletedAt" to JsonPrimitive("2026-12-17T11:00:00+00:00"))).toString())
