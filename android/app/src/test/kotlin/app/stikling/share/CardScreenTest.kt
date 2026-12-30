@@ -109,6 +109,25 @@ class CardScreenTest {
         app.onNodeWithText("No photo").performClick().assertIsNotSelected()
     }
 
+    @Test fun aPhotoThatComesAfterTheCardIsMadeDoesNotChangeIt() {
+        val access = media
+        val before = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val source = mutableStateOf(before)
+        val export = CardExport()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page {
+                CardEditor(source.value, access, owner, export, rememberYearSaveController(access.ownerIdentity), null)
+            } } }
+        }
+        app.onNodeWithText("Make picture").performScrollTo().performClick()
+        app.waitUntil("Picture ready", 10000) { app.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+        app.runOnIdle {
+            source.value = before.copy(photos = listOf(CardPhoto(YearPhoto("one"), "1 May 2026")), cover = "one")
+        }
+        app.onNodeWithText("No photo").assertIsSelected()
+        app.onNodeWithText("Save").assertExists()
+    }
+
     @Test fun cancellingAnIncompleteFileRemovesItsFolder(): Unit = runBlocking {
         var folder: File? = null
         try {

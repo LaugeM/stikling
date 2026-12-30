@@ -190,7 +190,15 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
             if (current == CardMode.Pair) pairCaption = edit else caption = edit
         }, Modifier.fillMaxWidth(), enabled = enabled, label = { Text(stringResource(R.string.share_card_line)) })
     }
-    ExportActions(plan, media, export, save, revision)
+    ExportActions(plan, media, export, save, revision) {
+        // A photo that syncs in later must not change a card that is made, or a save waiting for its place fails
+        when (kind) {
+            CardMode.Method -> methodIds = picked
+            CardMode.Picture -> { single = picked.firstOrNull(); noPhoto = picked.isEmpty() }
+            CardMode.Pair -> pair = picked
+            CardMode.Video -> video = picked
+        }
+    }
 }
 
 @Composable
@@ -258,7 +266,7 @@ private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean
 
 @Composable
 private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardExport,
-    save: YearSaveController, revision: Long?) {
+    save: YearSaveController, revision: Long?, holdPhotos: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snapshot = plan?.let { YearSaveSnapshot(0, it.cards, media, revision, it.speed.name) }
@@ -312,6 +320,7 @@ private fun ExportActions(plan: CardPlan?, media: YearMediaAccess, export: CardE
         else -> PrimaryButton(stringResource(if (plan.video) R.string.numbers_year_make_video else R.string.share_card_make),
             true, {
                 save.forget()
+                holdPhotos()
                 export.make(plan, media)
             })
     }
