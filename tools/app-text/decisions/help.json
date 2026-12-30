@@ -1440,7 +1440,12 @@
     },
     "link-to-another-plant-in-note": {
       "web": "a82705e606b5",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Type @ in a note on a plant or propagation and choose a name. You can mention several in one note. Tap a linked name in the history to open its page. If the record is deleted or not on this phone, the name stays as text. Remove the name from the note to remove its link. The plant or propagation that was named has a <em>Mentioned in</em> card with the newest notes first. Someone who can edit the collection can also open a linked pot.",
+          "da": "Skriv @ i en note på en plante eller stikling og vælg et navn. Du kan nævne flere i samme note. Tryk på et linket navn i historikken for at åbne siden. Hvis planten er slettet eller ikke er på telefonen, står navnet som almindelig tekst. Fjern navnet fra noten for at fjerne linket. Under <em>Nævnt i</em> på den nævnte plante eller stikling står de nyeste noter først. Hvis du kan redigere samlingen, kan du også åbne en potte fra et link."
+        }
+      ]
     },
     "reference-photos": {
       "web": "bcfa15f83bbd",

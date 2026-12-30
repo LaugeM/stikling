@@ -74,7 +74,7 @@ class PlantPageScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) { asked += "water $kind" }
         override fun undoWatering(logId: String) { asked += "undo $logId" }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) {
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) {
             asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
@@ -85,7 +85,7 @@ class PlantPageScreenTest {
             asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
         }
         override fun correctNote(
-            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, picked: List<JsonObject>?,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
         ) {
             val (day, entry) = stored(entryId)

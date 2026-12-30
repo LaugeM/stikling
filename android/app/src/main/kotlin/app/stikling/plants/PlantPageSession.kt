@@ -309,7 +309,7 @@ internal class PlantPageSession(
     /** A note, its measurements, or both. [id] is the entry's, which stays the same when the sheet is sent again. */
     suspend fun addNote(
         text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft(), id: String = "",
-        bringBack: BringBackChoice = BringBackChoice(),
+        bringBack: BringBackChoice = BringBackChoice(), picked: List<JsonObject> = emptyList(),
     ) = write { context ->
         require(day <= today())
         val back = if (text.isBlank()) null else {
@@ -323,7 +323,7 @@ internal class PlantPageSession(
         val typed = "$day|$text|${measures.typed}" + back?.let { "|${bringBack.typed}" }.orEmpty()
         val writes = store.noteOnce(context, id.ifEmpty { context.newId() }, typed, day) { own ->
             val log = PlantLogWrites(own, role)
-            fun note() = log.addNote(listOf(plantId), text, log.moment(day), back)
+            fun note() = log.addNote(listOf(plantId), text, log.moment(day), back, picked)
             val entries = MeasurementEntries(own, role, language == "da")
             when {
                 !measures.hasInput -> note()
@@ -394,7 +394,7 @@ internal class PlantPageSession(
     /** The same for a note and the day it is from, and its measurements. */
     suspend fun correctNote(
         entryId: String, measures: MeasureDraft = MeasureDraft(), bringBack: (DiaryNote) -> BringBackChoice? = { null },
-        was: NoteShown = NoteShown(), correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+        was: NoteShown = NoteShown(), picked: List<JsonObject>? = null, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
     ) = write { context ->
         val row = store.find(RecordKey(space, RecordKinds.timeline.name, entryId))
         val isGone = row == null || MeasurementForm.isDeleted(row)
@@ -413,7 +413,7 @@ internal class PlantPageSession(
         }
         val (text, day) = correct(now, on)
         val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Plant, plantId, row, kept?.opened, text, day,
-            bringBack(now), measures, was, photosAndMeasurements(), list(RecordKinds.ownMeasureKinds), question.answers)
+            bringBack(now), measures, was, photosAndMeasurements(), list(RecordKinds.ownMeasureKinds), question.answers, picked)
         (writes ?: throw RecordGoneException()) to JustSaved.Correction
     }
 

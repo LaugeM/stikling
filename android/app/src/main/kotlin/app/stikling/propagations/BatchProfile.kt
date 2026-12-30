@@ -1,5 +1,7 @@
 package app.stikling.propagations
 
+import app.stikling.mentions.*
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -64,6 +66,7 @@ internal fun BatchProfile(
     /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
     openPhoto: String? = null,
 ) = Column(Modifier.fillMaxSize()) {
+    val mentionedIn = mentionedInRows()
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
@@ -120,6 +123,7 @@ internal fun BatchProfile(
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
         batch.notes?.let { item { Text(it) } }
+        mentionedIn()
         if (references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(references, reference, batch.displayName, photos.pages) { viewer = it }
         }
@@ -296,9 +300,9 @@ private fun Entry(entry: BatchEntry, text: PropagationText, actions: ProfileActi
             if (entry.canChange) EntryMenu(title, entry.canCorrect, { actions.correct(entry) }, { actions.delete(entry) })
         }
         val measured = measureLine(entry.measures)
-        val body = remember(entry, text) { text.body(entry) }
+        val body = remember(entry, text) { if (entry.mentions.isEmpty()) text.body(entry) else entry.text }
         // The line of an entry of measurements says what the values below it say
-        if (entry.event != TimelineEvent.Measured || measured == null) body?.let { Text(it) }
+        if (entry.event != TimelineEvent.Measured || measured == null) body?.let { LinkedNote(it, entry.mentions) }
         measured?.let { Text(it) }
         entry.comesBackOn?.let {
             val label = if (entry.cameBack) R.string.plant_page_came_back else R.string.plant_page_comes_back

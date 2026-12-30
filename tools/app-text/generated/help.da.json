@@ -1064,6 +1064,13 @@
               "answer": [
                 "Ja, med mikrofonknappen på dit tastatur. Den sidder på selve tastaturet eller kommer frem med et langt tryk på kommaet eller mellemrumstasten. Den virker i alle felter i appen, og appen hører aldrig optagelsen."
               ]
+            },
+            {
+              "id": "link-to-another-plant-in-note",
+              "question": "Kan jeg linke til en anden plante i en note?",
+              "answer": [
+                "Skriv @ i en note på en plante eller stikling og vælg et navn. Du kan nævne flere i samme note. Tryk på et linket navn i historikken for at åbne siden. Hvis planten er slettet eller ikke er på telefonen, står navnet som almindelig tekst. Fjern navnet fra noten for at fjerne linket. Under <b>Nævnt i</b> på den nævnte plante eller stikling står de nyeste noter først. Hvis du kan redigere samlingen, kan du også åbne en potte fra et link."
+              ]
             }
           ]
         },

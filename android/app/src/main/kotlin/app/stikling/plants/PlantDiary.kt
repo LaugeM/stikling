@@ -20,16 +20,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.R
 import app.stikling.largeText
 import app.stikling.core.plants.*
-import app.stikling.core.today.Mentions
+import app.stikling.mentions.LinkedNote
 import app.stikling.measures.measureLine
 import kotlinx.datetime.LocalDate
 
@@ -169,9 +166,9 @@ private fun Note(
     entry: DiaryNote, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     val measured = measureLine(entry.measures)
-    val body = remember(entry, text) { text.body(entry) }
+    val body = remember(entry, text) { if (entry.mentions.isEmpty()) text.body(entry) else entry.text }
     // The line of an entry of measurements says what the values below it say
-    if (!entry.isMeasured || measured == null) body?.let { Text(marked(it, entry.names)) }
+    if (!entry.isMeasured || measured == null) body?.let { LinkedNote(it, entry.mentions) }
     measured?.let { Text(it) }
     if (entry.photos.isNotEmpty()) {
         val columns = when (entry.photos.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
@@ -207,12 +204,6 @@ private fun Note(
             Text(version.text ?: stringResource(R.string.plant_page_no_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-/** The names of other plants stand out in the text. They aren't links here yet. */
-private fun marked(text: String, names: List<String>) = buildAnnotatedString {
-    append(text)
-    for ((range, _) in Mentions.ranges(text, names)) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
 }
 
 /** Measured from the chart's list item, immediately before the diary heading. Includes year headings. */

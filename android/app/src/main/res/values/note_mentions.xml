@@ -1,0 +1,7 @@
+<resources>
+    <string name="note_mention_choices">Plants, propagations and pots to link</string>
+    <string name="note_mention_cutting">Propagation</string>
+    <string name="note_mention_pot">Pot</string>
+    <string name="note_mention_heading">Mentioned in</string>
+    <string name="note_mention_case">Pest case: %1$s</string>
+</resources>

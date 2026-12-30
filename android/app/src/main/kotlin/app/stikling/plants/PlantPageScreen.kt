@@ -1,5 +1,6 @@
 package app.stikling.plants
 import app.stikling.sharing.ShareSheet
+import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -109,9 +110,10 @@ internal class PlantLinks(
     val roomMap: ((String) -> Unit)? = null,
     /** The notes on its name and its page in the dictionary. */
     val names: NameLinks? = null,
+    val mentionPage: (String) -> Unit = {},
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, mentionPage)
 }
 
 @Composable
@@ -144,12 +146,14 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     if (sheet.value == "share" && state.page != null) {
         ShareSheet(active, plantId, false) { sheet.value = null }
     }
-    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth, openPhoto = openPhoto) {
-        AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
+    val mentions = rememberMentionSource(app, CollectionView(active.space, revision), plantId)
+    val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
+    WithNoteLinks(mentions, outgoing, active.canEdit, links.mentionPage) {
+        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth, openPhoto = openPhoto) {
+            AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
+        }
     }
 }
-
-private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
 
 @Composable
 internal fun PlantPageScreen(
@@ -414,6 +418,7 @@ private fun Ready(
         }
     }
 
+    val mentionedIn = mentionedInRows()
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
@@ -422,6 +427,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                mentionedIn()
             }
             LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
@@ -441,6 +447,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                mentionedIn()
                 references()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
@@ -500,10 +507,11 @@ private fun Ready(
                 measures = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, emptyList(), drafts.note.measure) {
                     drafts.note = drafts.note.copy(measure = it)
                 }, space = space, bringBack = drafts.note.bringBack,
-                changeBringBack = { drafts.note = drafts.note.copy(bringBack = it) }) {
+                changeBringBack = { drafts.note = drafts.note.copy(bringBack = it) }, picked = drafts.note.mentions,
+                pick = { words, picked -> drafts.note = drafts.note.copy(text = words, mentions = picked) }) {
                 send {
                     actions.addNote(drafts.note.text, drafts.note.date ?: today,
-                        if (canMeasure) drafts.note.measure else MeasureDraft(), drafts.note.id, drafts.note.bringBack)
+                        if (canMeasure) drafts.note.measure else MeasureDraft(), drafts.note.id, drafts.note.bringBack, drafts.note.mentions)
                 }
             }
         }
@@ -526,7 +534,8 @@ private fun Ready(
                 // The day the sheet shows, also when the entry has got another day elsewhere
                 val back = note.bringBack.takeIf { "bringBack" in changes }?.resolve(note.date ?: today, today)
                 actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),
-                    { now -> BringBackChoice.of(if ("bringBack" in changes) back else now.comesBackOn) }, drafts.shownNote(id)) { now, day ->
+                    { now -> BringBackChoice.of(if ("bringBack" in changes) back else now.comesBackOn) }, drafts.shownNote(id),
+                    note.mentions.takeIf { "mentions" in changes }) { now, day ->
                     changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
                 }
             }
@@ -545,7 +554,8 @@ private fun Ready(
                 { keep(note.copy(bringBack = it)) }, newer = {
                     NewerVersion(actions.question, NoteWords(LocalResources.current, text, today, note.measure, page.ownMeasureKinds, entry.measures),
                         !busy, ::save, close, goneNote = stringResource(R.string.newer_gone_photos).takeIf { entry.photos.isNotEmpty() })
-                }, asks = actions.question.question != null, submit = ::save)
+                }, asks = actions.question.question != null, picked = note.mentions,
+                pick = { words, picked -> keep(note.copy(text = words, mentions = picked)) }, submit = ::save)
         }
         which.startsWith("correct:") && canLog && entry is DiaryCare && entry.canChange -> {
             // The numbers are read in the language the sheet opened with, also when the language changes
@@ -610,7 +620,7 @@ private data class NoteDraft(
     /** The id the entry of a new note gets. Empty in a correction. */
     val id: String = "",
     val bringBack: BringBackChoice = BringBackChoice(),
-    /** The mentions and measurements of the entry that is corrected, as they are stored. They are never changed here. */
+    /** The picked records, including raw mentions whose targets aren't on the phone. */
     val mentions: List<JsonObject> = emptyList(),
     val measures: Map<String, String> = emptyMap(),
 ) {
@@ -758,7 +768,9 @@ private class Drafts(
     fun <T> correct(id: String, stored: T, now: T, kind: KSerializer<T>) {
         val before = fields(stored, kind)
         val after = fields(now, kind)
-        val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
+        val changed = after.keys.filter { after[it] != before[it] }.flatMap {
+            if ("mentions" in before && (it == "text" || it == "mentions")) listOf("text", "mentions") else inOneUnit[it] ?: listOf(it)
+        }.distinct()
         // A text that is changed only now was the one that is stored until now
         val isKnown = ("text" in changes(id)) == ("text" in changed)
         val was = JsonObject(shown(id).filterKeys { isKnown || it != "text" && it != "mentions" })
@@ -807,7 +819,14 @@ private fun rememberDrafts(copy: SheetCopy?): Drafts {
             text?.let { runCatching { Json.decodeFromString<Map<String, JsonObject>>(it) }.getOrNull() }.orEmpty()
         },
     )
-    val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
+    // A long note can now have many raw links. Use the same small-state / private-file path as corrections.
+    val noteSaver = Saver<NoteDraft, String>(
+        save = { draft -> Json.encodeToString(draft).let { if (copy == null) it else copy.saveText("note", it) } },
+        restore = { saved -> (if (copy == null) saved else copy.readText("note", saved))?.let {
+            runCatching { Json.decodeFromString<NoteDraft>(it) }.getOrNull()
+        } },
+    )
+    val note = rememberSaveable(stateSaver = noteSaver) { mutableStateOf(NoteDraft()) }
     val care = rememberSaveable { mutableStateOf("") }
     val careBefore = rememberSaveable { mutableStateOf("") }
     val corrections = rememberSaveable(stateSaver = edits("changes")) { mutableStateOf(emptyMap()) }

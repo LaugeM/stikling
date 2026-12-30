@@ -7,6 +7,7 @@ import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.today.Mentions
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -83,7 +84,8 @@ fun isNoteSaved(
     val back = entry.webField("comesBackOn").string
     val had = stored.data.webField("comesBackOn").string
     val sameBack = if (on == day) had == back else (had == null) == (back == null)
-    return sameDay && sameBack && stored.data.webField("text").string == entry.webField("text").string &&
+    // Re-picking a different plant with the very same name changes the note without changing its words.
+    return sameDay && sameBack && Mentions.identities(stored.data) == Mentions.identities(entry) && stored.data.webField("text").string == entry.webField("text").string &&
         values(rows.filter { it.key.kind == "measurements" }) == values(held)
 }
 

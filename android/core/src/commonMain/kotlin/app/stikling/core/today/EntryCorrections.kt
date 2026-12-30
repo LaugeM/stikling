@@ -18,6 +18,7 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.core.timeline.MentionTarget
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
@@ -75,7 +76,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
     fun correct(
         subject: SubjectType, subjectId: String, stored: RawRecord?, opened: OpenedEntry?, text: String?, day: LocalDate,
         bringBack: BringBackChoice?, measures: MeasureDraft, was: NoteShown, records: List<RawRecord>, kinds: List<RawRecord>,
-        answers: EditAnswers,
+        answers: EditAnswers, picked: List<JsonObject>? = null,
     ): List<RecordWrite>? {
         val gone = stored == null || stored.data.isGone()
         if (gone) {
@@ -91,13 +92,13 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
             EditBase.of(records.find { it.key == row.key }, row, answers, context)
         }
         val rows = records.filter { row -> back.none { it.row.key == row.key } } + back.map { it.row }
-        val writes = plan(subject, subjectId, base.row, text, day, bringBack, measures, was, rows, kinds, answers)
+        val writes = plan(subject, subjectId, base.row, text, day, bringBack, measures, was, rows, kinds, answers, picked)
         return (listOf(base) + back).fold(writes) { all, one -> one.writes(all, context) }
     }
 
     private fun plan(
         subject: SubjectType, subjectId: String, row: RawRecord, text: String?, day: LocalDate, bringBack: BringBackChoice?,
-        measures: MeasureDraft, was: NoteShown, records: List<RawRecord>, kinds: List<RawRecord>, answers: EditAnswers,
+        measures: MeasureDraft, was: NoteShown, records: List<RawRecord>, kinds: List<RawRecord>, answers: EditAnswers, picked: List<JsonObject>?,
     ): List<RecordWrite> {
         val today = context.now.toLocalDateTime(context.zone).date
         val isEditor = role == CollectionRole.Editor
@@ -138,9 +139,15 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
             else -> cleanCareText(text)
         }
         val openedText = if (was.text == null && was.untouchedText == null) newerText else cleanCareText(was.text ?: was.untouchedText)
-        val stored = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
+        val stored = Mentions.stored(row.data)
         // As they are stored now where they are the same, so a text without a conflict is saved as it always is
-        val shownMentions = was.mentions?.map { one -> stored.find { same(it, one) } ?: one } ?: stored
+        fun current(one: JsonObject): JsonObject {
+            val target = MentionTarget.read(one)
+            return stored.find { same(it, one) || target != null && target == MentionTarget.read(it) &&
+                it.webField("name").string == one.webField("name").string } ?: one
+        }
+        // The form edits links, not their extension fields. Keep those from the latest matching link.
+        val shownMentions = was.mentions?.map(::current) ?: stored
         // The person took the text out, so the day goes with it
         val clears = isEditor && !isMeasured && isTextTyped && myText == null && newerText != null
         val myBack = if (clears) null else if (bringBack == null) newerBack else bringBack.resolve(day, today)?.toString()
@@ -153,7 +160,7 @@ class NoteCorrections(private val context: WriteContext, private val role: Colle
             put(MEASUREMENTS, JsonObject(values))
         }
         val newer = form(newerText, stored, newerDay, newerBack, newerValues)
-        val mine = form(myText, shownMentions, day, myBack, myValues)
+        val mine = form(myText, picked?.map(::current) ?: shownMentions, day, myBack, myValues)
         val openedDay = was.day ?: newerDay
         val opened = form(openedText, shownMentions, openedDay,
             if (was.bringBack == null) newerBack else was.bringBack.resolve(openedDay, today)?.toString(), openedValues)

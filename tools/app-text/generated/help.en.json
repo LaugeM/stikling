@@ -1064,6 +1064,13 @@
               "answer": [
                 "Yes, with your keyboard's microphone key. It is on the keyboard itself, or behind a long press on the comma or the space bar. It works in every field in the app, and the app never hears the recording."
               ]
+            },
+            {
+              "id": "link-to-another-plant-in-note",
+              "question": "Can I link to another plant in a note?",
+              "answer": [
+                "Type @ in a note on a plant or propagation and choose a name. You can mention several in one note. Tap a linked name in the history to open its page. If the record is deleted or not on this phone, the name stays as text. Remove the name from the note to remove its link. The plant or propagation that was named has a <b>Mentioned in</b> card with the newest notes first. Someone who can edit the collection can also open a linked pot."
+              ]
             }
           ]
         },
