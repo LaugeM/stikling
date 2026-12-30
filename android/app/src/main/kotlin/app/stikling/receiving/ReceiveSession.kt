@@ -22,6 +22,11 @@ internal data class ReceiveCheck(
     val subject: RawRecord?, val missing: List<String>, val locations: List<String>,
 ) {
     val here get() = subject?.isLiveForLinks() == true
+
+    private fun offers(location: String) = locations.any { PlaceFormWrites.sameName(it, location) }
+
+    /** Saving would recreate a room or spot that was already there when the person chose it. */
+    fun lostLocation(previous: ReceiveCheck?, location: String) = previous?.offers(location) == true && !offers(location)
 }
 
 internal data class ReceiveForm(val nickname: String, val giver: String, val location: String, val count: Int)
@@ -111,7 +116,7 @@ internal class ReceiveSession(
                         rules.retry(checkNotNull(now.subject), fetched)
                     } else {
                         if (now.subject?.data?.isDeletedToOne() == true) throw ChangedCopy()
-                        if (form.location in shown.locations && form.location !in now.locations) throw ChangedCopy()
+                        if (now.lostLocation(shown, form.location)) throw ChangedCopy()
                         val place = PlaceFormWrites.placeId(form.location, null, places(), CollectionRole.Editor, ctx)
                         val request = ReceiveRequest(form.nickname, form.giver, place.id, form.count)
                         place.writes.map { it.record } + rules.initial(request, fetched + (copy.ids.keys - now.missing.toSet()))

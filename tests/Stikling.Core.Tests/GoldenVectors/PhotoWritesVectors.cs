@@ -96,6 +96,7 @@ public partial class GoldenVectors
         Add("Plants in the collection and propagations still going come in one list by name.", null);
         Add("A blank search lists everything.", " \t ");
         Add("Every word has to match.", "THAI monstera");
+        Add("A botanical name pasted with a nonbreaking space has two search words.", "MONSTERA\u00a0deliciosa");
         Add("A word that is nowhere leaves nothing.", "thai pothos");
         Add("Accents don't count.", "cafe");
         Add("Danish letters are found without them.", "blabaer");

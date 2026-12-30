@@ -6,6 +6,7 @@ import app.stikling.core.storage.webField
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
@@ -40,6 +41,14 @@ data class StoredPhoto(
  */
 class PhotoWrites(private val context: WriteContext, private val role: CollectionRole) {
     init { require(context.space.owner == RecordOwner.Collection) }
+
+    /** A queued picture must not bring its old owner back after sync deletes it while the picker or camera is open. */
+    fun fromInbox(
+        subject: RawRecord, photos: List<StoredPhoto>, note: String? = null, day: LocalDate? = null, became: RawRecord? = null,
+    ): List<RecordWrite>? {
+        if (!subject.isLiveForLinks() || became?.isLiveForLinks() == false) return null
+        return add(subject, photos, note, day, became)
+    }
 
     /**
      * [subject] is the plant, propagation or wish as it is stored now. A [day] picked by hand dates all the photos. With

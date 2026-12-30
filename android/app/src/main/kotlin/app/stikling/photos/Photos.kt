@@ -739,7 +739,8 @@ internal class Photos(
                 }
                 app.stikling.core.shelves.ShelfPhotoRules.recordPhotos(owner,fresh.map {it.photo},emptyList(),
                     if(who.canEdit) CollectionRole.Editor else who.role ?: CollectionRole.Viewer,context)
-            } else PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
+            } else PhotoWrites(context, who.role ?: CollectionRole.Editor).fromInbox(subject, fresh.map { it.photo }, note, day, became)
+                ?: return@saveWrites emptyList<RecordWrite>() to null
             // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
             check(writes.filterIsInstance<RecordWrite.Edit>().all { it.key == subject.key })
             val guesses = if (day != null || target.type in setOf(SubjectType.Wish, SubjectType.Pot, SubjectType.Place)) 0 else fresh.count { it.isGuess(context.now, context.zone) }

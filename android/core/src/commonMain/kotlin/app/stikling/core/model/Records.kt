@@ -93,6 +93,7 @@ internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
     val fields = when (T::class) {
         CareInterval::class -> careIntervalFields(stored)
+        Plant::class -> fieldsInAnyCase(stored, serializer<T>().descriptor).withStoredPlantTags()
         Place::class -> placeFields(stored)
         CareLog::class -> return careLogFields(stored)
         TimelineEntry::class -> return timelineFields(stored)
@@ -100,6 +101,14 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject {
         else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
     }
     return objectsInAnyCase(fields, serializer<T>().descriptor)
+}
+
+/** Like StoredJson.WithoutNulls: old null tag lists are empty and nulls between real tags are skipped. */
+@PublishedApi
+internal fun JsonObject.withStoredPlantTags(): JsonObject = when (val tags = this["tags"]) {
+    JsonNull -> JsonObject(this - "tags")
+    is JsonArray -> if (JsonNull in tags) JsonObject(this + ("tags" to JsonArray(tags.filterNot { it == JsonNull }))) else this
+    else -> this
 }
 
 /**
