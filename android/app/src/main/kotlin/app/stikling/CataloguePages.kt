@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class CataloguePageDestination(val page: CatalogueDestination) : MoreDestination.CollectionPage {
     @Composable override fun Content(context: MorePageContext) = with(context) {
-        page.Open(collection, R.string.more, null, back)
+        page.Open(collection, LocalMenuLabel.current, null, back)
     }
 }
 

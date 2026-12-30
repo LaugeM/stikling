@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,7 +15,7 @@ import java.util.Locale
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
-@Composable internal fun SoilScreen(view:CollectionView,back:()->Unit, backLabel: Int = R.string.more, shownId: String? = null) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
+@Composable internal fun SoilScreen(view:CollectionView,back:()->Unit, backLabel: Int = LocalMenuLabel.current, shownId: String? = null) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
     val data=ui.data.soil!!
 
     CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}

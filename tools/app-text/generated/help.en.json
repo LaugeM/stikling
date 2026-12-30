@@ -1,0 +1,2056 @@
+{
+  "topics": [
+    {
+      "id": "start",
+      "band": "StartAndData",
+      "title": "Getting started",
+      "lead": "What the app is for, where to begin, and what works without a connection.",
+      "groups": [
+        {
+          "title": "The first steps",
+          "entries": [
+            {
+              "id": "stikling-for",
+              "question": "What is Stikling for?",
+              "essential": true,
+              "answer": [
+                "Keeping track of your houseplants and the new plants you grow from them, with a history of notes and photos for each one. It also keeps a care log, pest treatments, and the pots, soil mixes and fertilisers you use, but all of that is optional. A plant with just a name is fine."
+              ]
+            },
+            {
+              "id": "propagation",
+              "question": "What is a propagation?",
+              "answer": [
+                "A new plant you are growing from one you already have, or from seeds. A cutting in a glass of water is the usual example. Others are a corm, an offset or pup, a leaf, a division, an air layer, and seeds. Stikling calls all of them propagations and keeps them apart from your plants until they have rooted and you pot them up.",
+                "<b>Stikling</b> is the Danish word for a cutting."
+              ]
+            },
+            {
+              "id": "where-start",
+              "question": "Where do I start?",
+              "essential": true,
+              "answer": [
+                "Open <b>Plants</b> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <b>Add a photo</b>, <b>Note</b> and <b>Care</b> to add to it. When you take a cutting from it, open the menu on its page and tap <b>Start a propagation</b>.",
+                "Have a list of your plants already? You can import it from the Plants page."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Finding your way",
+          "entries": [
+            {
+              "id": "where-settings",
+              "question": "Where are the settings?",
+              "answer": [
+                "Under <b>More</b> at the bottom of the screen, together with signing in and everything else that isn't Today, Plants or Propagate. <b>Settings</b> has the theme, text size, units, notifications, the choices for Today and your backup. Rooms, tags and supplies have rows of their own under More."
+              ]
+            },
+            {
+              "id": "search-everything-at-once",
+              "question": "Can I search everything at once?",
+              "answer": [
+                "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone."
+              ]
+            },
+            {
+              "id": "other-language",
+              "question": "Can I use Stikling in another language?",
+              "answer": [
+                "Stikling is in English and Danish. The app follows the language your phone is set to, and shows English when that is another language."
+              ]
+            },
+            {
+              "id": "use-inches",
+              "question": "Can I use inches or Fahrenheit?",
+              "answer": [
+                "Yes. In Settings you can show lengths in centimetres or inches, and temperatures in Celsius or Fahrenheit. When you're signed in, the choices follow you to your other devices. Sizes are always kept in centimetres, so switching back loses nothing. Doses keep the units from the bottle, millilitres and litres."
+              ]
+            },
+            {
+              "id": "bigger-text",
+              "question": "Can the text be bigger?",
+              "answer": [
+                "Yes. Under <b>Appearance</b> in Settings you can pick <b>Larger</b> or <b>Largest</b> text, which is added on top of the text size you have set in Android's settings. There you can also pick a light or dark theme, or let it follow the phone.",
+                "The choices are kept with your settings, so every device you sign in on follows them."
+              ],
+              "related": [
+                "screen-reader"
+              ]
+            },
+            {
+              "id": "screen-reader",
+              "question": "Does Stikling work with a screen reader?",
+              "answer": [
+                "Yes, with TalkBack. Everything you can tap has a name, and nothing has to be done by dragging: the maps and the order for going round have buttons for it. If something reads badly, tell me with <b>Report a problem</b> under More.",
+                "The text size is under <b>Appearance</b> in Settings, see the answer above."
+              ],
+              "related": [
+                "bigger-text"
+              ]
+            },
+            {
+              "id": "guides",
+              "question": "Are there how-to guides in the app?",
+              "answer": [
+                "Yes. <b>Guides</b> under More has short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil, and for checking for pests and treating the common ones, with photos to tell them apart. They work without a connection, and each says where it comes from. Where growers do something in different ways, a guide shows the common ways and doesn't pick a best one. There is also a guide for each of nine plant groups (aroids, begonias, bromeliads and air plants, cacti and succulents, carnivorous plants, ferns, hoyas, orchids and prayer plants) on what is special about looking after them."
+              ]
+            },
+            {
+              "id": "outside-pages",
+              "question": "Do the guides link to pages on other sites?",
+              "answer": [
+                "A few. At the end of Guides there is a short list of pages from the Royal Horticultural Society, universities and plant societies, for what the guides don't cover: a page for each pest, one for each plant group, taking cuttings and potting mixes. Each was read before it was added, and the list is kept short. They open in your browser and need a connection, unlike the guides. In Danish a Danish page is shown instead where a good one was found, and the rest are in English."
+              ]
+            },
+            {
+              "id": "report-problem",
+              "question": "How do I report a problem or suggest something?",
+              "answer": [
+                "Open <b>Report a problem</b> under More and describe what happened. Your email app opens a draft to me, with the versions of Android and Stikling and the app's language filled in, and you see it all before you send it. The app sends nothing by itself, and no plants or notes go with it."
+              ]
+            },
+            {
+              "id": "see-stikling-made",
+              "question": "Can I see how Stikling is made?",
+              "answer": [
+                "Yes, it is open source. The code is on <a href=\"https://github.com/LaugeM/stikling\">GitHub</a>, where you can also report a problem or suggest something."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "On your phone and computer",
+          "entries": [
+            {
+              "id": "use-on-computer",
+              "question": "Can I use it on a computer?",
+              "answer": [
+                "Yes. The web app at <a href=\"https://stikling.app\">stikling.app</a> works in any browser on a computer or a tablet. Sign in with the same account there and in this app, and both have the same plants."
+              ]
+            },
+            {
+              "id": "work-without-signal",
+              "question": "Does it work without signal?",
+              "essential": true,
+              "answer": [
+                "Yes. Everything you have saved is on the phone, and so are the guides, these answers and the plant name suggestions. It goes online to sync if you're signed in, to fetch the full size of a photo from another device, and when you find a name from a photo. What you change without a connection is sent once it is back."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "band": "StartAndData",
+      "title": "Data and backups",
+      "lead": "Where your plants are kept, how to back them up, and what an account adds.",
+      "groups": [
+        {
+          "title": "Where your plants are kept",
+          "entries": [
+            {
+              "id": "unreadable",
+              "question": "Why does Stikling say some records couldn’t be read?",
+              "answer": [
+                "A newer version may have saved something this version doesn't understand. The records are still on this phone. Until they can be read, some pages show less, and you can't change anything there. Update the app if there is a new version. Don't delete the app or clear its data, since that deletes your records."
+              ]
+            },
+            {
+              "id": "where-data-kept",
+              "question": "Where is my data kept?",
+              "answer": [
+                "On this phone, in the app's own storage. If you sign in, it is also kept on the Stikling server, photos included, so your other devices get it too. Without an account, nothing you add leaves this phone unless you save a backup and move it yourself."
+              ]
+            },
+            {
+              "id": "app-send-anything-when-something",
+              "question": "Does the app send anything when something goes wrong?",
+              "answer": [
+                "No. The app sends no error reports, and nothing else about how you use it. If something doesn't work, tell me with <b>Report a problem</b> under More. It opens an email with the app's version filled in, and nothing is sent until you send it yourself."
+              ]
+            },
+            {
+              "id": "happens-if-clear-browser-or",
+              "question": "What happens if I delete the app?",
+              "answer": [
+                "Your plants, propagations and photos on this phone go with it. If you're signed in and everything has synced, they come back when you sign in again. Without an account, a backup is the only way to get them back."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Backups and moving",
+          "entries": [
+            {
+              "id": "back-up",
+              "question": "How do I back up?",
+              "essential": true,
+              "answer": [
+                "Open Settings under More, then <b>Backup</b>, and tap <b>Make a backup</b>. You get a ZIP file with everything in it, photos included. Keep it somewhere other than the phone, like cloud storage or your computer. A very large collection is saved as several ZIP files, so keep all of them.",
+                "To put it back, tap <b>Restore a backup</b> on the same page and pick all the files. A restore adds to what is already there instead of replacing it.",
+                "Without an account, Today reminds you when it is time to make one."
+              ],
+              "opens": [
+                "backup"
+              ],
+              "related": [
+                "move-new-phone"
+              ]
+            },
+            {
+              "id": "move-new-phone",
+              "question": "How do I move to a new phone?",
+              "answer": [
+                "The easiest way is to sign in on the new phone with the same account. Everything that has synced comes over by itself, photos included. Check that the old phone has finished syncing first: More shows when it last synced and what is waiting to be sent.",
+                "Without an account, make a backup on the old phone and get the file over to the new one. Then open <b>Backup</b> in Settings there and tap <b>Restore a backup</b>.",
+                "A restore adds to what is already there instead of replacing it. Anything missing is added, anything deleted since the backup comes back, and where the same thing was changed in both places, the newer version wins. Restoring the same backup twice does no harm. If your plants are in the web app in a browser, <b>Move from the web app</b> under More takes you through it."
+              ],
+              "related": [
+                "back-up",
+                "use-on-two-devices"
+              ]
+            },
+            {
+              "id": "use-on-two-devices",
+              "question": "Can I use it on two devices?",
+              "answer": [
+                "Yes. Sign in with the same account on both, and what you add or change on one shows up on the other, photos too."
+              ],
+              "related": [
+                "move-new-phone",
+                "when-sync"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Your account",
+          "entries": [
+            {
+              "id": "need-account",
+              "question": "Do I need an account?",
+              "answer": [
+                "No. An account is optional, and nearly everything works without one. It is what you need to have the same plants on several devices, to share a collection with someone, and to find a name from a photo. To make one, open <b>More</b> and tap <b>Sign in</b>.",
+                "When you sign in, what you added while signed out moves into your own collection."
+              ],
+              "related": [
+                "when-sync"
+              ]
+            },
+            {
+              "id": "when-sync",
+              "question": "When does it sync?",
+              "answer": [
+                "When you open the app, when you change something, when you pull down on Today, and every five minutes while it is open. What you changed without a connection is sent when it is back, also when the app is closed. <b>More</b> shows when it last synced and has <b>Sync now</b>.",
+                "Photos go up from the device they were added on. Every device keeps a small copy of each photo, so lists look complete even offline, and fetches the full size when you open one. Once fetched, it stays on the device.",
+                "Without a connection, everything works as usual and your changes wait on the phone until they can be sent. If the same thing was changed on two devices, the newer change wins, the same as when a backup is restored. If a change arrives while you're editing the same thing in a form, both are kept when you save, and you choose where they differ. If the server can't take a photo or a file because of its format or size, it stays on the device you added it on, and More says how many there are."
+              ],
+              "related": [
+                "need-account",
+                "use-on-two-devices"
+              ]
+            },
+            {
+              "id": "limit-on-photos",
+              "question": "Is there a limit on photos?",
+              "answer": [
+                "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space."
+              ]
+            },
+            {
+              "id": "happens-when-sign-out",
+              "question": "What happens when I sign out?",
+              "answer": [
+                "Your collections stay on this phone but are hidden, unless you tick <b>Remove my collections from this phone too</b>. What has synced stays with your account either way and comes back when you sign in again. What you added without an account stays on the phone.",
+                "The app doesn't remove anything that can still be sent. If some changes can never be sent, it says what will be lost before you choose. Collections still on the phone after you sign out are listed under <b>Still on this phone</b>, where you can remove them later."
+              ],
+              "related": [
+                "delete-account"
+              ]
+            },
+            {
+              "id": "delete-account",
+              "question": "How do I delete my account?",
+              "answer": [
+                "Tap <b>Delete account</b> under More. It opens the instructions on stikling.app, where you delete it yourself. That erases everything your account has on the Stikling server, photos included, and your sign-in. It can't be undone. A collection other people are in stays with them."
+              ],
+              "related": [
+                "happens-when-sign-out"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "today",
+      "band": "Everyday",
+      "title": "Today",
+      "lead": "What is waiting for you today, how the round works, and what the app does while you are away.",
+      "groups": [
+        {
+          "title": "The round",
+          "entries": [
+            {
+              "id": "shows-up-on-today",
+              "question": "What shows up on Today?",
+              "answer": [
+                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+                "A propagation without a nickname is listed as, for example, <b>Cutting of Monstera deliciosa</b>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going."
+              ]
+            },
+            {
+              "id": "look-at-these-first",
+              "question": "What is Look at these first?",
+              "answer": [
+                "On the day you are back, Today opens with a short list of the plants and cuttings worth a look before anything else: open pest cases, cuttings in water that nobody has looked at for a while, plants furthest past their usual pace, and ones you flagged. Tap <b>Go round these</b> to go through them one by one. The rest of Today comes back once you're through. You can set how many it lists on the Away and quiet time page."
+              ]
+            },
+            {
+              "id": "your-year",
+              "question": "What is Your year?",
+              "answer": [
+                "A set of pictures of your year with your plants: how many plants you added and where they came from, how your propagations did, the quickest one to root, the medium that worked best, the plant you photographed most, one plant's first and last photo of the year side by side, and a collage. Open it from <b>Your year</b> under More, or at the end of Today. Leave out the cards you don't want, and save or share the rest one at a time, all at once or as a video. Everything is made on your phone. Earlier years are there too. Plants that died that year are never put on a card."
+              ],
+              "opens": [
+                "year"
+              ]
+            },
+            {
+              "id": "go-round-room",
+              "question": "How do I go round a room?",
+              "answer": [
+                "Tap <b>Start the round</b> on Today for the plants to check now. To go round one room, open it from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+                "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
+                "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <b>Keep the screen on during a round</b> in Settings."
+              ]
+            },
+            {
+              "id": "walking-order",
+              "question": "Can I choose the order I go round a room in?",
+              "answer": [
+                "Yes. Open the room's page and tap <b>Order for going round</b>. It lists every plant and cutting in the room and its spots. Move them with the arrows and tap <b>Save</b>. The round in that room, or in one of its spots, then follows your order. A plant you add later goes after the last one in the same spot. <b>Use the usual order</b> puts it back to the way it was."
+              ]
+            },
+            {
+              "id": "daily-round",
+              "question": "What is the daily round?",
+              "answer": [
+                "Turn it on under <b>Daily round</b> in Settings. Today then suggests the room that has gone longest without anything logged on its plants and propagations, so you work round the home a room a day. A room you go round and skip every plant in stays suggested, since nothing was logged there. If you have set round days, it only shows on those days."
+              ]
+            },
+            {
+              "id": "round-days",
+              "question": "What are round days?",
+              "answer": [
+                "If you go round your plants on set days, like Sunday, or Wednesday and Sunday, pick them under <b>Round days</b> in Settings. A watering check then comes up on the round day before it is due, so you see them all at once instead of each on its own day. A check is not a watering, so looking a bit early does no harm. A plant that dries out faster than the time between your round days keeps its own days.",
+                "Propagations waiting for a look and care you set to come back are gathered the same way. Pest treatments, flags and quarantine keep their own days. On the days in between, Today says how many plants and propagations wait for the next round, with <b>Go round now</b> to go round the plants early."
+              ]
+            },
+            {
+              "id": "what-is-easy-day",
+              "question": "What is Easy day?",
+              "answer": [
+                "On a bad morning, tap <b>Easy day</b> under the counts on Today. Today then only shows what is worse for waiting: a pest treatment that is due, a plant you flagged as <b>Needs attention</b>, and water to change on a cutting. Watering, care, checks and the rest are hidden, and the page ends with a line that the rest can wait until tomorrow.",
+                "It asks for no reason and counts nothing. It ends by itself at midnight, and <b>Show everything</b> ends it sooner. Time away and the welcome back list show as usual."
+              ]
+            },
+            {
+              "id": "can-look-at-just-one-plant",
+              "question": "Can I look at just one plant?",
+              "answer": [
+                "Yes. Tap <b>Just one plant</b> on Today, or at the start of a round. It opens one plant: a plant flagged <b>Needs attention</b> first, the one flagged longest ago before the others, and otherwise the plant that has gone longest since you looked at it. Plants that are dormant or have left, and everything while you're away, are left out.",
+                "<b>Looked over</b> goes on the plant's history, like in a round. Then choose <b>That's enough</b> to go back to Today, or <b>One more</b> for the next one. Nothing else is saved."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Watering on the day",
+          "entries": [
+            {
+              "id": "dont-have-moisture-meter",
+              "question": "I don't have a moisture meter",
+              "answer": [
+                "You don't need one. In the round, push a finger a few centimetres into the soil. If it is dry and you water the plant, tap <b>Watered</b>. If it is still damp, tap <b>Looked over</b>, and the watering reminder knows it isn't ready yet. The meter reading on the card is only for those who have one."
+              ]
+            },
+            {
+              "id": "check-pot-by-weight",
+              "question": "Can I check a pot by its weight?",
+              "answer": [
+                "Yes. Weigh the pot when the soil is dry and again just after watering, and put both in the plant's edit form, under <b>Watering</b>. Then anyone can lift the pot and tell which end it is closer to. The weights also go on the plant-sitter sheet. The app never tells you to water from a weight, it is only a way to check."
+              ]
+            },
+            {
+              "id": "needs-a-hand",
+              "question": "How do I mark a plant that's hard to reach?",
+              "answer": [
+                "Edit the plant and open <b>Needs a hand</b>. Tap <b>High up</b>, <b>Hanging</b> or <b>Heavy</b>, or add a mark of your own like <b>Behind the sofa</b>.",
+                "The marks show on the plant's page, on its card in a round, on the sheet for a plant-sitter as <b>Ask someone to help</b>, and next to the plant on Today when it is flagged, so a helper knows before they go. A round can leave out the plants that need a hand."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "While you are away",
+          "entries": [
+            {
+              "id": "when-im-away",
+              "question": "What happens when I'm away?",
+              "answer": [
+                "Add your trip under <b>Away and quiet time</b> in More, with the day you leave and the day you are back. Today then stops asking for anything until you are back: no pest treatments, flags, watering checks, propagations to look at or photo reminders. The sheet for a plant-sitter is on the same page.",
+                "The watering reminder doesn't learn from a gap across the trip, since nothing was meant to happen in it, unless a watering was logged during it, say by whoever looked after your plants. If you are home early, tap <b>I'm back</b> on Today and it asks again at once."
+              ],
+              "opens": [
+                "away"
+              ],
+              "guides": [
+                "wick-watering"
+              ],
+              "related": [
+                "week-ahead"
+              ]
+            },
+            {
+              "id": "quiet-time",
+              "question": "What is quiet time?",
+              "answer": [
+                "The same as being away, without the trip. Use it for a busy stretch or a break from the app, with an end date of a week, two weeks, a month or a date you pick. Today stops asking for anything until then, and the watering reminder leaves those days out of what it learns. Add it under <b>Away and quiet time</b> in More."
+              ]
+            },
+            {
+              "id": "week-ahead",
+              "question": "Can I see what's coming up this week?",
+              "answer": [
+                "Yes, on <b>The week ahead</b> under More. Once you use the watering reminder or care intervals, it is also at the top of Today. Each day shows the plants worth a check for water and the care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by.",
+                "<b>Mark day as done</b> lists everything on that day and asks before logging anything. Untick what you didn't do. It is logged as done today, also for a later day, so tick a plant that is due a check only once you have checked it and given it water."
+              ],
+              "related": [
+                "when-im-away"
+              ]
+            },
+            {
+              "id": "make-sheet-for-plant-sitter",
+              "question": "How do I make a sheet for a plant-sitter?",
+              "answer": [
+                "Open <b>Away and quiet time</b> under More and tap <b>Sheet for a plant-sitter</b>. It makes one page for whoever looks after your plants: which plants to check on which visit, how to tell whether one needs water, how to water it, where it is and a note about it. Pick how often they come by, how you usually water, whether there is a moisture meter, and which plants are on it. Turn off <b>Where it is</b> to leave room names off.",
+                "There are three layouts. <b>Plant labels</b> gives each plant a card with a box for each visit. <b>Visits first</b> lists what to check on each visit, with the cards on a second page. <b>Chart</b> is a table for the fridge, plants down the side and visits across, also with the cards on a second page.",
+                "The sheet says when to check a plant and never when to water it. A box means look at it that day. Plants you have watered a few times are checked about when they usually need water, and the rest on every visit.",
+                "Tap <b>Print or save as PDF</b> to print it or keep a PDF, or share it as text in a message. Nothing is put online."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Flags, notes and photos",
+          "entries": [
+            {
+              "id": "get-propagation-off-worth-look",
+              "question": "How do I get a propagation off \"Worth a look\"?",
+              "answer": [
+                "Add a note or a photo to it, log care on it, or move its stage. Anything on its history counts as looking at it."
+              ]
+            },
+            {
+              "id": "flag-something-later",
+              "question": "How do I flag something to do later?",
+              "answer": [
+                "Open the menu on a plant or propagation, tap <b>Flag it</b>, which is under <b>Health</b> on a plant, and say what it needs, like \"Repot soon\". With <b>Now</b> it stays on Today under <b>Needs attention</b> until you mark it done.",
+                "Choose <b>Later</b> to hold it back until a month or a day. It stays off Today until then, and works like any other flag from that day."
+              ],
+              "related": [
+                "why-today-ask-if-plant"
+              ]
+            },
+            {
+              "id": "photo-reminder",
+              "question": "What is the photo reminder?",
+              "answer": [
+                "Once a month, Today gets a row like <b>5 photos to take</b>, for the plants and propagations that haven't had a photo that month. It keeps every history growing. It is off until you turn on <b>Monthly photo reminder</b> in Settings."
+              ]
+            },
+            {
+              "id": "why-today-ask-if-plant",
+              "question": "Why does Today ask if a plant has gone dormant?",
+              "answer": [
+                "When a plant's growing season is set under <b>What it likes</b> on its form, Today asks around the time its rest usually starts. That is from November for a plant that rests in winter (May in the southern hemisphere), and from June for one that rests in summer (December in the south). If it went dormant earlier than that, Today asks earlier the next year. Plants without a season set are never asked, since most houseplants don't rest."
+              ],
+              "related": [
+                "flag-something-later"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Notifications and the calendar",
+          "entries": [
+            {
+              "id": "notifications",
+              "question": "How do I get a notification each day?",
+              "answer": [
+                "Open Settings, find <b>Notifications</b>, turn on the daily notification and allow it when Android asks. You get one a day with what Today asks for, like pest treatments that are due or plants to check, at the time you pick. You can have it every day, only on your round days, or only on the weekdays you choose.",
+                "The phone works it out itself, so it needs no account and no connection. Each device is turned on by itself."
+              ]
+            },
+            {
+              "id": "why-didnt-notification-come",
+              "question": "Why didn't a notification come?",
+              "answer": [
+                "A day with nothing due sends nothing, and neither does a day you haven't picked. The list is worked out from what is on this phone, so a change made on another device only counts once this phone has synced. Notifications can also be turned off for Stikling in Android's settings, and a battery saver can hold them back until you pick the phone up.",
+                "To check that they get through, tap <b>Send a test notification</b> under Notifications in Settings."
+              ]
+            },
+            {
+              "id": "will-tell-me-water",
+              "question": "Will it tell me to water?",
+              "answer": [
+                "No. A notification never asks you to water. It can ask you to check the soil of a plant, the way Today does, but whether to water is for you to decide."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "care",
+      "band": "Everyday",
+      "title": "Care",
+      "lead": "Writing down what you do, the reminders you can set, and what a plant likes.",
+      "groups": [
+        {
+          "title": "Logging care",
+          "entries": [
+            {
+              "id": "log-watering-feeding",
+              "question": "How do I log watering and feeding?",
+              "answer": [
+                "Open the plant and tap <b>Care</b>, next to <b>Note</b>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
+                "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
+              ],
+              "related": [
+                "logged-care-wrong-fix"
+              ]
+            },
+            {
+              "id": "logged-care-wrong-fix",
+              "question": "I logged care wrong. How do I fix it?",
+              "answer": [
+                "Open the plant and tap the three dots on the entry. You can correct its day, its readings and its note, or delete it, which takes it out of the history and the watering reminder. What was done can't be changed, so delete the entry and log it again."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
+              "id": "own-kinds-of-care",
+              "question": "Can I log care the app doesn't list?",
+              "answer": [
+                "Yes. Open <b>Kinds of care</b> under More and tap <b>Add a kind of care</b>. Give it a name, like misted, bottom watered or refilled the humidifier. It then shows under <b>Your own</b> when you log care.",
+                "<b>Counts as</b> says what it is: a <b>Watering</b> counts for the watering reminder, and a <b>Feed</b> can have products and an EC or pH reading. <b>Neither</b> only goes in the care log. <b>Put it on the plant's history</b> also writes a line for it on the plant's page. You can rename or remove a kind later, and what you have logged stays."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Reminders",
+          "entries": [
+            {
+              "id": "care-intervals",
+              "question": "Can the app remind me to feed or repot?",
+              "answer": [
+                "Yes, with a care interval. Open <b>Care intervals</b> under More. Pick what it is, like fertilise, repot, prune or a kind of your own, and how often: every so many days, weeks, months or years. <b>Only part of the year</b> limits it, like April to October, or October to March over the new year. Then say who it covers: picked plants, a room, a tag like the one on your semi-hydro plants, the plants in LECA or PON, or all of them. A room, a tag or the plants in LECA or PON follows the plants, so one that is moved, tagged or put in LECA or PON later is covered from then on.",
+                "Today then lists what is due, grouped by what to do. Each plant is due one interval after the last time you logged it. A plant with nothing logged yet first comes up one interval after you set the interval, so a new one is quiet at first. Feeding stops while a plant is dormant and picks up when it wakes. If you have set round days, care comes up on the round day before it is due.",
+                "Watering is never on an interval. The watering reminder learns how often each plant needs water from the waterings you log, and a fixed schedule would water a plant that isn't ready."
+              ],
+              "opens": [
+                "care-intervals"
+              ],
+              "related": [
+                "watering-reminder-work"
+              ]
+            },
+            {
+              "id": "watering-reminder-work",
+              "question": "How does the watering reminder work?",
+              "answer": [
+                "Turn it on under <b>Watering reminder</b> in Settings. It learns how often each plant gets water from what you have logged, and asks you to check the plant on Today when it is probably dry. It never tells you to water, and it never uses a care guide or a fixed number of days. It says nothing about a plant until it has seen a few waterings, so the first weeks are quiet. Log waterings as you do them and it gets better. It leans later when unsure, since a plant that is checked a day too late is better off than one watered too soon.",
+                "If you log meter readings, it learns how long the plant takes to dry down to the level you water at, and that works as soon as one watering has been followed by a dry reading. This is for plants you water from the top. Semi-hydro (LECA and PON), corm risers, self-watering pots and plants with an outer pot you keep water in count how long the reservoir lasts instead. A plant in water is topped up, which counts the same way. When the way a plant gets water changes, like moving from soil to LECA, it starts learning again, since the old waterings say nothing about the new way. A gap across a trip or quiet time you have added under <b>Away and quiet time</b> isn't learned from either, unless a watering was logged during it."
+              ],
+              "related": [
+                "care-intervals"
+              ]
+            },
+            {
+              "id": "reminder-know-about-seasons-grow",
+              "question": "Does the reminder know about the seasons and grow lights?",
+              "answer": [
+                "Yes. Plants drink less as the days get shorter, so when the days are shortening the reminder leans later for a plant that has no light on it, and it uses the same weeks of earlier years when you have them. A plant under a grow light doesn't slow down in winter, so add a grow light under About the room on the room or spot's page. Plants there are left out of the seasons. It also keeps the stretches a plant is dormant apart from the rest, so a plant's slow winter doesn't make the reminder late in spring."
+              ]
+            },
+            {
+              "id": "why-today-say-empty-outer",
+              "question": "Why does Today say to empty the outer pot?",
+              "answer": [
+                "A plant standing in an outer pot sits in the water that drains out after watering, and roots left in water for days can rot. An hour after you log a watering, Today asks you to tip it out, for plants with an outer pot where you don't keep water on purpose (standing in it or with a wick). Under <b>Remind me to empty the outer pot</b> in Settings you can change the wait or turn it off."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Water, light and weather",
+          "entries": [
+            {
+              "id": "water-at-reading",
+              "question": "What is the Water at reading?",
+              "answer": [
+                "It is the meter reading you water at, from 1 to 10, under <b>Watering</b> when you edit a plant that is watered from the top. It is 3 unless you change it, which is the top of the red dry part on most meters. Set it higher for a plant you keep moister, like a peace lily. To leave one plant out of the reminder, switch off <b>Remind me to water</b> there. It stays out of Today until you switch it back on."
+              ]
+            },
+            {
+              "id": "keep-track-semi-hydro-reservoir",
+              "question": "How do I keep track of a semi-hydro reservoir?",
+              "answer": [
+                "When you edit the plant, under <b>Watering</b>, <b>Fill reservoir to</b> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and the sheet for a plant-sitter says it too. To note how full the reservoir is, tap <b>Care</b> on the plant's page and pick <b>Reservoir level</b>.",
+                "To be reminded to flush, add an interval under <b>Care intervals</b> in More and pick <b>Plants in LECA or PON</b>. Plants moved to LECA or PON later are covered from then on."
+              ],
+              "guides": [
+                "semi-hydro"
+              ]
+            },
+            {
+              "id": "keep-track-plant-moving-leca",
+              "question": "How do I keep track of a plant moving to LECA or PON?",
+              "answer": [
+                "Open the menu on its page and pick <b>Moving to semi-hydro</b> under Pot, or change <b>Grows in</b> when you edit it. Its page then has a checklist for washed roots, the first new water root and the first new leaf. Tap a step when it happens, and tap it again to take it off. Once a root and a leaf have both shown up, the page says it has settled in. If nothing new is ticked for 6 weeks, or the weeks you chose, Today asks you to have a look at its roots and leaves."
+              ]
+            },
+            {
+              "id": "light-setting-for",
+              "question": "What is the light setting for?",
+              "answer": [
+                "<b>Light where it stands</b> notes how much light the plant gets where it stands: low, medium, bright indirect or some direct sun. It is optional, and you can set it under <b>More details</b> when you add or edit the plant. The light the plant likes is a separate setting, under <b>What it likes</b>."
+              ]
+            },
+            {
+              "id": "frost",
+              "question": "Can it remind me to bring plants in before the frost?",
+              "answer": [
+                "Yes. Type when the first and last frost usually come in <b>Settings</b>. From a week before the first frost, Today lists the plants in places marked as outdoors, with the ones that take no frost first. In the four weeks after the last frost it lists the plants that were outdoors last summer. Mark a place as <b>Frost free</b> on its page to leave it out. No weather is fetched."
+              ]
+            },
+            {
+              "id": "daylight",
+              "question": "Where do the daylight hours come from?",
+              "answer": [
+                "Type your latitude or pick a city under <b>Where you are, for daylight</b> in Settings. The hours are worked out on your phone from the date, so nothing is fetched. Today shows them in the short days. Without a latitude the line doesn't show."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "What a plant likes",
+          "entries": [
+            {
+              "id": "what-it-likes",
+              "question": "What is What it likes for?",
+              "answer": [
+                "It notes what a plant wants: the light it likes, how it likes its water, how much humidity, the lowest temperature it takes, and whether it rests in winter or summer. The light where it stands and the light it likes are two things, so set what it likes under <b>What it likes</b> on the plant's form, under <b>More details</b>.",
+                "When you set a growing season, Today asks whether the plant has gone dormant when its rest comes round.",
+                "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history."
+              ]
+            },
+            {
+              "id": "flowering",
+              "question": "How do I keep track of when a plant flowers?",
+              "answer": [
+                "The <b>Flowering</b> calendar under More shows it, and each stage is on the plant's history. For now you mark that a plant has buds, is in flower or is done on <a href=\"https://stikling.app\">stikling.app</a>, with the same account."
+              ]
+            },
+            {
+              "id": "flowering-calendar-show",
+              "question": "What does the flowering calendar show?",
+              "answer": [
+                "Open <b>Flowering</b> under More. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. It never says what to do about it."
+              ]
+            },
+            {
+              "id": "tags-for",
+              "question": "What are tags for?",
+              "answer": [
+                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plants",
+      "band": "Everyday",
+      "title": "Plants",
+      "lead": "Adding plants, finding one in a long list, and printing a label or a story.",
+      "groups": [
+        {
+          "title": "Adding plants and importing",
+          "entries": [
+            {
+              "id": "identify-from-photo",
+              "question": "Can Stikling tell me what plant it is?",
+              "answer": [
+                "Yes, from a photo. When you add or edit a plant or a propagation, tap the button for a photo by the name fields. Take a photo or pick one, and Stikling shows up to five suggestions with how good a match each is. Tap one to fill in the genus and species. Nothing is filled in until you tap. It names the species, not the cultivar.",
+                "The photo is sent to Pl@ntNet, a plant identification service, and isn't kept there. You need to be signed in and have a connection, and you can identify 10 a day."
+              ]
+            },
+            {
+              "id": "bring-plants-from-spreadsheet",
+              "question": "Can I bring in my plants from a spreadsheet?",
+              "answer": [
+                "Yes. Save the sheet as CSV, or copy the cells with the headings, and tap <b>Import plants</b> on the Plants page. Each of your columns is matched to a field, like the name, the room or the date you got it, and you can change any match. A column that matches no field can become a field of its own or a line in About it, so nothing is lost. Then check the plants: a row that looks like a plant you already have is left out unless you tick it. When it's done, you can undo the import on the same page."
+              ]
+            },
+            {
+              "id": "bring-propagations-from-spreadsheet",
+              "question": "Can I bring in my cuttings from a spreadsheet?",
+              "answer": [
+                "Yes. Tap the import button on the Propagate page. It works as for plants. Each of your columns is matched to what a cutting has: the name, when it was started, how, the medium, how many, the room and notes. A column with the plant each one was taken from links it to that plant. If no plant matches, or more than one does, the cutting is added without a parent and the result says so."
+              ]
+            },
+            {
+              "id": "add-field-app-doesnt",
+              "question": "Can I add a field the app doesn't have?",
+              "answer": [
+                "Yes. Open <b>Your fields</b> under More. A field can hold text, a number, a date or a choice from a list you set, like clone name, awards or humidity. You fill it in when you edit a plant, and it shows on the plant's page once you have. Removing a field hides it. The values stay on your plants and come back if you add a field with the same name again."
+              ],
+              "related": [
+                "where-note-tissue-culture-seed"
+              ]
+            },
+            {
+              "id": "where-note-tissue-culture-seed",
+              "question": "Where do I note tissue culture, seed grown or a collector's number?",
+              "answer": [
+                "Pick <b>How it was raised</b> under <b>Where it came from</b> on the plant form. It has nursery grown, tissue culture, from seed, from a cutting or division, and wild collected. It's asked for plants you bought, got as a gift or swapped for, or don't know the origin of. A plant you grew from seed or propagated already says so. A collector's number or a locality goes in <b>Locality or code</b>, next to the name."
+              ],
+              "related": [
+                "add-field-app-doesnt"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Finding and sorting",
+          "entries": [
+            {
+              "id": "find-plant-long-list",
+              "question": "How do I find a plant in a long list?",
+              "answer": [
+                "Tap the magnifying glass and type. The search finds a plant by any of its names. On the Plants page you can also narrow the list to a room, or to plants that are in quarantine, dormant or have a problem."
+              ]
+            },
+            {
+              "id": "many-plants-have-each-kind",
+              "question": "How many plants do I have of each kind?",
+              "answer": [
+                "<b>Your collection</b> under More shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants."
+              ]
+            },
+            {
+              "id": "keep-plant-at-top-list",
+              "question": "How do I keep a plant at the top of the list?",
+              "answer": [
+                "Open the plant and tap the star next to its name. Plants with a star come first in the list, and the rest follow from A to Z. Tap the star again to take it off."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Can I see my plants as photos?",
+              "answer": [
+                "Yes. A button on the Plants page switches between a list and a grid of photos. The grid shows each plant's cover photo with its name."
+              ]
+            },
+            {
+              "id": "collection-numbers",
+              "question": "What is a collection number?",
+              "answer": [
+                "The short number some people write on each pot, like 117. It is optional. Set it in the <b>Collection number</b> field on the plant's edit form, where the next free number is one tap away. It is under <b>More details</b> until one of your plants has a number, and next to the name from then on. A cutting from plant 117 gets 117a, then 117b, so its label says where it came from. When a cutting is potted up, the plant keeps its number. If several are potted up together, they get 117c1, 117c2 and so on. Two plants with the same number are pointed out, but Stikling never changes a number for you."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Pots, status and tidying up",
+          "entries": [
+            {
+              "id": "keep-several-plants-one-pot",
+              "question": "Can I keep several plants in one pot?",
+              "answer": [
+                "Yes. Set how many are in the pot on the plant's edit page, for example five aloe pups kept as one plant. The number shows after its name in the lists.",
+                "When some die, are given away or get a pot of their own, open the menu on the plant's page and choose what happened under Pot. The ones you pot up on their own become plants of their own, with this one as their parent.",
+                "When one plant goes into another plant's pot, tap <b>Pot together</b> in the menu on its page. It is then counted in the other plant and leaves the lists, but it keeps its history and can be opened from the other plant's page. <b>Take it out again</b> undoes it. Rooted cuttings can go straight into a plant's pot when you pot them up."
+              ]
+            },
+            {
+              "id": "why-pot-up-say-pot",
+              "question": "Why does Pot up say the pot is much bigger?",
+              "answer": [
+                "A pot much wider than the last one keeps the soil wet for longer, which is a common cause of root rot. When you pick a new pot, the app shows the old and new width across the top, and says so when the new one is a lot wider. You can still use it, so water less until the roots fill it. Under <b>Say when a new pot is much bigger</b> in Settings you can change how much wider counts as a lot, 5 cm to start with. It needs the width set on both pots."
+              ]
+            },
+            {
+              "id": "dormant-quarantine-mean",
+              "question": "What do dormant and quarantine mean?",
+              "answer": [
+                "Dormant is for a plant that is resting, like an alocasia dropping its leaves for the winter, so it doesn't look dead. Quarantine is for a new or sick plant you are keeping apart from the rest. Both are started and ended in the menu on the plant's page, where Quarantine is under <b>Health</b>. They have a filter on the Plants page, and are written on the plant's history when they start and end.",
+                "A new plant can go straight into quarantine when you add it. To have new plants start there, turn on <b>Quarantine new plants</b> in Settings. <b>Quarantine length</b> there sets how long new quarantines last. When one is up, the plant shows on Today so you can check it and let it out."
+              ]
+            },
+            {
+              "id": "when-a-plant-dies",
+              "question": "What happens when a plant dies or I give it away?",
+              "answer": [
+                "Open the menu on the plant's page, tap <b>It's not here any more</b> and pick <b>It died</b> or <b>Gave it away or sold it</b>. It leaves the list but keeps its history, and you can still find it under <b>Gone</b>. You can write what happened, who got it and what it was sold for, and whether you would get it again.",
+                "When you add a plant with the same name as one that died, the form reminds you of it and what went wrong. If it comes back, or you picked it by mistake, the same place has <b>Back in the collection</b>. Deleting a plant removes it along with its history, so saying what happened is usually the better choice."
+              ]
+            },
+            {
+              "id": "delete-plant",
+              "question": "How do I delete a plant I added by mistake?",
+              "answer": [
+                "Open the menu on the plant's page, tap <b>It's not here any more</b>, then <b>Delete plant</b>. It asks once more first. Deleting removes the plant along with its photos, notes and history, so it is for a plant added twice or by mistake. For one that died or was given away, use the choices above it instead. If you delete the wrong one, <b>Recently removed</b> under More has it for 30 days."
+              ],
+              "related": [
+                "recently-removed"
+              ]
+            },
+            {
+              "id": "recently-removed",
+              "question": "I deleted something by mistake. Can I get it back?",
+              "answer": [
+                "Yes. <b>Recently removed</b> under More keeps the plants, cuttings, photos and notes you deleted for 30 days. Tap <b>Put back</b> on one and it is there again with everything it had. A photo or a note whose plant is deleted puts the plant back too. When you are signed in, something can only be put back on the device it was deleted on, since the server only keeps that it was deleted. After 30 days it is no longer listed, but restoring a backup from before can still bring it back."
+              ],
+              "related": [
+                "delete-plant",
+                "tidy-up"
+              ]
+            },
+            {
+              "id": "tidy-up",
+              "question": "Can the app point out what needs tidying?",
+              "answer": [
+                "Yes. <b>Tidy up</b> under More lists active plants with no genus, no photo or no room, cuttings whose parent plant is gone, plants that may be the same one entered twice, and tags, products and soil mixes nothing uses. Tap a plant to open it and fix it there. If two plants really are different, tap <b>Not the same</b> and they stop showing. Nothing changes until you pick it."
+              ],
+              "opens": [
+                "settings/tidy-up"
+              ],
+              "related": [
+                "stocktake",
+                "recently-removed"
+              ]
+            },
+            {
+              "id": "stocktake",
+              "question": "What is the stocktake for?",
+              "answer": [
+                "Once or twice a year, in March or September, you can walk your rooms and mark each plant as <b>Here</b>, <b>Can't find it</b> or <b>Label lost</b>. An answer only confirms the plant is still there: nothing is written to its history or its care log.",
+                "Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a <b>Mark as gone</b> button. Turn on <b>Stocktake reminder</b> in Settings to be reminded on Today. If the plant moved or the result changed while the page was open, check the updated list before answering."
+              ],
+              "related": [
+                "tidy-up"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Printing and labels",
+          "entries": [
+            {
+              "id": "plant-story",
+              "question": "Can I print a plant's story?",
+              "answer": [
+                "Yes, for giving a plant away with its story or for keeping. Open the menu on the plant's page, tap Share and print and pick <b>Print its story</b>. You get one page with its photos by date, its notes, where it came from and what has come from it, and you choose what goes on it.",
+                "Android's print dialog opens, where you can also save it as a PDF. What the plant cost and who you gave plants to stay off the page."
+              ]
+            },
+            {
+              "id": "labels",
+              "question": "How do I print labels?",
+              "answer": [
+                "Tap <b>Select</b> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <b>Print a label</b>, which is under <b>Share and print</b> on a plant. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
+                "<b>Label maker app</b> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <b>Tape printer</b> is for a printer like a Brother P-touch or a Dymo. <b>Sheet</b> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers."
+              ],
+              "related": [
+                "label-qr"
+              ]
+            },
+            {
+              "id": "label-qr",
+              "question": "Can a label open the plant when I scan it?",
+              "answer": [
+                "Yes. On the Labels page, tick <b>QR code that opens it</b>. You get to Labels from <b>Select</b> on Plants or Propagate, or from <b>Print a label</b> in the menu on a plant's or a propagation's page. The label maker sizes, tape from 12 mm, the pot tags, the stakes and the sticker sheets all take a code.",
+                "The sticker sheets are A4 with 21 labels and Letter with 30. Print them at actual size, and <b>Start at sticker</b> lets you use the rest of a sheet you have already started.",
+                "Open <b>Scan a label</b> under More and point the camera at the code, or choose a photo of the label, and the plant or cutting opens. The phone's own camera opens the code in the browser, not in this app."
+              ],
+              "related": [
+                "labels"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rooms",
+      "band": "Everyday",
+      "title": "Rooms, light and maps",
+      "lead": "Rooms and spots, the map of your home, and the light and readings for each place.",
+      "groups": [
+        {
+          "title": "Rooms and spots",
+          "entries": [
+            {
+              "id": "rooms-spots-work",
+              "question": "How do rooms and spots work?",
+              "answer": [
+                "A room is where a plant lives, and a spot is a place inside it, like \"Living room / On top of the PC\". Pick one you have used before so the same room doesn't end up with two names. Showing only one room on the Plants page includes its spots. Under <b>Rooms</b> in More you can add a room before any plant is in it, rename it, and remove it while it is empty."
+              ],
+              "opens": [
+                "rooms"
+              ]
+            },
+            {
+              "id": "room-page",
+              "question": "What is a room's page?",
+              "answer": [
+                "Every room and spot has a page with its plants and cuttings, and under <b>About the room</b> the note about what the place is like, the windows and whether it is outdoors. The light and climate readings, the grow lights, the map and what has stood there open from it too. Open it from <b>Rooms</b> under More. The note belongs to the room or spot, not to a plant, so it stays when the plants change."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "The map",
+          "entries": [
+            {
+              "id": "home-map",
+              "question": "Can I see where the plants stand in a room?",
+              "answer": [
+                "Yes. Open a room from <b>Rooms</b> under More and tap <b>Map of the room</b>, or tap <b>Show on map</b> on a plant. Look at the room in <b>3D</b>, from above with <b>Flat</b> or one wall at a time with <b>Wall</b>, and use <b>Turn</b> to see it from another side. Tap a spot to get closer, then a plant to see its name and open its page. Under the drawing there is a list of every spot with what stands on it, so you can use the map without the drawing.",
+                "Until you arrange the room, the map guesses from what the spots are called, like windowsill or shelf. Tap <b>Arrange</b> to put it right: how big the room is, and for each spot what it is, where it is and how big. A wall shelf or a hanging spot can go higher or lower, and a standing shelf can have more or fewer shelves. Nothing changes until you tap <b>Save</b>.",
+                "Your cuttings are on the map too. To move something, pick it, tap <b>Move</b> and choose its new spot. The move is saved at once with its line in the history, and <b>Undo</b> puts it back. <b>Go round from here</b> starts the room's round at that spot.",
+                "<b>Whole home</b> shows every room on one map. Until you arrange the home, the layout is a guess, with the rooms side by side in rows."
+              ],
+              "opens": [
+                "map"
+              ],
+              "related": [
+                "map-colours"
+              ]
+            },
+            {
+              "id": "map-colours",
+              "question": "What do the colours on the map mean?",
+              "answer": [
+                "<b>Colours</b> can show when plants were last watered, how light it is or where there are pests. The key under the drawing says what each colour means, and the list says the same in words.",
+                "<b>Last watered</b> colours each plant by when it was last logged as watered, in the same groups for every plant: within a week, 1 to 2 weeks ago, over 2 weeks ago, or not logged. It says only what is written down, and never that a plant needs water.",
+                "<b>Light</b> colours a spot by the newest light reading typed in for it, and the floor by one for the room, from dark to yellow, on the same cut-offs as the light check. A spot under a grow light shows a lamp. A spot nobody has measured has no colour, and it is never a guess: add a reading on the spot's page and the spot gets its colour.",
+                "With <b>Pests</b>, the plants a pest was seen on are red. The others on the same spot get a red ring until they are checked."
+              ],
+              "related": [
+                "home-map"
+              ]
+            },
+            {
+              "id": "moving-house",
+              "question": "We moved house. What do I do?",
+              "answer": [
+                "Open <b>Rooms</b> under More and tap <b>We moved house</b>. Pick the day you moved, then say what happens to each room. What is in a room can go to a new room that you name, the room itself can come along, like a plant cabinet, or its plants can wait to be placed later. A room with nothing in it comes along or is left behind. Nothing is deleted: a room you leave behind is kept under <b>Before the move</b>, with its history and photos.",
+                "Every plant and cutting gets a line in its history, <b>Moved house</b>, on the day of the move, and the ones that go to a new room also get the usual line about the room. The waterings before the move stay in the history, but the watering reminder learns again from the move, since the light and warmth are different in a new home.",
+                "What you chose to place later shows on the Rooms page, where you pick a room for each. A room from before the move is left out when you pick a room for a plant, and from the rounds. If you moved back, open it and tap <b>Use this room again</b>."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Light and readings",
+          "entries": [
+            {
+              "id": "spot-history",
+              "question": "Can I see which plants have stood in a room?",
+              "answer": [
+                "Yes. <b>What has lived here</b> on a room or spot's page lists the plants that have stood there, for how long, and whether each is still there, moved on, died there or left from there. It comes from the room changes in each plant's history, so nothing extra has to be entered. The list only says what happened and doesn't rate the place."
+              ]
+            },
+            {
+              "id": "readings-keep",
+              "question": "Can I keep light, temperature and humidity readings?",
+              "answer": [
+                "Yes. On a room's or spot's page, <b>Add a reading</b> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page lists the readings with the newest first. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches."
+              ]
+            },
+            {
+              "id": "light-guess",
+              "question": "What does \"Looks like bright indirect light\" next to a light reading mean?",
+              "answer": [
+                "It is a rough guess at the light level from the lux. Under about 2,150 lux (200 foot-candles) is low, up to about 5,400 lux (500) is medium, up to about 10,800 lux (1,000) is bright indirect, and above that is direct sun. The ranges are the ones Clemson Cooperative Extension's Home &amp; Garden Information Center gives as preferred for low, medium, high and very high light plants. Other sources draw the lines elsewhere, and light changes through the day and the year, so it is only a guide. It never changes the light level you set on a plant."
+              ]
+            },
+            {
+              "id": "grow-lights",
+              "question": "How do I add a grow light?",
+              "answer": [
+                "Open the room or spot and tap <b>Add a grow light</b> under <b>Grow lights</b>. Give it a name, pick the room or spot it lights, and write the watts and the hours a day it is on if you like. A light on a room lights its spots too, and a spot's page shows its room's lights marked as the room's. Tap a light to change it or remove it. When a light is added, removed or moved to another place, each plant and cutting standing there gets a line in its history that names it. Changing the name, watts or hours writes nothing. Moving a plant to a place with a different light adds a line to the move, like <b>Now under a grow light</b>. A plant under a grow light isn't watered by the seasons, and the watts and hours are only a note for you."
+              ]
+            },
+            {
+              "id": "window-direction",
+              "question": "Can I say which way the windows face?",
+              "answer": [
+                "Yes. On the page of a room or spot, tick the directions under <b>Windows</b>: north, east, south, west or roof. You can tick several. A spot with none ticked uses its room's. It is only a note, and it doesn't change anything on a plant."
+              ]
+            },
+            {
+              "id": "light-check",
+              "question": "What is the light check?",
+              "answer": [
+                "It is three questions about a room or spot, for when you have no light meter: how much direct sun it gets, how far it is from the window, and whether anything is in the way. Open it from <b>Light check</b> on the page of the room or spot. The guess starts from the sun (none is medium light, up to 4 hours of sun is bright indirect light, over 4 hours is direct sun). A spot 1 to 2 metres (3 to 6 feet) from the window goes down one level, over 2 metres (6 feet) goes down two, some in the way, like a sheer curtain, goes down one, and a lot in the way, like a building close by, goes down two. It never goes below low light. It is a rough guess, and nothing is saved on a plant."
+              ]
+            },
+            {
+              "id": "winter-light",
+              "question": "Why does Today say the days are short?",
+              "answer": [
+                "From 15 October to the end of February, or 15 April to 31 August if you are in the southern hemisphere, Today lists the plants in your collection that you have set to like bright indirect light or direct sun and that have no grow light, when they aren't outdoors. It is a reminder to move them closer to a window or add a grow light on their room's page. It never changes a plant. If you have set where you are in Settings, it starts and ends by the day length instead: when days are shorter than 10 h 30 where you live. Where the days never get that short, it keeps the fixed dates."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "band": "Everyday",
+      "title": "History",
+      "lead": "The photos and notes on a plant, how to add them, and how to follow its growth.",
+      "groups": [
+        {
+          "title": "Photos and history",
+          "entries": [
+            {
+              "id": "on-plants-page",
+              "question": "What is on a plant's page?",
+              "answer": [
+                "The plant with its facts at the top, and its history below. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen. The pencil at the top opens <b>Edit plant</b>, and the menu holds the rest."
+              ]
+            },
+            {
+              "id": "fix-note-with-wrong-date",
+              "question": "How do I fix a note with the wrong date?",
+              "answer": [
+                "Tap the three dots on the note or photo in the history and choose <b>Correct entry</b> to change its text or date. The earlier version is kept and marked <b>edited</b>. To write something down that happened earlier, change the day when you add the note."
+              ]
+            },
+            {
+              "id": "note-come-back-next-year",
+              "question": "Can a note come back next year?",
+              "answer": [
+                "Yes. When you write a note, tap <b>Bring it back</b> and choose the same day next year or a day you pick. On that day the note shows on Today under <b>Notes coming back</b>. Tap <b>Done</b> when you have dealt with it, or <b>Again next year</b> to have it come back a year later. Correct the note to change the day or take it off."
+              ]
+            },
+            {
+              "id": "speak-note-instead-typing",
+              "question": "Can I speak a note instead of typing it?",
+              "answer": [
+                "Yes, with your keyboard's microphone key. It is on the keyboard itself, or behind a long press on the comma or the space bar. It works in every field in the app, and the app never hears the recording."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Adding photos and files",
+          "entries": [
+            {
+              "id": "reference-photos",
+              "question": "What is a reference photo?",
+              "answer": [
+                "A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant. Photos on a wish move to the plant as reference photos when you get it, and they show in a row under the plant's history. Adding one straight to a plant is only on stikling.app for now, and it shows here after a sync."
+              ]
+            },
+            {
+              "id": "add-photos",
+              "question": "Can I add photos from my gallery to a plant in one go?",
+              "answer": [
+                "Yes. Open <b>Add photos</b> under More, choose photos from your gallery, untick any you don't want, pick the plant or propagation they belong to and tap <b>Add</b>. Each photo lands on the day it was taken. You can also share photos to Stikling from the gallery's share menu.",
+                "Photos that are waiting stay on this phone and aren't in a backup or synced until you've sorted them. <b>Discard</b> only takes them off the waiting list, the originals stay in your gallery."
+              ]
+            },
+            {
+              "id": "add-old-photos-from-before",
+              "question": "Can I add old photos from before I used the app?",
+              "answer": [
+                "Yes. Tap <b>Add a photo</b> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning."
+              ]
+            },
+            {
+              "id": "attach-files",
+              "question": "Can I keep a receipt or a plant tag?",
+              "answer": [
+                "With an order, yes. Open the order and tap <b>Add file</b>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <b>Files</b> on its page.",
+                "The files sync to your other devices, count toward the same 1 GB as your photos and are in backups."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Comparing photos",
+          "entries": [
+            {
+              "id": "growth",
+              "question": "How do I keep track of how a plant grows?",
+              "answer": [
+                "Tap <b>Note</b> on the page of a plant or cutting, then <b>Measure</b>. Fill in what you measured: height, width, leaves and root length. Leave out what you did not measure. You can save measurements with no note. For something of your own, like nodes, add a kind under <b>Measurements</b> in More.",
+                "Once there are three measurements of a kind, its growth curve shows. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Shelves",
+          "entries": [
+            {
+              "id": "shelf-photos",
+              "question": "What is a shelf photo?",
+              "answer": [
+                "A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant and open its page. Add one under <b>Shelf photos</b> in More. A place keeps all its photos, so you can see how a shelf changed. A photo stays with its place even if the place is renamed."
+              ],
+              "opens": [
+                "shelf"
+              ]
+            },
+            {
+              "id": "mark-plants-in-shelf-photo",
+              "question": "How do I mark the plants in a shelf photo?",
+              "answer": [
+                "Open the photo and tap <b>Mark plants</b>. Then tap a plant in the photo and pick which plant it is. The ones in that place come first. Tap <b>Done</b> when you are finished. To take a dot away, tap Mark plants, tap the dot and pick Remove. To move one, remove it and mark the plant again. Marking a plant never changes where the plant is."
+              ]
+            },
+            {
+              "id": "shelf-photo-plant-gone",
+              "question": "What happens to a dot when the plant dies or is deleted?",
+              "answer": [
+                "A plant that died, was given away or sold stays on the photo with a faded dot, and the dot still opens its page. A deleted plant's dot is hidden, and it comes back if the plant is restored from a backup. Deleting a shelf photo takes its dots with it and leaves the plants alone."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "propagations",
+      "band": "PropagationAndPests",
+      "title": "Propagations",
+      "lead": "Starting a cutting, what it can root in, seeds and crosses, and what came of them.",
+      "groups": [
+        {
+          "title": "Starting a propagation",
+          "entries": [
+            {
+              "id": "start-one",
+              "question": "How do I start one?",
+              "answer": [
+                "Open the menu on the plant you took it from and tap <b>Start a propagation</b>, so the new plant stays linked to it. For something without a parent plant, like bought seeds, use the + button on Propagate.",
+                "On the form, <b>Grows in</b> is what it sits in, like perlite, sphagnum, LECA or water, and <b>Container</b> is the box or glass it is in. Containers are kept with your pots under <b>Pots</b> in More.",
+                "If you have started one from the same plant before, or another of the same genus, the form offers <b>Like last time</b> with what you used then. Tap <b>Use</b> to fill in the type, medium, container, rooting aids and drying, and change anything you like. Nothing is filled in until you tap it."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ],
+              "related": [
+                "stages-mean"
+              ]
+            },
+            {
+              "id": "cutting-came-from-someone-else",
+              "question": "My cutting came from someone else's plant. Can I show that?",
+              "answer": [
+                "Yes. Under the parent field, on the propagation form and on the plant form, tap <b>The parent isn't mine</b>. Give the plant a name and say whose it is, like Grandma, and it is picked as the parent.",
+                "That plant has a page and shows in the family tree, but it stays out of your plant list, your counts and Today, since it isn't yours to look after. If it ever becomes yours, edit it and untick <b>Not mine, it lives with someone else</b>."
+              ]
+            },
+            {
+              "id": "stages-mean",
+              "question": "What do the stages mean?",
+              "answer": [
+                "<b>Started</b> is the day you put it in water or a medium. <b>Rooting</b> is when the first roots show. <b>Rooted</b> is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button on the propagation's page says what comes next, like <b>Rooting?</b>, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. For seeds the same stages are called Sown, Germinating and Sprouted.",
+                "A propagation is finished once all of it has been potted up, given away or has failed. It is then <b>Done</b> if any of it was potted up or given away, and <b>Failed</b> if none was.",
+                "Marked one as failed or potted one up by mistake? Edit the propagation and correct the numbers under <b>Progress</b>. Any left over go back to growing, and the history keeps a note of the correction."
+              ],
+              "related": [
+                "start-one",
+                "ready-by"
+              ]
+            },
+            {
+              "id": "if-have-several-cuttings-one",
+              "question": "What if I have several cuttings in one glass?",
+              "answer": [
+                "Give the propagation a count, like 3 corms in LECA. They are tracked as one batch, and you can pot up or mark failed one or a few at a time as each goes its own way.",
+                "When one gets ahead of the rest, like a corm that starts rooting, open the stages and tap <b>Move some to a new batch</b>. It becomes a propagation of its own with its own stage, linked to the batch it came from, and the batch keeps the rest."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Mediums and rooting",
+          "entries": [
+            {
+              "id": "leca-pon-sphagnum-corm-riser",
+              "question": "What do LECA, PON, sphagnum, corm riser and air layer mean?",
+              "answer": [
+                "<b>LECA:</b> Fired clay balls. With water in the bottom of the pot, they wick it up to the roots, with no soil. This is called semi-hydro.",
+                "<b>PON:</b> A ready-made mix of mineral grains like pumice, zeolite and lava rock, used for semi-hydro in place of soil.",
+                "<b>Sphagnum:</b> Long-fibred moss that holds a lot of water and still lets air in. Often used to root cuttings.",
+                "<b>Corm riser:</b> The corm sits on a raised layer above water in a closed box, so it stays damp without sitting in water.",
+                "<b>Air layer:</b> Roots are grown on a stem while it's still on the plant, in damp moss wrapped round it, and it's cut off once they're there."
+              ],
+              "guides": [
+                "taking-a-cutting",
+                "semi-hydro"
+              ]
+            },
+            {
+              "id": "should-let-cut-end-dry",
+              "question": "Should I let the cut end dry first?",
+              "answer": [
+                "Advice differs, so Stikling lets your own cuttings answer it. Under <b>Rooting aids</b> when you start or edit a propagation, tick <b>Let the cut end dry first</b> and say for how long, in hours or days. Once you have dried some, the results page compares the batches that were not dried with the ones dried for under a day and for a day or more, with how many made it and how long they took to root."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "water-change-reminder",
+              "question": "Can I be reminded to change the water?",
+              "answer": [
+                "Yes, for a propagation in water or on a corm riser. Set the number of days when you start it or edit it. When that many days have gone since the water was changed, or since it was started, it comes up on Today under <b>Change the water</b>. Leave the number empty and nothing is asked."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "log-watering-on-propagation",
+              "question": "Can I log watering on a propagation?",
+              "answer": [
+                "Yes. Tap <b>Care</b> next to <b>Note</b> on its page. One in soil, bark, LECA or PON can be watered or given a moisture reading from 0 to 10, and one in water or on a corm riser gets <b>Changed the water</b>. The newest shows under its name, like \"watered 2 days ago\", and logging care counts as looking at it, so it stays off the list of propagations nobody has looked at. When it is potted up, its last watering goes with it to the new plant. A water change doesn't, since a plant in soil wasn't watered by it.",
+                "A watering or a water change can carry one of your saved feeds, like rooting water. Pick it in the Care sheet first, and it shows under the entry."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Seeds and crosses",
+          "entries": [
+            {
+              "id": "track-seeds",
+              "question": "Can I track seeds?",
+              "answer": [
+                "Yes. Pick Seed as the type and put the number of seeds you sowed in <b>How many</b>. The sowing date is the day you started it. Moving it to Germinating notes the day the first one came up. To say how many have come up, edit the propagation and fill it in under <b>Progress</b>. It then shows how many came up out of the number you sowed."
+              ]
+            },
+            {
+              "id": "record-cross",
+              "question": "How do I record a cross?",
+              "answer": [
+                "Open the menu on the plant that carries the pod, tap Crossing and swapping and choose <b>Record a cross, as pod parent</b>. Pick the pollen parent from your plants, or type a name if it is not one of them. Fill in the day, how you did it, and later what came of it. The Propagate page links to your crosses.",
+                "Give the cross a working name, like Dark Star. It shows on the seedlings until they get a nickname or a cultivar name of their own. The cross log lists every cross with whether it took and how many seedlings are alive. On a cross, the link \"Every cross of these two\" lists every time the same two parents were crossed, in either direction, with how each went and a line adding it up."
+              ],
+              "related": [
+                "traits"
+              ]
+            },
+            {
+              "id": "seed-lot",
+              "question": "What is a seed lot, and how do I sow from it?",
+              "answer": [
+                "A seed lot is seed you have before it is sown: from a cross, a swap or a shop. Write down where it came from, when it was collected or bought, a sow-by day and how much there is. The amount can be rough, like about 100 seeds or 1 g. When a cross has ripe seed, <b>Make a seed lot</b> on the cross fills it in for you.",
+                "Choose <b>Sow from this lot</b> on the lot. It starts a seed propagation that remembers the lot. The pod parent becomes the plant it came from, and the family tree shows the pollen parent beside it."
+              ],
+              "related": [
+                "germination-test"
+              ]
+            },
+            {
+              "id": "germination-test",
+              "question": "How do I check whether old seed still comes up?",
+              "answer": [
+                "Open the seed lot and choose <b>Add germination test</b>. Sow a few seeds on damp paper or in a tray, and when no more seem to come, write how many you sowed and how many came up. The lot shows the result as a percent, and the newest result shows on the lot in the list too.",
+                "Test again later and the new result is added as a line of its own, so you can see how the seed keeps, like 62% in 2024 and 48% in 2026. A test doesn't change the sow-by day or how much seed there is, and sowing from the lot works the same as before."
+              ],
+              "related": [
+                "seed-lot"
+              ]
+            },
+            {
+              "id": "pollen-store",
+              "question": "How do I keep track of pollen?",
+              "answer": [
+                "Open the menu on the plant's page, tap Crossing and swapping and choose <b>Collect pollen</b>, or use <b>Add pollen</b> on the pollen page. Write down when you collected it, where you keep it (freezer, fridge or room temperature) and roughly how much. The list shows how long ago each was collected and where it is kept. Stikling does not say how long pollen lasts, since that depends on the plant. It only shows what you wrote down."
+              ]
+            },
+            {
+              "id": "pollen-today",
+              "question": "Why does Today show a plant in flower with pollen?",
+              "answer": [
+                "When a plant has buds or is in flower and you keep pollen that is not used up from another plant of the same genus, Today shows both. <b>Record a cross</b> starts a cross with that plant as pod parent and the newest pollen filled in. Mark the pollen as used up when it is gone, and it stops showing."
+              ]
+            },
+            {
+              "id": "traits",
+              "question": "What are traits, and how do I compare seedlings?",
+              "answer": [
+                "Traits are short texts for what a plant or seedling shows, like dark new leaves or silver splash. Add them in the edit form, and the ones you have used are suggested again. On a cross, the traits of both parents show side by side. Choose <b>Compare seedlings</b> on the cross, pick two or more, and they sit next to each other with their newest photo, traits, age, status, latest leaf and measurements."
+              ],
+              "related": [
+                "record-cross"
+              ]
+            },
+            {
+              "id": "hybrid-parents",
+              "question": "How do I see where a hybrid came from?",
+              "answer": [
+                "A plant that grew from a cross says so on its page, with the cross and its pollen parent. In the family tree the pollen parent is shown beside the pod parent, and a plant that gave pollen lists the seedlings from the crosses it gave pollen to, under <b>As pollen parent</b>."
+              ]
+            },
+            {
+              "id": "not-sure-which-parent",
+              "question": "What if I'm not sure which plant a cutting came from?",
+              "answer": [
+                "Pick your best guess as the parent and tick <b>It's a guess</b> under it when you edit the plant or the propagation. Untick it when you find out. A plant that is potted up from a propagation keeps the guess."
+              ]
+            },
+            {
+              "id": "family-tree-work",
+              "question": "How does the family tree work?",
+              "answer": [
+                "The <b>family tree</b> link on a plant's page opens a page with up to three generations it came from, its siblings, and what has grown from it, with the cuttings still on their way. Tap any plant there to move the tree to it. It follows the links across generations, so a cutting of a cutting still leads back to the first plant. There is nothing to fill in, since it is worked out from the parents."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Results",
+          "entries": [
+            {
+              "id": "on-results-page",
+              "question": "What is on the results page?",
+              "answer": [
+                "<b>Propagation results</b> shows how each medium, each type and each rooting aid has done across everything you have propagated. Open it from the Propagate page or from More.",
+                "Where you picked a reason for failures, each medium also shows what it lost cuttings to, like rot or drying out, and whether that was mostly before or after rooting. Failures with no reason picked show as not recorded.",
+                "The groups on the page are whatever you happened to do, not a test. Where the batches in the groups mostly also differ in something else, like the month they were started, a line under the heading says so.",
+                "Batches in water that had the water changed are also grouped by how often, every 1 to 3 days, every 4 to 7 or further apart. Only batches with water changes logged are counted, and it shows once two of the groups have a batch."
+              ],
+              "opens": [
+                "propagations/results"
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "ready-by",
+              "question": "How do I know when to start a cutting to have it ready by a date?",
+              "answer": [
+                "Tap <b>Ready by a date?</b> on the results page, or on the form for a new propagation. Pick the type, the medium and the day. It goes by how long your own batches of that type in that medium took to root, so it needs three that have rooted. It gives the day to start for the usual time, and a safer day for the slowest one. It stores nothing and never puts anything on Today."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ],
+              "related": [
+                "stages-mean"
+              ]
+            },
+            {
+              "id": "pot-up",
+              "question": "What does Pot up do?",
+              "answer": [
+                "It turns one or more from the propagation into plants in your collection. You find it, and <b>Mark failed</b>, behind the stage button on the propagation's page. Each new plant keeps a link to the plant the propagation came from, so you can always see where it started. Both ask for a date, today unless you change it. When you mark one as failed you can also pick why and add a note.",
+                "A propagation that is already in soil, bark, LECA or PON has <b>It's a plant now</b> there instead of Pot up. It makes the plant in the medium it is in, so there is no new medium to pick unless you moved it."
+              ],
+              "guides": [
+                "semi-hydro"
+              ],
+              "related": [
+                "pup-already-has-roots-propagation"
+              ]
+            },
+            {
+              "id": "pup-already-has-roots-propagation",
+              "question": "My pup already has roots. Is it a propagation?",
+              "answer": [
+                "No, a pup or division with its own roots is a plant already. Add it as a plant and pick the plant it came from as its parent, so the family tree still shows where it started. One you already started as a propagation in soil, bark, LECA or PON has <b>It's a plant now</b> under its stage button, which keeps the medium it is in."
+              ],
+              "related": [
+                "pot-up"
+              ]
+            },
+            {
+              "id": "keep-or-pass",
+              "question": "How do I decide which seedlings to keep?",
+              "answer": [
+                "Open the menu on the seedling or the sowing and choose <b>Keep or pass</b>, which is under <b>Health</b> on a plant. Pick Keep, Pass or Undecided, write a short reason like \"dark new leaves\", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable."
+              ]
+            },
+            {
+              "id": "give-away-cutting-before-has",
+              "question": "Can I give away a cutting before it has rooted?",
+              "answer": [
+                "Yes. Open its stage and tap <b>Gave some away</b>. It counts as given away rather than potted up or failed, stays in its history, and doesn't change its success rate. If you sold them, tick <b>They were sold</b> and type what you got for all of them, and it is added up under <b>Money</b>."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pests",
+      "band": "PropagationAndPests",
+      "title": "Pests and problems",
+      "lead": "A case for what you found, a plan for treating it, and how to tell when it is over.",
+      "groups": [
+        {
+          "title": "Pest cases",
+          "entries": [
+            {
+              "id": "pest-case",
+              "question": "What is a pest case?",
+              "answer": [
+                "One outbreak, like spider mites in the living room. A case covers the whole collection, one room, or the plants you pick, because pests spread and are treated together. You say how often to treat, and Today shows when the next round is due. A case can also mark which plants the pest was seen on. The rest are still treated.",
+                "On a case with several plants, <b>Start today's treatment</b> opens a checklist of them: pick what you use and tick each plant as you treat it. The case shows later how many a treatment reached. <b>Log a treatment</b> is for one you've already done. Natural enemies you release, like predatory mites, can be logged as <b>Released natural enemies</b>."
+              ],
+              "opens": [
+                "pests"
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "change-case-plants",
+              "question": "Can I change which plants a case covers?",
+              "answer": [
+                "Yes. Tap <b>Edit</b> on the case to tick or untick plants, or switch it to one room or all plants. A plant taken off the case is no longer part of its treatments and checks."
+              ]
+            },
+            {
+              "id": "where-pests-when-have-nothing",
+              "question": "Where do I find pests?",
+              "answer": [
+                "Under <b>Pests and problems</b> in More, with your old cases. You can open a new case there for one plant, a room or all of them."
+              ]
+            },
+            {
+              "id": "about-plants-that-were-outside",
+              "question": "What about plants that were outside for the summer?",
+              "answer": [
+                "Mark the balcony or garden as <b>Outdoors</b> on its page under <b>Rooms</b>. A spot in an outdoor room counts too. When you edit a plant and move it from there to an indoor room, Stikling offers to put it in quarantine and to log a check for pests. It only asks when a plant moves, never on a date."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Problems",
+          "entries": [
+            {
+              "id": "something-wrong-with-a-plant",
+              "question": "Something's wrong with a plant. Where do I write it down?",
+              "answer": [
+                "Open the plant and tap <b>Something's wrong</b>. Pick what you see, like yellow leaves, sticky leaves or root rot, and add a note or a photo. Later, tap <b>How does it look?</b> on the plant or the problem to say whether it's better, the same or worse and what you did. When it's over, say how it ended."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "what-could-it-be",
+              "question": "What does What could it be? do?",
+              "answer": [
+                "Pick what you see under <b>Something's wrong</b>, or open a problem, and tap <b>What could it be?</b>. It lists up to three likely causes from what you picked, three quick questions and what the app knows about the plant, like a recent move or a meter reading. Each cause says what to check and where it comes from, and you can untick anything the app has wrong. It never tells you to water, feed, repot or treat, and it saves nothing."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "difference-between-a-problem-and-a-pest",
+              "question": "What's the difference between a problem and a pest case?",
+              "answer": [
+                "A pest case is for bugs, and can cover a whole room, with treatments on a schedule. A problem is for one plant and anything else that's wrong, like rot, sunburn or brown tips. It keeps what you tried and whether it helped."
+              ]
+            },
+            {
+              "id": "look-again",
+              "question": "What does Look again do?",
+              "answer": [
+                "When you log a problem or an update, you can ask to look again in a few days. On that day the plant shows on Today with <b>How does it look?</b> Pick <b>No</b> and nothing comes up."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "will-app-tell-me",
+              "question": "Will the app tell me what's wrong or what to do?",
+              "answer": [
+                "No. It can't see the plant. When you log a problem, it shows what you did the last times one of your plants had the same, and how that ended, so you can decide."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Treatment",
+          "entries": [
+            {
+              "id": "difference-between-treating-watching",
+              "question": "What is the difference between treating and watching?",
+              "answer": [
+                "While a case is <b>Treating</b>, each treatment you log moves the next one along by the interval (or the next step, if it follows a treatment plan), and the case shows when the next one is due once the first is logged. Until then, Today and the Pests and problems page show the case as having no treatment yet. Set it to <b>Watching</b> when the pests seem gone, and Today asks for a check once a week instead. If a check finds some, <b>Found some</b> puts it back to treating."
+              ]
+            },
+            {
+              "id": "know-when-case-over",
+              "question": "How do I know when a case is over?",
+              "answer": [
+                "A case being watched counts the days since its last treatment, like <b>Clean 12 of 28 days</b>. It takes 4 weeks unless you change it in Settings. When the count is reached and you have logged a check in the last week, the case says it is ready to resolve, and Today lists it under <b>Ready to resolve</b>. It never resolves by itself, so tap <b>Resolve</b> when you agree. Finding pests again starts the count over."
+              ]
+            },
+            {
+              "id": "sticky-trap-counts",
+              "question": "What are sticky trap counts?",
+              "answer": [
+                "Count what is on a yellow or blue sticky trap now and then, and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap <b>Count a sticky trap</b> on the case."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supplies",
+      "band": "PropagationAndPests",
+      "title": "Supplies",
+      "lead": "The pots, soil mixes, feeds and products you use, and what is left of them.",
+      "groups": [
+        {
+          "title": "Pots",
+          "entries": [
+            {
+              "id": "nursery-pots-outer-pots",
+              "question": "What are nursery pots and outer pots?",
+              "answer": [
+                "A nursery pot is the plain one the plant actually sits in, and an outer pot is the decorative one without drainage that it goes inside. Some pots are neither and stand on their own. The Pots page under More shows which of yours are in use and which are free. Containers for propagating, like a box with a lid, have their own tab. Picking a self-watering pot for a plant sets \"Grows in\" to LECA, and you can change it after. A pot only needs a name if it is a container for propagating. For the others you can pick a colour instead, and the app names it for you, like \"White ceramic outer pot\". If you keep water in an outer pot on purpose, whether the pot stands in it or a wick runs down into it, tick that on the plant and pick which."
+              ],
+              "opens": [
+                "pots"
+              ]
+            },
+            {
+              "id": "pot-fit",
+              "question": "How do I see which outer pot a nursery pot fits?",
+              "answer": [
+                "Open Does it fit? on the Pots page and pick a nursery pot, or type a width if you are in a shop. It lists your free outer pots by whether the pot goes in, hangs on its rim or is too narrow. It only compares the sizes you have entered, so it is most exact when the rim is filled in."
+              ]
+            },
+            {
+              "id": "measure-pot",
+              "question": "How do I measure a pot?",
+              "answer": [
+                "Measure across the top and the bottom on the outside, from outer edge to outer edge, the same way pots are sold. That goes for outer pots too. Under <b>More measurements</b> you can add how wide the rim or wall is when you look down on the pot, and the app works out how wide the pot is inside. Sizes you added earlier stay as you typed them, so change any you measured another way."
+              ]
+            },
+            {
+              "id": "tell-similar-pots-apart",
+              "question": "How do I tell similar pots apart?",
+              "answer": [
+                "Give each one a photo when you add or edit it on the Pots page. The photos belong to the pot, not to a plant, so they stay with it when it moves to another plant. Open a pot's photos to choose which one is shown with <b>Set as cover</b>, or to delete one. Deleting a pot deletes its photos too."
+              ]
+            },
+            {
+              "id": "have-fill-pots-soil-mixes",
+              "question": "Do I have to fill in pots, soil mixes and products?",
+              "answer": [
+                "No. They are all under More for anyone who wants them. Once they are there, a plant can pick its pot and mix from a list, and logging a feed says what went in the water without typing. A propagation that grows in soil can pick a mix too, and it goes on to the plants when you pot up."
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Mixes and feeds",
+          "entries": [
+            {
+              "id": "with-soil-mix",
+              "question": "What can I do with a soil mix?",
+              "answer": [
+                "Save it under a name with what is in it. On the Soil mixes page, tap the number of plants next to a mix to see which plants are in it, and tap a plant to open it. If every ingredient has an amount, tap Measure out, type how much mix you want, and the app says how much of each ingredient to use. Mix a batch saves a dated batch of that mix, and Top up mixes more into the same one. When you add a plant or pot up, the newest batch that is not used up is filled in, and you can pick another."
+              ],
+              "opens": [
+                "soil-mixes"
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            },
+            {
+              "id": "soil-batch",
+              "question": "Can I keep track of the soil I mixed?",
+              "answer": [
+                "Yes. On the Soil mixes page, tap Mix a batch on a mix and say how much you mixed. It becomes a dated batch, and Top up mixes more into the same one as it runs low. Mark a batch as Used up when it is gone. A plant or cutting can say which batch it was potted in, and its page shows the date. To take what went into a batch off the stock, tap Link to stock on the mix once and say which supply each ingredient comes out of. This doesn't change the recipe. After a batch or a top-up the app lists what comes off each supply, from the recipe and the amount. Change an amount or untick a line, then confirm. If a supply is counted in kilograms or pieces and the recipe is in parts of a volume, the line is left empty for you to fill in."
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            },
+            {
+              "id": "mixed-can",
+              "question": "How do I take a fertiliser off the stock when I mix a feed?",
+              "answer": [
+                "On the Feed mixes page, tap Mixed a can on the feed and say how much water is in the can. The app works out how much of each product went in, from the doses, and lists what comes off each product's supply under Stock. Change an amount or untick a line, then confirm. Nothing comes off until you do. A product that is counted in something the dose can't be turned into, like pieces, is left empty for you to fill in. Giving the feed to a plant doesn't change the stock, so watering ten plants from one can counts once. Under the feed you can see when it was last mixed, and Remove on a can puts back what it took off."
+              ]
+            },
+            {
+              "id": "difference-between-product-feed",
+              "question": "What is the difference between a product and a feed?",
+              "answer": [
+                "A product is one bottle or bag, like a fertiliser or silica, with the dose you usually use. A feed is several products mixed into the water together, in the order they go in. Fill in how much water you are mixing, and the app says how much of each to add. Tap the line saying how many plants a feed has been given to, and it lists the plants and the days they got it."
+              ]
+            },
+            {
+              "id": "feed-go-with-every-watering",
+              "question": "Can a feed go with every watering?",
+              "answer": [
+                "Yes. Open the plant, tap <b>Edit</b> and look under <b>Watering</b> for <b>Feed with the watering</b>. Pick a saved feed, then choose every watering, every second watering or every third. After that, logging a watering or a top-up logs the feed and its doses too, on the days it is due. It is off until you set it, and a plant with no saved feed to pick has to wait until you have saved one on the Feed mixes page."
+              ]
+            },
+            {
+              "id": "opened-use-by",
+              "question": "How do I keep track of when something was opened?",
+              "answer": [
+                "A bottle of fertiliser or neem oil only keeps so long once opened. On the Stock page, fill in <b>Opened on</b> and <b>Keeps once opened</b> (in months) for a supply, and its row shows the day to use it by. Leave them empty if the label doesn't say. A saved feed and a treatment recipe have <b>Throw away after</b>, counted from the day a can or bottle of it was last mixed: tap <b>Mixed a can</b> on a feed, or <b>Mixed a bottle</b> on a recipe, when you make one. Supplies then lists what is within 14 days of its day, or past it, under <b>Use up soon</b>. Nothing is added to Today."
+              ]
+            },
+            {
+              "id": "note-product",
+              "question": "Can I note what is in a product?",
+              "answer": [
+                "Yes. When you add or edit a product, you can fill in what it contains as printed on the label: N, P and K for a fertiliser, and other nutrients like calcium, magnesium or silicon for any product, under Add a nutrient. Type the numbers as the label gives them, in percent. Labels usually give phosphorus and potassium as oxides, and the app doesn't convert them. What you fill in shows under the product in the list, and next to its name when you pick products for a feed, so bottles that look alike are easy to tell apart."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Stock and recipes",
+          "entries": [
+            {
+              "id": "supplies-stock-shopping",
+              "question": "How do I keep track of supplies and what to buy?",
+              "answer": [
+                "<b>Stock</b>, in <b>All supplies</b> under More, keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <b>Shopping list</b>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
+                "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts."
+              ]
+            },
+            {
+              "id": "treatment-recipes",
+              "question": "What are treatment recipes?",
+              "answer": [
+                "Sprays and drenches you make up yourself against pests, like an alcohol spray. Save one under More, and logging a treatment is then a tap. <b>Mix a batch</b> works out the amounts for any size of bottle, and <b>Mixed a bottle</b> saves the day you made one, so the app can tell you when to throw it away."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "follow-set-treatments-like-spraying",
+              "question": "Can I follow a set of treatments, like spraying twice and then predatory mites?",
+              "answer": [
+                "Yes, with a treatment plan. On the <b>Treatment plans</b> page on More, add the steps in order. Each step after the first says how many days after the step before it comes, and what it uses: one of your treatment recipes, or whatever you type. To use one, open a case and tap <b>Follow a plan</b>, or pick the plan when you open the case. With no plans yet, <b>Make a treatment plan</b> on a case builds one right there and starts it on the case. The first step is due on the day you start.",
+                "While the plan runs, Today and the case show the step that is up next. <b>Log</b> it when it's done, <b>Skip</b> it if you won't do it, or <b>Move</b> it to a later day. The next step counts from the day the one before was done or skipped, so a late spray moves the rest along. A treatment you log outside the plan, like an extra spray, doesn't move it on. After the last step Today asks whether to start watching the case or keep treating. If you keep treating, the case goes on at its interval. A plan can also start over after its last step, for pests that take several rounds, by ticking <b>Start over after the last step</b> on the plan. Then Today and the case show which round it is on, and it keeps going round until you set the case to watching or resolved. You can also stop a plan from the case at any time.",
+                "The case keeps its own copy of the steps, so changing or deleting the plan later doesn't change one that is running. A case without a plan works as before, with a treatment every few days at the interval you set."
+              ]
+            },
+            {
+              "id": "days-before-eating",
+              "question": "How long should I wait before eating from a treated plant?",
+              "answer": [
+                "When the label on what you used says to wait, type the days under <b>Days before eating</b> as you log the treatment, or put them on the <b>treatment recipe</b> once so every treatment made with it carries them. Switch on <b>I eat this</b> on a plant you eat from, like a herb. The case, Today and the harvest form then say \"the label says to wait until 3 Dec\" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "band": "More",
+      "title": "Names",
+      "lead": "Genus, species and cultivar, and what to do when you aren't sure of a name.",
+      "groups": [
+        {
+          "title": "Genus, species and cultivar",
+          "entries": [
+            {
+              "id": "genus-species-cultivar",
+              "question": "What are genus, species and cultivar?",
+              "answer": [
+                "The parts of a plant's botanical name. In <b>Monstera deliciosa</b> 'Thai Constellation', Monstera is the genus, deliciosa the species, and Thai Constellation the cultivar, a named variety. If you don't know them, type what you call the plant under <b>What plant is it?</b>, like snake plant, and pick it from the list to fill them in. Suggestions come up as you type, but anything can be typed, and all three can be left empty if you give the plant a nickname."
+              ]
+            },
+            {
+              "id": "name-not-in-the-list",
+              "question": "How do I write down a name I'm not sure of?",
+              "answer": [
+                "Tap <b>Not sure of the name?</b> under the name fields, then pick <b>cf.</b>, <b>aff.</b>, <b>sp.</b> or <b>Name lost</b> and add a locality or collector code, like Sumatra or EPC 123. The name then shows that way everywhere, like Hoya sp. Sumatra EPC 123, and search finds the code. When you find out what it is, set it to <b>Sure</b> and the plant's history notes when it was identified."
+              ]
+            },
+            {
+              "id": "where-family-and-native-come-from",
+              "question": "Where do the plant family and where it grows wild come from?",
+              "answer": [
+                "They are in the plant dictionary. Tap <b>See it in the plant dictionary</b> on a plant to see its family, and the countries and regions the species grows wild in. They come from Kew's World Checklist of Vascular Plants, through the Catalogue of Life. Only where the plant is native counts, not where it has been brought. A plant the dictionary doesn't know has no link."
+              ]
+            },
+            {
+              "id": "browse-dictionary",
+              "question": "Can I look through the plant dictionary?",
+              "answer": [
+                "Yes. Open <b>Plant dictionary</b> under More. It is in the app, so it works without a connection. Browse by group, like aroids or cacti, or by family, or search it. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. <b>Add as plant</b> and <b>Add to wishlist</b> open the form with the names filled in."
+              ],
+              "opens": [
+                "dictionary"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "The names you give",
+          "entries": [
+            {
+              "id": "yours-part",
+              "question": "What is the Yours card on a dictionary page?",
+              "answer": [
+                "Every genus, species and cultivar in the plant dictionary has a part called Yours. It shows your own note on the name, the plants you have and had of it, your cuttings of it, and how they went in each medium. A genus covers its species, and an old name counts as the one it goes by now. With nothing of that name, there is only the note."
+              ]
+            },
+            {
+              "id": "name-note",
+              "question": "Can I write a note on a genus, species or cultivar?",
+              "answer": [
+                "Yes. Open its page in the plant dictionary, or tap <b>See it in the plant dictionary</b> on a plant, and tap <b>Add a note</b> under Yours. A note on Hoya carnosa, like \"mine like it tight\", shows as a short line under the name on every plant of it. It belongs to your collection, and when you're signed in it follows along to your other devices. Empty the box and save to remove it."
+              ],
+              "related": [
+                "name-check"
+              ]
+            },
+            {
+              "id": "name-check",
+              "question": "Can I write down that I checked an unsure name?",
+              "answer": [
+                "Yes. If the name includes cf., aff. or sp., tap <b>Check the name</b> under the plant's name. Choose the date and how you checked the name. You can also pick one of your photos of the plant, such as a close-up of a flower. The latest check appears under the name. You can still see all your checks after you change the name."
+              ],
+              "related": [
+                "name-note"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "buying",
+      "band": "More",
+      "title": "Buying plants",
+      "lead": "The wishlist, the plants you have ordered, and what you have spent.",
+      "groups": [
+        {
+          "title": "The wishlist",
+          "entries": [
+            {
+              "id": "wishlist",
+              "question": "How do I keep a list of plants I want?",
+              "answer": [
+                "Open the <b>Wishlist</b> under More and tap <b>Add a wish</b>. Search for the plant like when you add one, or just write a name of your own, like \"that pink syngonium\". You can add where to find it, the most you would pay and what you liked about it. A wish says when you already have the plant, like \"You have 2\", or another of the same species. A wish can have photos too, like the plant at a shop or a listing. When you get the plant, they move to it as reference photos. You can also mark a wish as Must have, Want or Maybe, and the wishlist shows the must-haves first and can be filtered by level."
+              ],
+              "opens": [
+                "wishlist"
+              ],
+              "related": [
+                "happens-when-get-plant-from",
+                "money"
+              ]
+            },
+            {
+              "id": "happens-when-get-plant-from",
+              "question": "What happens when I get a plant from my wishlist?",
+              "answer": [
+                "Tap <b>Got it</b> on the wish and choose a plant or a cutting. If you bought it online, choose <b>On an order</b> to put it on an order that is on the way, and it says so on the wishlist until the box is unpacked. The add form opens filled in from the wish. Once you save it, the wish moves to <b>Got</b> at the bottom of the wishlist, with a link to the plant or cutting. If you start a propagation with the same name some other way, the form offers to mark the wish got. A wish in Got can be put back on the list."
+              ],
+              "related": [
+                "wishlist"
+              ]
+            },
+            {
+              "id": "check-wishlist-while-m-out",
+              "question": "Can I check my wishlist while I'm out buying plants?",
+              "answer": [
+                "Yes. Tap the magnifying glass and type the name, and it shows both the plants you have and the wishes that match. The search on the Wishlist page also shows the plants and cuttings you already have. It all works without a connection. <b>Share as text</b> on the Wishlist page sends the open wishes as a list. Notes and the most you would pay are left out unless you switch them on."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Orders",
+          "entries": [
+            {
+              "id": "orders",
+              "question": "How do I keep track of plants I've ordered?",
+              "answer": [
+                "Open <b>Orders</b> under More and tap <b>New order</b>. Pick the seller, the day you ordered and the shipping, then add what you bought as a name and a price. Names suggest from the plant names like on the plant form, and you can also add a plant you already have. Pots and supplies don't go on an order. If you know when the box should come, put in the expected day, and the order shows on Today from that day until you unpack it."
+              ],
+              "opens": [
+                "orders"
+              ],
+              "related": [
+                "happens-when-unpack-order",
+                "money"
+              ]
+            },
+            {
+              "id": "happens-when-unpack-order",
+              "question": "What happens when I unpack an order?",
+              "answer": [
+                "Tap <b>Unpack</b> on the order and tick what came. For each one, choose whether it is a plant or a cutting and how it arrived, and say which room they go in. Each one is added with the seller, the price and the day it arrived. What didn't come can be marked <b>Didn't come</b>, or left on the way until it does. The order says it has arrived once everything is unpacked or marked. Shipping stays on the order and isn't added to the price of the plants. Deleting an order keeps the plants that were made from it."
+              ],
+              "related": [
+                "orders"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sellers and money",
+          "entries": [
+            {
+              "id": "sellers",
+              "question": "Where do I keep track of where my plants came from?",
+              "answer": [
+                "On the plant form, <b>Where from</b> picks a seller or adds one. Type a shop, a friend or a swap event, and the ones you have used before show up to tap, so the same shop doesn't end up written three ways. Under <b>More details</b>, <b>Condition on arrival</b> says whether it came in good, OK or poor shape, what was wrong (pests, damage, root rot, the wrong plant, smaller than shown) and a short note. <b>Sellers</b> under More lists them. Open one to see how many of its plants are still here, died or went to someone else, whether pests turned up within a month of getting a plant, what arrived with pests or damaged, and what you paid. There you can also rename a seller, or merge two that are the same one."
+              ]
+            },
+            {
+              "id": "money",
+              "question": "Can I see what I have spent?",
+              "answer": [
+                "Yes. Open <b>Money</b> under More. It adds up the prices you typed, year by year: plants (what you paid, and items on an order that have not become plants yet), shipping, supplies you marked as bought and other things ticked off the shopping list. If you sold plants or cuttings and typed the price, what they brought in is shown beside it. Each line opens the plant, order or supply it is from. Prices are plain numbers with no currency, and only what has a price is counted. A plant you got from an order counts once, with its own price, and an item that did not come is left out. Money is never put on a shared page or a printed story."
+              ],
+              "opens": [
+                "money"
+              ],
+              "related": [
+                "orders",
+                "wishlist"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sharing",
+      "band": "More",
+      "title": "Sharing plants",
+      "lead": "A collection with other people in it, swaps and promises, and who can see your plants.",
+      "groups": [
+        {
+          "title": "A collection with others",
+          "entries": [
+            {
+              "id": "share-collection",
+              "question": "How do I share my plants with someone?",
+              "answer": [
+                "Open <b>People and invitations</b> under More and tap <b>Invite someone</b>. Choose what they can do, and send them the link. The link works once and for 7 days, so make a new one for each person. Until they open it you can see it on the same page and take it back with <b>Withdraw invitation</b>. You need to be signed in and to have a connection."
+              ],
+              "related": [
+                "collection-roles",
+                "who-sees-name",
+                "who-see-plants"
+              ]
+            },
+            {
+              "id": "collection-roles",
+              "question": "What can the people I invite do?",
+              "answer": [
+                "<b>Can view</b> looks at everything and changes nothing. <b>Can log care</b> logs care on plants and cuttings and adds notes and photos, but can only change or remove what they added themselves, which suits a plant-sitter. <b>Can edit</b> changes anything, like you. <b>Can edit and add people</b> can also invite others and change who can do what, and only the owner can give it. The owner can hand the collection over to someone else."
+              ],
+              "related": [
+                "share-collection",
+                "who-sees-name"
+              ]
+            },
+            {
+              "id": "open-shared-collection",
+              "question": "How do I open a collection someone shared with me?",
+              "answer": [
+                "Open the link you were sent, or tap <b>Paste invitation link</b> on <b>People and invitations</b> under More. You join on stikling.app, signed in with the same account as here. Your own plants stay as they are. Then choose which collection is open in Settings. Each collection keeps its own plants on this phone."
+              ]
+            },
+            {
+              "id": "leave-collection",
+              "question": "What happens when I leave a collection, or someone removes me?",
+              "answer": [
+                "When you leave, the collection goes from this phone, and what you logged stays in it for the others. You can join again with a new invite.",
+                "If someone removes you, the collection stays on this device to look at, but nothing in it is synced or changed, until you remove it yourself. The owner can't leave without handing the collection over first."
+              ]
+            },
+            {
+              "id": "who-sees-name",
+              "question": "Who can see my name?",
+              "answer": [
+                "The people you share a collection with, next to what you log, like <b>by Sam</b>. You can change it under <b>Your name in shared collections</b> on <b>People and invitations</b> in More."
+              ],
+              "related": [
+                "share-collection",
+                "collection-roles",
+                "who-see-plants"
+              ]
+            },
+            {
+              "id": "who-see-plants",
+              "question": "Who can see my plants?",
+              "answer": [
+                "Without an account, nobody but you, since nothing leaves the phone. With one, only you and the people you invite to your collection, unless you make a public page or share a link. There are no ads and no tracking. The <a href=\"https://stikling.app/privacy\">privacy page</a> has the details."
+              ],
+              "related": [
+                "who-sees-name",
+                "can-i-show-my-whole-collection",
+                "share-collection"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Swaps and promises",
+          "entries": [
+            {
+              "id": "swap",
+              "question": "How do I mark what I can swap?",
+              "answer": [
+                "Open the menu on the plant's page, tap Crossing and swapping and <b>For swap</b>, then pick cuttings if you can spare cuttings from it or the plant if the plant itself is up for swap. For a propagation, open its menu, tap <b>For swap</b> and say how many of its cuttings you can spare. That is never more than what is left, and when you record cuttings as given away they come off the number first. The list of what you can swap is on stikling.app for now."
+              ],
+              "related": [
+                "promises"
+              ]
+            },
+            {
+              "id": "promises",
+              "question": "Can I hold a cutting back for someone?",
+              "answer": [
+                "<b>Promised and reserved</b> on a plant, a cutting, a seed lot and some pollen keeps track of what you have promised someone: who it is for, how many, an asking price if there is one, and a note. <b>Asked</b> means they have asked and nothing is held back yet, <b>Reserved</b> means it is held back for them, and <b>Owed back</b> is for seeds or pollen that are to come back. On a plant the same form is under <b>Crossing and swapping</b> in the menu, in <b>For swap</b>.",
+                "Nothing is taken off what the cutting itself keeps. <b>Hand over</b> records it as given away or sold, with who got it, so the counts and the history stay right. You can't reserve more than is left after the other reservations.",
+                "Once a reserved cutting has roots, Today mentions it, when <b>Rooted reserved cuttings on Today</b> is on in Settings."
+              ],
+              "related": [
+                "swap"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sharing a plant",
+          "entries": [
+            {
+              "id": "share-link-plants-page",
+              "question": "Can I share a link to a plant's page?",
+              "answer": [
+                "Yes, if you're signed in and can edit the collection. Open the menu on a plant's page, tap <b>Share and print</b> and then <b>Share a link</b>. On a propagation, tap <b>Share</b> at the top. Then tap <b>Make link</b>. You get a link to a page anyone can open, without the app or an account, with its photos and milestones from the first day to now. The page follows the plant, so new photos show up on it after the next sync.",
+                "You choose what is on it. Your notes are only shown if you turn on <b>Show my notes</b>. Once the link is made, you can tap a photo to leave it off, and change the name and what the page says. The page never shows the room, the price, the shop or person it came from, who it went to, its tags, pots, care or attached files.",
+                "<b>Turn off the link</b> stops the page within a few minutes, and so does deleting the plant, and anyone who opens the link sees that it is gone. Turning it on again makes a new link. A link needs an account because the page is shown from the Stikling server, using the photos your device has uploaded.",
+                "A plant that was potted up from a propagation shows the rooting it came from at the start of its page, up to the day it was potted up. When you have marked a plant or a cutting as given away or sold, whoever has the link can keep a copy of its history in their own Stikling."
+              ]
+            },
+            {
+              "id": "compare",
+              "question": "How do I compare lists with a friend?",
+              "answer": [
+                "Open <b>Compare with a friend</b> under More and paste their link or a list they sent. You'll see what they have from your wishlist and what you have from theirs, and you can send them a reply from there. Nothing about your friend is saved."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Your public page",
+          "entries": [
+            {
+              "id": "can-i-show-my-whole-collection",
+              "question": "Can I show my whole collection?",
+              "answer": [
+                "Yes, on a public page. It is one page for the whole collection that anyone with the address can open, without an account. You need an account to make it, and you have to be able to edit the collection. Open <b>Public page</b> under More, pick <b>Whole collection</b>, look at the preview and tap <b>Publish page</b>.",
+                "It shows your plants as photos with their names. Every plant that is still in your collection shows unless you hide it, and new plants show up by themselves. You can also show your cuttings, what is up for swap, your wishlist (names only) and a story for each plant with its photos and milestones. It never shows rooms, prices, the shop or person a plant came from, tags, pots, care or notes, and never plants that died or left.",
+                "Tap the page in the list to pick the layout (shelves, one long page or a photo wall), the order, a title and a line under it. You can also give it a name, so the address becomes share.stikling.app/@yourname. A name you give up can't be used again, by you or anyone, and its address stops working.",
+                "Search engines are asked not to list the page, unless you turn on Let search engines list it. Once the page is in search results it can take weeks to drop out again. Turning the page off ends it for good: the address stops working and turning it on again makes a new one.",
+                "Turn on Open to swap requests in the page's settings to show friends how to reach you."
+              ],
+              "opens": [
+                "settings/public-page"
+              ],
+              "related": [
+                "who-see-plants",
+                "keep-plant-off-my-public-page",
+                "public-page-for-part"
+              ]
+            },
+            {
+              "id": "keep-plant-off-my-public-page",
+              "question": "How do I keep a plant off my public page?",
+              "answer": [
+                "Hide it. Open <b>Public page</b> under More, tap <b>Choose plants, cuttings and photos</b>, and turn the plant off. Tap <b>Photos shown</b> under a plant to hide single photos. You can also open the menu on the plant's page, tap <b>Tags and marks</b>, and turn off <b>On your public page</b>.",
+                "A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page, so there is nothing to hide.",
+                "A link you have shared to a single plant isn't affected. Turn that link off on the plant itself."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "public-page-for-part",
+              "question": "Can I share only my hoyas, or only what is up for swap?",
+              "answer": [
+                "Yes. Open <b>Public page</b> under More, and pick Genus, Tag or Up for swap under <b>Make a public page</b>. The page gets an address of its own on share.stikling.app. It works whether the page for your whole collection is on or off.",
+                "Each page has its own title, line, layout, order and search setting, and can show stories. A genus page and an Up for swap page can show cuttings too. What you hide from your public page is hidden on these pages as well, and plants you add later show up on the page that fits them.",
+                "Renaming a tag moves its page to the new name at the next sync. A page with nothing in it says so. These pages count toward the 50 shared pages a collection can have, and turning one off leaves the others alone."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "someone-sent-me-link-their",
+              "question": "Someone sent me a link to their plant. Can I keep its history?",
+              "answer": [
+                "Yes, once they have marked it as given away or sold. Open the link and tap <b>Keep its history in Stikling</b>, or copy that button's link and paste it in <b>Receive a plant or cutting</b> under More. You see what will be copied, and can write a nickname, who gave it to you, its room, and for cuttings how many you got. The photos, milestones and notes the page shows are copied to your collection once. They don't change if the page changes later, and they stay if the link is turned off. You don't need an account, but you need a connection while it is copied. If you delete it and open the link again, you can bring it back."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,647 @@
+{
+  "description": "What each count of a sticky trap caught since the last one, and the catch per week.",
+  "cases": [
+    {
+      "name": "nothing counted",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": []
+      },
+      "expected": []
+    },
+    {
+      "name": "only a new trap",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-04",
+            "onTrap": null,
+            "newTrap": true,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "the first count runs from the day the case started",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        }
+      ]
+    },
+    {
+      "name": "counted on the day the case started",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-02",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-02",
+          "caught": 12,
+          "days": 0,
+          "perWeek": null
+        }
+      ]
+    },
+    {
+      "name": "counted before the case started",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-09-29",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-06",
+            "onTrap": 15,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-09-29",
+          "caught": 12,
+          "days": 0,
+          "perWeek": null
+        },
+        {
+          "on": "2026-10-06",
+          "caught": 3,
+          "days": 7,
+          "perWeek": 3
+        }
+      ]
+    },
+    {
+      "name": "the same trap counted again",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 15,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-30",
+            "onTrap": 15,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 3,
+          "days": 7,
+          "perWeek": 3
+        },
+        {
+          "on": "2026-10-30",
+          "caught": 0,
+          "days": 14,
+          "perWeek": 0
+        }
+      ]
+    },
+    {
+      "name": "stored newest first",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-30",
+            "onTrap": 20,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 15,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 3,
+          "days": 7,
+          "perWeek": 3
+        },
+        {
+          "on": "2026-10-30",
+          "caught": 5,
+          "days": 14,
+          "perWeek": 2
+        }
+      ]
+    },
+    {
+      "name": "a new trap after counting",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": true,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 15,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 15,
+          "days": 7,
+          "perWeek": 15
+        }
+      ]
+    },
+    {
+      "name": "a new trap between two counts",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-12",
+            "onTrap": null,
+            "newTrap": true,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 3,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 3,
+          "days": 4,
+          "perWeek": 5
+        }
+      ]
+    },
+    {
+      "name": "fewer than last time",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 5,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-23",
+            "onTrap": 9,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 5,
+          "days": 7,
+          "perWeek": 5
+        },
+        {
+          "on": "2026-10-23",
+          "caught": 4,
+          "days": 7,
+          "perWeek": 4
+        }
+      ]
+    },
+    {
+      "name": "twice on one day",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 14,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-09",
+          "caught": 2,
+          "days": 0,
+          "perWeek": null
+        }
+      ]
+    },
+    {
+      "name": "half a one is rounded to the even number",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 5,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-30",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-11-01",
+            "onTrap": 13,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-16",
+          "caught": 5,
+          "days": 14,
+          "perWeek": 2
+        },
+        {
+          "on": "2026-10-30",
+          "caught": 7,
+          "days": 14,
+          "perWeek": 4
+        },
+        {
+          "on": "2026-11-01",
+          "caught": 1,
+          "days": 2,
+          "perWeek": 4
+        }
+      ]
+    },
+    {
+      "name": "deleted ones, other cases and treatments are left out",
+      "input": {
+        "case": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "pest": "Thrips",
+          "startedOn": "2026-10-02"
+        },
+        "treatments": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-09",
+            "onTrap": 12,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-12",
+            "onTrap": 40,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "caseId": "abcdef00-1234-4567-89ab-000000000002",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-13",
+            "onTrap": 50,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "Treated",
+            "occurredOn": "2026-10-14",
+            "onTrap": null,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "caseId": "abcdef00-1234-4567-89ab-000000000001",
+            "kind": "TrapCount",
+            "occurredOn": "2026-10-16",
+            "onTrap": 13,
+            "newTrap": false,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "on": "2026-10-09",
+          "caught": 12,
+          "days": 7,
+          "perWeek": 12
+        },
+        {
+          "on": "2026-10-16",
+          "caught": 1,
+          "days": 7,
+          "perWeek": 1
+        }
+      ]
+    }
+  ]
+}

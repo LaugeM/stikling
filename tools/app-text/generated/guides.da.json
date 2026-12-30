@@ -1,0 +1,4346 @@
+{
+  "groups": [
+    {
+      "title": "Stiklinger",
+      "guides": [
+        {
+          "id": "taking-a-cutting",
+          "title": "Sådan tager du en stikling",
+          "row": "Klip, få rødder og potte op",
+          "lead": "En stikling er et stykke stængel der danner sine egne rødder og bliver til en ny plante. De fleste klatrende og hængende stueplanter, som pothos, philodendron og vandrende jøde, slår let rødder på den måde.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvornår",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Stiklinger slår hurtigst rødder sidst på foråret og først på sommeren, mens planten vokser, men de slår rødder det meste af året. Mange gartnere oplever at det går langsommere i et køligt rum."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Du skal bruge",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rene, skarpe sakse eller en kniv og et glas, en potte eller en kasse til det den skal slå rødder i."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Trin",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Vælg en sund stængel som planten kan undvære, uden skadedyr på.",
+                    "Find knuderne: samlingerne hvor et blad sidder på stænglen, ofte med en bule eller en lille brun rod. Rødderne vokser ud fra knuderne.",
+                    "Klip lige under en knude, så stykket er omkring 8 til 10 cm langt og har to knuder eller flere. En topstikling slår som regel hurtigst rødder.",
+                    "Tag de nederste blade og eventuelle blomster af, og behold 2 eller 3 blade øverst. Blade der ville sidde i vand eller jord, rådner.",
+                    "Til sukkulenter, kaktusser, pelargonier og gummitræer lader du først snitfladen tørre og lukke sig i et døgns tid.",
+                    "Rodpulver er valgfrit. Nogle kilder dypper enden i det, andre bruger det ikke, og lette planter som pothos slår godt rødder uden."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Lad den slå rødder i",
+              "methods": [
+                {
+                  "id": "water",
+                  "title": "Vand",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Du kan se rødderne komme, og den kræver kun et glas. Mange gartnere vælger den af den grund."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Trin",
+                      "text": "Sæt stiklingen i vand med en knude under overfladen og bladene over. Sæt den et lyst sted uden direkte sol. Skift vandet med få dages mellemrum, så det holder sig rent."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Omkring 10 dage for de letteste og 3 til 4 uger for de fleste."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Om vinteren, når stiklinger slår rødder langsomt, kan de rådne i vandet før de får rødder, og en jordblanding gør det bedre."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Uklart eller lugtende vand og en blød, brun stængelende er råd. Mange gartnere klipper over det og starter forfra i friskt vand. Rødder fra vand er vant til vand, så flytningen over i jord er det risikable. Se Potte op."
+                    }
+                  ]
+                },
+                {
+                  "id": "mix",
+                  "title": "Stiklingejord",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Rødderne vokser i det planten skal bo i, så der er ingen flytning fra vand til jord. Mange gartnere vælger den af den grund."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Trin",
+                      "text": "Fyld en lille potte med halvt jord uden tørv og halvt perlite, eller lige dele tørv og perlite, vermiculit eller sand. Lav et hul med en blyant, sæt stiklingen i, så en knude er begravet og bladene sidder lige over overfladen, og vand grundigt."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Hold blandingen fugtig, men ikke våd. En klar pose over potten eller en klar kasse eller krukke holder luften omkring den fugtig. Hold den væk fra direkte sol, som varmer den op. Nogle gartnere åbner dækket ind imellem for at give luft."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "1 til 2 uger for bløde stængler og omkring 3 til 4 uger for de fleste. Mange gartnere tager et let ryk der møder modstand, som tegn på rødder."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Skimmel på overfladen eller en sort stængel, som mange gartnere sætter i forbindelse med for våd jord eller for lidt luft."
+                    }
+                  ]
+                },
+                {
+                  "id": "sphagnum",
+                  "title": "Sphagnum",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Den holder på både vand og luft, og mange gartnere bruger den til aroider og voksplanter."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Trin",
+                      "text": "Væd mosset og læg det i et klart krus, nok til at dække stiklingens bund. Skub stiklingen forsigtigt ned, og dæk kruset med plastik der ikke rører bladene. Sæt den i godt lys uden direkte sol, og tilsæt vand hvis mosset tørrer ud. Mange gartnere presser mosset, til det ikke drypper mere."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Omkring en måned."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Brug handsker: en sjælden hudinfektion er set i forbindelse med sphagnum, og man bør bruge maske, når mosset er tørt."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Mos der holdes drivende vådt, hvilket mange gartnere siger får stænglen til at rådne."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor slår min stikling ikke rødder?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Måske skal den bare have mere tid. Regnet fra den dag du tog stiklingen, siger RHS at rødderne er 3 til 4 uger om at komme, og Iowa State University siger 3 til 6 uger. Nogle gartnere har ventet i flere måneder. Mange gartnere lader stiklingen være i fred så længe stænglen er fast og bladene ser sunde ud, også når der kommer et nyt blad før rødderne. Sker der stadig ikke noget, så se på det her:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Der er ingen knude dér hvor den skal slå rødder. Mindst én knude skal være under vandet eller nede i jorden, og et stykke stængel slår ikke rødder hvis det vender på hovedet.",
+                    "Den står for koldt eller for mørkt. Stiklinger slår hurtigere rødder når de står varmt, bedst ved 18 til 24°C. Får de for lidt lys, kan de rådne eller tørre ud før rødderne kommer.",
+                    "Den mister mere vand end den kan suge op, for den har ingen rødder endnu. Sæt en klar pose løst over den, og tag nogle af bladene af hvis de er store. Mange gartnere dækker ikke sukkulenter til.",
+                    "En blød, brun stængelende er råd. Mange gartnere klipper alt det bløde væk og starter forfra i rent vand eller frisk jord.",
+                    "Ikke alle planter slår rødder i vand. Er stiklingen stadig fast efter flere uger uden rødder, flytter nogle gartnere den over i jord eller sphagnum."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Potte op",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Kilderne er uenige om hvor længe man skal vente, og begge måder er almindelige:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Tidligt: potte op når rødderne er omkring 2,5 cm lange, for korte rødder vænner sig lettere til jord. Mange gartnere siger det samme.",
+                    "Senere: vent på et godt rodnet og nyt blad, før du potter op."
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "Sæt hver stikling i en lille potte, 8 til 10 cm, med jord uden tørv. Nogle gartnere holder jorden lidt fugtigere end ellers den første uge eller to, mens rødderne vænner sig til den. Andre kommer en skefuld jord i vandet over nogle dage før flytningen."
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan et blad uden knude blive til en plante?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Det kommer an på planten. Bladet skal danne både rødder og et nyt skud, og det kan kun nogle planter. Rødder alene betyder ikke at der er en ny plante på vej."
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "De her kan godt: usambaravioler, peperomia, svigermors tunge, ZZ-planter, rex-begonier og mange sukkulenter, for eksempel echeveria og jadetræ. Der kommer små nye planter ved bladets fod eller ved snittet. Er din svigermors tunge eller peperomia broget, kan de nye planter blive helt grønne.",
+                    "Det kan hoyaer ikke. Et blad uden knude slår ofte rødder, men det bliver ved det ene blad, og der kommer aldrig en ranke.",
+                    "Et enkelt blad fra en philodendron eller pothos kan blive til en ny plante hvis knoppen er med. Den sidder ved knuden, også kaldet nodien, hvor bladet møder stænglen. Mange gartnere siger at monstera også skal have knuden med.",
+                    "Gartnere er ikke enige om violinfigen og monstera. Nogle har fået en hel plante ud af et blad som de mente var uden knude, og andre forklarer det med at der fulgte lidt stængel med bladet."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Læs om blade fra sukkulenter i guiden:",
+                  "rows": [
+                    {
+                      "guide": "cacti-and-succulents"
+                    }
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Læs om blade fra begonier i guiden:",
+                  "rows": [
+                    {
+                      "guide": "begonias"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Sæt stiklingen til Slår rødder, når den første rod viser sig, til Har slået rødder, når den er klar, og til Potte op, når den kommer i en potte. Så tæller appen dagene for dig."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Hunt, How to take cuttings from houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/how-to-take-cuttings-from-houseplants"
+            },
+            {
+              "title": "Cuttings",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/houseplants/cuttings"
+            },
+            {
+              "title": "Robinson and Roberts, Propagating Houseplants, FS 98-92, 1998",
+              "publisher": "University of Nevada, Reno Extension",
+              "url": "https://extension.unr.edu/small-business-education/pub.aspx?PubID=3384"
+            },
+            {
+              "title": "Fischer and Fox, Propagation of House Plants, 1969, reprinted 2025",
+              "publisher": "Cornell Cooperative Extension Suffolk County",
+              "url": "https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf"
+            },
+            {
+              "title": "Hildinger, Rooting Spider Plants in Sphagnum Moss, 2024",
+              "publisher": "UF/IFAS Therapeutic Horticulture Activity Database",
+              "url": "https://hos.ifas.ufl.edu/media/hosifasufledu/therapeutic-horticulture-activities-database/pdfs/Rooting-Spider-Plants-in-Sphagnum.pdf"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Stem Tip Cuttings, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-stem-tip-cuttings"
+            },
+            {
+              "title": "Leaf cuttings",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/propagation/leaf-cuttings"
+            },
+            {
+              "title": "Leaf Cuttings, 2023",
+              "publisher": "University of Florida, UF/IFAS",
+              "url": "https://propg.ifas.ufl.edu/05-cuttings/02-types/05-cuttingtypes-leaf.html"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Leaf Petiole Cuttings, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-petiole-cuttings"
+            },
+            {
+              "title": "Steil, All About Hoyas, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-hoyas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Vækstmedier",
+      "guides": [
+        {
+          "id": "semi-hydro",
+          "title": "Flyt en plante til semi-hydro",
+          "row": "Fra jord til LECA eller PON",
+          "lead": "I semi-hydro vokser en plante i lerkugler (LECA) eller en blanding af mineralkorn som PON i stedet for jord, og den drikker af vand der står nederst i potten og som kuglerne suger op. Kuglerne afgiver næsten ingen næring, så det er vandet der bærer gødningen. Flytningen fra jord kan være drilsk, og rådne rødder er den største risiko.",
+          "where": "Ingen havebrugsforening eller universitet har skrevet om at flytte en stueplante fra jord til semi-hydro. Denne guide er sådan som gartnere og producenterne af PON og hydrokulturgødning beskriver det, og en linje som kun gartnere står bag, siger det.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvilke planter",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Unge planter og stiklinger klarer flytningen lettest. En gammel plante der har vokset i jord i årevis, har sværere ved det. Robuste planter som pothos, grøn lilje og fredslilje er lettest at begynde med. Nogle gartnere oplever at planter der kan lide at tørre ud mellem vandingerne, har det dårligere med vand ved rødderne hele tiden."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Du skal bruge",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "LECA eller PON.",
+                    "En potte med huller inden i en potte uden huller, eller en selvvandende potte, så vandet står under rødderne. Mange gartnere gør det sådan.",
+                    "En gødning lavet til hydrokultur, for kuglerne afgiver næsten ingen næring.",
+                    "En potte der ikke lader lys igennem, for lys på vandet giver alger, som mange gartnere siger."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Gør mediet klar",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Skyl LECA, til vandet løber klart, så lerstøvet skylles af. Mange gartnere lader den også ligge i blød nogle timer. Nogle gartnere skyller PON, andre bruger den direkte fra posen."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Trin",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Tag planten ud af potten.",
+                    "Få al jorden af rødderne. Mange gartnere lader først rodklumpen ligge i en skål vand, så den løsner sig, og arbejder den så løs med fingrene og skyller. Jord der bliver mellem kuglerne, pakker sig sammen og rådner, og nogle fine rødder knækker af.",
+                    "Klip bløde, brune eller rådne rødder af.",
+                    "Sæt planten i den nye potte, og fyld kugler omkring rødderne i samme dybde som før, som mange gartnere gør."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "To måder at indrette potten",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Potten med kugler kan stå i vandet, eller stå over det med en væge der trækker vandet op. Mange gartnere bruger hver sin. Vægen har sin egen guide:",
+                  "rows": [
+                    {
+                      "guide": "wick-watering"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Sådan flytter du den",
+              "methods": [
+                {
+                  "id": "straight",
+                  "title": "Direkte over",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Ét trin, og planten beholder sine rødder. Mange gartnere vælger den af den grund."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Flyt den direkte over i kuglerne efter vask. Mange gartnere holder vandet lavt til at begynde med, så det lige rører bunden af kuglerne, og skifter det ofte."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Mange gartnere ser de gamle jordrødder dø tilbage i de første uger, mens nye hvide vandrødder vokser. Nogle blade kan gulne."
+                    }
+                  ]
+                },
+                {
+                  "id": "water-first",
+                  "title": "Vandrødder først",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Planten får rødder lavet til vand, før den kommer i kuglerne, så der dør mindre tilbage, som mange gartnere beskriver det."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Efter vask sætter du rødderne i vand, skifter det med få dages mellemrum og flytter planten over i kuglerne, når der er vokset nye hvide rødder. Nogle gartnere bruger den mest til små planter og stiklinger."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De samme tegn på råd som i et glas: uklart vand og bløde, brune rødder."
+                    }
+                  ]
+                },
+                {
+                  "id": "lechuza",
+                  "title": "Jord over PON (LECHUZAs måde)",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Sådan beskriver LECHUZA, som laver PON, at man begynder en plante i deres krukker."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "LECHUZAs krukker har et lag PON under jorden, og planten sættes i jorden. De første 3 måneder vandes den oppefra, mens rødderne vokser nedad, og først derefter drikker den af beholderen. Det er ikke en flytning til ren PON."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "LECHUZA skriver at beholderen først fyldes op igen, når indikatoren viser min, efter en tør fase på omkring 1 uge for små planter og 2 for større."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vandstanden",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Gartnere holder den i forskellig højde, og alle disse er almindelige:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Omkring en tredjedel af potten, siger mange gartnere.",
+                    "Så det lige rører bunden af kuglerne, så de trækker vandet op, siger nogle gartnere.",
+                    "Nogle gartnere lader beholderen løbe tør i nogle dage, før de fylder den igen, så rødderne får luft. LECHUZAs vejledning gør det samme, med en tør fase på omkring 1 til 2 uger før hver påfyldning. Andre fylder op, så vandstanden holder sig."
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "COMPO skriver at vandet ikke bør nå op, hvor stænglen møder rødderne, og at planten ikke bør stå i vand hele tiden."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mens den falder til",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Skift vandet og skyl kuglerne igennem med friskt vand i stedet for kun at fylde op, så rødderne får ilt og saltene ikke hober sig op. Når der vokser nye rødder, gør COMPO og mange gartnere det hver uge eller hver anden uge.",
+                    "Gødning: COMPO, som laver hydrokulturgødning, skriver at man giver en svag gødning hver uge, mens planten vokser. Nogle gartnere begynder med det samme, andre venter til der kommer nye rødder.",
+                    "Der går uger til måneder, før nye rødder og et nyt blad viser sig, siger mange gartnere.",
+                    "Hold øje med: en sur lugt, bløde, brune rødder eller en hvid saltskorpe på kuglerne, som mange gartnere udtrykker det."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Du finder Skifter til semi-hydro under Potte i menuen på plantens side. Sporingskortet spørger så efter Rødder vasket, Første nye vandrod og Første nye blad, og I dag beder om et kig, hvis der ikke sker noget i et stykke tid."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Følg flytningen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Vil du følge en flytning, så åbn menuen på plantens side og vælg \"Skifter til semi-hydro\" under Potte."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "A guide to compost mixes for houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+            },
+            {
+              "title": "Soilless Growing Mediums, HLA-6728",
+              "publisher": "Oklahoma State University Extension",
+              "url": "https://extension.okstate.edu/fact-sheets/soilless-growing-mediums"
+            },
+            {
+              "title": "Planting and watering instructions",
+              "publisher": "LECHUZA, the maker of PON",
+              "url": "https://getpotted.com/upload/Lechuza%20Instructions.pdf"
+            },
+            {
+              "title": "Hydrokultur für Zimmerpflanzen?",
+              "publisher": "COMPO, a maker of hydroculture fertiliser",
+              "url": "https://www.compo.de/ratgeber/pflanzenpflege/grundlagen/erde-kompost/hydrokultur"
+            },
+            {
+              "title": "How to repot a plant",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/container-gardening/how-to-repot-a-plant"
+            }
+          ]
+        },
+        {
+          "id": "wick-watering",
+          "title": "Vanding med væge",
+          "row": "En snor der løfter vand op fra en beholder",
+          "lead": "I en vægepotte står plantens potte over en beholder med vand, og en snor løber fra vandet op i blandingen. Vandet stiger op ad snoren, som det gør i en strimmel køkkenrulle, og blandingen tager det den kan holde på. Det virker med jord og med semi-hydro, og mange gartnere bruger det til at vande sjældnere eller mens de er væk.",
+          "where": "Ingen side fra RHS eller en rådgivningstjeneste omtaler vægepotter til stueplanter ud over en omtale i et gammelt papir fra Cornell. Den mest omhyggelige side støtter sig til forskning i hvor vådt en blanding bliver, en kilde er en potteproducent, og resten er hvad gartnere gør.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvor vådt det bliver",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Vægen kan ikke gøre blandingen vådere, end den selv kan holde på. En blanding der holder meget vand, bliver for våd i en vægepotte, og derfor betyder blandingen mere end vægen. En tykkere væge bringer bare vandet hurtigere, så en stor potte skal have en tykkere væge eller flere."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Du skal bruge",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En potte med et hul i bunden og en beholder til vandet, som potten kan stå på eller i uden at røre vandet. Nogle selvvandende potter har begge dele.",
+                    "En væge af kunstfibersnor, som nylon- eller akrylgarn, eller en strimmel nylonstrømpe. Bomuld og uld rådner i det våde, og mange gartnere undgår dem."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Trin",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Træk vægen gennem hullet i bunden af potten, så et par centimeter ligger langs bunden indeni, og resten hænger ned under.",
+                    "Mange gartnere væder vægen helt igennem, før de går i gang, så vandet begynder at stige med det samme.",
+                    "Fyld potten med blandingen og planten, med vægen liggende i bunden. En væge der er skubbet op i midten, gør midten vådere.",
+                    "Fyld beholderen med vand, og stil potten over den, så vægen hænger i vandet, men bunden af potten aldrig rører det.",
+                    "Mange gartnere vander én gang oppefra, så blandingen sætter sig omkring rødderne."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Hvad den vokser i",
+              "methods": [
+                {
+                  "id": "soil",
+                  "title": "Jord",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Planten bliver i jord og får bare sit vand nedefra."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Blanding",
+                      "text": "En almindelig jordblanding bliver for våd. Gartnere med væge åbner den op med meget perlite, ofte halvdelen af blandingen eller mere."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "At toppen af blandingen forbliver tør på en plante med få rødder. Vand små planter og nye stiklinger oppefra i nogle uger, til rødderne når ned."
+                    }
+                  ]
+                },
+                {
+                  "id": "semi-hydro",
+                  "title": "Semi-hydro",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Kuglerne står aldrig i vandet, så rødderne altid har luft, og en plante der drikker langsomt, rådner sjældnere, som mange gartnere ser det."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Blanding",
+                      "text": "LECA alene trækker dårligt vand, for de runde kugler rører næsten ikke hinanden. Mange gartnere bruger PON, pimpsten eller perlite, eller blander lidt i LECAen."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Et tørt toplag. Rødder der vokser ud gennem hullet og ned i vandet, er i orden, siger mange gartnere."
+                    },
+                    {
+                      "type": "links",
+                      "text": "Se guiden:",
+                      "rows": [
+                        {
+                          "guide": "semi-hydro"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Pleje",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Fyld beholderen, før den løber tør. En tør væge holder op med at trække og skal væddes igen.",
+                    "Flydende gødning kan komme i vandet. Mange gartnere bruger den svagere end på flasken, fordi den kommer med hver gang.",
+                    "Vand oppefra en gang imellem, så saltene der hober sig op, når vandet kun kommer nedefra, skylles ud. Mange gartnere gør det.",
+                    "Hold lyset væk fra vandet, ellers gror det til i alger. Vægens farve betyder ikke noget.",
+                    "Mange gartnere skifter vægen, hvis den bliver slimet eller holder op med at trække."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvor gartnere er uenige",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Væge eller ikke i semi-hydro: nogle gartnere bruger væge i hver potte, andre tager vægerne ud og lader kuglerne stå i et lavt lag vand i stedet.",
+                    "Hvor tyk: nogle gartnere deler et garn i enkelte tråde til små potter. En omhyggelig kilde skriver at tykkelsen kun ændrer hvor hurtigt vandet kommer, ikke hvor vådt blandingen bliver."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En potte kan markeres som selvvandende med væge under Potter, og vandingspåmindelsen lærer så hvor længe vandet holder, i stedet for hvor længe jorden er om at tørre."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Pavlis, Wick Watering: How It Works & Common Myths",
+              "publisher": "Garden Myths",
+              "url": "https://www.gardenmyths.com/wick-watering-how-it-works-common-myths/"
+            },
+            {
+              "title": "Wick & Grow",
+              "publisher": "Costa Farms, the maker of a wick pot",
+              "url": "https://help.costafarms.com/en/knowledge/wick-grow"
+            },
+            {
+              "title": "Fischer and Fox, Propagation of House Plants, 1969, reprinted 2025",
+              "publisher": "Cornell Cooperative Extension Suffolk County",
+              "url": "https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mixing-soil",
+          "title": "Sådan blander du jord",
+          "row": "Hvad der kan komme i en jordblanding",
+          "lead": "En jordblanding er en base der holder på vand, med noget tilsat for luft. Rødder har brug for begge dele, og hvor meget af hver afhænger af planten. Kompost nedbrydes og pakker sig også tættere med tiden, og derfor flyttes planter over i frisk jord hvert andet år eller deromkring.",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Mange gartnere afstemmer blandingen efter hvordan de vander: en blanding der dræner hurtigt, passer til en der vander ofte, og en der holder mere på vandet, passer til en der vander sjældnere."
+            },
+            {
+              "type": "section",
+              "title": "Hvad der kan komme i",
+              "blocks": [
+                {
+                  "type": "table",
+                  "rows": [
+                    {
+                      "name": "Jord uden tørv",
+                      "text": "Det sædvanlige grundlag."
+                    },
+                    {
+                      "name": "Tørv",
+                      "text": "Holder meget vand og er sur. Mange undgår den, fordi udvindingen skader moser, og RHS holdt op med at sælge den i 2019."
+                    },
+                    {
+                      "name": "Kokosfibre",
+                      "text": "Kokosskaller, brugt i stedet for tørv. Holder på vand, men lader resten dræne, og er tæt på neutral."
+                    },
+                    {
+                      "name": "Lerholdig jord (John Innes nr. 2 i Storbritannien)",
+                      "text": "Tungere, så høje planter ikke vælter."
+                    },
+                    {
+                      "name": "Bark",
+                      "text": "Luft og dræning. Grundlaget for orkidéer. Brug bark der er lagret."
+                    },
+                    {
+                      "name": "Perlite",
+                      "text": "Lette hvide korn der giver luft og dræning."
+                    },
+                    {
+                      "name": "Pimpsten",
+                      "text": "Giver luft og holder lidt vand. God til tykke rødder."
+                    },
+                    {
+                      "name": "Grus eller groft sand",
+                      "text": "Dræning og vægt. Fint sand gør blandingen tæt."
+                    },
+                    {
+                      "name": "Vermiculit",
+                      "text": "Holder flere gange sin egen vægt i vand. Pakker sig sammen, hvis den presses hårdt."
+                    },
+                    {
+                      "name": "Ormekompost",
+                      "text": "En mild gødning som også holder på vand."
+                    },
+                    {
+                      "name": "Trækul",
+                      "text": "Dræning."
+                    },
+                    {
+                      "name": "Sphagnum",
+                      "text": "Holder meget vand. Bruges øverst til planter der kan lide fugt."
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "Havejord kan komme i en blanding, men den kan bære skadedyr, sygdomme og ukrudtsfrø, medmindre den er steriliseret først."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Udgangspunkter",
+              "note": "Hver er et udgangspunkt som du kan ændre efter planten og efter hvordan du vander, ikke en fast opskrift.",
+              "methods": [
+                {
+                  "id": "foliage",
+                  "title": "De fleste bladplanter",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "2 dele tørv eller kokosfibre, 1 del perlite, 1 del groft sand.",
+                        "Eller 1 del tørv eller kokosfibre, 1 del bark, 1 del groft sand."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "aroids",
+                  "title": "Aroider",
+                  "detail": "monstera, philodendron, anthurium",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "En grov blanding til tykke rødder: kokosfibre med perlite, bark og pimpsten og lidt ormekompost og trækul.",
+                        "Mange gartnere bruger en enklere: omkring halvt jord, og resten bark og perlite."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cacti",
+                  "title": "Kaktusser og sukkulenter",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "Lerholdig jord med op til 30 procent grus eller fint grus, eller en færdig kaktusjord.",
+                        "Eller 2 dele jord, 1 del tørv eller kokosfibre, 1 del perlite, 1 del groft sand."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "orchids",
+                  "title": "Orkidéer",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "Mest bark. Der sælges færdige orkidéblandinger."
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Gem en blanding du kan lide, under Jordblandinger, i dele, så du kan vælge den, når du ompotter."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "A guide to compost mixes for houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+            },
+            {
+              "title": "Homemade Potting Mix",
+              "publisher": "UF/IFAS Extension",
+              "url": "https://sfyl.ifas.ufl.edu/lawn-and-garden/homemade-potting-mix/"
+            },
+            {
+              "title": "How to repot a plant",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/container-gardening/how-to-repot-a-plant"
+            },
+            {
+              "title": "Hunt, How to take cuttings from houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/how-to-take-cuttings-from-houseplants"
+            },
+            {
+              "title": "How to grow cacti and succulents",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Skadedyr",
+      "guides": [
+        {
+          "id": "checking-for-pests",
+          "title": "Sådan tjekker du for skadedyr",
+          "row": "Sådan ser du en plante efter, og hvad du gør, når du finder noget",
+          "lead": "De fleste skadedyr kommer ind i hjemmet på en ny plante, for mange af dem bevæger sig næsten ikke af sig selv. Når du finder dem tidligt, mens der er få, er de meget lettere at klare.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Se planten efter, før du køber den eller tager den med hjem: undersiden af bladene, der hvor bladene møder stænglen, bunden, eventuelle blomster og rødderne, ved at løfte den ud af potten.",
+                    "Hold den væk fra dine andre planter et stykke tid, mindst en måned hvis du kan, så æggene har tid til at klække og vise sig.",
+                    "Se den efter hver uge de første mange uger. Hvis der ikke viser sig noget, er en gang om måneden nok.",
+                    "Se en plante efter igen, når den kommer ind igen fra udendørs."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Sådan ser du efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Vend bladene om. De fleste skadedyr sidder på undersiden og der hvor bladene møder stænglen.",
+                    "Et forstørrelsesglas der forstørrer 10 gange, viser mider og æg som du ellers ikke kan se.",
+                    "Ryst en skudspids over et hvidt stykke papir. Pletter der går, er mider eller trips.",
+                    "Klistrede blade, eller en sort belægning på dem, betyder at noget suger saft længere oppe. Belægningen er sodskimmel der vokser på de sukkerholdige efterladenskaber, og den kan tørres af med en fugtig klud."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Limfælder",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Gule fælder fanger sørgemyg og hvide fluer, og blå fanger trips. De viser hvad der er, og om antallet stiger eller falder, men de renser ikke en plante, og de fanger også harmløse insekter."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvilket skadedyr er det?",
+              "blocks": [
+                {
+                  "type": "links",
+                  "rows": [
+                    {
+                      "guide": "thrips",
+                      "text": "Sølvskinnende pletter med små sorte prikker af efterladenskaber."
+                    },
+                    {
+                      "guide": "spider-mites",
+                      "text": "Fine lyse pletter, og fine spind hvis det er slemt."
+                    },
+                    {
+                      "guide": "fungus-gnats",
+                      "text": "Små mørke fluer omkring potterne."
+                    },
+                    {
+                      "guide": "mealybugs",
+                      "text": "Hvidt, bomuldsagtigt fnug i bladhjørner og sprækker."
+                    },
+                    {
+                      "guide": "scale",
+                      "text": "Små brune buler langs bladnerverne og stænglerne som ikke bevæger sig."
+                    },
+                    {
+                      "guide": "aphids",
+                      "text": "Klynger på nye skud og knopper, og hvide afkastede hudskaller."
+                    },
+                    {
+                      "guide": "whitefly",
+                      "text": "Små hvide fluer der letter fra bladene, når du rører ved planten."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Har du fundet noget",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre. Vask hænder, når du har rørt ved den.",
+                    "Se de planter efter som stod i nærheden.",
+                    "Fjern faldne og døde blade, som kan bære skadedyr og æg.",
+                    "En plante der er overrendt, især af uldlus eller skjoldlus, kan være lettere at erstatte end at rense."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Før du sprøjter med noget",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brug kun et produkt der sælges til stueplanter, til det skadedyr og den slags plante, og følg etiketten.",
+                    "Sprøjt udendørs hvis du kan, og dæk undersiden af bladene og stænglerne.",
+                    "Prøv det først på nogle få blade en dag eller to, for at se at det ikke skader dem.",
+                    "Ikke på en plante der er tør og tørstig, eller over 32°C.",
+                    "Sæbe og olie dræber kun det de rører ved, så det tager mere end én runde."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Naturlige fjender",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rovmider og rovinsekter kan købes med posten til de fleste skadedyr. De yngler bedst fra omkring 21°C og i godt lys, har brug for at skadedyret er der som føde, og de fleste sprøjtemidler slår dem ihjel. RHS skriver at man skal vente en dag efter sæbe eller olie, før man sætter dem ud."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "I indstillingerne kan du lade karantæne starte, når du tilføjer en købt, byttet eller foræret plante. Når du finder noget, åbner du en sag for de planter den dækker, og I dag holder styr på behandlingerne."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Mealybug (glasshouse)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+            },
+            {
+              "title": "Flint, Pest Notes: Mealybugs, UC ANR Publication 74174, 2016",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74174.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Glasshouse red spider mite",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Fungus gnats (sciarid flies)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+            },
+            {
+              "title": "Flint, Pest Notes: Whiteflies, UC ANR Publication 7401, 2015",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7401.html"
+            },
+            {
+              "title": "How to grow houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"
+            },
+            {
+              "title": "Flint, Pest Notes: Aphids, UC ANR Publication 7404, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7404.html"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "thrips",
+          "title": "Trips",
+          "row": "Sådan kender du trips fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Trips er slanke insekter på op til omkring 2 mm som lever af blade og blomster. De er svære at se, så det er ofte skaden der viser sig først.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Blade der bliver matte og så sølvskinnende på oversiden, med små sorte prikker af efterladenskaber.",
+                    "Lyse pletter og ar, og nye blade og knopper der vokser skæve.",
+                    "Smalle insekter, oftest under bladene: mørke voksne med frynsede vinger lagt langs ryggen, og lysere unger uden vinger.",
+                    "For at finde dem skal du ryste en skudspids over hvidt papir og kigge med forstørrelsesglas."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "thrips-adult.webp",
+                      "caption": "En kalifornisk blomstertrips på en blomst. Stregen er 1 mm.",
+                      "width": 800,
+                      "height": 703,
+                      "author": "Jesse Rorabaugh",
+                      "source": "https://commons.wikimedia.org/wiki/File:Frankliniella_occidentalis_14827630.jpg",
+                      "licence": "CC0",
+                      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Spindemider giver også pletter på bladene, men de efterlader fine spind og ingen sorte prikker.",
+                  "rows": [
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En hun lægger op til omkring 100 æg, et eller to om dagen, i unge blade og knopper. Ungerne æder, og hviler så i jorden eller på skjulte steder på planten, hvor sprøjtemidler ikke når dem, før de får vinger. En generation tager omkring 24 til 35 dage, og indendørs yngler de hele året."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre.",
+                    "Klip de værste blade af og eventuelle blomster med trips i.",
+                    "Hæng en blå limfælde over eller blandt planterne, så du kan se hvor mange der er, og om det falder."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "rinse",
+                  "title": "Skyl og klip af",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Skyl planten med vand, også undersiden, og bliv ved med at klippe det af som er hårdt ramt."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Unger der vokser op igen fra jorden og knopperne. Skylning når kun det der sidder på bladene."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Sæbe eller olie",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe eller olie til planter, sprøjtet så det dækker knopperne, skudspidserne og undersiden af bladene."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Det dræber kun det det rører ved, så det tager mere end én runde."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Skadede blade. Prøv det først på nogle få blade."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "RHS nævner rovmider (arterne Amblyseius, Hypoaspis og Macrocheles) og rovtægen Orius laevigatus, til brug under glas."
+                    },
+                    {
+                      "type": "text",
+                      "text": "UC IPM, som skriver om haver, finder at købte rovdyr sjældent selv renser en plante for trips."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De har brug for varme, lys og trips at æde."
+                    },
+                    {
+                      "type": "links",
+                      "text": "Se guiden:",
+                      "rows": [
+                        {
+                          "guide": "checking-for-pests"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "Et produkt til stueplanter",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et produkt der sælges til stueplanter og mod trips, brugt som etiketten siger."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Blade der er blevet sølvskinnende af trips, bliver ved med at være det, når tripsene er væk, så se på de nye blade. Mange gartnere tager ren ny vækst og en tom fælde i nogle uger som tegn på at det er overstået."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om trips starter med 5 dage mellem behandlingerne, som du kan ændre. Tæl fælden på sagen for at se om fangsten falder uge for uge, og når du holder op med at behandle, holdes der øje med sagen, til den har været ren længe nok."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Bethke, Dreistadt and Varela, Pest Notes: Thrips, UC ANR Publication 7429, 2014",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7429.html"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "spider-mites",
+          "title": "Spindemider",
+          "row": "Sådan kender du spindemider fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Spindemider er små slægtninge til edderkopper, omkring en halv millimeter lange, som lever af undersiden af bladene. De gør mest skade i varme, tørre rum.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Fine lyse pletter på oversiden af bladene, som kan blive gule eller bronzefarvede, før bladene tørrer og falder af.",
+                    "Fine silkespind mellem blade og stængler hvis det er slemt.",
+                    "Under bladene små ovale mider, gulgrønne med to mørke pletter, eller orangerøde om vinteren og når der er trangt, med runde æg. Et forstørrelsesglas der forstørrer 10 gange, hjælper.",
+                    "Ryst en skudspids over hvidt papir. Pletter der går, er mider."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "spider-mite.webp",
+                      "caption": "En spindemide i sin røde form, med tråde af silke.",
+                      "width": 800,
+                      "height": 536,
+                      "author": "Gilles San Martin",
+                      "source": "https://commons.wikimedia.org/wiki/File:Tetranychus_urticae_with_silk_threads.jpg",
+                      "licence": "CC BY-SA 2.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+                    },
+                    {
+                      "file": "spider-mite-webbing.webp",
+                      "caption": "Spind i et slemt tilfælde, her på en tomat.",
+                      "width": 800,
+                      "height": 800,
+                      "author": "Clemson University, USDA Cooperative Extension Slide Series, Bugwood.org",
+                      "source": "https://commons.wikimedia.org/wiki/File:Solanum_lycopersicum_-_spider_mite_-Clemson_University_-_USDA.jpg",
+                      "licence": "CC BY 3.0 US",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/us/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Trips giver også pletter på bladene, men efterlader små sorte prikker og ingen spind.",
+                  "rows": [
+                    {
+                      "guide": "thrips"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Fra æg til voksen tager det omkring 12 dage ved 21°C og omkring 55 ved 10°C, så et varmt rum får det til at gå hurtigere. Støv og en plante der mangler vand gør det værre. Skaden viser sig ofte først, når miderne har bygget sig op."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre, og se de planter efter som stod i nærheden.",
+                    "Klip de værste blade af."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "rinse",
+                  "title": "Skyl og tør af",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Skyl bladene ofte, især undersiden, og tør støv af. UC IPM, som skriver om haver, sprøjter en plante med mider med vand mindst en gang om dagen."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Forstøvning og fugtig luft hjælper med at holde dem nede, men renser dem ikke af sig selv."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Sæbe eller olie",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe eller olie til planter, så det når undersiden af bladene. UC IPM's note om stueplanter gemmer dette til når skylning ikke har virket."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Det dræber kun det det rører ved, så det tager mere end én runde."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Skadede blade. Prøv det først på nogle få blade, og ikke på en tør plante eller over 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "Phytoseiulus persimilis er den rovmide der bruges mest, og den æder alle stadier. Amblyseius-arter, ofte A. californicus, gør mindre mod et kraftigt angreb, men kan sættes ud tidligt og holder længere."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De har brug for mider at æde og dør ud uden dem."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "Et produkt til stueplanter",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et produkt der sælges til stueplanter og mod mider, brugt som etiketten siger."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvis det ikke stopper",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Hvis de bliver ved med at komme igen eller bliver værre, skriver UC IPM at man skal smide planten ud, og RHS skriver det samme om en plante der er hårdt angrebet sidst på sommeren."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mange gartnere kigger efter ingen nye pletter på nye blade, og intet der går på papiret i nogle uger."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om spindemider starter med 4 dage mellem behandlingerne, som du kan ændre. Mider flyver ikke ind i limfælder, så dem behøver du ikke en fælde til."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Glasshouse red spider mite",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "fungus-gnats",
+          "title": "Sørgemyg",
+          "row": "Sådan kender du sørgemyg fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Sørgemyg er små mørke fluer på 3 til 4 mm som løber hen over jorden og flyver langsomt rundt om potterne. De voksne skader ikke planter. Larverne lever i jorden og æder mest døde rødder, rådnende stumper og svampe.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Små mørke fluer på jorden, på planten og ved vinduerne.",
+                    "I toppen af jorden slanke hvide larver på op til 6 mm med skinnende sorte hoveder, og slimspor i meget våde potter.",
+                    "Hvis du vil tjekke for larver, så læg et stykke rå kartoffel på jorden med snitfladen nedad, og kig under det efter nogle dage."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "fungus-gnat-trap.webp",
+                      "caption": "En gul limfælde i en stueplantes potte, fuld af sørgemyg.",
+                      "width": 662,
+                      "height": 800,
+                      "author": "Ich (Wikimedia Commons user)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Gelbsticker_mit_Trauerm%C3%BCcken.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    },
+                    {
+                      "file": "fungus-gnat.webp",
+                      "caption": "En voksen sørgemyg.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "AfroBrazilian",
+                      "source": "https://commons.wikimedia.org/wiki/File:Bradysia_sp._01.JPG",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Skader den planten?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Frøplanter og bløde stiklinger kan tage skade. En plante med nogle års rødder gør det sjældent. Mange larver i en våd jord med meget organisk stof kan hæmme unge planter, men en visnende stueplante skyldes oftere vanding eller rodråd end myg."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Strandfluer ligner dem meget, men har korte, børsteagtige følehorn.",
+                  "rows": [
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Æg lagt på jorden klækker på nogle få dage, og larverne bliver til voksne i jorden. Fra æg til voksen tager det omkring 17 dage ved 24°C, og indendørs yngler de hele året."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "De yngler i jord der bliver ved med at være våd. Hvis du lader toppen af jorden tørre mellem vandingerne, hvor planten kan klare det, og tømmer vand der er blevet stående i underskåle, falder antallet.",
+                    "Fjern døde blade og rådnende stumper fra potterne.",
+                    "Når du ompotter, så brug frisk stueplantejord frem for gammel, som kan indeholde æg og larver, og hold åbne poser lukkede."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "En jordblanding med perlite eller sand i dræner hurtigere og er våd i kortere tid. Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "traps",
+                  "title": "Limfælder",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Gule limfælder, skåret i firkanter og stukket ned i potterne, fanger de voksne."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De får antallet ned, men gør ikke en ende på det, så længe der er larver i jorden, og de fanger også nyttige insekter."
+                    }
+                  ]
+                },
+                {
+                  "id": "bti",
+                  "title": "Bakterier i vandet",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Bti (Bacillus thuringiensis israelensis), vandet ned i jorden, dræber larverne."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Det holder ikke indendørs, så det gentages omkring hver 5. dag."
+                    }
+                  ]
+                },
+                {
+                  "id": "nematodes",
+                  "title": "Nematoder",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Steinernema feltiae, små orme vandet ned i jorden, som dræber larverne."
+                    },
+                    {
+                      "type": "text",
+                      "text": "De har brug for fugtig jord og 16 til 32°C, kan yngle i jorden og holde sig, og sælges med posten og kan kun opbevares kort tid."
+                    }
+                  ]
+                },
+                {
+                  "id": "mites",
+                  "title": "Rovmider",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "RHS nævner midene Hypoaspis miles og Macrocheles robustulus og rovbillen Atheta coriaria, som lægges i jorden for at æde æg, larver og pupper."
+                    },
+                    {
+                      "type": "text",
+                      "text": "UC IPM finder at Hypoaspis-mider klarer sig dårligt i en enkelt stueplante og foreslår dem ikke til hjem."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Der er ikke nævnt noget sprøjtemiddel: UC IPM skriver at andre insektmidler sjældent er nødvendige mod sørgemyg i et hjem."
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mange gartnere kigger efter ingen nye fluer på fælden i nogle uger og ingen larver under kartoflen."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om sørgemyg starter med 7 dage mellem behandlingerne, som du kan ændre. Tæl fælden på sagen for at se om fangsten falder uge for uge."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Fungus gnats (sciarid flies)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+            },
+            {
+              "title": "Bethke and Dreistadt, Pest Notes: Fungus Gnats, UC ANR Publication 7448, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7448.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "mealybugs",
+          "title": "Uldlus",
+          "row": "Sådan kender du uldlus fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Uldlus er bløde, ovale insekter på op til 4 mm, gemt under hvid voks, som suger saft på trange steder. Hunnerne bevæger sig næsten ikke, så de kommer næsten altid ind på en ny plante.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Hvidt, bomuldsagtigt fnug i bladhjørner, bladskeder og andre sprækker, med insekter eller orangerøde æg under.",
+                    "Klistrede blade, og sort sodskimmel på dem.",
+                    "En plante der vokser langsomt, bliver gul og taber blade.",
+                    "Uldlus med lang hale har to haletråde som er længere end kroppen.",
+                    "Rodlus lever på rødderne, med hvid voks på, og findes som regel først, når du ompotter."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "mealybug-colony.webp",
+                      "caption": "Uldlus på et clivia-blad.",
+                      "width": 800,
+                      "height": 552,
+                      "author": "Sinikka Halme",
+                      "source": "https://commons.wikimedia.org/wiki/File:Citrus_mealybug_Planococcus_citrus_on_Clivia_miniata_02.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    },
+                    {
+                      "file": "mealybug-long-tailed.webp",
+                      "caption": "En uldlus med lang hale på en orkidéknop.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Gianni Del Bufalo",
+                      "source": "https://commons.wikimedia.org/wiki/File:Cocciniglia_-_Pseudococcus_longispinus_-_Mealybug_-Gianni_Del_Bufalo_bygdb.jpg",
+                      "licence": "CC BY 2.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/2.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Nogle skjoldlus lægger æg under hvid voks, og nogle bladlus har en hvid voksagtig overflade. Larverne af uldlus-mariehønen, som sælges for at æde dem, ligner store uldlus.",
+                  "rows": [
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Hunnerne lægger 100 til 200 æg over 10 til 20 dage i en bomuldsagtig pose, og ungerne bliver voksne på omkring en måned om sommeren, og hele året indendørs. Vokset holder sprøjtemidler ude, og de gemmer sig hvor sprøjtemidler ikke når, så ingen enkelt behandling får dem alle. RHS skriver at det ofte er umuligt at slippe helt af med dem."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre.",
+                    "Kig efter ægposer på potten, pindene og underskålen, og fjern døde blade, som kan bære æg."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "wipe",
+                  "title": "Tør af",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Pluk dem af, eller duppe hver enkelt med en vatpind dyppet i sprit (isopropyl, 70 % eller svagere). På en robust plante kan en kraftig stråle vand med få dages mellemrum skylle dem af som sidder frit."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Prøv spritten på en lille del af planten en dag eller to før, for den kan svide bladene, og hold den væk fra åben ild."
+                    }
+                  ]
+                },
+                {
+                  "id": "spray",
+                  "title": "Sprøjt",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe, olie til planter eller neemolie, sprøjtet på insekterne. De virker bedst på ungerne, som har mindre voks."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Hvis der er mere end nogle få, angiver UC IPM en sprøjtning med 10 til 25 % sprit i vand, gentaget hver uge, til de er væk."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Prøv det først på nogle få blade."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "Uldlus-mariehønen Cryptolaemus montrouzieri, og snyltehvepse som Leptomastix, som kun angriber citrus-uldlus."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De har brug for varme og klarer sig bedst fra maj til september. Mariehønen har brug for ægposer for at yngle, så den sættes ud, når der er mange."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "Et produkt til stueplanter",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et produkt der sælges til stueplanter og mod uldlus, brugt som etiketten siger. Produkter der går i jorden, virker dårligere mod uldlus end mod andre saftsugere."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvis det ikke stopper",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En plante med et kraftigt angreb er ofte bedre smidt ud end behandlet igen og igen."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mange gartnere kigger efter ikke noget nyt fnug i nogle uger, og ser efter i sprækkerne og på rødderne, når planten ompottes."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om uldlus starter med 7 dage mellem behandlingerne, som du kan ændre."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Mealybug (glasshouse)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+            },
+            {
+              "title": "Flint, Pest Notes: Mealybugs, UC ANR Publication 74174, 2016",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74174.html"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Scale insects",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/scale-insects"
+            },
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "scale",
+          "title": "Skjoldlus",
+          "row": "Sådan kender du skjoldlus fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Skjoldlus sætter sig på et blad eller en stængel, holder op med at bevæge sig og får et voksagtigt eller hårdt skjold. De ligner små buler, så de er lette at overse.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Små, lysebrune buler formet som albueskæl på stænglerne og langs nerverne under bladene. Brun blød skjoldlus er almindelig på stueplanter.",
+                    "Klistrede, skinnende blade og sort sodskimmel på dem.",
+                    "Gulnende blade og dårlig vækst.",
+                    "Små gule eller orange unger som går omkring, før de sætter sig.",
+                    "På bregner kan skjoldlus ligne sporehobene under bladene."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "scale-ficus.webp",
+                      "caption": "Brun blød skjoldlus på et ficus-blad, skinnende af honningdug.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Whitney Cranshaw, Colorado State University, Bugwood.org",
+                      "source": "https://commons.wikimedia.org/wiki/File:Coccus_hesperidum01.jpg",
+                      "licence": "CC BY 3.0 US",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/us/"
+                    },
+                    {
+                      "file": "scale-single.webp",
+                      "caption": "En enkelt brun blød skjoldlus ved siden af en bladnerve.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "AfroBrazilian",
+                      "source": "https://commons.wikimedia.org/wiki/File:Coccus_hesperidum_01.JPG",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Blød og pansret",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Blød skjoldlus er rund, dens skjold er dens krop, og den laver klistret honningdug. Pansret skjoldlus er flad, dens dække løfter sig af og efterlader insektet, den laver ingen honningdug, og sprøjtemidler når den dårligere."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Levende eller død?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Døde skjoldlus bliver siddende på planten. Mas nogle få: levende efterlader en våd plet, døde gør ikke. Ren ny vækst er tegnet på at en behandling har virket."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Ungerne spreder sig og sætter sig inden for en dag eller to, og indendørs yngler skjoldlus hele året, så alle stadier er der på én gang. Sprøjtemidler dræber mest ungerne."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre.",
+                    "Klip stængler og blade af som er dækket."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "scrape",
+                  "title": "Skrab af",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Skrab eller tør de voksne af, og vask ungerne af med vand."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "På en stor plante kan det være svært at følge med."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Sæbe eller olie",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe eller olie til planter, som virker bedst på de små unger. Dæk planten godt."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Da der er unger hele året indendørs, tager det mere end én runde."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "Til blød skjoldlus snyltehvepse som Metaphycus helvolus og nematoden Steinernema feltiae. Til pansret skjoldlus indendørs mariehønerne Chilocorus nigritus og Rhyzobius lophanthae."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "Et produkt til stueplanter",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et produkt der sælges til stueplanter og mod skjoldlus, brugt som etiketten siger. Et der går i jorden, virker mod nogle bløde skjoldlus."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nogle få gør ikke noget",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sund plante klarer nogle få skjoldlus, så ikke hver eneste behøver at fjernes. En der er overrendt, kan være lettere at erstatte."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Nye blade og stængler der holder sig rene i nogle uger."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om skjoldlus starter med 7 dage mellem behandlingerne, som du kan ændre."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Kabashima and Dreistadt, Pest Notes: Scales, UC ANR Publication 7408, 2014",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7408.html"
+            },
+            {
+              "title": "Scale insects",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/scale-insects"
+            },
+            {
+              "title": "How to grow houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "aphids",
+          "title": "Bladlus",
+          "row": "Sådan kender du bladlus fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Bladlus er bløde, pæreformede insekter på 1 til 7 mm, grønne, sorte, gule, lyserøde eller hvide, som lever i kolonier på ny vækst. I modsætning til de fleste skadedyr er de lette at se.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Klynger på skudspidser, knopper og under unge blade.",
+                    "Hvide afkastede hudskaller på oversiden af bladene.",
+                    "Klistrede blade, og sort sodskimmel på dem.",
+                    "Nye blade der krøller og vrider sig.",
+                    "To små rør der stikker ud bagtil, som intet andet skadedyr har."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "aphids.webp",
+                      "caption": "Bladlus på en stængel.",
+                      "width": 646,
+                      "height": 800,
+                      "author": "Jules Verne Times Two",
+                      "source": "https://commons.wikimedia.org/wiki/File:Green_peach_aphid_(Myzus_persicae)_on_a_stem,_Lisbon,_Portugal_(approx._GPS_location)_julesvernex2.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Hvide pletter på oversiden af bladene er afkastede hudskaller fra bladlus, ikke hvide fluer. Bladlus med en hvid voksagtig overflade kan ligne uldlus.",
+                  "rows": [
+                    {
+                      "guide": "whitefly"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Indendørs er de mest hunner som føder levende unger uden at parre sig, op til et dusin om dagen, og i varme er en nyfødt voksen på omkring en uge. Bevingede dukker op, når en koloni bliver for trang, og flyver til andre planter. Alligevel er kraftig skade på stueplanter ualmindelig."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre.",
+                    "Se skudspidserne efter på de planter der står i nærheden."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "squash",
+                  "title": "Mas og skyl",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Mas kolonierne med fingrene, skyl dem af med vand, og klip spidser af som er dækket."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Sodskimmel kan tørres af med en fugtig klud."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Sæbe eller olie",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe, olie til planter eller neemolie."
+                    },
+                    {
+                      "type": "text",
+                      "text": "De dræber kun de bladlus de rører ved, så det tager mere end én runde."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Prøv det først på nogle få blade, og ikke på en tør plante eller over 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "Guldøjelarver, rovgalmyggen Aphidoletes aphidimyza og snyltehvepse som Aphidius."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "Et produkt til stueplanter",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et produkt der sælges til stueplanter og mod bladlus, brugt som etiketten siger. UC IPM's note om stueplanter gemmer et der går i jorden, til sidst."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mange gartnere kigger efter ingen nye kolonier på skudspidserne i nogle uger."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om bladlus starter med 5 dage mellem behandlingerne, som du kan ændre."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Flint, Pest Notes: Aphids, UC ANR Publication 7404, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7404.html"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "whitefly",
+          "title": "Hvide fluer",
+          "row": "Sådan kender du hvide fluer fra andre skadedyr, og måderne at behandle dem på",
+          "lead": "Hvide fluer er små hvide, bevingede insekter på omkring 1,5 mm som letter i en sky, når du rører ved planten. Ungerne er flade og sidder stille under bladene.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Det du ser",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Små hvide fluer der letter fra bladene.",
+                    "Under bladene flade, ovale, cremefarvede unger som ligner skjoldlus, og gråhvide æg, ofte i en ring.",
+                    "Klistrede blade, og sort sodskimmel på dem.",
+                    "Blade der gulner og falder af. Julestjerner har dem ofte.",
+                    "Sorte unger er døde, dræbt af en snyltehveps."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "whitefly-adults.webp",
+                      "caption": "Voksne hvide fluer på et squashblad.",
+                      "width": 800,
+                      "height": 531,
+                      "author": "Pablo Oliveri (Pro Huerta)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Pro_Huerta_-_Cucurbita_maxima_var._zapallito_-_Trialeurodes_vaporariorum_01_adults.jpg",
+                      "licence": "CC BY-SA 2.5",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/"
+                    },
+                    {
+                      "file": "whitefly-young.webp",
+                      "caption": "Unge hvide fluer og en ring af æg på et blad.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Tashkoskim",
+                      "source": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D1%80%D0%B2%D0%B8_%D0%B8_%D1%98%D0%B0%D1%98%D1%86%D0%B0_%D0%BE%D0%B4_%D0%B1%D0%B5%D0%BB%D0%BE%D0%BA%D1%80%D0%B8%D0%BB%D0%BA%D0%B8.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Kan forveksles med",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Hvide pletter på oversiden af bladene er oftere afkastede hudskaller fra bladlus.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvorfor den kommer igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Hver hun lægger over 200 æg, uden at have brug for en han, og fra æg til voksen tager det omkring tre uger ved 21°C. Indendørs yngler de hele året. De holder hurtigt op med at dø af de fleste sprøjtemidler, bortset fra sæbe og olie."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Først",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Flyt planten væk fra de andre.",
+                    "Fjern de værste blade."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Behandl den med",
+              "methods": [
+                {
+                  "id": "traps",
+                  "title": "Limfælder",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "En gul limfælde i hver potte fanger de voksne."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "De viser hvor mange der er og får antallet noget ned, men renser ikke en plante."
+                    }
+                  ]
+                },
+                {
+                  "id": "rinse",
+                  "title": "Skyl",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Vask æggene og ungerne af undersiden af bladene med vand."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Sæbe eller olie",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Insektsæbe eller olie til planter, så undersiden af bladene dækkes godt, gentaget, og bedst tidligt om aftenen."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Ikke på en tør plante eller over 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Naturlige fjender",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvad",
+                      "text": "Snyltehvepsen Encarsia formosa, sat ud før der er mange, for den virker ikke med det samme. De unger den dræber, bliver sorte, så du kan se at den virker. Rovmiden Amblyseius andersoni æder æggene."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvis det ikke stopper",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "UC IPM skriver at en plante med et stort angreb måske er bedst smidt ud."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Når det er overstået",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mange gartnere kigger efter ingen voksne der letter og intet nyt på fælden i nogle uger."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sag om hvide fluer starter med 5 dage mellem behandlingerne, som du kan ændre. Tæl fælden på sagen for at se om fangsten falder uge for uge."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Flint, Pest Notes: Whiteflies, UC ANR Publication 7401, 2015",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7401.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Efter plantegruppe",
+      "guides": [
+        {
+          "id": "aroids",
+          "title": "Aroider",
+          "row": "Klatring, luftrødder og alocasia der hviler",
+          "lead": "Aroider er arumfamilien, mere end 100 slægter, blandt andre monstera, philodendron, alocasia, anthurium, pothos og fredslilje. De fleste har en blomst der består af en kolbe i et hylsterblad, men kun få af dem man har indendørs, har flotte blomster. Mange klatrer op ad træer i naturen og slår rødder i dem undervejs.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "De fleste trives når jorden tørrer lidt ud mellem vandingerne. RHS venter til toppen er tør hos philodendron, til jorden næsten er tør hos monstera og til de øverste 5 cm er tørre hos alocasia.",
+                    "Gule blade og en plante der falder sammen, tyder på at rødderne rådner i våd jord.",
+                    "Brune bladkanter tyder på tør luft.",
+                    "Lange stængler med færre, mindre blade betyder for lidt lys. En monstera i svagt lys får blade med færre huller.",
+                    "Direkte sol kan svide bladene."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En åben jordblanding der dræner godt. RHS blander 2 dele orkidéjord med 1 del tørvefri rhododendronjord til monstera og philodendron, og 3 dele tørvefri jord med 1 del grus til alocasia. Iowa State bruger almindelig pottejord til philodendron. Se \"Sådan blander du jord\".",
+                    "En potte der kun er få centimeter større end rodnettet, for en meget større holder sig våd og får rødderne til at rådne. De trives fint med lidt knap plads i potten.",
+                    "En tung potte til en stor klatrer eller en stor alocasia, for de bliver tunge foroven."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Giv den noget at klatre op ad",
+              "note": "Buskede slags behøver ingen støtte. Til klatrerne er alle disse almindelige:",
+              "methods": [
+                {
+                  "id": "moss-pole",
+                  "title": "Mospind",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Stænglerne kan slå rødder i mosset, og en plante der klatrer, får ofte større blade, og på en monstera flere huller."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Bind stænglerne til pinden og hold mosset fugtigt, ellers vokser rødderne ikke ind i det."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "En plante der bliver for høj til pinden. Mange gartnere sætter et stykke på toppen før det sker."
+                    }
+                  ]
+                },
+                {
+                  "id": "stake",
+                  "title": "Pind eller espalier",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Den holder planten oppe uden en mospind der skal holdes fugtig."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Bind stænglerne fast, og led luftrødderne ned i potten, hvor de slår rødder og hjælper med at holde planten. Mange gartnere siger at en plante med luftrødderne i potten klarer sig fint uden mospind."
+                    }
+                  ]
+                },
+                {
+                  "id": "trail",
+                  "title": "Lad den hænge",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Klatrende slags som hjerteblad-philodendron og pothos hænger fint ned fra en ampel eller en hylde."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Hængende stængler får som regel mindre blade end klatrende."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Luftrødder",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Det er med rødderne der vokser ud af stænglerne, at planten klatrer i naturen. Du kan lade dem sidde, lede dem op ad en pind eller ned i potten, eller klippe dem af tæt ved stænglen, og det skader ikke planten."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vinterhvile for alocasia",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Alocasiaer hviler om vinteren. Står de køligere og tørrere, men over 10°C, kan de tabe nogle af bladene, og det er normalt. De får nye om foråret. Våd jord mens de hviler, får rødderne til at rådne. Mange gartnere oplever at nogle taber alle blade og går tilbage til en bar knold eller jordstængel, som kan ligge stille i flere måneder før den vokser igen."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Stiklinger med en knude. De kan slå rødder i vand eller en jordblanding. Se \"Sådan tager du en stikling\".",
+                    "Aflæggere, de små planter ved foden af en stor alocasia eller en busket philodendron, skåret fra med lidt rod og sat i egen potte.",
+                    "Stykker af en alocasias jordstængel, sidst på foråret eller først på sommeren.",
+                    "De små knolde man finder omkring en alocasias rødder når den ompottes. Mange gartnere starter dem i fugtigt mos eller perlit i en lukket kasse et lunt sted."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Handsker",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Saften irriterer huden, og planterne er giftige at spise. Brug handsker når du klipper i dem, og hold dem væk fra børn og kæledyr."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Uldlus, spindemider og skjoldlus. Spindemider kan lide tør luft, og den står alocasiaer ofte i.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Når en alocasia taber bladene for vinteren, kan du markere den som hvilende på plantens side, så den ikke ser ud til at være død. En knold, en aflægger eller en stikling kan du følge som en stikling fra moderplanten."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow Swiss cheese plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants"
+            },
+            {
+              "title": "How to grow philodendrons",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/philodendron/growing-guide"
+            },
+            {
+              "title": "How to grow alocasias",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/alocasia/growing-guide"
+            },
+            {
+              "title": "Steil, Growing Philodendrons at Home, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-philodendrons-home"
+            },
+            {
+              "title": "Haynes, A is for Aroids!, 2021",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/article/2021/01/aroids"
+            }
+          ]
+        },
+        {
+          "id": "begonias",
+          "title": "Begonier",
+          "row": "Tørre blade og de slags der slår rødder fra et blad",
+          "lead": "Begonier til indendørs findes i nogle få slags som passes forskelligt: stokbegonier med høje, bambusagtige stængler, ofte kaldet englevinger; begonier med jordstængel som rex-begonier, der vokser fra en krybende stængel og dyrkes for bladene; trævlerodede begonier med oprette stængler; og halvknoldede begonier, som sælges i blomst. Stokbegonier er de letteste indendørs.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brune bladkanter: tør luft eller for varmt.",
+                    "Rådnende eller faldende blade: for fugtig luft, for meget vand eller for lidt lys.",
+                    "Knopper der falder af: tør luft eller for lidt vand.",
+                    "RHS skriver at de fleste begonier folk har bragt til dem, var overvandede eller stod i for tør luft. Rødderne rådner hurtigt i jord der bliver ved med at være våd. Mange gartnere lader en rex-begonia tørre ud til potten føles let."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hold bladene tørre",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Hold vand væk fra bladene og midten af en rex-begonia eller en anden begonia med jordstængel, og forstøv ikke de trævlerodede. Fugtig, stillestående luft giver meldug og gråskimmel, så giv dem både luft og fugt."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Luftfugtighed",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "RHS giver rex-begonier og begonier med jordstængel høj luftfugtighed om sommeren og stiller stokbegonier og trævlerodede begonier på en bakke med fugtigt grus. Mange gartnere synes at stokbegonier klarer sig i almindelig stueluft, og giver rex-begonierne en fugtig plads."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Tørvefri universaljord til stokbegonier og trævlerodede begonier. Mange gartnere giver dem en potte i den lille ende."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Nye planter",
+              "methods": [
+                {
+                  "id": "leaf",
+                  "title": "Bladstiklinger",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Rex-begonier og andre begonier med jordstængel."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Tag et fast, nyt blad og skær stilken af. Skær gennem hovednerverne på undersiden med omkring 2,5 cm mellemrum, og læg bladet fladt på en sandet stiklingejord med snittene ned mod jorden. Hold det nede med knappenåle eller små sten. Vand det, dæk det med en pose eller en kuppel der ikke slutter helt tæt, og hold det lunt og lyst uden direkte sol."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Efter 6 til 8 uger kommer der små planter ved snittene. Potte dem op når de har to eller tre blade."
+                    }
+                  ]
+                },
+                {
+                  "id": "stem",
+                  "title": "Topstiklinger",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Stokbegonier og trævlerodede begonier."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et stykke på 7 til 10 cm skåret lige under en knude og sat i sandet stiklingejord eller i vand."
+                    }
+                  ]
+                },
+                {
+                  "id": "division",
+                  "title": "Deling",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Begonier med jordstængel."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Del jordstænglen om foråret, så hvert stykke har et eller flere vækstpunkter."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvile",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Halvknoldede begonier hviler i omkring seks uger efter blomstringen. De står køligere og får mindre vand, og bagefter skærer du dem ned. Rex- og stokbegonier får bare mindre vand om vinteren."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Bladlus og spindemider, og meldug og gråskimmel.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En bladstikling kan du følge som en stikling af typen Blad, og en pose eller kuppel som en rodhjælp, så resultatsiden viser om det hjalp."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Begonias: houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/begonias/houseplants"
+            },
+            {
+              "title": "Haynes, Growing Begonias in Iowa, reviewed 2024",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-begonias-iowa"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Leaf Vein Cuttings, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-vein-cuttings"
+            }
+          ]
+        },
+        {
+          "id": "bromeliads",
+          "title": "Bromelier og luftplanter",
+          "row": "Tragten, aflæggere og luftplanter uden jord",
+          "lead": "Bromelier vokser som en roset af blade, og mange holder vand i en tragt i midten. Luftplanter (Tillandsia) er også bromelier, og de fleste lever helt uden jord. De optager mest vand og næring gennem bladene og tragten, og rødderne holder for det meste bare planten fast.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Lange, tynde og grønnere blade betyder for lidt lys, og kortere, tykkere og blegere blade meget lys. Afblegede eller brune pletter er svidning fra stærk sol.",
+                    "Brune bladspidser og rådnende rødder: for meget vand eller en potte der står vådt.",
+                    "En luftplante hvis midte eller blade bliver brune eller sorte, rådner, for det meste fordi der har stået vand i midten med for lidt luft omkring den.",
+                    "En luftplante der tørrer ud, er blevet vandet for sjældent, har stået for varmt eller i for tør luft. En nat i blød kan nogle gange redde den. Mange gartnere siger at bladene krøller mere når den er tør."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Tragten",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Hold tragten i midten fyldt, helst med regnvand eller destilleret vand, og tøm den og fyld frisk vand i hver eller hver anden måned, så vandet ikke bliver dårligt. Hold jorden fugtig, men ikke våd. Frisk vand i tragten holder også myggelarver væk."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En løs jordblanding, fx lige dele fin bark, grus og kokosfibre, eller tørv, bark og groft sand. De fleste skal kun have en lille potte på 7,5 til 12,5 cm."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Luftplanter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Ingen jord. Sæt dem fast på træ, skaller eller sten med tråd, et bindebånd eller lim.",
+                    "Regnvand. Hårdt postevand lægger en skorpe på de små skæl der optager vandet.",
+                    "Lad dem tørre efter vanding, vendt på hovedet eller rystet, så der ikke står vand i midten. Mange gartnere sørger for at de er tørre inden for et par timer.",
+                    "Ikke under 12°C."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Sådan vander du en luftplante",
+              "methods": [
+                {
+                  "id": "soaking",
+                  "title": "Nedsænkning",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Hele planten bliver våd på én gang. Sådan vander RHS."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Læg planten ned i regnvand et stykke tid, og lad den så tørre. Mange gartnere lader den ligge i 20 til 30 minutter."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "Vand der bliver stående i midten. Nogle gartnere oplever at de tykke, sølvfarvede slags som xerographica rådner af at ligge i vand."
+                    }
+                  ]
+                },
+                {
+                  "id": "misting",
+                  "title": "Forstøvning",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "Der bliver mindre vand stående i midten. Nogle gartnere forstøver de sølvfarvede slags i stedet for at lægge dem i vand."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Forstøv hele planten. RHS forstøver kun i varmt vejr, mellem gangene i vand, og siger at forstøvning alene ikke er nok."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Blomster og aflæggere",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Den farverige del er et højblad der holder i flere måneder. De fleste bromelier blomstrer kun én gang og dør så langsomt efter at have sat aflæggere ved foden. En udvokset bromelia der ikke vil blomstre, kan stå i en stor, klar pose sammen med et par modne æbler eller bananer i op til to uger."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Skær en aflægger af om foråret når den er omkring en tredjedel så stor som moderplanten, og potte den op eller behandl den som en udvokset luftplante. Er der kun én aflægger, kan du i stedet skære den gamle roset væk efter blomstringen."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Uldlus og skjoldlus.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En aflægger med egne rødder er en plante: tilføj den med moderplanten valgt. Før det kan du følge den som en stikling af typen Aflægger."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Air plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/air-plants"
+            },
+            {
+              "title": "How to grow bromeliads",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/bromeliads/growing-guide"
+            },
+            {
+              "title": "Bromeliads",
+              "publisher": "UF/IFAS Gardening Solutions",
+              "url": "https://gardeningsolutions.ifas.ufl.edu/plants/ornamentals/bromeliads/"
+            }
+          ]
+        },
+        {
+          "id": "cacti-and-succulents",
+          "title": "Kaktusser og sukkulenter",
+          "row": "Lys, gruset jord, vinterhvile og ranglede planter",
+          "lead": "Kaktusser og sukkulenter lagrer vand i tykke blade eller stængler. De skal have meget lys og en jordblanding der dræner hurtigt og tørrer ud mellem vandingerne.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Rynkede eller udtørrede nederste blade, eller en plante der skrumper: for tørt.",
+                    "Gule blade, bløde stængler, blærer eller råd: for vådt.",
+                    "Bleg, ranglet vækst der læner sig mod vinduet: for lidt lys. Drejer du potten, vokser den jævnt.",
+                    "Vent til jorden er tør, og vand så grundigt at det løber ud af bunden. Lad aldrig potten stå i vand.",
+                    "En hvid, kalkagtig skorpe på bladene kommer af hårdt postevand. RHS bruger regnvand."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Skovkaktusser er anderledes",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Julekaktus, orkidékaktus (Epiphyllum) og Rhipsalis kan lide halvskygge, et øst- eller vestvindue og mere vand end andre kaktusser. En julekaktus blomstrer om vinteren og hviler om sommeren."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En gruset jordblanding: færdig kaktusjord eller lerholdig jord med op til 30 % grus. Iowa State bruger 1 del pottejord, bark eller kokosfibre til 2 dele perlit, sand, pimpsten eller grus. Se \"Sådan blander du jord\".",
+                    "En potte der lige netop er stor nok, med hul i bunden. En lerpotte tørrer hurtigere ud.",
+                    "Hold en tornet plante med en strimmel foldet avispapir eller tykke handsker."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vinterhvile",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "De fleste hviler fra november til først i marts. RHS holder dem på 8 til 10°C om natten og giver dem kun lige nok vand til at de ikke skrumper, og en kølig, tør og lys hvile hjælper dem med at blomstre."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Ranglede planter",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En plante der er blevet ranglet, bliver ikke kompakt igen. Mange gartnere skærer toppen af, lader den tørre, sætter den som stikling og lader stænglen stå, for den får ofte nye toppe."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Nye planter",
+              "methods": [
+                {
+                  "id": "offsets",
+                  "title": "Aflæggere",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Slags der vokser i tuer eller rosetter, som aloe."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Skær en aflægger af når den har egne rødder, og potte den op. Mange gartnere venter til den er omkring en tredjedel så stor som planten, og lader snittet tørre i nogle dage først."
+                    }
+                  ]
+                },
+                {
+                  "id": "stem",
+                  "title": "Topstiklinger",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Forgrenede planter og søjlekaktusser."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Skær et stykke stængel af, lad det tørre og lukke sig i en dag til en uge, og sæt det så i en gruset jordblanding der kun lige holdes fugtig."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Rødder efter nogle uger til en måned. Mærker du modstand når du trækker forsigtigt i den, har den rødder."
+                    }
+                  ]
+                },
+                {
+                  "id": "leaves",
+                  "title": "Blade",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Til",
+                      "text": "Mange sukkulenter, som echeveria og crassula. Mange gartnere oplever at aloe, haworthia og perlekæde-planterne sjældent eller aldrig vokser fra et enkelt blad."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Lad et blad tørre som en stikling, og læg det på jordblandingen. Mange gartnere drejer det helt af, så det knækker rent hvor det sad på stænglen."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Efter en til to måneder kommer der en lille plante ved foden, og det gamle blad skrumper ind."
+                    }
+                  ]
+                },
+                {
+                  "id": "seed",
+                  "title": "Frø",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Så om foråret i en gruset jordblanding, og dæk kun små frø med sand. Hold det på omkring 21°C, lyst men uden direkte sol, under glas eller i en klar pose. Der kan gå op til et år før frøplanterne er store nok til at komme i potte."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Uldlus, spindemider og skjoldlus. Kulde giver døde eller misfarvede pletter.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Sæt \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" under \"Hvad den kan lide\", så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig. Blade, stiklinger, aflæggere og frø kan hver især følges som en stikling."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow cacti and succulents",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+            },
+            {
+              "title": "Steil, Growing Succulents Indoors, reviewed 2024",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors"
+            },
+            {
+              "title": "Anderson, Propagating Succulents and Cacti, 2015",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/blogs/hort-home-landscape/2015-06-04-propagating-succulents-and-cacti"
+            }
+          ]
+        },
+        {
+          "id": "carnivorous-plants",
+          "title": "Kødædende planter",
+          "row": "Vand uden mineraler, næringsfattig jord, fodring og vinterhvile",
+          "lead": "Kødædende planter vokser i moser og andre steder der er for næringsfattige til de fleste planter, og fanger insekter for at få det jorden mangler. De letteste indendørs er kap-soldug, venusfluefanger og den lilla kandeplante. Tropiske kandeplanter (Nepenthes) skal have varme og fugtig luft.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Vand",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Regnvand, destilleret vand eller vand fra omvendt osmose. Postevand kan slå dem ihjel, især hårdt vand. ICPS bruger kun postevand når det har under 90 ppm opløste salte, og siger at et almindeligt vandfilter ikke fjerner dem."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Stå i vand",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "De fleste står i et underfad med vand mens de vokser. RHS har op til 2,5 cm vand i det, og ICPS holder vandet mindst 5 cm under jordens overflade. Om vinteren vander RHS nedefra og hælder resten ud."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En jordblanding med næsten ingen næring i, aldrig pottejord eller havejord, og ingen gødning.",
+                    "ICPS bruger tørv og sand 1 til 1 eller ren sphagnum og ingen perlit. RHS undgår tørv og bruger sphagnum med fin fyrrebark.",
+                    "Lad en ny plante blive i sin potte og jordblanding det første år."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Fodring",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "De fleste fanger nok selv. Indendørs, hvor der ikke er meget at fange, fodrer ICPS fluefangere med levende insekter eller udblødte tørrede blodorme.",
+                    "En fælde fordøjer kun noget der bevæger sig, så med et dødt insekt skal du trykke forsigtigt på fælden når den har lukket sig.",
+                    "En fluefangers fælde kan kun lukke nogle få gange før den dør, så udløs dem ikke for sjov."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Lys",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "RHS giver dem et lyst sted uden direkte sol bag glas, som kan svide dem. En fluefanger i svagt lys får svage fælder, og i stærkt lys bliver de røde. ICPS synes at en vindueskarm er for mørk til en fluefanger og dyrker dem under vækstlys. Kandeplanter med tykke, voksagtige blade trives i et vindue med lidt direkte sol."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Fluefangeren om vinteren",
+              "methods": [
+                {
+                  "id": "rest",
+                  "title": "En kølig hvile",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "RHS giver fluefangere og mange andre kødædende planter en hvile om vinteren."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Et køligere sted om vinteren, ikke et varmt rum, men over 10°C indendørs, og mindre vand, kun når jorden begynder at tørre. Nogle taber blade."
+                    }
+                  ]
+                },
+                {
+                  "id": "grow-on",
+                  "title": "Lad den vokse videre",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Hvorfor man vælger den",
+                      "text": "ICPS har dyrket fluefangere indendørs under vækstlys i årevis uden hvile og siger at de kun har brug for en hvile når de står udenfor og fryser. Mange gartnere gør det samme, og andre giver stadig en hvile."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Under vækstlys med timer, på samme måde hele året."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hold øje med",
+                      "text": "En hvile i køleskabet gør ingen gavn for en plante indendørs, siger ICPS."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Mange gartnere siger at tropiske kandeplanter slet ikke hviler."
+            },
+            {
+              "type": "section",
+              "title": "Blomster",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "RHS klipper blomsterne af når de visner. Mange gartnere lader fluefangere blomstre og siger at det ikke slår dem ihjel."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Fluefangere: del en stor tue med fire eller flere rosetter.",
+                    "Soldug og vibefedt: bladstiklinger, deling eller frø.",
+                    "Tropiske kandeplanter: topstiklinger.",
+                    "Trompetkander: del store tuer, eller tag stiklinger af jordstænglen."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Bladlus og uldlus på nye skud, og gråskimmel indendørs. De fleste problemer forsvinder med det rigtige vand og den rigtige jordblanding. Et par soldug blandt andre planter fanger sørgemyg.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "fungus-gnats"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Giver du en fluefanger en hvile, kan du sætte \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" og \"Hvordan den hviler\" til \"Holdes køligere\", så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow carnivorous plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/carnivorous/growing-guide"
+            },
+            {
+              "title": "Brittnacher, Growing Dionaea muscipula, updated 2019",
+              "publisher": "International Carnivorous Plant Society",
+              "url": "https://www.carnivorousplants.org/grow/guides/Dionaea"
+            },
+            {
+              "title": "Venus fly trap",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/venus-fly-trap"
+            },
+            {
+              "title": "Brittnacher, Growing Nepenthes",
+              "publisher": "International Carnivorous Plant Society",
+              "url": "https://www.carnivorousplants.org/grow/guides/Nepenthes"
+            }
+          ]
+        },
+        {
+          "id": "ferns",
+          "title": "Bregner",
+          "row": "Fugtig luft, brune blade og sporehuse",
+          "lead": "Bregnerne man har indendørs, er dem der ikke tåler temperaturer under 10°C. Nogle vokser i jorden, som bostonbregne og venushår. Andre vokser på træer i naturen, som redebregne, harefodsbregne og hjortetakbregne, og skal have mindre vand end bregner i jorden. Seje, læderagtige bregner klarer stueluften bedre end fine, fjeragtige.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brune blade kan komme af for meget vand, hårdt postevand, direkte sol, tør luft, kold træk eller en radiator. Tjek jorden først: brune blade betyder tit at den skal have mindre vand, ikke mere.",
+                    "Brune småblade på fine blade, som på venushår, betyder tør luft.",
+                    "Bregner i jorden må aldrig tørre helt ud. De træboende slags vander du når jorden begynder at føles tør.",
+                    "Rækker af brune prikker under bladene er sporehuse og en del af bregnen. Skjoldlus kan ligne dem."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "fern-sori.webp",
+                      "caption": "Sporehusene (sori) på undersiden af bladene på Nephrolepis cordifolia.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "Ixitixel",
+                      "source": "https://commons.wikimedia.org/wiki/File:Nephrolepis_cordifolia_(Sori).jpg",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Fugtig luft",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En bakke med fugtigt grus under potten, planter samlet i grupper, et lyst badeværelse eller et glasskab. Clemson stiller potten ned i en større potte foret med fugtig sphagnum. Stueluften er tørrest om vinteren."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vand",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Regnvand eller filtreret vand hvis du kan, ved stuetemperatur. Hårdt postevand ødelægger den let sure jordblanding de kan lide."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En åben, let sur jordblanding: RHS bruger 2 dele tørvefri rhododendronjord, 1 del perlit og 1 del orkidébark, eller orkidéjord alene til mange af de træboende slags.",
+                    "Ompot om foråret når rødderne fylder for meget, i en potte der kun er lidt større end rødderne. Begrav ikke de lodne stængler en harefodsbregne har oven på jorden.",
+                    "En hjortetakbregne vokser på et bræt eller bark, ikke i jord, og holdes fast af de runde, flade blade ved foden. Den skal have meget fugtig luft."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Del en tue så hver del har mange blade og rødder, og skær i et tæt rodnet hvis det er nødvendigt.",
+                    "Bregner med krybende stængler, som harefodsbregner, kan deles langs stænglen.",
+                    "Fra sporer. Det kan lade sig gøre, men det er svært."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Skjoldlus og mider er de mest almindelige, og bostonbregner får også uldlus. Mange sprøjtemidler skader bregner, så prøv et på en lille del først. Skadedyr kan ofte plukkes eller skylles af med vand.",
+                  "rows": [
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En deling med egne rødder kan du tilføje med det samme som en plante med moderplanten valgt."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow epiphytic ferns",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/epiphytic-ferns/how-to-grow-epiphytic-ferns"
+            },
+            {
+              "title": "Russ, Pertuit and Smith, Indoor Ferns, HGIC 1505, revised 2015",
+              "publisher": "Clemson Cooperative Extension",
+              "url": "https://hgic.clemson.edu/factsheet/indoor-ferns/"
+            },
+            {
+              "title": "Tender ferns",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/ferns/tender-ferns-houseplants"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            }
+          ]
+        },
+        {
+          "id": "hoyas",
+          "title": "Hoyaer",
+          "row": "Vanding efter bladene, blomsterstilke og stiklinger der skal slå rødder",
+          "lead": "Hoyaer, eller voksplanter, er klatrende og hængende planter med tykke blade fra det tropiske Asien og Australien. Mange vokser på træer i naturen. De blomstrer i klaser af voksagtige, ofte duftende stjerner.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Tykke blade holder på meget vand. Samlere venter til bladene rynker lidt før de vander. Rynkede eller bløde blade betyder at den er tør, men bløde blade i våd jord kan betyde skadede rødder.",
+                    "Gule blade i jord der bliver ved med at være våd: for meget vand.",
+                    "Tynd, strakt vækst og ingen blomster: for lidt lys. Blade der bliver røde eller svides: for meget.",
+                    "Blade der falder af eller bliver sorte, og stængler der visner tilbage, kommer af vandmættet jord eller en kold vinter. En plante med rådne rødder kommer sig sjældent, så tag stiklinger så snart du ser det."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "En grov jordblanding der dræner med det samme, fx lige dele orkidébark, tørvefri jord og grov perlit, eller pottejord med bark og perlit eller pimpsten. Mange gartnere bruger en blanding med mest bark i en gennemsigtig potte.",
+                    "En potte der sidder tæt om rødderne. Hoyaer blomstrer bedre når rødderne fylder potten lidt, og en stor potte holder sig våd. Gå kun én størrelse op, og først når rødderne fylder potten.",
+                    "En trådbøjle, et espalier eller en hængepotte."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Blomster",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Hoyaer blomstrer fra korte, faste blomsterstilke, og mange blomstrer fra den samme stilk igen og igen. Klip dem ikke af sammen med de gamle blomster.",
+                    "Når der er kommet knopper, skal du ikke flytte eller dreje planten, for en ændring i lys eller vand får dem til at falde af.",
+                    "Unge planter bruger ofte flere år på at blomstre. En plante der vokser godt men ikke blomstrer, har som regel brug for mere lys."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "hoya-peduncle.webp",
+                      "caption": "Den gamle blomsterstilk på en Hoya carnosa, der stadig sidder på stænglen.",
+                      "width": 800,
+                      "height": 800,
+                      "author": "MPF (Wikimedia Commons user)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Hoya_carnosa1.jpg",
+                      "licence": "CC BY 2.5",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/2.5/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Hvile",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Fra oktober til februar vokser de kun lidt. RHS holder dem lidt køligere og tørrere i den tid, men lader dem aldrig tørre helt igennem."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Beskæring",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Kun let beskæring, sidst på vinteren eller først på foråret. Hoyaer tåler ikke hård beskæring."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Få en stikling til at slå rødder i",
+              "note": "Tag et stykke med en eller to knuder, og fjern de nederste blade. Et enkelt blad slår rødder, men bliver aldrig til en ranke uden en knude ved foden, og sådan sælges hjerte-hoyaer ofte.",
+              "methods": [
+                {
+                  "id": "water",
+                  "title": "Vand",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Stil den med knuden i vand."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Hvor længe",
+                      "text": "Rødder efter to til tre uger."
+                    }
+                  ]
+                },
+                {
+                  "id": "sphagnum",
+                  "title": "Sphagnum",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Knuden i fugtig sphagnum. Nogle gartnere vikler mos om hver knude, lægger stiklingerne på en fugtig jordblanding og lukker dem inde i en klar pose."
+                    }
+                  ]
+                },
+                {
+                  "id": "mix",
+                  "title": "En let jordblanding",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "En let stiklingejord. Mange gartnere bruger perlit, så det er nemt at flytte den over i en potte."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Aflægning",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Et lavt skud der bliver hæftet ned i en potte med stiklingejord ved siden af planten og skåret fri når det har slået rødder."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Handsker",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Den mælkehvide saft irriterer huden."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Uldlus, som ofte gemmer sig der hvor bladene sidder på stænglen, skjoldlus og spindemider, som kommer med meget tør luft.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Steil, All About Hoyas, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-hoyas"
+            },
+            {
+              "title": "How to grow hoya",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/hoya/how-to-grow"
+            },
+            {
+              "title": "Smith, Hoyas as Houseplants, 2026",
+              "publisher": "Penn State Extension",
+              "url": "https://extension.psu.edu/hoyas-as-houseplants"
+            }
+          ]
+        },
+        {
+          "id": "orchids",
+          "title": "Orkidéer",
+          "row": "Sommerfugleorkidéer: rødder, vanding og hvad du gør efter blomstringen",
+          "lead": "Denne guide handler om sommerfugleorkidéer (Phalaenopsis), som er de letteste at have derhjemme og dem der sælges mest. I naturen klamrer deres rødder sig til træer i fri luft. Andre orkidéer, som venussko, passes på en anden måde.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Rødderne. Sunde rødder er fyldige, faste og sølvhvide. Grå, skrumpne rødder er for tørre, og brune, bløde eller hule rødder er døde. Mange gartnere vander når rødderne skifter fra grønne til sølvfarvede.",
+                    "En gennemsigtig potte viser rødderne og fugten indeni.",
+                    "Pottens vægt: efter nogle vandinger kan du mærke forskel når du løfter den. Er du i tvivl, så vent en dag.",
+                    "Bladene: olivengrønne er rigtigt. Mørkere betyder for lidt lys, et rødligt skær for meget."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vand",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Lad den aldrig stå i vand, og dup det vand væk der bliver stående hvor bladene mødes i midten, ellers rådner den dér.",
+                    "Brug vand ved stuetemperatur. RHS bruger regnvand eller kogt vand, fordi orkidéer ikke kan lide klor i postevand. American Orchid Society fraråder blødgjort eller destilleret vand.",
+                    "Bark holder på mindre vand end mos, så en orkidé i mos skal vandes sjældnere.",
+                    "Rent vand en gang imellem skyller saltene fra gødningen ud. Nogle gartnere vander før de gøder, for tørre rødder suger for meget gødning op."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Sådan vander du",
+              "methods": [
+                {
+                  "id": "run",
+                  "title": "Lad vand løbe igennem",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Lad lunkent vand løbe igennem potten i et minut i vasken, og lad den så dryppe helt af."
+                    }
+                  ]
+                },
+                {
+                  "id": "soak",
+                  "title": "Nedsænkning",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Sådan",
+                      "text": "Stil potten i en skål med vand, og lad den så dryppe helt af. Mange gartnere lader den stå i vand i 15 til 30 minutter."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Isterninger, som nogle gange sælges sammen med orkidéer, står ikke i nogen af disse kilder, og mange gartnere fraråder dem."
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Orkidéjord af bark. Aldrig universaljord eller lerholdig jord, som slår dem ihjel.",
+                    "Ompot med et til tre års mellemrum når barken bliver nedbrudt, og mens rødderne har grønne spidser. Klip døde rødder af, sæt planten i samme højde, og begrav ikke de rødder der vokser i luften."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Luftrødder",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rødder der vokser oven over potten, er normale. Begrav dem ikke, og klip dem ikke af."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Efter blomstringen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Begge dele er almindelige:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Klip stilken lige over en knude længere nede, en af de små brune ringe, så blomstrer et sideskud ofte igen inden for 8 til 12 uger.",
+                    "Klip den ned til bladene. Planten blomstrer igen inden for et år, med større blomster på en kraftigere stilk. Bliver stilken bleg og tør, så klip den af ved foden."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Få den til at blomstre igen",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En sund plante der ikke har blomstret i et stykke tid, kan du stille et sted der er omkring 5°C køligere i en måned, eller give mere lys. Kold træk og skiftende temperaturer får knopperne til at falde af."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Keikier",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En keiki er en lille plante der nogle gange vokser fra en knude på blomsterstilken. Når den har flere gode rødder, kan du skære den af og plante den i orkidéjord."
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "orchid-keiki.webp",
+                      "caption": "En keiki på en Phalaenopsis, som sidder på moderplantens blomsterstilk.",
+                      "width": 600,
+                      "height": 800,
+                      "author": "Dominique Lyon",
+                      "source": "https://commons.wikimedia.org/wiki/File:Phalaenopsis_keiki.jpg",
+                      "licence": "CC0",
+                      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Uldlus. Vand på blomsterne giver pletter.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "I Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned. En keiki med egne rødder er en plante: tilføj den med moderplanten valgt."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow Phalaenopsis (moth orchids)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/phalaenopsis/growing-guide"
+            },
+            {
+              "title": "Sullivan, Novice Culture Sheet: Phalaenopsis, 2012",
+              "publisher": "American Orchid Society",
+              "url": "https://secure.aos.org/media/Content-Images/PDFs/Phalaenopsis_novice.pdf"
+            },
+            {
+              "title": "Richards, Top tips for growing orchids at home",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/top-tips-for-growing-orchids-at-home"
+            }
+          ]
+        },
+        {
+          "id": "prayer-plants",
+          "title": "Bedeplanter",
+          "row": "Vand, fugtig luft og brune bladkanter",
+          "lead": "Bedeplanter er pilerodfamilien: Maranta og calathea, hvoraf de fleste nu hedder Goeppertia. Deres blade folder sig sammen om natten.",
+          "where": "RHS' guide til calathea er den eneste fyldige kilde. Resten er en kort side fra University of Illinois, ét svar fra en rådgivningstjeneste og det gartnere siger, og hver del siger hvor den kommer fra.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Hvad du skal se efter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brune bladspidser og -kanter: tør luft. Vand med mange mineraler eller tilsætningsstoffer kan også give dem.",
+                    "Pletter der ser vandtrukne ud, mest om vinteren: ødem, fordi jorden holdes for våd.",
+                    "Svag vækst: for lidt lys.",
+                    "Det kan være normalt at de ældste, yderste blade bliver gule.",
+                    "Lad ikke vand stå hvor stænglerne mødes, for de rådner let."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Vand",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Regnvand er bedst. Postevand der har stået en dag, går an, og destilleret vand fra en affugter eller tørretumbler virker også. De reagerer på hårdt vand og på det der bliver tilsat postevand. Mange gartnere vander med destilleret vand eller regnvand og siger at der ikke kom flere brune kanter. Hold jorden jævnt fugtig mens de vokser, og lad toppen tørre lidt om vinteren, men aldrig helt igennem."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Fugtig luft",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En bakke med fugtigt grus hvor vandet står under toppen af gruset, planter samlet i grupper eller et badeværelse. Kilderne er uenige om forstøvning: RHS forstøver bladene jævnligt, og svaret fra Maryland siger at man skal lade være, fordi våde blade giver grobund for sygdom."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Jord og potte",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "En tørvefri jord der holder på vand og dræner, eller universaljord med omkring 10 % grus. Ompot hvert par år, en eller to størrelser op. Mange gartnere tjekker om der sidder en netprop fra gartneriet i rodnettet på en ny plante."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Nye planter",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Deling om foråret: skær rodnettet i stykker med flere blade på hver, sæt dem i hver sin potte, og hold dem lunt, i fugtig luft og fugtig jord, til de vokser.",
+                    "Forgrenede slags som Ctenanthe: skær lige under et sted hvor stænglen grener sig, og lad stiklingen slå rødder i en tildækket potte."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problemer",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Spindemider, uldlus og blød skjoldlus, og sørgemyg.",
+                  "rows": [
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "fungus-gnats"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow calatheas",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/calathea/growing-guide"
+            },
+            {
+              "title": "Prayer plant leaves turning yellow/brown, 2023",
+              "publisher": "Home and Garden Information Center, University of Maryland Extension, on Ask Extension",
+              "url": "https://ask.extension.org/kb/faq.php?id=852330"
+            },
+            {
+              "title": "Prayer Plant",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/houseplants/prayer-plant"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "title": "Skadedyr",
+      "pages": [
+        {
+          "title": "Trips",
+          "text": "Hvordan trips ser ud, hvilke skader de laver og hvordan de spreder sig.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/thrips"
+        },
+        {
+          "title": "Spindemider",
+          "text": "Hvordan du opdager spindemider, hvor hurtigt de formerer sig og hvordan du holder dem nede.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+        },
+        {
+          "title": "Sørgemyg",
+          "text": "Hvad sørgemyg er, hvorfor de kommer og hvordan du får færre af dem.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+        },
+        {
+          "title": "Uldlus",
+          "text": "Hvordan du kender uldlus fra andet hvidt fnug, og hvordan du bekæmper dem.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+        },
+        {
+          "title": "Skjoldlus",
+          "text": "Sådan kender du skjoldlus, og hvad du kan gøre ved dem.",
+          "site": "Bolius",
+          "url": "https://www.bolius.dk/slip-af-med-skjoldlus-41666"
+        },
+        {
+          "title": "Bladlus",
+          "text": "Hvad bladlus gør ved en plante, og hvordan du bekæmper dem.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/aphids"
+        },
+        {
+          "title": "Hvide fluer",
+          "text": "Hvordan du kender hvide fluer, og hvordan du bekæmper dem i drivhus og indendørs.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+        },
+        {
+          "title": "Skadedyr på stueplanter generelt",
+          "text": "Et overblik over de insekter og mider der kan sidde på stueplanter, og hvordan du kender forskel på dem.",
+          "site": "Bolius",
+          "url": "https://www.bolius.dk/saadan-slipper-du-af-med-insekter-og-skadedyr-i-stueplanter-97772"
+        }
+      ]
+    },
+    {
+      "title": "Efter plantegruppe",
+      "pages": [
+        {
+          "title": "Aroider",
+          "text": "Sådan dyrker du monstera, philodendron, alocasia og de andre aroider indendørs.",
+          "site": "Iowa State University Extension, på engelsk",
+          "url": "https://yardandgarden.extension.iastate.edu/article/2021/01/aroids"
+        },
+        {
+          "title": "Begonier",
+          "text": "Sådan dyrker du begonier som stueplanter: lys, vand og de slags der passer til en stue.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/begonias/houseplants"
+        },
+        {
+          "title": "Bromelier",
+          "text": "Sådan dyrker du bromelier indendørs, også hvordan du passer tragten og aflæggerne.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/bromeliads/growing-guide"
+        },
+        {
+          "title": "Luftplanter",
+          "text": "Pleje af tillandsia, som vokser uden jord.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/air-plants"
+        },
+        {
+          "title": "Kaktusser og sukkulenter",
+          "text": "Sådan dyrker du kaktusser og sukkulenter indendørs: lys, vand og en grov jordblanding.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+        },
+        {
+          "title": "Kødædende planter",
+          "text": "Hvad kødædende planter skal have, som andre stueplanter kan undvære, fx rent vand og næringsfattig jord.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/carnivorous/growing-guide"
+        },
+        {
+          "title": "Venusfluefanger",
+          "text": "En guide til venusfluefangeren fra en forening for dyrkere af kødædende planter.",
+          "site": "ICPS, på engelsk",
+          "url": "https://www.carnivorousplants.org/grow/guides/Dionaea"
+        },
+        {
+          "title": "Bregner",
+          "text": "Sådan dyrker du de bregner der holdes som stueplanter, og hvad de kræver af luft og vand.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/ferns/tender-ferns-houseplants"
+        },
+        {
+          "title": "Hoyaer",
+          "text": "Sådan dyrker du hoyaer indendørs: lys, vand, blomstring og stiklinger.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/hoya/how-to-grow"
+        },
+        {
+          "title": "Orkidéer",
+          "text": "Råd til at dyrke orkidéer derhjemme, fra lys og vand til ompotning.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/top-tips-for-growing-orchids-at-home"
+        },
+        {
+          "title": "Phalaenopsis",
+          "text": "En guide til Phalaenopsis, den orkidé flest har derhjemme.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/phalaenopsis/growing-guide"
+        },
+        {
+          "title": "Bedeplanter",
+          "text": "Sådan dyrker du calathea og deres slægtninge, og hvad der får bladene til at rulle sig sammen eller blive brune.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/calathea/growing-guide"
+        }
+      ]
+    },
+    {
+      "title": "Stiklinger",
+      "pages": [
+        {
+          "title": "Sådan laver du stiklinger",
+          "text": "Sådan tager du stiklinger af stueplanter, trin for trin.",
+          "site": "Bolius",
+          "url": "https://www.bolius.dk/saadan-laver-du-stiklinger-88709"
+        }
+      ]
+    },
+    {
+      "title": "Vækstmedier",
+      "pages": [
+        {
+          "title": "Jordblandinger",
+          "text": "Hvad der kan indgå i en blanding til stueplanter, fra kompost og bark til perlite og lerkugler.",
+          "site": "RHS, på engelsk",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+        }
+      ]
+    }
+  ]
+}

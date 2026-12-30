@@ -1,0 +1,12 @@
+<resources>
+    <string name="appearance_theme0">Theme</string>
+    <string name="appearance_theme1">System</string>
+    <string name="appearance_theme2">Light</string>
+    <string name="appearance_theme3">Dark</string>
+    <string name="appearance_textsize0">Text size</string>
+    <string name="appearance_textsize1">Normal</string>
+    <string name="appearance_textsize2">Larger</string>
+    <string name="appearance_textsize3">Largest</string>
+    <string name="screen_awake">Keep the screen on during a round</string>
+    <string name="screen_awake_hint">Also applies to stocktaking, the sitter sheet and mixing.</string>
+</resources>

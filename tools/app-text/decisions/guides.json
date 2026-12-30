@@ -1,0 +1,143 @@
+{
+  "texts": {
+    "InStikling": "same",
+    "Cutting_InApp": "same",
+    "SemiHydro_InApp": {
+      "web": "adbaa072fabb",
+      "en": [
+        [
+          "in the More menu on a plant's page",
+          "under Pot in the menu on a plant's page"
+        ]
+      ],
+      "da": [
+        [
+          "i menuen med flere valg på plantens side",
+          "under Potte i menuen på plantens side"
+        ]
+      ]
+    },
+    "Wick_InApp": "same",
+    "Mix_InApp": "same",
+    "Check_InApp": {
+      "web": "121bc3faa891",
+      "en": [
+        [
+          "A check with nothing found can be logged from a plant's menu. ",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          "Et tjek hvor der ikke blev fundet noget, kan logges fra plantens menu. ",
+          ""
+        ]
+      ]
+    },
+    "Thrips_InApp": "same",
+    "Mites_InApp": {
+      "web": "a035d3b3a749",
+      "en": [
+        [
+          "so the trap is behind a small link on the case",
+          "so you don't need one for them"
+        ]
+      ],
+      "da": [
+        [
+          "så fælden ligger bag et lille link på sagen",
+          "så dem behøver du ikke en fælde til"
+        ]
+      ]
+    },
+    "Gnats_InApp": "same",
+    "Mealy_InApp": "same",
+    "Scale_InApp": "same",
+    "Aphids_InApp": "same",
+    "Whitefly_InApp": "same",
+    "Aroids_InApp": "same",
+    "Begonias_InApp": "same",
+    "Brom_Air2": "same",
+    "Brom_InApp": {
+      "web": "c304b400c9ac",
+      "en": [
+        [
+          " The flowering log under More on the plant's page keeps when it flowered.",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          " Blomstringsloggen under \"Mere\" på plantens side gemmer hvornår den blomstrede.",
+          ""
+        ]
+      ]
+    },
+    "Succ_Look5": "same",
+    "Succ_InApp": {
+      "web": "d87409bd5948",
+      "en": [
+        [
+          "Set the growing season to Rests in winter under What it likes",
+          "Set Growing season to \"Grows in summer, rests in winter\" under What it likes"
+        ]
+      ],
+      "da": [
+        [
+          "Sæt vækstsæsonen til \"Hviler om vinteren\"",
+          "Sæt \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\""
+        ]
+      ]
+    },
+    "Carniv_Water": "same",
+    "Carniv_InApp": {
+      "web": "b4010f30c4a4",
+      "en": [
+        [
+          "set the growing season to Rests in winter, kept cooler",
+          "set Growing season to \"Grows in summer, rests in winter\" and How it rests to \"Kept cooler\""
+        ]
+      ],
+      "da": [
+        [
+          "sætte vækstsæsonen til \"Hviler om vinteren, holdes køligere\"",
+          "sætte \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" og \"Hvordan den hviler\" til \"Holdes køligere\""
+        ]
+      ]
+    },
+    "Ferns_Look1": "same",
+    "Ferns_Water": "same",
+    "Ferns_InApp": "same",
+    "Hoyas_InApp": {
+      "web": "a6ff97526462",
+      "en": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month.",
+      "da": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+    },
+    "Orchids_Water2": "same",
+    "Orchids_InApp": {
+      "web": "916d25a97b5e",
+      "en": [
+        [
+          "The flowering log under More on the plant's page keeps spikes, flowers and when it's done, and after two years says when it usually starts.",
+          "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month."
+        ]
+      ],
+      "da": [
+        [
+          "Blomstringsloggen under \"Mere\" på plantens side gemmer blomsterstilke, blomster og hvornår den er afblomstret, og efter to år siger den hvornår den som regel begynder.",
+          "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+        ]
+      ]
+    },
+    "Prayer_Water": "same",
+    "Prayer_InApp": {
+      "web": "a8aba8f72d06",
+      "leave": "The app doesn't have this yet."
+    },
+    "TrackFromList": {
+      "web": "0fb6d84fac10",
+      "en": "To follow a move, open the menu on the plant's page and pick \"Moving to semi-hydro\" under Pot.",
+      "da": "Vil du følge en flytning, så åbn menuen på plantens side og vælg \"Skifter til semi-hydro\" under Potte."
+    }
+  }
+}

@@ -269,8 +269,8 @@ internal fun <T> Chips(
 
 /** A label above a group of choices or a field. */
 @Composable
-internal fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+internal fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable

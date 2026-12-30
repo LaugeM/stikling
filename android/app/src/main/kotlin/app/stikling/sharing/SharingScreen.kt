@@ -1,5 +1,6 @@
 package app.stikling.sharing
 
+import app.stikling.LocalMenuLabel
 import android.content.ActivityNotFoundException
 import androidx.core.net.toUri
 import android.content.ClipData
@@ -222,7 +223,7 @@ private fun SharingContent(active: ActiveRecords, back: () -> Unit, id: String?,
     val page = data?.pages?.find { it.id == selected }
     BackHandler(enabled = page != null) { select(null) }
     key(selected) { SharingPage(if (error != 0 && data != null) stringResource(error, MAX_SHARED_PAGES) else null) {
-        BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) R.string.more else R.string.back),
+        BackButton(stringResource(if (page != null) R.string.publish_title else if (id == null) LocalMenuLabel.current else R.string.back),
             { if (page != null) select(null) else back() })
         Title(stringResource(if (id == null) R.string.publish_title else R.string.publish_link))
         Muted(stringResource(R.string.publish_intro))

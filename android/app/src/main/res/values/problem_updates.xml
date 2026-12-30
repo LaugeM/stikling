@@ -1,0 +1,18 @@
+<resources>
+    <!-- The updates on a problem. The wording is the web app's, except for problems_update_gone, which only the app has. -->
+    <string name="problems_photo_to_add">Photo to add</string>
+    <string name="problems_update_change">Change this update</string>
+    <string name="problems_update_delete">Delete update</string>
+    <string name="problems_update_delete_ask">Delete this update?</string>
+    <string name="problems_update_delete_ask_photos">Delete this update? Its photos stay on the plant\'s history.</string>
+    <string name="problems_update_gone">That update doesn\'t exist or was deleted.</string>
+    <string name="problems_update_before_problem">An update can\'t be before the problem started.</string>
+    <string name="problems_update_in_future">That date is in the future.</string>
+    <string name="problems_update_look_again_after">Look again after the update.</string>
+    <string name="newer_gone_problem">The problem was deleted too. It comes back together with this, but its other updates don\'t.</string>
+    <!-- Beside the pests and problems under More -->
+    <plurals name="problems_open_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
+</resources>

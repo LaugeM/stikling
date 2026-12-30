@@ -5,7 +5,6 @@ import app.stikling.receiving.ReceiveActivity
 import app.stikling.receiving.receivedToken
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -98,6 +97,8 @@ import app.stikling.plantform.UnsavedFormsDialog
 import app.stikling.plantform.rememberUnsavedForms
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
+import app.stikling.problems.Pages as ProblemPages
+import app.stikling.problems.PestsRow
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
@@ -128,7 +129,7 @@ import app.stikling.today.TodayViewModel
 import app.stikling.today.rowPhotos
 import kotlinx.coroutines.delay
 
-class MainActivity : ComponentActivity() {
+class MainActivity : StiklingActivity() {
     // A tapped link that hasn't been opened yet, also one that can't be read.
     private var received by mutableStateOf<String?>(null)
 
@@ -230,7 +231,13 @@ class MainActivity : ComponentActivity() {
                 allowed = notificationsAllowed(applicationContext)
                 notifications?.refresh()
             }
-            StiklingTheme(dynamicColor = systemColours) { CompositionLocalProvider(LocalUnits provides units) {
+            LaunchedEffect(active, personalSettings?.ui) {
+                if (active != null) app.look.follow(active, personalSettings?.ui)
+            }
+            StiklingTheme(dynamicColor = systemColours) { CompositionLocalProvider(
+                LocalUnits provides units,
+                LocalKeepScreenOn provides (personalSettings?.ui?.page?.keepScreenOn ?: true),
+            ) {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()
@@ -497,9 +504,13 @@ internal fun StiklingApp(
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     // The list on screen was opened from a figure on Your collection, so Back leads there again
     var fromCollection by rememberSaveable { mutableStateOf(false) }
+    var returnToToday by rememberSaveable { mutableStateOf(false) }
     fun openMore(page: MoreDestination) {
         fromCollection = false
-        if (current != Tab.More) covered.removeState(Tab.More.name)
+        if (current != Tab.More) {
+            returnToToday = current == Tab.Today && (page == MoreDestination.Sitter || page is WeekPage || page == YearDestination)
+            covered.removeState(Tab.More.name)
+        }
         if (page is MoreDestination.Away) awayNavId++
         more.push(page)
         current = Tab.More
@@ -507,7 +518,10 @@ internal fun StiklingApp(
     fun closeMore() {
         val page = more.current
         more.pop()
-        if (page is MoreDestination.Away && page.fromToday) current = Tab.Today
+        if (page is MoreDestination.Away && page.fromToday || returnToToday && more.current == null) {
+            returnToToday = false
+            current = Tab.Today
+        }
     }
     fun selectTab(tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false, page: MoreDestination? = null) {
         val allPlants = figure && tab == Tab.Plants
@@ -531,6 +545,7 @@ internal fun StiklingApp(
             if (newPlant) addPlant = true
             if (newPropagation) startPropagation = true
             searchOpen = false
+            returnToToday = false
             more.clear()
             page?.let(more::push)
             fromCollection = figure
@@ -622,9 +637,9 @@ internal fun StiklingApp(
         ) {
             HorizontalDivider()
             // A plant's page can also be open from the search, which would otherwise stay on top
-            // An order on Today opens on top of it. Another page is a case or a problem.
+            // Open linked records over Today. Cases and problems use their own stack.
             fun openProblems(page: String) {
-                if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("breeding:")) {
+                if (page.startsWith("order:") || page.startsWith("plant:") || page.startsWith("propagation:") || page.startsWith("breeding:")) {
                     todayPagesIn = collection.space.id
                     todayPages = listOf(page)
                     return
@@ -640,7 +655,7 @@ internal fun StiklingApp(
                     problems = page
                 }
             }
-            val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
+            val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
@@ -668,6 +683,7 @@ internal fun StiklingApp(
                         // Keep the menu while a page covers it. Entering More from another tab
                         // starts a fresh tab, including this holder and the menu's scroll position.
                         val menu = rememberSaveableStateHolder()
+                        val reading = rememberReadingPages()
                         val settingsState = "settings|${collection.space.owner.name}|${collection.space.id}|${sync.active?.role?.name}"
                         when {
                             current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
@@ -686,12 +702,16 @@ internal fun StiklingApp(
                                     todayPagesIn = collection.space.id
                                     todayPages = listOf("place-after-move:")
                                 }) else null
+                                val openWeek: (() -> Unit)? = if (sync.active?.canLog == true) ({
+                                    openMore(WeekPage(kotlin.uuid.Uuid.random().toString()))
+                                }) else null
                                 val canEdit = sync.active?.canEdit != false
                                 val awayActions = sync.active?.let { owner ->
                                     onImBack?.let { imBack ->
                                         object : TodayAwayActions {
                                             override val canEdit = owner.canEdit
                                             override val state = awayState
+                                            override val sitter = { openMore(MoreDestination.Sitter) }
                                             override fun imBack() = imBack(owner)
                                             override fun change(stretchId: String?) = openMore(MoreDestination.Away(fromToday = true, editId = stretchId))
                                         }
@@ -727,7 +747,7 @@ internal fun StiklingApp(
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
-                                            onPlaceAfterMove = placeAfterMove)
+                                            onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -736,7 +756,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
                                     collection = sync.active?.space?.id, comingBack = comingBackActions, onStocktake = openStocktake,
-                                    onPlaceAfterMove = placeAfterMove)
+                                    onPlaceAfterMove = placeAfterMove, onWeek = openWeek, onYear = { openMore(YearDestination) })
                             }
                             sync.active == null && (current != Tab.More || more.current is MoreDestination.CollectionPage) ->
                                 CollectionUnavailable(sync)
@@ -749,12 +769,13 @@ internal fun StiklingApp(
                                 null -> menu.SaveableStateProvider("menu") {
                                     // Settings keeps its place under a page opened from it, and starts over from the menu.
                                     LaunchedEffect(settingsState) { menu.removeState(settingsState) }
+                                    reading.Close()
                                     MorePage(
                                         account, signIn, sync, refresh,
                                         onOpen = ::openMore,
                                         removal = removal,
                                         photos = photos,
-                                        onOpenProblems = { problems = "" },
+                                        pests = { PestsRow(collection) { problems = "" } },
                                     )
                                 }
                                 MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)
@@ -779,17 +800,26 @@ internal fun StiklingApp(
                                         notifications = notificationSettings,
                                     )
                                 }
+                                is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore) { entry ->
+                                    if (!entry.canOpen(sync.active)) null
+                                    else entry.page?.let { page -> { openMore(page()) } }
+                                        ?: { problems = "" }.takeIf { entry.title == R.string.problems_pests_title }
+                                })
                                 is MoreDestination.CollectionPage -> {
                                     // Keep drafts across role changes. The keys must also match after a process restart.
                                     val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
-                                    key(collection.space.owner.name, collection.space.id, route) {
-                                        destination.Content(MorePageContext(
-                                            collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
-                                            addPlant = { selectTab(Tab.Plants, newPlant = true) },
-                                            addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
-                                            showPlants = { selectTab(Tab.Plants, figure = true) },
-                                            showPropagations = { selectTab(Tab.Propagate, figure = true) },
-                                        ))
+                                    val menuLabel = if (more.previous is MoreDestination.ReadingPage) R.string.back else R.string.more
+                                    CompositionLocalProvider(LocalMenuLabel provides menuLabel) {
+                                        key(collection.space.owner.name, collection.space.id, route) {
+                                            destination.Content(MorePageContext(
+                                                collection, checkNotNull(sync.active), ::closeMore, ::openMore, more.previous, awayNavId,
+                                                addPlant = { selectTab(Tab.Plants, newPlant = true) },
+                                                addBatch = { selectTab(Tab.Propagate, newPropagation = true) },
+                                                rootFromToday = returnToToday && more.previous == null,
+                                                showPlants = { selectTab(Tab.Plants, figure = true) },
+                                                showPropagations = { selectTab(Tab.Propagate, figure = true) },
+                                            ))
+                                        }
                                     }
                                 }
                             }
