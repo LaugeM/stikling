@@ -158,6 +158,32 @@ class GrowingPagesTest {
     }
 
     @Test
+    fun aMonthIsSavedOnlyWhenBothItsPartsArePicked() {
+        save(plant())
+        Restart(ui).show(app, page)
+        menu()
+        tap("Flowering")
+        tap("Add a past flowering")
+        await(button("Month"))
+        ui.onAllNodes(button("Month"))[0].performScrollTo().performClick()
+        val last = (LocalDate.now().year - 1).toString()
+        val year = hasText("Year") and hasClickAction()
+        await(year)
+        ui.onNode(year).performScrollTo().performClick()
+        await(hasText(last) and isSelectable())
+        ui.onNode(hasText(last) and isSelectable()).performClick()
+        await(year and hasText(last))
+        ui.onAllNodes(hasText("Add") and hasClickAction()).onLast().assertIsNotEnabled()
+
+        ui.onAllNodes(hasText("Month") and hasText("Not set") and hasClickAction())[0].performScrollTo().performClick()
+        await(hasText("May"))
+        ui.onNodeWithText("May").performScrollTo().performClick()
+        tap("Add")
+        gone(hasText("In flower from"))
+        assertEquals("$last-05", live("floweringMarks").single()["on"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun aLeafIsLoggedCorrectedAndRemovedInDanish() {
         save(plant())

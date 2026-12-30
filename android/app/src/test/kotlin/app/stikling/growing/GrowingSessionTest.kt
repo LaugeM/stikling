@@ -222,6 +222,27 @@ class GrowingSessionTest {
     }
 
     @Test
+    fun aLeafThatComesBackFromAnotherDevicesDeletionKeepsItsPhotos() {
+        put("photos", 40, """"plantId":"$plant","width":100,"height":200""")
+        put("timeline", 41, """"subjectType":"Plant","subjectId":"$plant","kind":"Leaf","photoIds":["${id(40)}"],"occurredAt":"2026-12-10T12:00:00Z"""")
+        put("leaves", 30, """"subjectType":"Plant","subjectId":"$plant","on":"2026-12-10","rating":"High","timelineEntryId":"${id(41)}"""")
+        val before = read()
+        assertEquals(id(40), before.photos[id(30)])
+        // What the server sends of a deleted record is only its id and dates
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(space, "leaves",
+                """{"id":"${id(30)}",$STAMPS,"deletedAt":"2026-12-11T00:00:00.0000000+00:00"}""")))
+        }
+
+        runBlocking {
+            session().editLeaf(before.leafRows.getValue(id(30)), LeafForm("2026-12-10", Variegation.Low), EditAnswers(bringBack = true))
+        }
+
+        assertEquals(id(40), read().photos[id(30)])
+        assertEquals(id(41), live("timeline").single().key.id)
+    }
+
+    @Test
     fun aPlantShowsTheLeavesOfItsCutting() {
         put("plants", 5, """"nickname":"New","fromPropagationId":"$batch","acquiredOn":"2026-12-15"""")
         put("leaves", 31, """"subjectType":"Propagation","subjectId":"$batch","on":"2026-12-10","rating":"High"""")

@@ -42,6 +42,9 @@ private val DatePrecision.length get() = when (this) {
 @Composable
 internal fun LooseDateField(label: String, value: String?, today: LocalDate, words: FloweringWords, enabled: Boolean, pick: (String?) -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(DatePrecision.Day) }
+    // A month needs both its parts, so the first one picked waits here for the other
+    var firstYear by rememberSaveable { mutableStateOf<Int?>(null) }
+    var firstMonth by rememberSaveable { mutableStateOf<Int?>(null) }
     val date = value?.let(::LooseDate)
     val precision = date?.precision ?: chosen
     fun set(day: LocalDate?, to: DatePrecision = precision) {
@@ -55,6 +58,8 @@ internal fun LooseDateField(label: String, value: String?, today: LocalDate, wor
                 DatePrecision.Year to R.string.plant_form_when_year)) {
                 PickChip(stringResource(name), precision == size, {
                     chosen = size
+                    firstYear = null
+                    firstMonth = null
                     set(date?.start, size)
                 }, enabled)
             }
@@ -63,16 +68,22 @@ internal fun LooseDateField(label: String, value: String?, today: LocalDate, wor
         if (precision == DatePrecision.Day) DayField(label, date?.let { words.days.picked(it.start, today) } ?: none,
             date?.start ?: today, today, today) { set(it) }
         else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 2) {
-            val year = date?.start?.year ?: today.year
-            fun lastMonth(year: Int) = if (year == today.year) today.month.number else 12
-            if (precision == DatePrecision.Month) Dropdown(stringResource(R.string.plant_form_when_month), date?.start?.month?.number?.toString(),
+            val byMonth = precision == DatePrecision.Month
+            val year = date?.start?.year ?: firstYear.takeIf { byMonth }
+            val month = date?.start?.month?.number ?: firstMonth
+            fun lastMonth(year: Int?) = if (year == today.year) today.month.number else 12
+            fun setMonth(year: Int?, month: Int?) {
+                if (!enabled) return
+                val both = year != null && month != null
+                firstYear = year.takeUnless { both }
+                firstMonth = month.takeUnless { both }
+                set(if (both) LocalDate(year, minOf(month, lastMonth(year)), 1) else null)
+            }
+            if (byMonth) Dropdown(stringResource(R.string.plant_form_when_month), month?.toString(),
                 listOf(null to none) + (1..lastMonth(year)).map { it.toString() to words.monthName(it) },
-                Modifier.weight(1f).widthIn(min = 140.dp)) { picked -> set(picked?.let { LocalDate(year, it.toInt(), 1) }) }
-            YearField(date?.start?.year, today, Modifier.weight(1f).widthIn(min = 120.dp)) { picked ->
-                set(picked?.let {
-                    val month = if (precision == DatePrecision.Month) date?.start?.month?.number ?: 1 else 1
-                    LocalDate(it, minOf(month, lastMonth(it)), 1)
-                })
+                Modifier.weight(1f).widthIn(min = 140.dp)) { picked -> setMonth(year, picked?.toInt()) }
+            YearField(year, today, Modifier.weight(1f).widthIn(min = 120.dp)) { picked ->
+                if (byMonth) setMonth(picked, month) else set(picked?.let { LocalDate(it, 1, 1) })
             }
         }
         if (value != null) LinkButton(stringResource(R.string.plant_form_clear), { set(null) }, enabled = enabled)

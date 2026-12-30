@@ -160,7 +160,9 @@ internal class GrowingSession(
         val was = RawRecord.read(space, RecordKinds.leaves.name, opened)
         write { context ->
             val stored = store.find(was.key)
-            LeafEdits(context, role).edit(stored, was, form, line(stored ?: was), answers)
+            // One deleted on another device names no line any more, but the one the form opened does
+            val lines = (listOfNotNull(stored, was).flatMap { line(it) }).distinctBy { it.key }
+            LeafEdits(context, role).edit(stored, was, form, lines, answers)
         }
     }
 
