@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -196,7 +197,8 @@ internal fun NameBoxes(
     nowLabel: Int = R.string.plant_form_now,
     identify: @Composable (() -> Unit) -> Unit = {},
 ) {
-    var typing by rememberSaveable { mutableStateOf<NameField?>(null) }
+    // The saver keeps a copy. Without it the state itself is kept, and the old screen clears that when it closes.
+    var typing by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
     // Read the saved field once, before the new text fields start reporting focus.
     var restoreFocus by remember { mutableStateOf(typing) }
