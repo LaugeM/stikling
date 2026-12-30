@@ -1,5 +1,6 @@
 package app.stikling.maps
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -11,7 +12,7 @@ import app.stikling.round.RoundRequest
 
 @Composable
 internal fun MapParent.label(book: MapBook?): String? = when (kind) {
-    MapParent.Kind.More -> stringResource(R.string.more)
+    MapParent.Kind.More -> stringResource(LocalMenuLabel.current)
     MapParent.Kind.Rooms -> stringResource(R.string.rooms_title)
     MapParent.Kind.Home -> stringResource(R.string.map_home_title)
     MapParent.Kind.HomeEdit -> stringResource(R.string.map_home_edit_title)

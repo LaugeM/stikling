@@ -181,9 +181,11 @@ class WeekBodyTest {
 
     @Test fun emptyCalendarShowsHelp() {
         val r = FloweringCalendarRows(emptyList(),emptyList(),5,emptyList(),emptyList())
+        var helped = false
         show { WeekBody(WeekRead(today,flowers=r),true,"en",false,"guest",false,false,false,null,
-            {},{}, {},{},{},clear={},mark={},undo={}) }
+            {},{}, {},{},{},clear={},mark={},undo={}, help = { helped = true }) }
         ui.onNodeWithText("Nothing has flowered yet").assertExists()
-        ui.onNodeWithText("More about flowering in Help").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("More about flowering in Help").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(true, helped)
     }
 }

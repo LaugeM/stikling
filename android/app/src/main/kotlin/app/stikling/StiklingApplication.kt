@@ -57,6 +57,7 @@ open class StiklingApplication : Application() {
         )
     }
     internal val names by lazy { BundledNames(appScope, assets::open) }
+    internal val texts by lazy { app.stikling.guides.AppTexts(assets::open) }
     internal val look by lazy { PersonalLook(this) }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
@@ -169,6 +170,7 @@ open class StiklingApplication : Application() {
                 photoCache.trimToHalf()
                 readRecords.clear()
                 names.clear()
+                texts.clear()
             }
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW,
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
@@ -177,11 +179,13 @@ open class StiklingApplication : Application() {
                 photoCache.evictAll()
                 readRecords.clear()
                 names.clear()
+                texts.clear()
             }
             else -> if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
                 photoCache.evictAll()
                 readRecords.clear()
                 names.clear()
+                texts.clear()
             }
         }
     }
@@ -192,6 +196,7 @@ open class StiklingApplication : Application() {
         photoCache.evictAll()
         readRecords.clear()
         names.clear()
+        texts.clear()
     }
 
     // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.

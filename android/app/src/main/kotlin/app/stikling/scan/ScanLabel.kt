@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.stikling.Announced
 import app.stikling.CollectionView
+import app.stikling.LocalMenuLabel
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.labels.ScanDecision
@@ -93,7 +94,7 @@ internal fun ScanLabel(app: StiklingApplication, view: CollectionView, back: () 
     }
     val busy = photo != null || (route != null && message == 0)
     Page {
-        BackButton(stringResource(R.string.more), back)
+        BackButton(stringResource(LocalMenuLabel.current), back)
         Title(stringResource(R.string.scan_title))
         Muted(stringResource(R.string.scan_intro))
         if (running && LocalWindowInfo.current.isWindowFocused) {

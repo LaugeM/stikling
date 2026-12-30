@@ -1,5 +1,6 @@
 package app.stikling.catalogue
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.pluralStringResource
@@ -8,7 +9,7 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.core.feeds.*
 
-@Composable internal fun RecipesScreen(view: CollectionView, backLabel: Int = R.string.more, shownId: String? = null, back: () -> Unit) =
+@Composable internal fun RecipesScreen(view: CollectionView, backLabel: Int = LocalMenuLabel.current, shownId: String? = null, back: () -> Unit) =
     CataloguePage(view,FeedCatalogue.TreatmentRecipe,back,{ui ->
         val data=ui.data.recipes!!
 

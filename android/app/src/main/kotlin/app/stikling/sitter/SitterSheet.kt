@@ -1,6 +1,7 @@
 package app.stikling.sitter
 
 import app.stikling.KeepScreenOn
+import app.stikling.LocalMenuLabel
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -254,7 +255,7 @@ internal fun SitterSheet(
         ) {
             if (field == null)
                 BackButton(
-                    stringResource(if (fromToday) R.string.back else if (fromAway) R.string.away_title else R.string.more),
+                    stringResource(if (fromToday) R.string.back else if (fromAway) R.string.away_title else LocalMenuLabel.current),
                     onBack,
                 )
             Title(stringResource(R.string.sitter_sheet_away_sitter_sheet))

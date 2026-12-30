@@ -1,5 +1,6 @@
 package app.stikling.treatments
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -149,7 +150,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
     }
 
     Page {
-        BackButton(stringResource(if (catalogue) R.string.more else R.string.treatment_plans_tick_back_to_case), leave)
+        BackButton(stringResource(if (catalogue) LocalMenuLabel.current else R.string.treatment_plans_tick_back_to_case), leave)
         if (saveError && planBox == null) ErrorLine(stringResource(R.string.problems_app_save_failed))
         when {
             readError -> ReadError { attempt++ }

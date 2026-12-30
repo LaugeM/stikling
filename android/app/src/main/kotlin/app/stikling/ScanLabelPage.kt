@@ -13,7 +13,7 @@ internal data object ScanLabelPage : MoreDestination.CollectionPage {
         val app = LocalContext.current.applicationContext as StiklingApplication
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         if (pages.isEmpty()) ScanLabel(app, context.collection, context.back) { pages = listOf(it) }
-        else OpenPages(app, context.collection, pages, R.string.more) {
+        else OpenPages(app, context.collection, pages, LocalMenuLabel.current) {
             if (it.isEmpty()) context.back() else pages = it
         }
     }

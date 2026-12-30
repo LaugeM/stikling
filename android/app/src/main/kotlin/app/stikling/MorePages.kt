@@ -2,6 +2,7 @@ package app.stikling
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import app.stikling.away.AwayScreen
 import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.orders.OrdersScreen
@@ -32,10 +33,16 @@ internal data class MoreEntry(
     @StringRes val title: Int,
     val editorOnly: Boolean = false,
     val logOnly: Boolean = false,
-    val page: (() -> MoreDestination.CollectionPage)? = null,
+    val page: (() -> MoreDestination)? = null,
 ) {
-    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination.CollectionPage, editorOnly: Boolean = false) :
+    constructor(group: MoreGroup, @StringRes title: Int, page: MoreDestination, editorOnly: Boolean = false) :
         this(group, title, editorOnly, page = { page })
+
+    fun isFor(active: ActiveRecords?) = (!editorOnly || active?.canEdit == true) && (!logOnly || active?.canLog == true)
+
+    /** Like [isFor], for a link in a text. While no collection is open, only the pages that need none have one. */
+    fun canOpen(active: ActiveRecords?) = isFor(active) &&
+        (active != null || page?.invoke().let { it is MoreDestination.ReadingPage || it == MoreDestination.Settings })
 }
 
 internal val moreEntries = listOf(
@@ -72,6 +79,9 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Supplies, R.string.feeds_feeds_title, CataloguePageDestination(CatalogueDestination.Feeds)),
     MoreEntry(MoreGroup.LookUp, R.string.dictionary_title, PlantDictionaryPage),
     MoreEntry(MoreGroup.LookUp, R.string.plant_names_title, PlantNamesPage),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_guides, GuidesPage),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_help, HelpPage),
+    MoreEntry(MoreGroup.LookUp, R.string.guides_help_whats_new, WhatsNewPage),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_care_title, MoreDestination.CareKinds, editorOnly = true),
     MoreEntry(MoreGroup.Settings, R.string.ci_title, MoreDestination.CareIntervals),
     MoreEntry(MoreGroup.Settings, R.string.own_kinds_measure_title, MoreDestination.MeasureKinds, editorOnly = true),
@@ -79,6 +89,12 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Settings, R.string.publish_title, PublicDestination),
     MoreEntry(MoreGroup.Settings, R.string.tidy_up_title, MoreDestination.Tidy, editorOnly = true),
 )
+
+/**
+ * What a back button says on a page that leaves for the More menu. A page opened from Help, What's new or a guide goes
+ * back there instead, so there it only says Back.
+ */
+internal val LocalMenuLabel = compositionLocalOf { R.string.more }
 
 internal class MorePageContext(
     val collection: CollectionView,
@@ -109,6 +125,12 @@ internal sealed interface MoreDestination {
         @Composable fun Content(context: MorePageContext)
     }
 
+    /** Text that comes with the app. It needs no collection, and stays open when another one is opened. */
+    @Serializable
+    sealed interface ReadingPage : MoreDestination {
+        @Composable fun Content(context: ReadingContext)
+    }
+
     @Serializable data object TreatmentPlans : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             TreatmentRoute(active, collection.revision, "plans", back)
@@ -136,13 +158,13 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Stocktake : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            StocktakeScreen(collection, active, R.string.more, back = back)
+            StocktakeScreen(collection, active, LocalMenuLabel.current, back = back)
         }
     }
 
     @Serializable data object Tidy : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            val parent = if (previous == Settings) R.string.settings else R.string.more
+            val parent = if (previous == Settings) R.string.settings else LocalMenuLabel.current
             TidyScreen(collection, parent, back) { view, returnToTidy ->
                 RemovedScreen(view, R.string.tidy_up_title, returnToTidy)
             }
@@ -169,7 +191,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Orders : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            OrdersScreen(collection, active, onBack = back, backLabel = R.string.more)
+            OrdersScreen(collection, active, onBack = back, backLabel = LocalMenuLabel.current)
         }
     }
 
@@ -181,7 +203,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Pots : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            PotsScreen(collection, onBack = back, backLabel = R.string.more)
+            PotsScreen(collection, onBack = back, backLabel = LocalMenuLabel.current)
         }
     }
 

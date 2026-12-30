@@ -4,6 +4,8 @@ The guides are short how-tos built into the app, at `/guides`. They work offline
 
 Part (a): taking a cutting, moving a plant to semi-hydro, watering through a wick, mixing soil. Part (b): checking for pests, and a guide for each pest a case can be for. Part (c): a guide for each of nine plant groups (aroids, begonias, bromeliads and air plants, cacti and succulents, carnivorous plants, ferns, hoyas, orchids, prayer plants). The structure is in `Stikling.Core/Guides/GuideBook.cs`, the English and Danish in `Stikling.Web/Resources/Guides.resx` and `Guides.da.resx`, and the guides are at `/guides`.
 
+The Android app shows the same guides, made from the same text. After a change to a guide, follow [tools/app-text](../../tools/app-text/README.md). `AppTextTests` fails until that is done.
+
 In the app a line marked *growers* says "many growers" or "some growers" in the words of the line itself, and a line from a maker says who, like "COMPO says". The sources of a guide are listed at its end.
 
 ## The page (shape confirmed Nov 6)

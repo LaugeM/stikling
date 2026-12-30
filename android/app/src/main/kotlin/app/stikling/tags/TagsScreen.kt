@@ -1,5 +1,6 @@
 package app.stikling.tags
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -97,7 +98,7 @@ internal fun TagsScreen(collection: CollectionView, active: ActiveRecords, onBac
     }
     LazyColumn(Modifier.fillMaxSize().testTag("tags-page"), state = list, contentPadding = PaddingValues(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Row(line) { BackButton(stringResource(R.string.more), onBack, !busy) } }
+        item { Row(line) { BackButton(stringResource(LocalMenuLabel.current), onBack, !busy) } }
         item { Row(line) { Title(stringResource(R.string.plant_form_tags)) } }
         if (!active.canEdit) {
             item {
