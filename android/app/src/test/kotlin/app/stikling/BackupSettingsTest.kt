@@ -107,6 +107,30 @@ class BackupSettingsTest {
         assertEquals("two", picked)
     }
 
+    private val defaults = listOf(
+        Membership("one", "My plants", CollectionRole.Editor, isOwner = true),
+        Membership("two", "My plants", CollectionRole.Helper, ownerName = "Anna"),
+        Membership("three", "My plants", CollectionRole.Viewer, ownerName = "Jens"),
+        Membership("four", "Greenhouse", CollectionRole.Viewer, ownerName = "Bo"),
+    )
+
+    private fun showDefaults(vararg names: String) {
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { androidx.compose.foundation.layout.Column { CollectionSwitcher(defaults, "one") {} } } }
+        }
+        for (name in names) app.onNodeWithText(name).assertIsDisplayed()
+        app.onNodeWithText("My plants").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSwitcherCallsADefaultNameByWhoseItIs() =
+        showDefaults("Your plants", "Anna's plants", "Jens's plants", "Greenhouse")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theSwitcherCallsADefaultNameByWhoseItIsInDanish() =
+        showDefaults("Dine planter", "Annas planter", "Jens' planter", "Greenhouse")
+
     private val english = "This backup also holds things this version of the app doesn't know. They are left out. " +
         "Keep the file, and restore it again after you have updated the app."
     private val danish = "Sikkerhedskopien indeholder også noget som denne version af appen ikke kender. Det bliver " +

@@ -17,6 +17,7 @@ import app.stikling.BuildConfig
 import app.stikling.DeviceAppearancePreferences
 import app.stikling.R
 import app.stikling.StiklingTheme
+import app.stikling.collectionName
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncHttpException
 import app.stikling.problems.*
@@ -46,7 +47,7 @@ internal fun findInvite(text: String?): String? =
     linkPattern.findAll(text.orEmpty()).firstNotNullOfOrNull { inviteToken(it.value.trimEnd('.', ',', ';', ':', '!', '?', '*')) }
 
 internal class Preview(val collection: String, val by: String?, val role: CollectionRole, val manages: Boolean,
-                       val plants: Int, val cuttings: Int)
+                       val plants: Int, val cuttings: Int, val owner: String? = null)
 
 internal suspend fun previewInvite(client: HttpClient, token: String): Preview? {
     require(validInviteToken(token))
@@ -59,7 +60,8 @@ internal suspend fun previewInvite(client: HttpClient, token: String): Preview? 
     val data = JSONObject(response.bodyAsText())
     return Preview(data.getString("collectionName"), data.optString("invitedByName").takeUnless { data.isNull("invitedByName") },
         CollectionRole.entries.find { it.name.equals(data.getString("role"), true) } ?: CollectionRole.Viewer,
-        data.getBoolean("managesPeople"), data.getInt("plants"), data.getInt("cuttings"))
+        data.getBoolean("managesPeople"), data.getInt("plants"), data.getInt("cuttings"),
+        data.optString("ownerName").takeUnless { data.isNull("ownerName") })
 }
 
 // /invites/{token}/accept only takes a browser session. Target a browser explicitly so our own
@@ -131,7 +133,8 @@ internal fun JoinPreview(
         if (error == 0) Muted(stringResource(R.string.people_wait))
         return
     }
-    Heading(details.collection)
+    // Someone who hasn't joined yet doesn't own it.
+    Heading(collectionName(details.collection, isOwner = false, ownerName = details.owner))
     details.by?.let { Body(stringResource(R.string.people_by, it)) }
     if (details.plants + details.cuttings > 0) Body(stringResource(R.string.people_counts, details.plants, details.cuttings))
     Body(roleLabel(details.role, details.manages))

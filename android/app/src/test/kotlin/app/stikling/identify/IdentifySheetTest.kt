@@ -5,10 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.testStatus
+import app.stikling.today.TodayRecords.id
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -57,10 +63,43 @@ class IdentifySheetTest {
     }
 
     @Test
+    fun onePhotoIsReadAsPhotoOnce() {
+        openWithPhotos("2026-05-03T12:00:00Z")
+        ui.onNodeWithContentDescription("Photo").assertHasClickAction()
+    }
+
+    @Test
+    fun severalPhotosAreToldApartByNumberAndDate() {
+        openWithPhotos("2026-05-03T12:00:00Z", "2026-05-01T12:00:00Z")
+        ui.onNodeWithContentDescription("Photo 1, taken on 3 May 2026").assertHasClickAction()
+        ui.onNodeWithContentDescription("Photo 2, taken on 1 May 2026").assertHasClickAction()
+    }
+
+    /** The sheet of a plant with a saved photo from each of [taken], whose files aren't on the phone. */
+    private fun openWithPhotos(vararg taken: String) {
+        val app = ui.activity.application as StiklingApplication
+        val editor = ActiveRecords(Login(id(7)), id(7), id(8), CollectionRole.Editor)
+        app.testStatus().value = app.testStatus().value.copy(active = editor)
+        val photos = taken.mapIndexed { index, at ->
+            "photos" to """{"id":"${id(100 + index)}","subjectId":"${id(1)}","subjectType":"Plant","takenAt":"$at"}"""
+        }
+        runBlocking {
+            app.records.open().saveLocal((photos + ("plants" to """{"id":"${id(1)}","nickname":"Fern"}"""))
+                .map { RawRecord.read(editor.space, it.first, it.second) })
+        }
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { IdentifyButton(id(1), SubjectType.Plant) {} } }
+        }
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Find the name from a photo").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Find the name from a photo").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Or use a photo you already have here").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun aSignedOutFormExplainsBeforeAnyPhotoIsChosen() {
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                StiklingTheme { IdentifyButton(app.stikling.today.TodayRecords.id(1), SubjectType.Plant) {} }
+                StiklingTheme { IdentifyButton(id(1), SubjectType.Plant) {} }
             }
         }
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Find the name from a photo").fetchSemanticsNodes().isNotEmpty() }

@@ -285,10 +285,11 @@ class LocalRemovalTest {
     fun aCollectionTheAccountCannotOpenStopsTheRemoval() = runBlocking {
         synced()
         directory(
-            Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true),
+            Membership(id(3), "Home", CollectionRole.Editor),
+            Membership(id(4), "Work", CollectionRole.Viewer, gone = true, ownerName = "Anna"),
             Membership(id(6), "Empty", CollectionRole.Viewer, gone = true),
         )
-        checkRefused(Waiting(gone = listOf(Gone("Work", photos = 3))))
+        checkRefused(Waiting(gone = listOf(Gone("Work", photos = 3, ownerName = "Anna"))))
         directory(Membership(id(3), "Home", CollectionRole.Editor))
         checkRefused(Waiting(gone = listOf(Gone(null, photos = 3))))
     }

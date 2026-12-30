@@ -40,6 +40,23 @@ class SyncGoldenVectorsTest {
     }
 
     @Test
+    fun collectionNames() = cases("collection-names") { name, input, result ->
+        val collection = input.text("name")
+        val isOwner = input.getValue("isOwner").jsonPrimitive.boolean
+        val expected = result.jsonObject
+        fun check(label: CollectionLabel, of: String) {
+            val written = expected.getValue(of).jsonObject
+            assertEquals(written.text("kind"), label.kind.name, "$name, $of")
+            assertEquals(written.text("text"), label.text, "$name, $of")
+            val owners = label.text.takeIf { label.kind == CollectionLabelKind.Owners }
+            assertEquals(written["possessive"].string, owners?.let { possessive(it, input.text("language")) }, "$name, $of")
+        }
+        check(collectionLabel(collection, isOwner, input["ownerName"].string), "listed")
+        check(copyLabel(collection, input.getValue("yours").jsonPrimitive.boolean, isOwner,
+            input["ownerName"].string, input["personName"].string), "copy")
+    }
+
+    @Test
     fun limitsAndNames() = cases("sync-rules") { name, _, result ->
         val expected = result.jsonObject
         assertEquals(expected.getValue("maxAheadSeconds").jsonPrimitive.long, SyncRules.maxAhead.inWholeSeconds, name)
