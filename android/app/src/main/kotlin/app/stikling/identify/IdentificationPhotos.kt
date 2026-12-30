@@ -17,12 +17,25 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
 // Separate from photo-camera, whose surviving files the app automatically adds to the inbox.
-internal fun cleanIdentificationFiles(cache: File, started: Long) {
-    File(cache, "identify").listFiles()?.filter { it.lastModified() < started }?.forEach { it.delete() }
+private fun folder(cache: File) = File(cache, "identify")
+
+/** Everything, when the person it belongs to is gone or nothing can still be waiting for it. */
+internal fun cleanIdentificationFiles(cache: File, before: Long) {
+    folder(cache).walkBottomUp().filter { it.isFile && it.lastModified() < before }.forEach { it.delete() }
 }
 
-internal fun cameraFile(cache: File) =
-    File(File(cache, "identify").apply { mkdirs() }, "${Uuid.random()}.jpg").apply { check(createNewFile()) }
+/** The copies the last process left. A photo from the camera stays, since the screen Android saved can still ask for it. */
+internal fun cleanIdentificationCopies(cache: File, before: Long) {
+    folder(cache).listFiles()?.filter { it.isFile && it.lastModified() < before }?.forEach { it.delete() }
+}
+
+private fun newFile(folder: File) = File(folder.apply { mkdirs() }, "${Uuid.random()}.jpg").apply { check(createNewFile()) }
+
+/** For a copy this process makes and is done with itself. */
+internal fun cameraFile(cache: File) = newFile(folder(cache))
+
+/** For the camera to write in. Its answer can come to a later process. */
+internal fun cameraShot(cache: File) = newFile(File(folder(cache), "camera"))
 
 internal suspend fun StiklingApplication.savedPictures(target: PhotoTarget): List<PlantPicture> = withContext(Dispatchers.IO) {
     val reader = RecordReader(TimeZone.currentSystemDefault())

@@ -24,6 +24,7 @@
     <string name="identify_consent">Når du tager eller vælger et billede, sender Stikling det uden stedoplysninger til Pl@ntNet via sin server. Ingen af dem gemmer billedet. Du har 10 forsøg om dagen. Der er 500 i alt om dagen.</string>
     <string name="identify_save">Navnet kunne ikke gemmes. Tjek, om det er ændret, og prøv igen.</string>
     <string name="identify_keep_failed">Billedet kunne ikke beholdes. Du kan stadig vælge navnet uden det.</string>
+    <string name="identify_keep_later">Der var ikke plads til at tilføje billedet. Det er gemt og ligger under Tilføj billeder, når Stikling er startet igen. Du kan stadig vælge navnet.</string>
     <string name="identify_kept_photo">Billede, der beholdes på planten</string>
     <string name="identify_kept_hint">Billedet kommer med, når du gemmer formularen.</string>
 </resources>

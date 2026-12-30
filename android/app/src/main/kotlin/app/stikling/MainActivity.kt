@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && startedOnTop()) return finish()
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        if (savedInstanceState == null) app.clearLeftIdentificationPhotos()
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
         if (savedInstanceState != null) {
             round = RoundVisit.restore(savedInstanceState.getBundle(KEY_ROUND))

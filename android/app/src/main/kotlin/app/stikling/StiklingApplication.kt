@@ -110,6 +110,11 @@ open class StiklingApplication : Application() {
             ?.forEach { it.deleteRecursively() }
     }
 
+    /** For a start with no saved screen: no camera can still be answering about a photo an earlier process asked for. */
+    internal fun clearLeftIdentificationPhotos() {
+        appScope.launch(Dispatchers.IO) { app.stikling.identify.cleanIdentificationFiles(cacheDir, started) }
+    }
+
     private var fontScale = 0f
 
     override fun onCreate() {
@@ -118,7 +123,7 @@ open class StiklingApplication : Application() {
         ReminderNotification.createChannel(this)
         sync
         val started = System.currentTimeMillis()
-        appScope.launch(Dispatchers.IO) { app.stikling.identify.cleanIdentificationFiles(cacheDir, started) }
+        appScope.launch(Dispatchers.IO) { app.stikling.identify.cleanIdentificationCopies(cacheDir, started) }
         appScope.launch(Dispatchers.IO) { SheetCopy.clean(noBackupFilesDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.orders.cleanOrderCopies(cacheDir) }
         appScope.launch(Dispatchers.IO) { app.stikling.labels.cleanLabelCopies(cacheDir) }

@@ -1,5 +1,6 @@
 package app.stikling.identify
 
+import android.net.Uri
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -32,6 +33,7 @@ import app.stikling.account.SignIn
 import app.stikling.core.care.SubjectType
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RawRecord
+import app.stikling.edits.sheetOwner
 import app.stikling.photos.*
 import app.stikling.plants.PagePhotos
 import java.io.File
@@ -48,20 +50,72 @@ internal fun IdentifyButton(
     formPhotos: PhotoTarget? = null,
     save: SaveSuggestion? = null, fill: ((Suggestion) -> Unit)? = null,
 ) {
-    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return
+    identification(id, type, formPhotos, save, fill)?.invoke()
+}
+
+/**
+ * A name from a photo for one plant or propagation. The sheet is composed here, so call it where it stays on the screen,
+ * not in a list, or a turn of the phone closes it. Gives the button that opens it, or null for someone who can't use it.
+ */
+@Composable
+internal fun identification(
+    id: String, type: SubjectType, formPhotos: PhotoTarget? = null,
+    save: SaveSuggestion? = null, fill: ((Suggestion) -> Unit)? = null,
+): (@Composable () -> Unit)? {
+    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return null
     val status by app.sync.state.collectAsStateWithLifecycle()
-    val active = status.active?.takeIf { it.canEdit } ?: return
-    val target = PhotoTarget(active.space, type, id)
-    var open by rememberSaveable(id, active.space.id) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) {
-        Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.identify_button))
-    }
-    if (open) key(target, active) {
-        IdentifySheet(app, active, target, formPhotos, save, fill) { open = false }
+    val active = status.active?.takeIf { it.canEdit } ?: return null
+    return key(type, id) {
+        // Saved with the screen, so the sheet and its photo come back when Android stopped the app behind the camera.
+        // Both are only for the same plant or propagation, collection and person. The sign-in itself is a new object then.
+        val owner = active.copy(role = null).sheetOwner
+        var openFor by rememberSaveable { mutableStateOf<String?>(null) }
+        var shot by rememberSaveable { mutableStateOf<String?>(null) }
+        var taken by rememberSaveable { mutableStateOf<String?>(null) }
+        var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+        // Outside the sheet, whose place in the screen is another one in each process
+        val camera = rememberLauncherForActivityResult(TakeOnePicture()) { ok ->
+            val file = shot?.let(::File) ?: return@rememberLauncherForActivityResult
+            shot = null
+            if (ok && openFor == owner) taken = file.path else file.delete()
+        }
+        val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+            if (uri != null && openFor == owner) chosen = uri.toString()
+        }
+        if (openFor != null && openFor != owner) SideEffect { openFor = null }
+        if (openFor == owner) {
+            val target = PhotoTarget(active.space, type, id)
+            val sources = PhotoSources(
+                taken, chosen, received = { taken = null; chosen = null },
+                take = { file ->
+                    shot = file.path
+                    camera.launch(FileProvider.getUriForFile(app, PhotoInbox.authority(app), file))
+                },
+                choose = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+            )
+            key(target, active) {
+                IdentifySheet(app, active, target, formPhotos, save, fill, sources) {
+                    openFor = null
+                    taken = null
+                    chosen = null
+                }
+            }
+        }
+        val button: @Composable () -> Unit = {
+            TextButton(onClick = { openFor = owner }) {
+                Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.identify_button))
+            }
+        }
+        button
     }
 }
+
+/** The camera and the gallery as the sheet sees them, with what one of them came back with until the sheet has it. */
+private class PhotoSources(
+    val taken: String?, val chosen: String?, val received: () -> Unit, val take: (File) -> Unit, val choose: () -> Unit,
+)
 
 /** A rotation must not cost a second request. No image or response goes into saved state. */
 internal class IdentificationSession : ViewModel() {
@@ -71,7 +125,8 @@ internal class IdentificationSession : ViewModel() {
     /** The new photo the answer is about. Its file goes with it. */
     val fresh = mutableStateOf<OriginalPhoto?>(null)
     val keep = mutableStateOf(false)
-    val keepFailed = mutableStateOf(false)
+    /** What to say when the photo couldn't be kept with the name. */
+    val notKept = mutableStateOf<Int?>(null)
     val saving = mutableStateOf(false)
     /** What was chosen, once everything about it is saved and the sheet can close. */
     val picked = mutableStateOf<Suggestion?>(null)
@@ -93,7 +148,7 @@ internal class IdentificationSession : ViewModel() {
         request = null
         saving.value = false
         picked.value = null
-        keepFailed.value = false
+        notKept.value = null
         busy.value = false
         answer.value = null
         opened.value = null
@@ -105,7 +160,7 @@ internal class IdentificationSession : ViewModel() {
 @Composable
 private fun IdentifySheet(
     app: StiklingApplication, active: ActiveRecords, target: PhotoTarget, formPhotos: PhotoTarget?,
-    save: SaveSuggestion?, fill: ((Suggestion) -> Unit)?, close: () -> Unit,
+    save: SaveSuggestion?, fill: ((Suggestion) -> Unit)?, sources: PhotoSources, close: () -> Unit,
 ) {
     val login = active.login
     val language = stringResource(R.string.today_language)
@@ -120,10 +175,9 @@ private fun IdentifySheet(
     var opened by session.opened
     val fresh by session.fresh
     var keep by session.keep
-    var keepFailed by session.keepFailed
+    var notKept by session.notKept
     // The form of a propagation has no such choice, as on the web
     val keepOn = if (fill == null) target else formPhotos?.takeIf { it.type == SubjectType.Plant }
-    var camera by rememberSaveable { mutableStateOf<String?>(null) }
     val current = { app.sync.state.value.active == active }
     fun failed(problem: Problem = Problem.Failed) {
         answer = Answer(problem = problem)
@@ -138,7 +192,7 @@ private fun IdentifySheet(
         answer = null
         session.forgetPhoto()
         keep = false
-        keepFailed = false
+        notKept = null
         identificationLimits.reached(login)?.let {
             file?.delete()
             return failed(it)
@@ -169,21 +223,21 @@ private fun IdentifySheet(
             } finally { if (isActive) busy = false }
         }.also { job -> job.invokeOnCompletion { if (session.fresh.value?.file != file) file?.delete() } }
     }
-    val take = rememberLauncherForActivityResult(TakeOnePicture()) { ok ->
-        val file = camera?.let(::File) ?: return@rememberLauncherForActivityResult
-        camera = null
-        if (ok) send(file) { takenPhoto(file) } else file.delete()
-    }
-    val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) try {
-            val file = cameraFile(app.cacheDir)
-            send(file) { app.galleryPhoto(uri, file) }
+    LaunchedEffect(sources.taken, sources.chosen) {
+        val file = sources.taken?.let(::File)
+        val uri = sources.chosen?.let(Uri::parse)
+        if (file == null && uri == null) return@LaunchedEffect
+        sources.received()
+        if (file != null) send(file) { takenPhoto(file) }
+        else if (uri != null) try {
+            val copy = cameraFile(app.cacheDir)
+            send(copy) { app.galleryPhoto(uri, copy) }
         } catch (_: Exception) { failed() }
     }
     fun pick(suggestion: Suggestion) {
         if (busy || saving || !current()) return
         saving = true
-        keepFailed = false
+        notKept = null
         val photo = fresh
         val kept = photo.takeIf { keep }
         val row = opened
@@ -193,10 +247,14 @@ private fun IdentifySheet(
         session.viewModelScope.launch {
             withContext(NonCancellable) {
                 var failure = false
-                var lost = false
+                var lost: Int? = null
                 try {
                     if (fill == null) checkNotNull(save)(active, checkNotNull(row), suggestion)
-                    if (kept != null && keepOn != null) lost = !app.photos.keepIdentification(kept, keepOn)
+                    if (kept != null && keepOn != null) lost = when (app.photos.keepIdentification(kept, keepOn)) {
+                        KeptPhoto.Added -> null
+                        KeptPhoto.Later -> R.string.identify_keep_later
+                        KeptPhoto.No -> R.string.identify_keep_failed
+                    }
                 } catch (_: Exception) {
                     failure = true
                 } finally { photo?.file?.delete() }
@@ -206,7 +264,7 @@ private fun IdentifySheet(
                 when {
                     failure -> failed(Problem.Save)
                     // The form shows nothing about it, so the name is chosen again without the photo. A page says it itself.
-                    lost && fill != null -> keepFailed = true
+                    lost != null && fill != null -> notKept = lost
                     else -> session.picked.value = suggestion
                 }
             }
@@ -231,24 +289,23 @@ private fun IdentifySheet(
             } else {
                 Text(stringResource(R.string.identify_consent))
                 if (busy) Status(R.string.identify_busy)
-                if (keepFailed) Status(R.string.identify_keep_failed)
+                notKept?.let { Status(it) }
                 answer?.let { result ->
                     IdentificationResults(result, fresh != null, keep, { keep = it }, !saving, ::pick)
                 }
                 if (!busy && !saving) {
                     Button({
+                        var file: File? = null
                         try {
-                            val file = cameraFile(app.cacheDir)
-                            camera = file.path
-                            take.launch(FileProvider.getUriForFile(app, PhotoInbox.authority(app), file))
+                            file = cameraShot(app.cacheDir)
+                            sources.take(file)
                         } catch (_: Exception) {
-                            camera?.let { File(it).delete() }
-                            camera = null
+                            file?.delete()
                             failed()
                         }
                     }) { Text(stringResource(R.string.identify_take)) }
                     OutlinedButton({
-                        try { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+                        try { sources.choose() }
                         catch (_: Exception) { failed() }
                     }) { Text(stringResource(R.string.identify_choose)) }
                     ExistingPictures(app, target, formPhotos) { read -> send(null) { read()?.let { ReadPhoto(it) } } }

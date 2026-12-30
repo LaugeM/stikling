@@ -5,6 +5,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.identify.cameraFile
+import app.stikling.identify.cameraShot
 import app.stikling.identify.cleanIdentificationFiles
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
@@ -100,7 +101,7 @@ class PhotosTest {
         assertFalse(camera.exists())
 
         copy.writeBytes(TestPhotos.jpeg(exif = mapOf("DateTimeOriginal" to "2026:05:03 10:20:30")))
-        assertTrue(photos.keepIdentification(original, target.copy(draft = true)))
+        assertEquals(KeptPhoto.Added, photos.keepIdentification(original, target.copy(draft = true)))
         val waiting = inbox.list().single()
         assertEquals(target.id, waiting.draft)
         assertFalse(waiting.taken)
@@ -111,11 +112,32 @@ class PhotosTest {
     }
 
     @Test
+    fun aNamedCameraPhotoThereIsNoRoomForIsKeptForTheNextStart() = runBlocking {
+        plant()
+        // A file where the folder should be makes every write fail, as a full phone does
+        val root = File(context.filesDir, "photo-inbox").apply { writeText("") }
+        val photos = photos()
+        val shot = cameraShot(context.cacheDir).apply { writeBytes(TestPhotos.jpeg()) }
+        assertEquals(KeptPhoto.Later, photos.keepIdentification(OriginalPhoto(shot, null, now, taken = true), target))
+        assertTrue(photos.state.value.button!!.keptByCamera)
+        // The sheet deletes its own file afterwards
+        shot.delete()
+
+        // One from the gallery is still there, so no copy of it is kept
+        val copy = cameraFile(context.cacheDir).apply { writeBytes(TestPhotos.jpeg()) }
+        assertEquals(KeptPhoto.No, photos.keepIdentification(OriginalPhoto(copy, null, now, taken = false), target))
+
+        root.delete()
+        photos.recoverCamera().join()
+        assertEquals(1, photos.state.value.waiting!!.size)
+    }
+
+    @Test
     fun aNamedPhotoKeptOnAPlantHasItsOwnDate() = runBlocking {
         plant()
         val photos = photos()
         val original = photos.fetchOriginal(photo("named"), cameraFile(context.cacheDir))
-        assertTrue(photos.keepIdentification(original, target))
+        assertEquals(KeptPhoto.Added, photos.keepIdentification(original, target))
         assertEquals("2026-05-03T10:20:30+00:00", all("photos").single().text("takenAt"))
         assertTrue(inbox.list().isEmpty())
     }

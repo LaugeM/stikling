@@ -71,6 +71,9 @@ internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, v
 /** A photo as the camera or another app gave it, with what is needed to date it if it is kept. */
 internal class OriginalPhoto(val file: File, val name: String?, val date: Instant, val taken: Boolean)
 
+/** What became of a named photo the person chose to keep. */
+internal enum class KeptPhoto { Added, Later, No }
+
 /** Why photos that are safe on the phone couldn't be added. They stay waiting. */
 internal enum class PhotoFailure { NotAllowed, OtherCollection, SubjectGone, NoSpace, NotSaved }
 
@@ -262,18 +265,21 @@ internal class Photos(
 
     /**
      * Takes in a photo that was named, only after the person chose both a suggestion and to keep the photo. For a form it
-     * waits for Save like the form's other photos. False when it can't be taken in.
+     * waits for Save like the form's other photos. One from the camera that there is no room for is kept with the
+     * camera's other photos, and waits under Add photos after the next start.
      */
-    suspend fun keepIdentification(photo: OriginalPhoto, target: PhotoTarget): Boolean {
-        var kept = false
+    suspend fun keepIdentification(photo: OriginalPhoto, target: PhotoTarget): KeptPhoto {
+        var kept = KeptPhoto.No
         work(target) {
             val id = newId()
             val problem = attempt {
                 if (photo.taken) inbox.addTaken(id, photo.file, target.draftId, target.type)
                 else inbox.add(id, PhotoInbox.Fetched(photo.file, photo.name, photo.date), target.draftId, target.type)
             }
-            kept = problem == null
-            finish(target, if (kept) listOf(id) else emptyList(), listOfNotNull(problem))
+            val later = problem == PhotoProblem.Full && photo.taken && !isLeft(target.draftId) &&
+                photo.file.renameTo(File(inbox.camera.apply { mkdirs() }, "$id.jpg"))
+            kept = if (problem == null) KeptPhoto.Added else if (later) KeptPhoto.Later else KeptPhoto.No
+            finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem), keptByCamera = later)
         }.join()
         return kept
     }

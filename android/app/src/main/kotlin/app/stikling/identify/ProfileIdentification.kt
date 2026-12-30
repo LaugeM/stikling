@@ -13,10 +13,11 @@ import app.stikling.core.model.RecordReader
 import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.CancellationException
 
+/** The button under a missing or unsure name on a page, or null. Call it outside the page's lists, as [identification]. */
 @Composable
-internal fun ProfileIdentification(subject: Subject, parentId: String? = null) {
-    if (!subject.genus.isNullOrBlank() && subject.nameQualifier == null) return
-    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return
+internal fun profileIdentification(subject: Subject, parentId: String? = null): (@Composable () -> Unit)? {
+    if (!subject.genus.isNullOrBlank() && subject.nameQualifier == null) return null
+    val app = LocalContext.current.applicationContext as? StiklingApplication ?: return null
     val view by app.collectionView.collectAsStateWithLifecycle()
     if (subject.genus.isNullOrBlank() && parentId != null) {
         val known by produceState(true, parentId, view) {
@@ -27,10 +28,10 @@ internal fun ProfileIdentification(subject: Subject, parentId: String? = null) {
                 !plant?.genus.isNullOrBlank()
             } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
         }
-        if (known) return
+        if (known) return null
     }
     val type = if (subject is Plant) SubjectType.Plant else SubjectType.Propagation
-    IdentifyButton(subject.id, type, save = { active, opened, suggestion ->
+    return identification(subject.id, type, save = { active, opened, suggestion ->
         saveIdentified(app.records.open(), active, opened, suggestion.genus, suggestion.species) {
             app.sync.state.value.active == active
         }

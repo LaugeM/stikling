@@ -82,6 +82,9 @@ internal fun BatchProfile(
     // Outside the list, so a sheet stays when the card scrolls away
     val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
     PromisesSheets(promises)
+    val identify = if (actions.canEdit && batch.propagation.isActive) {
+        app.stikling.identify.profileIdentification(batch.propagation, batch.parentId)
+    } else null
     val references = remember(batch) { batch.references.map { PlantPicture(it.id, it.takenAt, it.description) } }
     val reference = stringResource(R.string.prop_reference)
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -95,9 +98,7 @@ internal fun BatchProfile(
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
-                if (actions.canEdit && batch.propagation.isActive) {
-                    app.stikling.identify.ProfileIdentification(batch.propagation, batch.parentId)
-                }
+                identify?.invoke()
             }
         }
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
