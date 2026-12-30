@@ -281,7 +281,12 @@ public partial class GoldenVectors
             var shown = await service.GetAsync(NameLevel.Species, "Scindapsus", "aureus");
             // The browser gives a page a copy, so what the page shows is never the stored note itself
             if (shown is not null)
-                shown = RecordMerge.FromJson<NameNote>(RecordMerge.ToJson(shown));
+            {
+                shown = new()
+                {
+                    Id = shown.Id, Level = shown.Level, Key = shown.Key, Text = shown.Text, CreatedAt = shown.CreatedAt, UpdatedAt = shown.UpdatedAt,
+                };
+            }
             var sheet = await service.EditAsync(shown, NameLevel.Species, "Scindapsus", "aureus", null);
             if (elsewhere is not null)
             {
