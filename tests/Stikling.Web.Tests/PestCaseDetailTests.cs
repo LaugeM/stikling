@@ -311,23 +311,20 @@ public class PestCaseDetailTests : RoomMapTestSupport
             CaseId = pestCase.Id,
             Kind = PestTreatmentKind.TrapCount,
             OccurredOn = Today,
-            OnTrap = 2
+            OnTrap = 2,
+            CreatedAt = DateTimeOffset.UtcNow.AddHours(-2)
         });
         await PestTreatmentStore.SaveAsync(new PestTreatment
         {
             CaseId = pestCase.Id,
             Kind = PestTreatmentKind.TrapCount,
             OccurredOn = Today,
-            OnTrap = 12
+            OnTrap = 12,
+            CreatedAt = DateTimeOffset.UtcNow.AddHours(-1)
         });
 
         var cut = CasePage(pestCase.Id);
-        cut.WaitForAssertion(() =>
-        {
-            var card = cut.FindAll("section.detail-card").First(s => s.QuerySelector(".trap-head") is not null);
-            Assert.Contains("10 new ones on the trap.", card.TextContent);
-            Assert.DoesNotContain("0 days", card.TextContent);
-            Assert.DoesNotContain(" in ", card.TextContent);
-        });
+        cut.WaitForAssertion(() => Assert.Equal("10 new ones on the trap.",
+            cut.Find("section.detail-card:has(.trap-head) > p").TextContent));
     }
 }

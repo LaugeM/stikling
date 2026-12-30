@@ -563,7 +563,7 @@ private fun Ready(
         }
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(stringResource(when {
             entry is DiaryCare -> R.string.plant_page_delete_confirm_care
-            entry is DiaryNote -> deleteQuestion(entry.kind, entry.photos.isNotEmpty())
+            entry is DiaryNote -> deleteQuestion(entry.kind, entry.photos.isNotEmpty(), links.edit != null)
             else -> R.string.plant_page_delete_confirm
         }), busy, state.problem, close) {
             send { actions.delete(entry) }

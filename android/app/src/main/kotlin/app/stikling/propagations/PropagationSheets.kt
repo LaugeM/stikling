@@ -266,7 +266,7 @@ private fun diaryWords(): DiaryText {
 /** The plant page's question before an entry is deleted, with the dates that go along with it. */
 @Composable
 private fun DeleteEntry(model: PropagationActionsViewModel, open: SheetState, entry: BatchEntry, cleared: List<PropagationMilestone>) {
-    val question = stringResource(deleteQuestion(entry.kind, entry.hasPhotos))
+    val question = stringResource(deleteQuestion(entry.kind, entry.hasPhotos, open.owner.canEdit))
     val root = PropagationMilestone.FirstRoot in cleared
     val leaf = PropagationMilestone.FirstLeaf in cleared
     val goes = when {

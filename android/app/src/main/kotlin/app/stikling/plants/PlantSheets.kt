@@ -388,8 +388,13 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
     }
 }
 
-/** What is asked before a history entry is deleted. Recently removed keeps notes and photos, and no other entries. */
-internal fun deleteQuestion(kind: TimelineKind?, hasPhotos: Boolean) = when {
+/**
+ * What is asked before a history entry is deleted. Recently removed keeps notes and photos, and no
+ * other entries. Only editors can open it, so a helper is promised nothing.
+ */
+internal fun deleteQuestion(kind: TimelineKind?, hasPhotos: Boolean, canEdit: Boolean) = when {
+    !canEdit && hasPhotos -> R.string.plant_page_delete_confirm_helper_photos
+    !canEdit -> R.string.plant_page_delete_confirm_helper
     kind == TimelineKind.Note && hasPhotos -> R.string.plant_page_delete_confirm_note_photos
     kind == TimelineKind.Note -> R.string.plant_page_delete_confirm_note
     hasPhotos -> R.string.plant_page_delete_confirm_photos
