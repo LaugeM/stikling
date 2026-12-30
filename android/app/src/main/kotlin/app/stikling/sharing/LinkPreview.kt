@@ -93,8 +93,7 @@ internal suspend fun loadLinkPreview(
     val expected = if (propagation) "Propagation" else "Plant"
     suspend fun pictures(owner: String, type: String) = store.forSubject(space, RecordKinds.photos.name, owner).mapNotNull { record ->
         val photo = record.data
-        if (record.isDeleted() || photo.flag("isReference")) return@mapNotNull null
-        if (!(photo.text("subjectType") ?: "Plant").equals(type, ignoreCase = true)) return@mapNotNull null
+        if (!record.ownPhoto(type)) return@mapNotNull null
         LinkPhoto(record.key.id, timestamp(photo.text("takenAt"), zone), photo.text("description"))
     }.sortedWith(compareBy<LinkPhoto> { it.takenAt == null }.thenBy { it.takenAt }.thenBy { it.id })
 
@@ -107,13 +106,21 @@ internal suspend fun loadLinkPreview(
         }
     } else emptyList()
     val photos = rooting + pictures(id, expected)
+    return previewNames(data, unnamed, nameUnknown).copy(photos = photos)
+}
+
+internal fun app.stikling.core.storage.RawRecord.ownPhoto(type: String) =
+    !isDeleted() && !data.flag("isReference") &&
+        (data.text("subjectType") ?: "Plant").equals(type, ignoreCase = true)
+
+internal fun previewNames(data: JsonObject, unnamed: String, nameUnknown: String): LinkPreview {
     val parts = nameParts(data)
     return LinkPreview(
         name = displayName(parts, data.text("nickname"), unnamed, nameUnknown),
         latin = latinName(parts, data.text("nickname")),
         cultivar = parts.cultivar.takeIf { data.text("nickname") != null },
         coverPhotoId = guid(data.text("coverPhotoId")),
-        photos = photos,
+        photos = emptyList(),
     )
 }
 

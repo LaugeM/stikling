@@ -1,0 +1,21 @@
+<resources>
+    <string name="share_card_picture">Billede</string>
+    <string name="share_card_pair">Før og efter</string>
+    <string name="share_card_video">Timelapse</string>
+    <string name="share_card_slow">Langsom</string>
+    <string name="share_card_normal">Normal</string>
+    <string name="share_card_fast">Hurtig</string>
+    <string name="share_card_play">Afspil eksempel</string>
+    <string name="share_card_stop">Sæt eksempel på pause</string>
+    <string name="share_card_pick">Foto %1$d · %2$s</string>
+    <string name="share_card_name">Navn på kortet</string>
+    <string name="share_card_line">Tekst på kortet</string>
+    <string name="share_card_make">Lav billede</string>
+    <string name="share_card_failed">Filen kunne ikke gøres klar eller åbnes. Prøv igen.</string>
+    <string name="share_card_missing">Billeder, der mangler på denne enhed, er udeladt.</string>
+    <string name="share_card_small">Nogle billeder findes kun i lille størrelse på denne enhed.</string>
+    <string name="share_card_selected">%1$d af %2$d billeder. Vælg mellem 2 og 60.</string>
+    <string name="share_card_two">Vælg to billeder.</string>
+    <string name="share_card_speed">Hastighed</string>
+    <string name="share_card_offline">Billedet og videoen laves på denne enhed. De opretter ikke et offentligt link.</string>
+</resources>

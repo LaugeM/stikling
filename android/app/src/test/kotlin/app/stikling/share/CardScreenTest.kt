@@ -1,0 +1,60 @@
+package app.stikling.share
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.ActiveRecords
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.numbers.YearFiles
+import app.stikling.numbers.rememberYearSaveController
+import app.stikling.numbers.YearMediaAccess
+import app.stikling.problems.Page
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CardScreenTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    private val owner = ActiveRecords()
+    private val media get() = YearMediaAccess(app.activity.application as StiklingApplication, owner) { owner }
+
+    @Test fun pictureCanBeEditedWithoutPublishing() {
+        val access = media
+        val source = CardSource("Mint", null, CardWords("A gift", 3, "days"), emptyList(), null, 0)
+        val export = CardExport()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Page { CardEditor(source, access, owner, export, rememberYearSaveController(access.ownerIdentity), null) } } }
+        }
+        app.onNodeWithText("A gift").performScrollTo().performTextReplacement("New words")
+        app.onNodeWithText("2:3").performScrollTo().performClick()
+        app.onNodeWithText("New words").assertExists()
+        app.onNodeWithText("Make picture").performScrollTo().assertIsEnabled()
+        app.onNodeWithText("Time-lapse").assertDoesNotExist()
+    }
+
+    @Test fun cancellingAnIncompleteFileRemovesItsFolder(): Unit = runBlocking {
+        var folder: File? = null
+        try {
+            YearFiles(media).export("stikling.mp4") {
+                folder = it.parentFile
+                it.writeText("partial")
+                throw CancellationException()
+            }
+            fail()
+        } catch (_: CancellationException) {
+            assertFalse(checkNotNull(folder).exists())
+        }
+    }
+}
