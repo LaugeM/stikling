@@ -154,6 +154,20 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun everydayNamesFollowTheLanguageChosenInTheSettings() {
+        val settings = RawRecord.read(MainSpaces.person, "settings",
+            """{"id":"abcdef00-1234-4567-89ab-000000000005","everydayNames":"Danish","updatedAt":"2026-12-25T01:00:00Z"}""")
+        val dracaena = RawRecord.read(main, "propagations",
+            """{"id":"$id","genus":"Dracaena","species":"trifasciata","type":"Cutting","startedOn":"2026-03-01"}""")
+        runBlocking { app.records.open().saveLocal(listOf(settings, dracaena)) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Svigermors tunge")
+        ui.onNode(hasSetTextAction()).performTextInput("Svigermors")
+        ui.onNodeWithText("Dracaena trifasciata").assertExists()
+        ui.onNodeWithText("Svigermors tunge").assertExists()
+    }
+
+    @Test
     fun theCrossesAreOneRowWithCountsThatOpensTheBook() {
         seedBook(
             "crosses" to """{"id":"fe000000-0000-4000-8000-000000000001","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}""",

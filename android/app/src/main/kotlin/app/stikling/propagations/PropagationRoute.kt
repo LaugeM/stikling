@@ -50,6 +50,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.maps.MapPageRoute
 import app.stikling.dictionary.DictionaryLink
+import app.stikling.dictionary.everydayLanguage
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
@@ -189,8 +190,11 @@ internal fun PropagationRoute(
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
-                val loader = PropagationLoader(app.records.open(), view.space, zone)
-                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language, app.names.everyday(language))
+                val store = app.records.open()
+                val loader = PropagationLoader(store, view.space, zone)
+                // The everyday names follow the language chosen in the settings, not the app's.
+                val named = if (active != null) store.everydayLanguage(active, language, zone) else language
+                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language, app.names.everyday(named))
             }) { (loader, list) ->
                 // A picked propagation that is gone is dropped, and an empty list leaves select mode
                 LaunchedEffect(list) {
@@ -552,8 +556,10 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
         if (compact && batch.parent == null && (p.nickname.isNullOrBlank() || batch.botanical == null)) {
             batch.everyday?.let { Text(it, style = style.bodyMedium) }
         }
-        batch.parent?.let {
-            Text(stringResource(if (batch.probably) R.string.prop_probably else R.string.prop_card_from, it),
+        // The list shows the cross ahead of the parent plant. The profile keeps the plant, since the cross has its own link.
+        val origin = if (compact) batch.parent else batch.parentPlant
+        origin?.let {
+            Text(stringResource(if (batch.probably && (!compact || !batch.parentIsCross)) R.string.prop_probably else R.string.prop_card_from, it),
                 style = style.bodyMedium)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {

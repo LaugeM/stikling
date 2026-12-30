@@ -2,6 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
+import app.stikling.core.crosses.BreedingPages
 import app.stikling.core.model.*
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.names.PlantNames
@@ -32,7 +33,11 @@ class Batch internal constructor(
     val photos: List<BatchPhoto>,
     /** What one like it looks like, newest first. They are never photos of this one. */
     val references: List<BatchPhoto>,
+    /** The cross the batch was sown from, or else the parent plant. Shown in the list. */
     val parent: String?,
+    /** The parent plant alone. The profile shows the cross in its own link instead. */
+    val parentPlant: String?,
+    val parentIsCross: Boolean,
     val place: String?,
     val today: LocalDate,
     language: String,
@@ -140,9 +145,29 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         }
         if (batches.isEmpty()) return PropagationList(emptyList(), language)
         val ids = batches.mapTo(mutableSetOf()) { it.first.id }
-        val parents = batches.mapNotNull { it.second.id("parentPlantId") }.distinct()
-        val names = if (parents.isEmpty()) emptyMap() else store.findMany(space, RecordKinds.plants.name, parents)
-            .mapNotNull { reader.read<Plant>(it.data) }.associate { it.id to it.displayName(language) }
+        // A sowing from a known cross shows the cross as its parent, ahead of the parent plant.
+        // The lots and crosses are read once for the whole list, and not at all when no batch has a lot.
+        val lotIds = batches.mapNotNull { it.second.id("seedLotId") }.distinct()
+        val lots = if (lotIds.isEmpty()) emptyList() else store.findMany(space, RecordKinds.seedLots.name, lotIds)
+            .filterNot { it.data.batchPresent("deletedAt") }
+        val crossIds = lots.mapNotNull { it.data.id("crossId") }.distinct()
+        val crosses = if (crossIds.isEmpty()) emptyList() else store.findMany(space, RecordKinds.crosses.name, crossIds)
+            .filterNot { it.data.batchPresent("deletedAt") }
+        val parents = (batches.mapNotNull { it.second.id("parentPlantId") } +
+            crosses.flatMap { listOfNotNull(it.data.id("podParentPlantId"), it.data.id("pollenParentPlantId")) }).distinct()
+        val nameRows = if (parents.isEmpty()) emptyList() else store.findMany(space, RecordKinds.plants.name, parents)
+        val names = nameRows.mapNotNull { reader.read<Plant>(it.data) }.associate { it.id to it.displayName(language) }
+        // The full name is computed as on the breeding pages, one cross at a time, so an unreadable one only loses its own.
+        val crossNames = crosses.mapNotNull { cross ->
+            val its = listOfNotNull(cross.data.id("podParentPlantId"), cross.data.id("pollenParentPlantId"))
+            try {
+                BreedingPages(space, nameRows.filter { it.key.id in its } + cross, zone, language, CollectionRole.Viewer)
+                    .crosses.singleOrNull()?.let { cross.key.id to it.fullName }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }.toMap()
+        val crossOfLot = lots.mapNotNull { lot -> lot.data.id("crossId")?.let { lot.key.id to it } }.toMap()
         val places = Places(store.list(space, RecordKinds.places.name).mapNotNull { reader.read<Place>(it.data, true) })
         val photos = store.select(space, RecordKinds.photos.name) { raw ->
             val data = raw.data
@@ -151,9 +176,11 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->
+            val plant = names[fields.id("parentPlantId")]
+            val cross = fields.id("seedLotId")?.let(crossOfLot::get)?.let(crossNames::get)
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
                 photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
-                names[fields.id("parentPlantId")], places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id)
+                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id)
         }, language)
     }
 }

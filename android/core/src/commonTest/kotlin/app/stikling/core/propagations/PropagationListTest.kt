@@ -6,6 +6,9 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.names.EverydayNames
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
@@ -15,6 +18,22 @@ import kotlinx.serialization.json.*
 
 open class PropagationListTest {
     protected open fun spell(rows: JsonObject) = rows
+
+    /** A store that also answers findMany, and records the kinds it was asked for, each only once. */
+    private fun listStore(rows: JsonObject, asked: MutableSet<String> = mutableSetOf()): Pair<RecordStore, RecordSpace> {
+        val spelled = spell(rows)
+        val base = TodayStore(spelled)
+        val store = object : RecordStore by base {
+            override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> {
+                assertTrue(asked.add(kind), "Read $kind twice")
+                assertEquals(base.space, space)
+                return (spelled[kind] as? JsonArray).orEmpty()
+                    .map { RawRecord.read(space, kind, it.toString()) }
+                    .filter { it.key.id in ids }
+            }
+        }
+        return store to base.space
+    }
 
     @Test
     fun namedExperimentsOrderAndCompareTheVisibleBatchesLikeTheWeb() = runTest {
@@ -98,6 +117,86 @@ open class PropagationListTest {
         assertEquals(known, list.filter(Progress.All, "vindues P-29").single().id)
         assertEquals("Vinduesurt", list.filter(Progress.All).first { it.id == known }.everyday)
         assertNull(list.filter(Progress.All).first { it.id == unknown }.everyday)
+    }
+
+    @Test
+    fun aSowingFromALivingCrossShowsTheCrossAsItsParent() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val asked = mutableSetOf<String>()
+        val (store, space) = listStore(Json.parseToJsonElement("""{
+            "propagations":[{"id":"${id(1)}","type":"Seed","seedLotId":"${id(2)}","startedOn":"2026-03-01"}],
+            "seedLots":[{"id":"${id(2)}","crossId":"${id(3)}"}],
+            "crosses":[{"id":"${id(3)}","name":"Dark Star","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}]
+        }""").jsonObject, asked)
+        val batch = PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en").filter(Progress.All).single()
+        assertEquals("Dark Star (Alfa × Beta)", batch.parent)
+        assertNull(batch.parentPlant)
+        assertTrue(batch.parentIsCross)
+        assertEquals(setOf("seedLots", "crosses"), asked)
+    }
+
+    @Test
+    fun theCrossWinsOverTheParentPlantButThePlantIsNotLost() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val asked = mutableSetOf<String>()
+        val (store, space) = listStore(Json.parseToJsonElement("""{
+            "propagations":[{"id":"${id(1)}","type":"Seed","seedLotId":"${id(2)}","parentPlantId":"${id(4)}","startedOn":"2026-03-01"}],
+            "seedLots":[{"id":"${id(2)}","crossId":"${id(3)}"}],
+            "crosses":[{"id":"${id(3)}","name":"Dark Star","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}],
+            "plants":[{"id":"${id(4)}","nickname":"Mother"}]
+        }""").jsonObject, asked)
+        val batch = PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en").filter(Progress.All).single()
+        assertEquals("Dark Star (Alfa × Beta)", batch.parent)
+        assertEquals("Mother", batch.parentPlant)
+        assertTrue(batch.parentIsCross)
+        assertEquals(setOf("seedLots", "crosses", "plants"), asked)
+    }
+
+    @Test
+    fun aRemovedCrossOrLotFallsBackToTheParentPlantAndThenToTheEverydayName() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val gone = ""","deletedAt":"2026-02-01T00:00:00Z""""
+        suspend fun load(lot: String, cross: String, plant: Boolean, everyday: EverydayNameBook? = null): Batch {
+            val parentField = if (plant) ""","parentPlantId":"${id(4)}"""" else ""
+            val (store, space) = listStore(Json.parseToJsonElement("""{
+                "propagations":[{"id":"${id(1)}","type":"Seed","seedLotId":"${id(2)}","genus":"Testia","species":"alba"$parentField,"startedOn":"2026-03-01"}],
+                "seedLots":[{"id":"${id(2)}","crossId":"${id(3)}"$lot}],
+                "crosses":[{"id":"${id(3)}","name":"Dark Star","podParentName":"Alfa","pollenParentName":"Beta"$cross}],
+                "plants":[{"id":"${id(4)}","nickname":"Mother"}]
+            }""").jsonObject)
+            return PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "da", everyday).filter(Progress.All).single()
+        }
+        val book = EverydayNameBook(listOf(EverydayNames.read("""{"language":"da","plants":[
+            {"genus":"Testia","species":"alba","names":["Vinduesurt"]}]}""")), "da")
+        // A removed cross falls back to the parent plant
+        val removedCross = load("", gone, plant = true)
+        assertEquals("Mother", removedCross.parent)
+        assertEquals("Mother", removedCross.parentPlant)
+        assertFalse(removedCross.parentIsCross)
+        // A removed lot falls back the same way, whatever its cross says
+        val removedLot = load(gone, "", plant = true)
+        assertEquals("Mother", removedLot.parent)
+        assertFalse(removedLot.parentIsCross)
+        // With no parent plant either, the everyday name is what the list shows
+        val orphan = load("", gone, plant = false, book)
+        assertNull(orphan.parent)
+        assertNull(orphan.parentPlant)
+        assertEquals("Vinduesurt", orphan.everyday)
+    }
+
+    @Test
+    fun noSeedLotMeansNoReadsForLotsOrCrosses() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val asked = mutableSetOf<String>()
+        val (store, space) = listStore(Json.parseToJsonElement("""{
+            "propagations":[
+                {"id":"${id(1)}","nickname":"Basil","parentPlantId":"${id(3)}","startedOn":"2026-03-01"},
+                {"id":"${id(2)}","nickname":"Mint","parentPlantId":"${id(3)}","startedOn":"2026-03-02"}],
+            "plants":[{"id":"${id(3)}","nickname":"Mother"}]
+        }""").jsonObject, asked)
+        val list = PropagationLoader(store, space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en").filter(Progress.All)
+        assertEquals(listOf("Mother", "Mother"), list.map { it.parent })
+        assertEquals(setOf("plants"), asked)
     }
 
     @Test
