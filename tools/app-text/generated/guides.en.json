@@ -3323,7 +3323,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Set Growing season to Winter rest under What it likes, and Today asks \"Gone dormant?\" when its rest comes round. Leaves, cuttings, offsets and seed can each be tracked as a propagation."
+                  "text": "Set Growing season to \"Grows in summer, rests in winter\" under What it likes, and Today asks \"Gone dormant?\" when its rest comes round. Leaves, cuttings, offsets and seed can each be tracked as a propagation."
                 }
               ]
             }
@@ -3512,7 +3512,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "For a flytrap given a rest, set its growing season to a winter rest, kept cooler, and Today asks \"Gone dormant?\" when it comes round."
+                  "text": "For a flytrap given a rest, set Growing season to \"Grows in summer, rests in winter\" and How it rests to \"Kept cooler\", and Today asks \"Gone dormant?\" when it comes round."
                 }
               ]
             }

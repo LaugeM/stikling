@@ -50,7 +50,7 @@
               "id": "search-everything-at-once",
               "question": "Kan jeg søge i det hele på én gang?",
               "answer": [
-                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlinger, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
+                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
               ]
             },
             {
@@ -132,7 +132,7 @@
               "question": "Virker den uden internet?",
               "essential": true,
               "answer": [
-                "Ja. Alt det du har gemt, er på telefonen, og det samme er guiderne, svarene her og forslagene til plantenavne. Den går på nettet for at synkronisere hvis du er logget ind, for at hente et billede fra en anden enhed i fuld størrelse, og når du finder et navn ud fra et billede. Det du ændrer uden forbindelse, bliver sendt når den er tilbage."
+                "Ja. Alt det du har gemt, er på telefonen, og det samme er guiderne, svarene her og forslagene til plantenavne. Appen går på nettet for at synkronisere hvis du er logget ind, for at hente et billede fra en anden enhed i fuld størrelse, og når du finder et navn ud fra et billede. Det du ændrer uden forbindelse, bliver sendt når den er tilbage."
               ]
             }
           ]
@@ -187,7 +187,7 @@
               "essential": true,
               "answer": [
                 "Åbn Indstillinger under Mere, så <b>Sikkerhedskopi</b>, og tryk på <b>Lav en sikkerhedskopi</b>. Du får en ZIP-fil med det hele, også billederne. Gem den et andet sted end på telefonen, fx i skyen eller på din computer. En meget stor samling bliver gemt som flere ZIP-filer, så gem dem alle.",
-                "Vil du hente den ind igen, trykker du på <b>Gendan en sikkerhedskopi</b> på samme side og vælger alle filerne. En gendannelse lægger til det der allerede er, i stedet for at erstatte det.",
+                "Vil du hente den ind igen, trykker du på <b>Gendan en sikkerhedskopi</b> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det.",
                 "Har du ikke en konto, minder I dag dig om det når det er tid til at lave en."
               ],
               "opens": [
@@ -206,7 +206,7 @@
               "answer": [
                 "Det nemmeste er at logge ind på den nye telefon med den samme konto. Så kommer alt det der er synkroniseret, over af sig selv, også billederne. Tjek først at den gamle telefon er færdig med at synkronisere: Mere viser hvornår den sidst synkroniserede, og hvad der venter på at blive sendt.",
                 "Uden en konto laver du en sikkerhedskopi på den gamle telefon og får filen over på den nye. Åbn så <b>Sikkerhedskopi</b> i Indstillinger der, og tryk på <b>Gendan en sikkerhedskopi</b>.",
-                "En gendannelse lægger til det der allerede er, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <b>Flyt fra webappen</b> under Mere dig igennem det."
+                "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <b>Flyt fra webappen</b> under Mere dig igennem det."
               ],
               "related": [
                 "back-up",
@@ -257,7 +257,7 @@
               "id": "limit-on-photos",
               "question": "Er der en grænse for billeder?",
               "answer": [
-                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Bliver den fuld, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
               ]
             },
             {
@@ -275,7 +275,7 @@
               "id": "delete-account",
               "question": "Hvordan sletter jeg min konto?",
               "answer": [
-                "Tryk på <b>Slet konto</b> under Mere. Det åbner vejledningen på stikling.app, hvor du selv sletter den. Så bliver alt hvad din konto har på Stiklings server, slettet, også billederne, og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem."
+                "Tryk på <b>Slet konto</b> under Mere. Det åbner vejledningen på stikling.app, hvor du selv sletter den. Så bliver alt hvad din konto har på Stiklings server, slettet, også billederne og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem."
               ],
               "related": [
                 "happens-when-sign-out"
@@ -298,7 +298,7 @@
               "id": "shows-up-on-today",
               "question": "Hvad viser \"I dag\"?",
               "answer": [
-                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, det du har markeret og som er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
+                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
                 "En stikling uden kaldenavn står som fx <b>Stikling af Monstera deliciosa</b>, så den ikke forveksles med den plante den kom fra. Linjen øverst tæller dine planter og de stiklinger der er i gang."
               ]
             },
@@ -465,7 +465,7 @@
               "question": "Hvordan markerer jeg noget der skal gøres senere?",
               "answer": [
                 "Åbn menuen på en plante eller stikling, tryk på <b>Markér den</b>, og skriv hvad den har brug for, fx \"Ompot snart\". Med <b>Nu</b> bliver den i I dag under <b>Kræver opmærksomhed</b> til du markerer den som færdig.",
-                "Vælg <b>Senere</b> for at vente med den til en måned eller en dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
+                "Vælg <b>Senere</b> for at vente med den til en bestemt måned eller dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
               ],
               "related": [
                 "why-today-ask-if-plant"
@@ -621,7 +621,7 @@
               "id": "keep-track-semi-hydro-reservoir",
               "question": "Hvordan holder jeg styr på reservoiret hos en semi-hydro-plante?",
               "answer": [
-                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og arket til plantesitteren siger den også. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
+                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
                 "Vil du mindes om at skylle, tilføjer du et interval under <b>Plejeintervaller</b> i Mere og vælger <b>Planter i LECA eller PON</b>. Planter der kommer i LECA eller PON senere, er med fra da af."
               ],
               "guides": [
@@ -646,7 +646,7 @@
               "id": "frost",
               "question": "Kan den minde mig om at tage planter ind før frosten?",
               "answer": [
-                "Ja. Skriv hvornår den første og sidste frost plejer at komme i <b>Indstillinger</b>. Fra en uge før den første frost viser I dag planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som <b>Frostfrit</b> på dets side for at holde det udenfor. Der bliver ikke hentet nogen vejrudsigt."
+                "Ja. Skriv hvornår den første og sidste frost plejer at komme i <b>Indstillinger</b>. Fra en uge før den første frost viser I dag planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som <b>Frostfrit</b> på dets side, så kommer det ikke med. Der bliver ikke hentet nogen vejrudsigt."
               ]
             },
             {
@@ -723,7 +723,7 @@
               "id": "bring-propagations-from-spreadsheet",
               "question": "Kan jeg hente mine stiklinger ind fra et regneark?",
               "answer": [
-                "Ja. Tryk på importknappen på siden Stiklinger. Det virker som for planter. Hver af dine kolonner bliver koblet til noget en stikling har: navnet, hvornår den er startet, hvordan, vækstmediet, hvor mange, rummet og noter. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten. Hvis ingen plante passer, eller flere gør, bliver stiklingen tilføjet uden moderplante, og det siger resultatet."
+                "Ja. Tryk på importknappen på siden Stiklinger. Det virker som for planter. Hver af dine kolonner bliver koblet til noget en stikling har: navnet, hvornår den er startet, hvordan, vækstmediet, hvor mange, rummet og noter. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten. Hvis ingen plante passer, eller flere gør, bliver stiklingen tilføjet uden moderplante, og det står i resultatet."
               ]
             },
             {
@@ -841,7 +841,7 @@
               "id": "tidy-up",
               "question": "Kan appen pege på det der skal ryddes op i?",
               "answer": [
-                "Ja. <b>Ryd op</b> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <b>Ikke den samme</b>, og de holder op med at vise sig. Intet ændres før du vælger det."
+                "Ja. <b>Ryd op</b> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <b>Ikke den samme</b>, så bliver de ikke vist mere. Intet ændres før du vælger det."
               ],
               "opens": [
                 {
@@ -882,7 +882,7 @@
               "id": "labels",
               "question": "Hvordan udskriver jeg etiketter?",
               "answer": [
-                "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <b>Udskriv en etiket</b>. Hver etiket har samlingsnummeret med stort og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
+                "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <b>Udskriv en etiket</b>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
                 "<b>Etiketmaskine-app</b> er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så bliver etiketterne delt som billeder med maskinens app. <b>Tapeprinter</b> er til en printer som en Brother P-touch eller en Dymo. <b>Ark</b> er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter, lange strimler til plantepinde eller klistermærker."
               ]
             }
@@ -1325,7 +1325,7 @@
               "id": "family-tree-work",
               "question": "Hvordan virker slægtstræet?",
               "answer": [
-                "<b>Slægtstræ</b> på en plantes side åbner en side med op til tre generationer bagud, dens søskende og det der er vokset af den, også de stiklinger der stadig er på vej. Tryk på en plante der for at flytte træet over på den. Træet følger koblingerne på tværs af generationer, så en stikling af en stikling stadig fører tilbage til den første plante. Der er intet at udfylde, for det bliver regnet ud fra forældrene."
+                "Linket <b>slægtstræ</b> på en plantes side åbner en side med op til tre generationer bagud, dens søskende og det der er vokset af den, også de stiklinger der stadig er på vej. Tryk på en plante der for at flytte træet over på den. Træet følger koblingerne på tværs af generationer, så en stikling af en stikling stadig fører tilbage til den første plante. Der er intet at udfylde, for det bliver regnet ud fra forældrene."
               ]
             }
           ]
@@ -1424,7 +1424,7 @@
               "question": "Hvad er en skadedyrssag?",
               "answer": [
                 "Ét udbrud, fx spindemider i stuen. En sag dækker hele samlingen, ét rum eller de planter du vælger, fordi skadedyr spreder sig og behandles samlet. Du bestemmer hvor ofte der skal behandles, og I dag viser hvornår næste runde skal gives. En sag kan også markere hvilke planter skadedyret er set på. De øvrige behandles stadig.",
-                "På en sag med flere planter åbner <b>Start dagens behandling</b> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange en behandling nåede. <b>Log en behandling</b> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <b>Nyttedyr sat ud</b>."
+                "På en sag med flere planter åbner <b>Start dagens behandling</b> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange planter der blev behandlet. <b>Log en behandling</b> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <b>Nyttedyr sat ud</b>."
               ],
               "opens": [
                 {
@@ -1631,7 +1631,7 @@
               "id": "feed-go-with-every-watering",
               "question": "Kan en gødning følge med hver vanding?",
               "answer": [
-                "Ja. Åbn planten, tryk på <b>Rediger</b>, og find <b>Gødning med vandet</b> under <b>Vanding</b>. Vælg en gemt gødning, og vælg så hver vanding, hver anden eller hver tredje. Derefter bliver gødningen også logget når du logger en vanding eller opfyldning, med dens doser, på de dage hvor der skal gødes. Den er slået fra til du sætter den op, og har du ikke gemt nogen gødning, må du først gemme en på siden Gødningsblandinger."
+                "Ja. Åbn planten, tryk på <b>Rediger</b>, og find <b>Gødning med vandet</b> under <b>Vanding</b>. Vælg en gemt gødning, og vælg så hver vanding, hver anden eller hver tredje. Derefter bliver gødningen og dens doser også logget når du logger en vanding eller opfyldning på de dage hvor der skal gødes. Den er slået fra til du sætter den op, og har du ikke gemt nogen gødning, må du først gemme en på siden Gødningsblandinger."
               ]
             },
             {
@@ -1657,7 +1657,7 @@
               "id": "supplies-stock-shopping",
               "question": "Hvordan holder jeg styr på mine varer og hvad jeg skal købe?",
               "answer": [
-                "<b>Lager</b> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det på <b>indkøbslisten</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
+                "<b>Lager</b> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
                 "Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte, fra lageret når du har set mængderne efter."
               ]
             },

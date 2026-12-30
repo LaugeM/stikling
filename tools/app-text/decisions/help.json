@@ -37,7 +37,7 @@
       "answer": [
         {
           "en": "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone.",
-          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlinger, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
+          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
         }
       ]
     },
@@ -143,7 +143,7 @@
       "answer": [
         {
           "en": "Yes. Everything you have saved is on the phone, and so are the guides, these answers and the plant name suggestions. It goes online to sync if you're signed in, to fetch the full size of a photo from another device, and when you find a name from a photo. What you change without a connection is sent once it is back.",
-          "da": "Ja. Alt det du har gemt, er på telefonen, og det samme er guiderne, svarene her og forslagene til plantenavne. Den går på nettet for at synkronisere hvis du er logget ind, for at hente et billede fra en anden enhed i fuld størrelse, og når du finder et navn ud fra et billede. Det du ændrer uden forbindelse, bliver sendt når den er tilbage."
+          "da": "Ja. Alt det du har gemt, er på telefonen, og det samme er guiderne, svarene her og forslagene til plantenavne. Appen går på nettet for at synkronisere hvis du er logget ind, for at hente et billede fra en anden enhed i fuld størrelse, og når du finder et navn ud fra et billede. Det du ændrer uden forbindelse, bliver sendt når den er tilbage."
         }
       ]
     },
@@ -200,7 +200,7 @@
         },
         {
           "en": "To put it back, tap <em>Restore a backup</em> on the same page and pick all the files. A restore adds to what is already there instead of replacing it.",
-          "da": "Vil du hente den ind igen, trykker du på <em>Gendan en sikkerhedskopi</em> på samme side og vælger alle filerne. En gendannelse lægger til det der allerede er, i stedet for at erstatte det."
+          "da": "Vil du hente den ind igen, trykker du på <em>Gendan en sikkerhedskopi</em> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det."
         },
         {
           "en": "Without an account, Today reminds you when it is time to make one.",
@@ -229,7 +229,7 @@
         },
         {
           "en": "A restore adds to what is already there instead of replacing it. Anything missing is added, anything deleted since the backup comes back, and where the same thing was changed in both places, the newer version wins. Restoring the same backup twice does no harm. If your plants are in the web app in a browser, <em>Move from the web app</em> under More takes you through it.",
-          "da": "En gendannelse lægger til det der allerede er, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <em>Flyt fra webappen</em> under Mere dig igennem det."
+          "da": "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <em>Flyt fra webappen</em> under Mere dig igennem det."
         }
       ]
     },
@@ -295,7 +295,7 @@
       "answer": [
         {
           "en": "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space.",
-          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Bliver den fuld, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
         }
       ]
     },
@@ -321,7 +321,7 @@
       "answer": [
         {
           "en": "Tap <em>Delete account</em> under More. It opens the instructions on stikling.app, where you delete it yourself. That erases everything your account has on the Stikling server, photos included, and your sign-in. It can't be undone. A collection other people are in stays with them.",
-          "da": "Tryk på <em>Slet konto</em> under Mere. Det åbner vejledningen på stikling.app, hvor du selv sletter den. Så bliver alt hvad din konto har på Stiklings server, slettet, også billederne, og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem."
+          "da": "Tryk på <em>Slet konto</em> under Mere. Det åbner vejledningen på stikling.app, hvor du selv sletter den. Så bliver alt hvad din konto har på Stiklings server, slettet, også billederne og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem."
         }
       ]
     },
@@ -330,7 +330,7 @@
       "answer": [
         {
           "en": "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
-          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, det du har markeret og som er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
+          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
         },
         {
           "en": "A propagation without a nickname is listed as, for example, <em>Cutting of Monstera deliciosa</em>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going.",
@@ -559,7 +559,7 @@
         },
         {
           "en": "Choose <em>Later</em> to hold it back until a month or a day. It stays off Today until then, and works like any other flag from that day.",
-          "da": "Vælg <em>Senere</em> for at vente med den til en måned eller en dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
+          "da": "Vælg <em>Senere</em> for at vente med den til en bestemt måned eller dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
         }
       ]
     },
@@ -781,7 +781,7 @@
       "answer": [
         {
           "en": "When you edit the plant, under <em>Watering</em>, <em>Fill reservoir to</em> is the height the water should come to, like 3 cm. It shows for a plant in LECA or PON, or one with water in its outer pot, and the sheet for a plant-sitter says it too. To note how full the reservoir is, tap <em>Care</em> on the plant's page and pick <em>Reservoir level</em>.",
-          "da": "Når du redigerer planten, er <em>Fyld reservoiret til</em> under <em>Vanding</em> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og arket til plantesitteren siger den også. Vil du notere hvor fyldt reservoiret er, trykker du på <em>Pleje</em> på plantens side og vælger <em>Vandstand</em>."
+          "da": "Når du redigerer planten, er <em>Fyld reservoiret til</em> under <em>Vanding</em> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <em>Pleje</em> på plantens side og vælger <em>Vandstand</em>."
         },
         {
           "en": "To be reminded to flush, add an interval under <em>Care intervals</em> in More and pick <em>Plants in LECA or PON</em>. Plants moved to LECA or PON later are covered from then on.",
@@ -838,7 +838,7 @@
       "answer": [
         {
           "en": "Yes. Type when the first and last frost usually come in <em>Settings</em>. From a week before the first frost, Today lists the plants in places marked as outdoors, with the ones that take no frost first. In the four weeks after the last frost it lists the plants that were outdoors last summer. Mark a place as <em>Frost free</em> on its page to leave it out. No weather is fetched.",
-          "da": "Ja. Skriv hvornår den første og sidste frost plejer at komme i <em>Indstillinger</em>. Fra en uge før den første frost viser I dag planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som <em>Frostfrit</em> på dets side for at holde det udenfor. Der bliver ikke hentet nogen vejrudsigt."
+          "da": "Ja. Skriv hvornår den første og sidste frost plejer at komme i <em>Indstillinger</em>. Fra en uge før den første frost viser I dag planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som <em>Frostfrit</em> på dets side, så kommer det ikke med. Der bliver ikke hentet nogen vejrudsigt."
         }
       ]
     },
@@ -935,7 +935,7 @@
       "answer": [
         {
           "en": "Yes. Tap the import button on the Propagate page. It works as for plants. Each of your columns is matched to what a cutting has: the name, when it was started, how, the medium, how many, the room and notes. A column with the plant each one was taken from links it to that plant. If no plant matches, or more than one does, the cutting is added without a parent and the result says so.",
-          "da": "Ja. Tryk på importknappen på siden Stiklinger. Det virker som for planter. Hver af dine kolonner bliver koblet til noget en stikling har: navnet, hvornår den er startet, hvordan, vækstmediet, hvor mange, rummet og noter. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten. Hvis ingen plante passer, eller flere gør, bliver stiklingen tilføjet uden moderplante, og det siger resultatet."
+          "da": "Ja. Tryk på importknappen på siden Stiklinger. Det virker som for planter. Hver af dine kolonner bliver koblet til noget en stikling har: navnet, hvornår den er startet, hvordan, vækstmediet, hvor mange, rummet og noter. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten. Hvis ingen plante passer, eller flere gør, bliver stiklingen tilføjet uden moderplante, og det står i resultatet."
         }
       ]
     },
@@ -1106,7 +1106,7 @@
       "answer": [
         {
           "en": "Yes. <em>Tidy up</em> under More lists active plants with no genus, no photo or no room, cuttings whose parent plant is gone, plants that may be the same one entered twice, and tags, products and soil mixes nothing uses. Tap a plant to open it and fix it there. If two plants really are different, tap <em>Not the same</em> and they stop showing. Nothing changes until you pick it.",
-          "da": "Ja. <em>Ryd op</em> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <em>Ikke den samme</em>, og de holder op med at vise sig. Intet ændres før du vælger det."
+          "da": "Ja. <em>Ryd op</em> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <em>Ikke den samme</em>, så bliver de ikke vist mere. Intet ændres før du vælger det."
         }
       ]
     },
@@ -1165,7 +1165,7 @@
       "answer": [
         {
           "en": "Tap <em>Select</em> on the Plants or Propagate page and tick the ones you want labels for. For one plant or cutting, open the menu on its page and choose <em>Print a label</em>. Each label has the collection number, large, with the name beside it. You can add the botanical name, the date and a QR code.",
-          "da": "Tryk på <em>Vælg</em> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <em>Udskriv en etiket</em>. Hver etiket har samlingsnummeret med stort og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode."
+          "da": "Tryk på <em>Vælg</em> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side og vælger <em>Udskriv en etiket</em>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode."
         },
         {
           "en": "<em>Label maker app</em> is for a phone label maker like a Niimbot or a Phomemo: pick its label size, and the labels are shared as pictures with the maker's app. <em>Tape printer</em> is for a printer like a Brother P-touch or a Dymo. <em>Sheet</em> is for a normal printer, on A4 or Letter paper, with small tags for pots, long strips for plant stakes or stickers.",
@@ -1672,8 +1672,8 @@
       "web": "fdca73070b54",
       "answer": [
         {
-          "en": "<em>Family tree</em> on a plant's page opens a page with up to three generations it came from, its siblings, and what has grown from it, with the cuttings still on their way. Tap any plant there to move the tree to it. It follows the links across generations, so a cutting of a cutting still leads back to the first plant. There is nothing to fill in, since it is worked out from the parents.",
-          "da": "<em>Slægtstræ</em> på en plantes side åbner en side med op til tre generationer bagud, dens søskende og det der er vokset af den, også de stiklinger der stadig er på vej. Tryk på en plante der for at flytte træet over på den. Træet følger koblingerne på tværs af generationer, så en stikling af en stikling stadig fører tilbage til den første plante. Der er intet at udfylde, for det bliver regnet ud fra forældrene."
+          "en": "The <em>family tree</em> link on a plant's page opens a page with up to three generations it came from, its siblings, and what has grown from it, with the cuttings still on their way. Tap any plant there to move the tree to it. It follows the links across generations, so a cutting of a cutting still leads back to the first plant. There is nothing to fill in, since it is worked out from the parents.",
+          "da": "Linket <em>slægtstræ</em> på en plantes side åbner en side med op til tre generationer bagud, dens søskende og det der er vokset af den, også de stiklinger der stadig er på vej. Tryk på en plante der for at flytte træet over på den. Træet følger koblingerne på tværs af generationer, så en stikling af en stikling stadig fører tilbage til den første plante. Der er intet at udfylde, for det bliver regnet ud fra forældrene."
         }
       ]
     },
@@ -1773,7 +1773,7 @@
         },
         {
           "en": "On a case with several plants, <em>Start today's treatment</em> opens a checklist of them: pick what you use and tick each plant as you treat it. The case shows later how many a treatment reached. <em>Log a treatment</em> is for one you've already done. Natural enemies you release, like predatory mites, can be logged as <em>Released natural enemies</em>.",
-          "da": "På en sag med flere planter åbner <em>Start dagens behandling</em> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange en behandling nåede. <em>Log en behandling</em> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <em>Nyttedyr sat ud</em>."
+          "da": "På en sag med flere planter åbner <em>Start dagens behandling</em> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange planter der blev behandlet. <em>Log en behandling</em> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <em>Nyttedyr sat ud</em>."
         }
       ]
     },
@@ -1960,11 +1960,11 @@
           "da": [
             [
               "logger Vandet eller Fyldt op også gødningen",
-              "bliver gødningen også logget når du logger en vanding eller opfyldning,"
+              "bliver gødningen og dens doser også logget når du logger en vanding eller opfyldning"
             ],
             [
               " og dens doser på de dage hvor der skal gødes",
-              " med dens doser, på de dage hvor der skal gødes"
+              " på de dage hvor der skal gødes"
             ]
           ]
         }
@@ -1977,7 +1977,7 @@
       "answer": [
         {
           "en": "<em>Stock</em> under More keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <em>Shopping list</em>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
-          "da": "<em>Lager</em> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det på <em>indkøbslisten</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
+          "da": "<em>Lager</em> under Mere holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <em>Indkøbsliste</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
         },
         {
           "en": "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts.",

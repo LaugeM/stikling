@@ -3323,7 +3323,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Sæt \"Vækstsæson\" til vinterhvile under \"Hvad den kan lide\", så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig. Blade, stiklinger, aflæggere og frø kan hver især følges som en stikling."
+                  "text": "Sæt \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" under \"Hvad den kan lide\", så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig. Blade, stiklinger, aflæggere og frø kan hver især følges som en stikling."
                 }
               ]
             }
@@ -3512,7 +3512,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Giver du en fluefanger en hvile, kan du sætte vækstsæsonen til vinterhvile, hvor den holdes køligere, så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig."
+                  "text": "Giver du en fluefanger en hvile, kan du sætte \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" og \"Hvordan den hviler\" til \"Holdes køligere\", så spørger I dag \"Hviler den nu?\" når hvilen nærmer sig."
                 }
               ]
             }

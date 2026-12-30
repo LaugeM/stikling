@@ -79,13 +79,13 @@
       "en": [
         [
           "Set the growing season to Rests in winter under What it likes",
-          "Set Growing season to Winter rest under What it likes"
+          "Set Growing season to \"Grows in summer, rests in winter\" under What it likes"
         ]
       ],
       "da": [
         [
           "Sæt vækstsæsonen til \"Hviler om vinteren\"",
-          "Sæt \"Vækstsæson\" til vinterhvile"
+          "Sæt \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\""
         ]
       ]
     },
@@ -95,13 +95,13 @@
       "en": [
         [
           "set the growing season to Rests in winter, kept cooler",
-          "set its growing season to a winter rest, kept cooler"
+          "set Growing season to \"Grows in summer, rests in winter\" and How it rests to \"Kept cooler\""
         ]
       ],
       "da": [
         [
           "sætte vækstsæsonen til \"Hviler om vinteren, holdes køligere\"",
-          "sætte vækstsæsonen til vinterhvile, hvor den holdes køligere"
+          "sætte \"Vækstsæson\" til \"Vokser om sommeren, hviler om vinteren\" og \"Hvordan den hviler\" til \"Holdes køligere\""
         ]
       ]
     },
