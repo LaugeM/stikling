@@ -89,6 +89,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.PlantGone -> R.string.one_plant_note_gone
     SaveProblem.BatchChanged -> R.string.batch_end_changed
     SaveProblem.BatchGone -> R.string.prop_det_not_found
+    SaveProblem.NameChanged -> R.string.name_check_name_changed
 }
 
 @Composable

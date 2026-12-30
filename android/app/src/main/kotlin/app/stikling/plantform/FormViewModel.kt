@@ -39,7 +39,8 @@ internal class FormTools(
 /** Keeps a form while the phone is turned. The work is in its [FormSession]. */
 internal abstract class FormViewModel<D : FormDraft<D>>(
     private val app: StiklingApplication,
-    subject: PlantFormSubject,
+    private val subject: PlantFormSubject,
+    formId: String,
     private val active: ActiveRecords,
     type: SubjectType,
     private val language: String,
@@ -49,8 +50,14 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     private val mutableState = MutableStateFlow(FormState<D>(clock.now().toLocalDateTime(zone).date))
     val state: StateFlow<FormState<D>> = mutableState.asStateFlow()
 
-    /** Where the photos of a new plant or propagation wait until it is saved. */
-    val photos = if (subject.isNew) PhotoTarget(active.space, type, subject.id, draft = true) else null
+    /**
+     * Where photos wait until the form is saved. For something that is stored already they wait for this opening of the
+     * form, so leaving it doesn't also drop those of the next one.
+     */
+    val photos = PhotoTarget(active.space, type, if (subject.isNew) subject.id else formId, draft = true)
+
+    /** The form of something stored only takes the photo its name was found from. */
+    val addsPhotos = subject.isNew
 
     /** What is asked when the record was changed or deleted while the form was open. */
     val question = FormQuestion()
@@ -93,12 +100,12 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
         session?.let { return it }
         val tools = FormTools(app.records.open(), clock, zone, { app.sync.state.value.active == active }, { app.sync.localWrite(active) },
             { pot -> potName(pot, inches = false, app.resources) }, app.names::dictionary, { app.names.searchIndex(language) },
-            if (photos == null) null else ::saveWithPhotos, ::publish, ::log)
+            ::saveWithPhotos, ::publish, ::log)
         return session(tools).also { session = it }
     }
 
     private suspend fun saveWithPhotos(plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) =
-        app.photos.saveWith(checkNotNull(photos), active, plan = plan)
+        app.photos.saveWith(photos, active, savedAs = subject.id, plan = plan)
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized
@@ -112,8 +119,8 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     }
 }
 
-internal class PlantFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :
-    FormViewModel<PlantFormDraft>(app, subject, active, SubjectType.Plant, language) {
+internal class PlantFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, formId: String, private val active: ActiveRecords, private val language: String) :
+    FormViewModel<PlantFormDraft>(app, subject, formId, active, SubjectType.Plant, language) {
     override fun session(tools: FormTools) = with(tools) {
         PlantFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed,
             searchIndex = searchIndex)

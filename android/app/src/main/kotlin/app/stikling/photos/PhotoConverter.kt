@@ -45,7 +45,27 @@ internal object PhotoConverter {
     /** Receipts use the larger size and higher quality of attachments.js so small print stays legible. */
     fun attachment(source: File): ByteArray = convert(source, 2400, 85).full
 
-    private fun convert(source: File, side: Int, quality: Int): ConvertedPhoto {
+    /** Re-encode pixels only. Even a saved photo may have come from another device. */
+    fun identification(source: File): ByteArray = decoded(source, FULL) { bitmap, _, _ ->
+        val bytes = ByteArrayOutputStream()
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, bytes)) throw IOException("Could not encode photo.")
+        bytes.toByteArray()
+    }
+
+    private fun convert(source: File, side: Int, quality: Int): ConvertedPhoto =
+        decoded(source, side) { full, original, exif ->
+            val (width, height) = original
+            val (thumbWidth, thumbHeight) = fit(width, height, THUMBNAIL)
+            val thumbnail = shrink(full, thumbWidth, thumbHeight)
+            ConvertedPhoto(
+                encode(full, quality), encode(thumbnail, 80), full.width, full.height,
+                exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(ExifInterface.TAG_DATETIME),
+            )
+        }
+
+    private inline fun <T> decoded(
+        source: File, side: Int, use: (Bitmap, Pair<Int, Int>, ExifInterface?) -> T,
+    ): T {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(source.path, bounds)
         if (bounds.outMimeType == null && !looksLikeAnImage(source)) throw PhotoException(PhotoProblem.Unsupported)
@@ -55,13 +75,7 @@ internal object PhotoConverter {
         try {
             val exif = exif(source)
             val (full, original) = if (Build.VERSION.SDK_INT >= 28) decode(source, side) else decodeOld(source, bounds, exif, side)
-            val (width, height) = original
-            val (thumbWidth, thumbHeight) = fit(width, height, THUMBNAIL)
-            val thumbnail = shrink(full, thumbWidth, thumbHeight)
-            return ConvertedPhoto(
-                encode(full, quality), encode(thumbnail, 80), full.width, full.height,
-                exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif?.getAttribute(ExifInterface.TAG_DATETIME),
-            )
+            return use(full, original, exif)
         } catch (e: IOException) {
             throw PhotoException(PhotoProblem.Unreadable, e)
         } catch (e: RuntimeException) {
