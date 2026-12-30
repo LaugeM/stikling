@@ -64,6 +64,21 @@ internal class YearFiles(private val media: YearMediaAccess) {
         } catch (e: Throwable) { dir.deleteRecursively();throw e }
     }
 
+    /** The same private, expiring directory for a single plant card or its time-lapse. */
+    suspend fun export(name: String, write: suspend (File) -> Unit): File {
+        val dir = folder()
+        try {
+            val file = File(dir, name)
+            write(file)
+            currentCoroutineContext().ensureActive()
+            media.checkOwner()
+            return file
+        } catch (failure: Throwable) {
+            dir.deleteRecursively()
+            throw failure
+        }
+    }
+
     private fun folder(): File {
         media.checkOwner()
         val root = File(media.app.cacheDir, "year-cards")
