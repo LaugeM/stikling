@@ -97,6 +97,9 @@ class LeafWrites(private val context: WriteContext, private val role: Collection
                 add(edit(line, buildJsonObject {
                     put("lines", JsonArray(lines.map { it.json() })); put("text", lines.joinToString("\n") { it.english })
                     put("occurredAt", occurred(day))
+                    // The line can have become a plain photo entry when the leaf was removed on another device
+                    if (line.data.optionalChoice("kind", TimelineKind.entries) != TimelineKind.Change) put("kind", "Change")
+                    if (!line.data.webField("event").string.equals("NewLeaf", ignoreCase = true)) put("event", "NewLeaf")
                 }, context, firstSave = false))
             }
             add(edit(leaf, buildJsonObject {

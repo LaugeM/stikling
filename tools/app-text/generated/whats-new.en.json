@@ -4,6 +4,9 @@
       "month": "2026-12",
       "lines": [
         {
+          "text": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting."
+        },
+        {
           "text": "The guides, Help and this page are now in the app, so you can read them without a connection. You find them under More."
         },
         {
@@ -281,6 +284,9 @@
         {
           "text": "A plant dictionary to browse: groups like aroids and cacti, families, every genus and species with where it grows wild, and what you have of each.",
           "page": "dictionary"
+        },
+        {
+          "text": "A leaf log for variegated plants: log each new leaf with a photo and how variegated it is, and see when a plant starts to revert."
         },
         {
           "text": "The plant dictionary has every cactus and succulent from Kew's checklist, and more cultivars.",

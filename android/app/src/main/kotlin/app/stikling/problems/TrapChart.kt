@@ -20,10 +20,15 @@ import app.stikling.core.problems.TrapCatch
 
 /** "3 new ones on the trap in 7 days, about 3 a week." */
 internal fun ProblemWords.caught(latest: TrapCatch): String {
-    val text = text(
-        R.string.trap_catches_caught, plural(R.plurals.trap_catches_new, latest.caught),
-        plural(R.plurals.problems_duration_day, latest.days),
-    )
+    val count = plural(R.plurals.trap_catches_new, latest.caught)
+    val text = if (latest.days == 0) {
+        text(R.string.trap_catches_caught_no_days, count)
+    } else {
+        text(
+            R.string.trap_catches_caught, count,
+            plural(R.plurals.problems_duration_day, latest.days),
+        )
+    }
     return latest.wholePerWeek?.let { text(R.string.trap_catches_about, text, it.toString()) }
         ?: text(R.string.trap_catches_plain, text)
 }

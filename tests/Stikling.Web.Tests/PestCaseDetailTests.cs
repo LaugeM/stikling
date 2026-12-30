@@ -298,4 +298,33 @@ public class PestCaseDetailTests : RoomMapTestSupport
         Assert.DoesNotContain("as seen", page.Markup);
         Assert.DoesNotContain(unseen.Id, deleted.FoundOnPlantIds);
     }
+
+    [Fact]
+    public async Task A_trap_count_on_the_same_day_as_the_last_leaves_out_the_days()
+    {
+        var room = await AddRoomAsync("Living room");
+        var plant = await AddPlantAsync(room, "Fig");
+        var pestCase = await AddPestCaseAsync(Pest.Thrips, Today.AddDays(-3), PestScope.PickedPlants,
+            plants: [plant.Id], foundOn: [plant.Id]);
+        await PestTreatmentStore.SaveAsync(new PestTreatment
+        {
+            CaseId = pestCase.Id,
+            Kind = PestTreatmentKind.TrapCount,
+            OccurredOn = Today,
+            OnTrap = 2,
+            CreatedAt = DateTimeOffset.UtcNow.AddHours(-2)
+        });
+        await PestTreatmentStore.SaveAsync(new PestTreatment
+        {
+            CaseId = pestCase.Id,
+            Kind = PestTreatmentKind.TrapCount,
+            OccurredOn = Today,
+            OnTrap = 12,
+            CreatedAt = DateTimeOffset.UtcNow.AddHours(-1)
+        });
+
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() => Assert.Equal("10 new ones on the trap.",
+            cut.Find("section.detail-card:has(.trap-head) > p").TextContent));
+    }
 }

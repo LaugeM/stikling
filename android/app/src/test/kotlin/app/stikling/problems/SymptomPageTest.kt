@@ -212,10 +212,10 @@ class SymptomPageTest {
         app.onNodeWithText("Likely causes").assertDoesNotExist()
     }
 
-    private fun count(number: Int, on: Int, onTrap: Int?, newTrap: Boolean = false) = runBlocking {
+    private fun count(number: Int, on: Int, onTrap: Int?, newTrap: Boolean = false, hour: Int = 8) = runBlocking {
         store.put(
             "pestTreatments",
-            """{"id":"${id(number)}","caseId":"${ProblemRecords.thrips}","kind":"TrapCount","occurredOn":"${day(on)}","onTrap":$onTrap,"newTrap":$newTrap}""",
+            """{"id":"${id(number)}","caseId":"${ProblemRecords.thrips}","kind":"TrapCount","occurredOn":"${day(on)}","onTrap":$onTrap,"newTrap":$newTrap,"createdAt":"${day(on)}T%02d:00:00Z"}""".format(hour),
         )
     }
 
@@ -244,6 +244,16 @@ class SymptomPageTest {
         show("case:${ProblemRecords.thrips}")
 
         waitFor("1 new one on the trap in 1 day, about 7 a week.")
+        app.onNode(chart).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCountOnTheSameDayAsTheLastLeavesOutTheDays() {
+        count(910, on = -2, onTrap = 2)
+        count(911, on = -2, onTrap = 12, hour = 9)
+        show("case:${ProblemRecords.thrips}")
+
+        waitFor("10 new ones on the trap.")
         app.onNode(chart).assertDoesNotExist()
     }
 

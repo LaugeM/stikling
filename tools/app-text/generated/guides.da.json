@@ -3130,7 +3130,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "En aflægger med egne rødder er en plante: tilføj den med moderplanten valgt. Før det kan du følge den som en stikling af typen Aflægger."
+                  "text": "En aflægger med egne rødder er en plante: tilføj den med moderplanten valgt. Før det kan du følge den som en stikling af typen Aflægger. \"Blomstring\" i menuen på plantens side gemmer hvornår den blomstrede."
                 }
               ]
             }
@@ -3861,7 +3861,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned."
+                  "text": "\"Blomstring\" i menuen på plantens side gemmer hvornår den fik knopper og blomstrede, og efter to år siger den hvornår den som regel begynder."
                 }
               ]
             }
@@ -4052,7 +4052,7 @@
               "blocks": [
                 {
                   "type": "text",
-                  "text": "Kalenderen \"Blomstring\" under \"Mere\" viser hvornår dine planter har blomstret, og hvad der plejer at blomstre næste måned. En keiki med egne rødder er en plante: tilføj den med moderplanten valgt."
+                  "text": "\"Blomstring\" i menuen på plantens side gemmer blomsterstilke, blomster og hvornår den er afblomstret, og efter to år siger den hvornår den som regel begynder. En keiki med egne rødder er en plante: tilføj den med moderplanten valgt."
                 }
               ]
             }

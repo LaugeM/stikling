@@ -153,7 +153,7 @@
     <string name="plant_actions_split_numbered">Numbered when there are several, e.g. \"%1$s 1\".</string>
 
     <!-- Deleting it -->
-    <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. You can\'t put a deleted plant back.</string>
+    <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. You can put it back from Recently removed under More within 30 days.</string>
     <string name="plant_actions_delete_title">Delete the plant?</string>
     <string name="plant_actions_delete_potted">%1$s potted in with it will be taken out and get their own place in the list again.</string>
     <string name="plant_actions_delete_yes">Delete</string>

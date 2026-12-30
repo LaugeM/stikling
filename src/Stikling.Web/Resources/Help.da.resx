@@ -562,10 +562,10 @@
     <value>Hvad hvis jeg har flere stiklinger i ét glas?</value>
   </data>
   <data name="IfHaveSeveralCuttingsOneA1" xml:space="preserve">
-    <value>Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som ét batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.</value>
+    <value>Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som én batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.</value>
   </data>
   <data name="IfHaveSeveralCuttingsOneA2" xml:space="preserve">
-    <value>Når en kommer foran de andre, fx en knold der begynder at slå rødder, så åbn batchet og tryk &lt;em&gt;Del fra&lt;/em&gt;. Den bliver til en stikling for sig med sit eget trin, knyttet til det batch den kom fra, og batchet beholder resten.</value>
+    <value>Når en kommer foran de andre, fx en knold der begynder at slå rødder, så åbn batchen og tryk &lt;em&gt;Del fra&lt;/em&gt;. Den bliver til en stikling for sig med sit eget trin, knyttet til den batch den kom fra, og batchen beholder resten.</value>
   </data>
   <data name="TrackSeedsQ" xml:space="preserve">
     <value>Kan jeg holde styr på frø?</value>
@@ -1486,7 +1486,7 @@
     <value>Den viser dine planter som billeder med deres navne. Alle planter, der stadig er i din samling, er med, medmindre du skjuler dem, og nye planter kommer med af sig selv. Du kan også vise dine stiklinger, det der er til bytte, din ønskeliste (kun navne) og en historie for hver plante med billeder og milepæle. Den viser aldrig rum, priser, butikken eller personen en plante kom fra, tags, potter, pleje eller noter, og aldrig planter der er døde eller væk.</value>
   </data>
   <data name="CanIShowMyWholeCollectionA3" xml:space="preserve">
-    <value>Du vælger layout (hylder, én lang side eller en billedvæg), rækkefølgen, en titel og en linje under den. Du kan også give siden et navn, så adressen bliver share.stikling.app/@dittnavn. Et navn du opgiver, kan ikke bruges igen, hverken af dig eller andre, og dets adresse holder op med at virke.</value>
+    <value>Du vælger layout (hylder, én lang side eller en billedvæg), rækkefølgen, en titel og en linje under den. Du kan også give siden et navn, så adressen bliver share.stikling.app/@ditnavn. Et navn du opgiver, kan ikke bruges igen, hverken af dig eller andre, og dets adresse holder op med at virke.</value>
   </data>
   <data name="CanIShowMyWholeCollectionA4" xml:space="preserve">
     <value>Søgemaskiner bliver bedt om ikke at vise siden, medmindre du slår Lad søgemaskiner vise den til. Når siden først er i søgeresultater, kan der gå uger før den forsvinder igen. Når du slår siden fra, er det for altid: adressen holder op med at virke, og slår du den til igen, får du en ny.</value>
@@ -1966,7 +1966,7 @@
     <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange af dem der har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printvinduet. Det du vælger, bliver ikke gemt.</value>
   </data>
   <data name="SharePlantOrCuttingA6" xml:space="preserve">
-    <value>På en stikling eller et batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
+    <value>På en stikling eller en batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
