@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Describe my plant. The wording is the web's own, from the Describe keys in PlantDetail and Pests. -->
+    <string name="plant_describe_menu">Describe my plant</string>
+    <string name="plant_describe_menu_hint">A short text to paste when you ask a friend or a forum about it</string>
+    <string name="plant_describe_what_goes_in">What goes in</string>
+    <string name="plant_describe_part_name">Name</string>
+    <string name="plant_describe_part_room">Room</string>
+    <string name="plant_describe_part_pot">Pot and medium</string>
+    <string name="plant_describe_part_care">Last watered and fed</string>
+    <string name="plant_describe_part_problems">Problems and pests</string>
+    <string name="plant_describe_part_tags">Tags</string>
+    <string name="plant_describe_preview_label">The text</string>
+    <string name="plant_describe_photo_hint">To send a photo too, use Share on the plant\'s page.</string>
+    <string name="plant_describe_copied">Copied</string>
+    <string name="plant_describe_copy_failed">Couldn\'t copy. Select the text above and copy it yourself.</string>
+    <string name="plant_describe_none_ticked">Tick at least one part.</string>
+    <string name="plant_describe_nothing">There is nothing to describe yet. Add its name, pot or light under Edit.</string>
+    <string name="plant_describe_share">Share</string>
+    <string name="plant_describe_copy">Copy</string>
+    <string name="plant_describe_room">Room: %1$s</string>
+    <string name="plant_describe_grows_in">Grows in: %1$s</string>
+    <string name="plant_describe_fed">fed %1$s</string>
+    <string name="plant_describe_pests">Pests: %1$s, %2$s</string>
+    <string name="plant_describe_pest_since">%1$s since %2$s</string>
+    <string name="plant_describe_tags">Tags: %1$s</string>
+    <string name="plant_describe_problem">Problem: %1$s, since %2$s (%3$s)</string>
+    <string name="plant_describe_problem_update">%1$s: %2$s</string>
+</resources>

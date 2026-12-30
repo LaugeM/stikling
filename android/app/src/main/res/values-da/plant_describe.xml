@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Describe my plant. The wording is the web's own, from the Describe keys in PlantDetail and Pests. -->
+    <string name="plant_describe_menu">Beskriv min plante</string>
+    <string name="plant_describe_menu_hint">En kort tekst du kan sætte ind når du spørger en ven eller et forum om den</string>
+    <string name="plant_describe_what_goes_in">Med i teksten</string>
+    <string name="plant_describe_part_name">Navn</string>
+    <string name="plant_describe_part_room">Rum</string>
+    <string name="plant_describe_part_pot">Potte og vækstmedie</string>
+    <string name="plant_describe_part_care">Sidst vandet og gødet</string>
+    <string name="plant_describe_part_problems">Problemer og skadedyr</string>
+    <string name="plant_describe_part_tags">Tags</string>
+    <string name="plant_describe_preview_label">Teksten</string>
+    <string name="plant_describe_photo_hint">Vil du sende et billede med, så brug \"Del\" på plantens side.</string>
+    <string name="plant_describe_copied">Kopieret</string>
+    <string name="plant_describe_copy_failed">Kunne ikke kopiere. Markér teksten ovenfor, og kopiér den selv.</string>
+    <string name="plant_describe_none_ticked">Sæt flueben ved mindst én del.</string>
+    <string name="plant_describe_nothing">Der er intet at beskrive endnu. Tilføj navn, potte eller lys under Rediger.</string>
+    <string name="plant_describe_share">Del</string>
+    <string name="plant_describe_copy">Kopiér</string>
+    <string name="plant_describe_room">Rum: %1$s</string>
+    <string name="plant_describe_grows_in">Vokser i: %1$s</string>
+    <string name="plant_describe_fed">gødet %1$s</string>
+    <string name="plant_describe_pests">Skadedyr: %1$s, %2$s</string>
+    <string name="plant_describe_pest_since">%1$s siden %2$s</string>
+    <string name="plant_describe_tags">Tags: %1$s</string>
+    <string name="plant_describe_problem">Problem: %1$s, siden %2$s (%3$s)</string>
+    <string name="plant_describe_problem_update">%1$s: %2$s</string>
+</resources>

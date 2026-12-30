@@ -44,6 +44,9 @@ internal class SubjectNames(private val resources: Resources) {
     fun botanicalUnderNickname(subject: Subject): String? =
         if (nickname(subject) == null) null else botanical(subject)
 
+    /** The botanical name on its own, for a text that names the plant as the web does. */
+    fun botanicalName(subject: Subject): String? = botanical(subject)
+
     private fun nickname(subject: Subject) =
         subject.nickname?.trim()?.takeIf { it.isNotEmpty() }?.let { Name(it, italic = false) }
 

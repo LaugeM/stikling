@@ -601,6 +601,7 @@ private fun Ready(
             send { actions.delete(entry) }
         }
         which == "share" -> Unit
+        which == "describe" -> PlantDescribeSheet(page, today, text, names, language == "da", close)
         which == "menu" && links.edit == null && links.story != null ->
             MenuSheet("menu", R.string.plant_form_actions, doing) { PlantReaderMenuRows(doing) }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
