@@ -97,16 +97,7 @@ class SyncEngine(
         SyncRun(now(), settings, results, failed)
     }
 
-    /** Only fetches a collection's records, so nothing waits for photos or files. Its [SyncResult.more] is as after a sync. */
-    suspend fun pullCollection(collectionId: String): SyncResult = running.withLock { pull(collectionId) }
-
     internal suspend fun syncCollection(collectionId: String, personId: String, role: CollectionRole): SyncResult {
-        val pulled = pull(collectionId)
-        val sent = send(collectionSpace(collectionId), personId, role, pulled.received, collectionId)
-        return withMedia(sent.copy(more = pulled.more || sent.more), collectionId, personId, role)
-    }
-
-    private suspend fun pull(collectionId: String): SyncResult {
         val space = collectionSpace(collectionId)
         var state = prepare(space)
         var received = 0
@@ -133,7 +124,8 @@ class SyncEngine(
             emptyPages = if (page.records.isEmpty()) emptyPages + 1 else 0
             if (!moved || emptyPages >= MAX_EMPTY_PAGES) break
         }
-        return SyncResult(received, 0, 0, more = more)
+        val sent = send(space, personId, role, received, collectionId)
+        return withMedia(sent.copy(more = more || sent.more), collectionId, personId, role)
     }
 
     // The records are saved and sent by now, so trouble with images or files doesn't undo that.

@@ -111,7 +111,11 @@ internal fun ReceiveScreen(
             if (busy) LinearProgressIndicator()
             Announced {
                 val (done, total) = work.progress
-                if (busy) Muted(if (total > 0) stringResource(R.string.receive_progress, done, total) else stringResource(R.string.receive_saving))
+                if (busy) Muted(when {
+                    work.syncing -> stringResource(R.string.receive_syncing)
+                    total > 0 -> stringResource(R.string.receive_progress, done, total)
+                    else -> stringResource(R.string.receive_saving)
+                })
                 else if (state.here) Heading(stringResource(R.string.receive_here))
             }
             when {

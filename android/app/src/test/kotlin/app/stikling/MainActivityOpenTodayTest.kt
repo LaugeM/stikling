@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import app.stikling.photos.ShareActivity
 import app.stikling.problems.ProblemRecords.collection
+import app.stikling.receiving.ReceiveActivity
 import app.stikling.reminders.ReminderNotification
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -45,10 +46,12 @@ class MainActivityOpenTodayTest {
 
     private fun tapWidget() = send(ReminderNotification.EXTRA_OPEN_TODAY)
 
-    private fun send(extra: String) {
+    private fun send(extra: String) = send { putExtra(extra, true) }
+
+    private fun send(extras: Intent.() -> Unit) {
         // The scenario only knows the activity while its intent is like the one it was started with
         val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java))
-            .putExtra(extra, true)
+            .apply(extras)
         compose.activityRule.scenario.onActivity {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open)
         }
@@ -99,14 +102,7 @@ class MainActivityOpenTodayTest {
 
     @Test
     fun aTapAsksBeforeANoteThatIsNotSavedIsClosed() {
-        runBlocking { app.records.open().collection() }
-        compose.activityRule.scenario.recreate()
-        waitFor("Just one plant")
-        compose.onNodeWithText("Just one plant").performClick()
-        waitFor("Note")
-        compose.onNodeWithText("Note").performScrollTo().performClick()
-        waitFor("What did you see?")
-        compose.onNodeWithText("What did you see?").performTextInput("New leaf")
+        typeANoteOnOnePlant()
 
         tapWidget()
         waitFor("Leave without saving?")
@@ -119,6 +115,51 @@ class MainActivityOpenTodayTest {
         compose.onNodeWithText("Leave").performClick()
         waitFor("Plants")
         compose.onNodeWithText("New leaf").assertDoesNotExist()
+    }
+
+    private fun typeANoteOnOnePlant() {
+        runBlocking { app.records.open().collection() }
+        compose.activityRule.scenario.recreate()
+        waitFor("Just one plant")
+        compose.onNodeWithText("Just one plant").performClick()
+        waitFor("Note")
+        compose.onNodeWithText("Note").performScrollTo().performClick()
+        waitFor("What did you see?")
+        compose.onNodeWithText("What did you see?").performTextInput("New leaf")
+    }
+
+    @Test
+    fun aDeclinedTapDoesNotCloseALinkThatIsOpenedLater() {
+        typeANoteOnOnePlant()
+        tapWidget()
+        waitFor("Leave without saving?")
+        compose.onNodeWithText("Keep editing").performClick()
+        waitGone("Leave without saving?")
+
+        val link = "https://stikling.app/received/short"
+        send { putExtra(ReceiveActivity.EXTRA_LINK, link) }
+        waitFor("Leave without saving?")
+        compose.onNodeWithText("Leave").performClick()
+
+        waitFor(link)
+        compose.waitForIdle()
+        compose.onNodeWithText(link).assertExists()
+    }
+
+    @Test
+    fun aNoteUnderAddPhotosIsStillAskedAboutAfterThePhoneIsTurned() {
+        typeANoteOnOnePlant()
+        send(ShareActivity.EXTRA_OPEN_PHOTOS)
+        waitFor("Add photos")
+
+        compose.activityRule.scenario.recreate()
+        waitFor("Add photos")
+        tapWidget()
+        waitFor("Leave without saving?")
+        compose.onNodeWithText("Keep editing").performClick()
+        waitGone("Leave without saving?")
+        compose.onNodeWithText("Back").performClick()
+        waitFor("New leaf")
     }
 
     @Test

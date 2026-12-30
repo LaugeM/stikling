@@ -3,12 +3,14 @@ package app.stikling.account
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +31,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -36,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -98,6 +102,83 @@ class PeoplePageTest {
         app.onNodeWithText("Leave collection").performScrollTo().performClick()
         app.waitForIdle()
         assertTrue(left)
+        client.close()
+    }
+
+    private val other = "550e8400-e29b-41d4-a716-446655440009"
+    private val annas = """{"id":"$id","name":"My plants","members":[{"personId":"$person","role":"viewer","managesPeople":false,"isOwner":false},
+        {"personId":"$other","name":"Anna","role":"editor","managesPeople":true,"isOwner":true}]}"""
+
+    private fun panel(client: HttpClient) {
+        val api = HttpSyncServer(client, "https://example.test") { "signed-in" }.people
+        show { PeoplePanel(api, id, person, {}, { Waiting() }, { null }) }
+    }
+
+    @Test
+    fun aDefaultNameIsReadAsWhoseItIsInTheHeadingAndTheLeaveQuestion() {
+        val client = HttpClient(MockEngine { respond(annas) })
+        panel(client)
+        waitFor("Anna's plants")
+        app.onNodeWithText("Leave collection").performScrollTo().performClick()
+        waitUntilShown("Leave Anna's plants?")
+        app.onNodeWithText("My plants", substring = true).assertDoesNotExist()
+        client.close()
+    }
+
+    @Test
+    fun renamingStartsFromTheNameItself() {
+        val client = HttpClient(MockEngine { request ->
+            if (request.url.encodedPath.endsWith("/invites")) respond("[]")
+            else respond("""{"id":"$id","name":"My plants","members":[{"personId":"$person","name":"Sam","role":"editor","managesPeople":true,"isOwner":true}]}""")
+        })
+        panel(client)
+        waitFor("Your plants")
+        app.onNodeWithText("Rename collection").performScrollTo().performClick()
+        app.onNodeWithText("My plants").assertExists()
+        client.close()
+    }
+
+    @Test
+    fun aSlowAnswerIsSaidToBeMissingAndIsStillShownWhenItComes() {
+        val answer = CompletableDeferred<Unit>()
+        val client = HttpClient(MockEngine {
+            answer.await()
+            respond(annas)
+        })
+        panel(client)
+        app.onNodeWithText("Waiting for a reply", substring = true).assertExists()
+        app.onNodeWithText("No answer yet", substring = true).assertDoesNotExist()
+        app.mainClock.advanceTimeBy(PEOPLE_PATIENCE_MS + 500)
+        waitUntilShown("No answer yet")
+        app.onNodeWithText("Waiting for a reply", substring = true).assertDoesNotExist()
+        answer.complete(Unit)
+        waitFor("Anna's plants")
+        app.onNodeWithText("No answer yet", substring = true).assertDoesNotExist()
+        client.close()
+    }
+
+    @Test
+    fun withNoNetworkItSaysSoAtOnceAndAsksNothing() {
+        shadowOf(app.activity.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(null)
+        var calls = 0
+        val client = HttpClient(MockEngine {
+            calls++
+            respond(annas)
+        })
+        panel(client)
+        waitUntilShown("Could not get an answer")
+        app.onNodeWithText("Refresh").assertIsEnabled()
+        assertEquals(0, calls)
+        client.close()
+    }
+
+    @Test
+    fun anInvitationReadsADefaultNameAsTheOwners() {
+        val client = HttpClient(MockEngine {
+            respond("""{"collectionName":"My plants","ownerName":"Anna","invitedByName":null,"role":"viewer","managesPeople":false,"plants":0,"cuttings":0}""")
+        })
+        show { JoinPreview(token, { true }, {}) { previewInvite(client, it) } }
+        waitFor("Anna's plants")
         client.close()
     }
 

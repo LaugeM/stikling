@@ -246,13 +246,18 @@ class MainActivity : ComponentActivity() {
                 var seenToday by rememberSaveable { mutableIntStateOf(0) }
                 var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
                 // A round saves each answer at once, but these two can hold a note or choices that would be lost.
-                var noteTyped by remember(onePlant) { mutableStateOf(false) }
-                var photosChosen by remember(addPhotos) { mutableStateOf(false) }
+                // Saved, since Add photos can cover the note, and then nothing tells of it again when the phone is turned.
+                var noteTyped by rememberSaveable(onePlant) { mutableStateOf(false) }
+                var photosChosen by rememberSaveable(addPhotos) { mutableStateOf(false) }
                 var askToLeave by rememberSaveable { mutableStateOf(false) }
-                val uncover = {
+                // Counts only the taps that weren't declined, so the tabs don't jump to Today for one that was
+                var goToToday by rememberSaveable { mutableIntStateOf(0) }
+                fun uncover() {
                     round = null
                     onePlant = null
                     addPhotos = false
+                    // A link that waits opens a page of its own, which Today would close again
+                    if (received == null) goToToday++
                 }
                 fun tapped() {
                     if (noteTyped || photosChosen) askToLeave = true else uncover()
@@ -317,7 +322,7 @@ class MainActivity : ComponentActivity() {
                             appearance.systemColours = enabled
                             systemColours = enabled
                         },
-                        openToday = openToday.intValue,
+                        openToday = goToToday,
                         receivedLink = received, onReceived = { received = null },
                         removal = app.removal,
                         peopleSync = app.sync,
@@ -333,7 +338,7 @@ class MainActivity : ComponentActivity() {
                         backup = { back ->
                             if (active == null) CollectionUnavailable(sync)
                             else RecordsPage(active) {
-                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.name
+                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.let { collectionName(it) }
                                 BackupSettings(app, active, name, back)
                             }
                         },

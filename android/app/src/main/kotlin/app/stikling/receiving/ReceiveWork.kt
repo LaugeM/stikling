@@ -32,6 +32,9 @@ internal class ReceiveWork : ViewModel() {
         var attempt by mutableIntStateOf(0)
         var progress by mutableStateOf(0 to 0)
             private set
+        /** A sync goes before the save, and it can take a while. */
+        var syncing by mutableStateOf(false)
+            private set
         var busy by mutableStateOf(false)
             private set
         var cancelling by mutableStateOf(false)
@@ -135,7 +138,12 @@ internal class ReceiveWork : ViewModel() {
             val copy = before.copy
             // The same copy can have been saved on another device. It has the same ids there, so saving it
             // here before it has arrived would replace what was changed in it since.
-            if (!app.sync.pullNow(active)) throw NotPulled()
+            syncing = active.login != null
+            try {
+                if (!app.sync.pullNow(active)) throw NotPulled()
+            } finally {
+                syncing = false
+            }
             val service = service(app, active)
             val now = service.checkCopy(copy)
             if (before.check.here) {

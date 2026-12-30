@@ -18,7 +18,6 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.SyncHttpException
-import app.stikling.core.sync.MediaServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
@@ -27,7 +26,6 @@ import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
-import app.stikling.core.sync.UploadOutcome
 import app.stikling.core.sync.mainCollection
 import app.stikling.core.sync.sendsFiles
 import app.stikling.core.sync.sendsPhotos
@@ -40,7 +38,6 @@ import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
 import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -119,6 +116,9 @@ internal interface SyncJobs {
 private class Run {
     val end = CompletableDeferred<RunEnd>()
 
+    /** The collections it pulled all of. Read after [end]. */
+    var pulled = emptySet<RecordSpace>()
+
     /** A job waits for this run and tries again itself if the run fails. */
     var job = false
 }
@@ -128,9 +128,6 @@ private class RunningJob {
     /** Something asked for a job meanwhile, so this one has to look again before it ends. */
     var again = false
 }
-
-/** Someone is saving, so photos and files wait for the next run. */
-private class MediaSkipped : Exception()
 
 private enum class RunEnd { Done, Failed, TooOld, SignedOut }
 
@@ -183,9 +180,6 @@ internal class AppSync(
     private val operations = Mutex()
     // A restore takes over the writes to its collection's media, so no photo is fetched during one.
     private val fetches = Mutex()
-    /** How many wait to save something between two runs. */
-    private val ahead = AtomicInteger()
-    @Volatile private var skippedMedia = false
     private var refusals = RefusedUploads()
     /** The collections [freeDeleted] has run for since the app started. */
     private val swept = mutableSetOf<RecordSpace>()
@@ -256,6 +250,7 @@ internal class AppSync(
         if (login === expected) {
             current = null
             settled = end == RunEnd.Done
+            run.pulled = pulled.toSet()
             // A run the app was too old for gets no job, since another try can't succeed.
             if (end == RunEnd.Failed && !run.job) queueJob()
         }
@@ -624,80 +619,21 @@ internal class AppSync(
     }
 
     /**
-     * Fetches the records of [active]'s collection now, and says whether all of them came. Without an account
-     * they are all here already.
+     * Syncs, and says whether everything in [active]'s collection was fetched after this call. Without an
+     * account it is all here already.
      */
     suspend fun pullNow(active: ActiveRecords): Boolean {
         val expected = active.login ?: return true
-        val id = checkNotNull(active.collectionId)
-        return beforeMedia {
-            if (active != state.value.active) return@beforeMedia false
-            val server = api(expected)
-            try {
-                val zone = TimeZone.currentSystemDefault()
-                val store = open()
-                val space = { other: String -> collectionSpace(checkNotNull(active.personId), other) }
-                val images = MediaSync(store, media(), server, zone, space, now = Clock.System::now)
-                val result = SyncEngine(store, server, zone, images, space, Clock.System::now).pullCollection(id)
-                if (result.received > 0) {
-                    // The next run brings nothing new, but these can still need sellers.
-                    synchronized(this) { adopted.remove(active.space) }
-                    ifCurrent(active) { bump(active) }
-                    refreshWidgets(false)
-                    scope.launch { reschedule() }
-                }
-                !result.more
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (server.tooOld) update(expected) { it.copy(tooOld = true) }
-                false
-            }
-        }
+        val run = request(expected) ?: return false
+        run.end.await()
+        return active.space in run.pulled
     }
 
     /** A received copy stages images and records under one receipt, like a backup restore. */
-    suspend fun commitReceived(active: ActiveRecords, action: suspend () -> Unit) = beforeMedia {
+    suspend fun commitReceived(active: ActiveRecords, action: suspend () -> Unit) = operations.withLock {
         fetches.withLock {
             check(active.canEdit && active == state.value.active)
             action()
-        }
-    }
-
-    /**
-     * Runs [action] between two syncs. One that is under way skips the photos and files it has left, which can
-     * take minutes, and another run sends them afterwards.
-     */
-    private suspend fun <T> beforeMedia(action: suspend () -> T): T {
-        ahead.incrementAndGet()
-        try {
-            return operations.withLock { action() }
-        } finally {
-            ahead.decrementAndGet()
-            if (skippedMedia) refresh()
-        }
-    }
-
-    private inner class YieldingMedia(private val server: MediaServer) : MediaServer by server {
-        private fun yieldToSave() {
-            if (ahead.get() == 0) return
-            skippedMedia = true
-            throw MediaSkipped()
-        }
-
-        override suspend fun uploadPhoto(collectionId: String, photoId: String, size: PhotoSize, bytes: ByteArray): UploadOutcome {
-            yieldToSave()
-            return server.uploadPhoto(collectionId, photoId, size, bytes)
-        }
-
-        override suspend fun downloadPhoto(collectionId: String, photoId: String, size: PhotoSize): ByteArray? {
-            yieldToSave()
-            return server.downloadPhoto(collectionId, photoId, size)
-        }
-
-        override suspend fun uploadFile(collectionId: String, fileId: String, bytes: ByteArray): UploadOutcome {
-            yieldToSave()
-            return server.uploadFile(collectionId, fileId, bytes)
         }
     }
 
@@ -878,7 +814,6 @@ internal class AppSync(
 
     /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
     private suspend fun sync(expected: Login): RunEnd {
-        skippedMedia = false
         val before = synchronized(this) { pulled.toSet().also { pulled.clear() } }
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
@@ -922,7 +857,7 @@ internal class AppSync(
                 store.saveDirectory(CollectionDirectory(person, gone, me.name))
             }
             val space = { id: String -> collectionSpace(me.personId, id) }
-            val images = MediaSync(store, media(), YieldingMedia(server), zone, space, refusals(expected), Clock.System::now)
+            val images = MediaSync(store, media(), server, zone, space, refusals(expected), Clock.System::now)
             val identified = object : SyncServer by server {
                 override suspend fun getMe() = me
             }
@@ -958,7 +893,7 @@ internal class AppSync(
             refreshWidgets(false)
             val unreachable = server?.unreachable == true
             it.copy(
-                running = false, failed = success == null && !skippedMedia, unreachable = unreachable,
+                running = false, failed = success == null, unreachable = unreachable,
                 signedOutLeft = stillLeft,
                 // A run that didn't reach the server says nothing new about the app's age.
                 tooOld = server?.tooOld == true || it.tooOld && unreachable,
