@@ -1977,13 +1977,30 @@
           "title": "Når du deler en plante",
           "entries": [
             {
+              "id": "share-plant-or-cutting",
+              "question": "Hvordan deler jeg en plante eller en stikling?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så på <b>Del</b>. På en stikling trykker du på <b>Del</b> øverst. Vælg størrelse og billede, ret navnet og teksten og tryk på <b>Lav billede</b>. Tryk så på <b>Del</b> eller <b>Gem</b>. Det virker uden net, og du opretter ikke et offentligt link.",
+                "Vælg <b>Uden billede</b> for at vise et tal i stedet, fx antal dage til de første rødder. Når du retter teksten, gælder det kun for kortet.",
+                "Med to eller flere billeder kan du også lave et før og efter. Tryk på <b>Del</b> og så <b>Før og efter</b>. Det sætter to billeder side om side med datoen på hvert og hvor lang tid der gik imellem. Det starter med det første og det nyeste billede, og du kan skifte dem begge ud.",
+                "Med mindst tre billeder på telefonen kan du vælge <b>Timelapse</b>. Vælg hastighed og størrelse. Tryk på billederne for at tage dem ud eller med igen. Behold mellem 2 og 60. Tryk på <b>Lav en video</b> for at lave en MP4 uden lyd på telefonen. Du kan afbryde undervejs og dele eller gemme den færdige video.",
+                "På en stikling eller et batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere."
+              ],
+              "related": [
+                "share-link-plants-page"
+              ]
+            },
+            {
               "id": "share-link-plants-page",
               "question": "Kan jeg dele et link til en plantes side?",
               "answer": [
-                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del et link</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
+                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Del et link</b> og <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
                 "Du bestemmer hvad der står på den. Dine noter vises kun hvis du slår <b>Vis mine noter</b> til. Når linket er lavet, kan du trykke på et billede for at tage det af siden og ændre navnet og teksten. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer.",
                 "<b>Slå linket fra</b> lukker siden inden for få minutter, og det samme sker hvis du sletter planten. Alle der åbner linket, kan så se at den er væk. Slår du det til igen, får du et nyt link. Et link kræver en konto, fordi siden vises fra Stiklings server med de billeder din enhed har sendt op.",
                 "En plante der er pottet op fra en stikling, viser i starten af sin side rodslåningen den kom fra, frem til den dag den blev pottet op. Når du har markeret en plante eller en stikling som givet væk eller solgt, kan den der har linket, gemme en kopi af dens historik i sin egen Stikling."
+              ],
+              "related": [
+                "share-plant-or-cutting"
               ]
             },
             {
@@ -1991,6 +2008,13 @@
               "question": "Hvordan sammenligner jeg lister med en ven?",
               "answer": [
                 "Åbn <b>Sammenlign med en ven</b> under Mere, og indsæt et link eller en liste din ven har sendt. Så ser du hvad de har fra din ønskeliste, og hvad du har fra deres, og derfra kan du sende dem et svar. Der bliver ikke gemt noget om din ven."
+              ]
+            },
+            {
+              "id": "share-list",
+              "question": "Hvordan deler jeg min planteliste?",
+              "answer": [
+                "Tryk på <b>Del som tekst</b> på siden Planter. Tjek listen før du deler. Den viser de planter du har valgt, eller dem du ser med din søgning og dine filtre. Ens navne samles, og numre og byttemærker kommer med. En plante uden botanisk navn står med sit kælenavn. Du vælger selv om andre kælenavne og den sidste linje om Stikling skal med. Rum, priser, hvor planterne kommer fra og tags kommer aldrig med."
               ]
             }
           ]
