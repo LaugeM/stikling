@@ -145,7 +145,8 @@ class TodayWidgetTest {
             assertEquals("Today. Stikling. Open Stikling", card.contentDescription)
             assertEquals(View.GONE, card.findViewById<TextView>(R.id.widget_counts).visibility)
         }
-        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null, "Thu 17 Dec"), read())
+        // A helper may go the round, as on the web.
+        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", "Check 1 plant", "Thu 17 Dec"), read())
     }
 
     @Test

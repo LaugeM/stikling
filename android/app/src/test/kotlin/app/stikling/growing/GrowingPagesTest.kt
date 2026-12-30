@@ -164,6 +164,31 @@ class GrowingPagesTest {
     }
 
     @Test
+    fun aPastFloweringWithOnlyOneYearKnownStaysOneFinishedRow() {
+        save(plant())
+        val restart = Restart(ui)
+        restart.show(app, page)
+        menu()
+        tap("Flowering")
+        tap("Add a past flowering")
+        val year = (LocalDate.now().year - 1).toString()
+        repeat(2) { field ->
+            await(button("Year only"))
+            ui.onAllNodes(button("Year only"))[field].performScrollTo().performClick()
+            val empty = hasContentDescription("Year: " + text(R.string.plant_form_not_set)) and hasClickAction()
+            await(empty)
+            ui.onNode(empty).performScrollTo().performClick()
+            await(hasText(year) and isSelectable())
+            ui.onNode(hasText(year) and isSelectable()).performClick()
+        }
+        restart.now()
+        tap("Add")
+        gone(hasText("In flower from"))
+        find(hasText("In flower $year to $year"))
+        assertEquals(2, live("floweringMarks").size)
+    }
+
+    @Test
     fun aMonthIsSavedOnlyWhenBothItsPartsArePicked() {
         save(plant())
         Restart(ui).show(app, page)
@@ -222,6 +247,23 @@ class GrowingPagesTest {
         tap("Fjern")
         gone(hasText("Dette blad"))
         assertTrue(live("leaves").isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp", fontScale = 2f)
+    fun anImportedLeafWithAnEmptyPhotoListCanBeCorrectedFromThePlant() {
+        save(plant(),
+            record("leaves", """{"id":"${id(30)}","subjectId":"${id(1)}","on":"2020-03-02","rating":"High","timelineEntryId":"${id(31)}"}"""),
+            record("timeline", """{"id":"${id(31)}","subjectId":"${id(1)}","kind":"Change","event":"NewLeaf","photoIds":null}"""))
+        Restart(ui).show(app, page)
+        val leaf = hasText("Høj") and hasClickAction()
+        find(leaf)
+        ui.onNode(leaf).performClick()
+        tap(text(R.string.history_variegation_reverted))
+        tap("Gem")
+        gone(hasText("Dette blad"))
+        find(hasText("Det nyeste blad er grønt igen."))
+        assertEquals("Reverted", live("leaves").single()["rating"]!!.jsonPrimitive.content)
     }
 
     @Test

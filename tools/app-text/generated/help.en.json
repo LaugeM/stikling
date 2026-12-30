@@ -256,7 +256,7 @@
               "id": "limit-on-photos",
               "question": "Is there a limit on photos?",
               "answer": [
-                "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space."
+                "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space. When the collection has used at least 80% of its space, the account under More shows how much is used."
               ]
             },
             {
@@ -789,7 +789,7 @@
               "id": "collection-numbers",
               "question": "What is a collection number?",
               "answer": [
-                "The short number some people write on each pot, like 117. It is optional. Set it in the <b>Collection number</b> field on the plant's edit form, where the next free number is one tap away. It is under <b>More details</b> until one of your plants has a number, and next to the name from then on. A cutting from plant 117 gets 117a, then 117b, so its label says where it came from. When a cutting is potted up, the plant keeps its number. If several are potted up together, they get 117c1, 117c2 and so on. Two plants with the same number are pointed out, but Stikling never changes a number for you."
+                "The short number some people write on each pot, like 117. It is optional. Set it in the <b>Collection number</b> field on the plant's edit form, where the next free number is one tap away. It is under <b>More details</b> until one of your plants has a number, and next to the name from then on. A cutting from plant 117 gets 117a, then 117b, so its label says where it came from. When a cutting is potted up, the plant keeps its number. If several are potted up together, they get 117c1, 117c2 and so on. To number the plants you already have, oldest first, open <b>Collection numbers</b> in Settings. Two plants with the same number are pointed out, but Stikling never changes a number for you."
               ]
             }
           ]
@@ -1085,6 +1085,13 @@
               "answer": [
                 "Yes, with your keyboard's microphone key. It is on the keyboard itself, or behind a long press on the comma or the space bar. It works in every field in the app, and the app never hears the recording."
               ]
+            },
+            {
+              "id": "link-to-another-plant-in-note",
+              "question": "Can I link to another plant in a note?",
+              "answer": [
+                "Type @ in a note on a plant or propagation and choose a name. You can mention several in one note. Tap a linked name in the history to open its page. If the record is deleted or not on this phone, the name stays as text. Remove the name from the note to remove its link. The plant or propagation that was named has a <b>Mentioned in</b> card with the newest notes first. Someone who can edit the collection can also open a linked pot."
+              ]
             }
           ]
         },
@@ -1140,10 +1147,25 @@
           "title": "Comparing photos",
           "entries": [
             {
+              "id": "same-angle",
+              "question": "How do I take a photo from the same angle every time?",
+              "answer": [
+                "In the daily round, tap <b>Same angle</b> beside <b>Photo</b> on a plant or propagation that already has a photo. Line it up with the faint copy of the latest photo, then take the new one. Only the new photo goes into the history.",
+                "<b>Ghost</b> hides or shows the faint copy, and the slider next to it sets how strong it is. Stikling remembers the strength. When there are several photos, tap one in the row above to line up with that one for this shot. That changes nothing in the history.",
+                "If the camera can't start, tap <b>Use the normal picker</b> to choose a photo, or close the camera and carry on with the round."
+              ],
+              "related": [
+                "compare-photos"
+              ]
+            },
+            {
               "id": "compare-photos",
               "question": "How do I compare two photos?",
               "answer": [
                 "Open a photo on a plant or propagation and tap <b>Compare photos</b>. You get the oldest photo and the one you opened, or the newest if you opened the oldest. Tap a date and pick another photo in the row. Tap <b>Slide between photos</b> and move the slider to see what changed."
+              ],
+              "related": [
+                "same-angle"
               ]
             },
             {
@@ -1998,8 +2020,8 @@
               "id": "leave-collection",
               "question": "What happens when I leave a collection, or someone removes me?",
               "answer": [
-                "When you leave, the collection goes from this phone, and what you logged stays in it for the others. You can join again with a new invite.",
-                "If someone removes you, the collection stays on this device to look at, but nothing in it is synced or changed, until you remove it yourself. The owner can't leave without handing the collection over first."
+                "When you leave, the entries you’ve synced stay in the collection for the others. If some changes are only on this phone, cancel and save a backup first to keep a copy.",
+                "Once you leave, or the app finds out you’ve been removed, you can’t open the collection here. A copy may still be on this phone. You need a new invitation to join again. The owner has to hand over the collection before leaving."
               ]
             },
             {

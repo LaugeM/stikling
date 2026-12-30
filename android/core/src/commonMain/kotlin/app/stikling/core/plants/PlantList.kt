@@ -3,6 +3,7 @@ package app.stikling.core.plants
 import app.stikling.core.photos.Crop
 import app.stikling.core.photos.photoCrop
 import app.stikling.core.plantform.PlantOriginName
+import app.stikling.core.plantform.SpareName
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
@@ -196,7 +197,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             data.text("acquiredOn"), data.enumOrDefault("origin", PlantOriginName.Purchased)?.name, data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
             data.text("livesWith"), references.sortedByDescending { it.takenAt },
-            data.text("spare")?.takeIf { it == "CuttingsToSpare" || it == "UpForSwap" },
+            data.webChoice("spare", SpareName.entries)?.name,
         )
     }
 }

@@ -119,6 +119,20 @@ public partial class GoldenVectors
         Add("A blank tag is no filter at all", places, plants, propagations, photos,
             new AllPhotosFilter(Tag: "   "));
 
+        object[] oldPlants =
+        [
+            new { id = Id(80), nickname = "Fern", tags = new string?[] { null, "indoors" } },
+            new { id = Id(81), nickname = "Mint", tags = (string[]?)null }
+        ];
+        object[] oldPhotos =
+        [
+            new { id = Id(82), subjectId = Id(80), takenAt = At(2026, 8, 1) },
+            new { id = Id(83), subjectId = Id(81), takenAt = At(2026, 8, 2) }
+        ];
+        Add("A null in the old tags does not hide the plant's pictures.", [], oldPlants, [], oldPhotos);
+        Add("The readable tag beside a null still finds the picture.", [], oldPlants, [], oldPhotos,
+            new AllPhotosFilter(Tag: "indoors"));
+
         // The same two photos fall in different months depending on the zone
         var zonePlaces = new object[] { new { id = Id(30), name = "Room", createdAt = At(2026, 1, 1) } };
         var zonePlants = new object[] { new { id = Id(31), nickname = "Zone", placeId = Id(30) } };

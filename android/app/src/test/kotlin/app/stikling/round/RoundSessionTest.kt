@@ -278,17 +278,71 @@ class RoundSessionTest {
     }
 
     @Test
-    fun aHelperCannotAnswerARound() = runBlocking {
+    fun aHelpersReadingNeverChangesAnotherPersonsRecord() = runBlocking {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        store.saveLocal(listOf(
+            TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Hall"}""", helper.space),
+            TodayRecords.record("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}"}""", helper.space),
+        ))
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = helper)
+        round.load()
+        round.reading(3)
+        val made = store.list(helper.space, "careLogs").single()
+        assertEquals(JsonPrimitive(id(98)), made.data.webField("createdBy"))
+        round.reading(4)
+        val changed = store.find(made.key)!!
+        assertEquals(JsonPrimitive(4), changed.data.webField("moisture"))
+
+        // Same visible day/value, but another creator is now on the stored record.
+        val other = RawRecord.read(helper.space, "careLogs", changed.json.replace(id(98), id(97)))
+        store.saveLocal(listOf(other))
+        round.reading(9)
+        assertNull(round.snapshot.failure)
+        assertEquals(other.json, store.find(made.key)?.json)
+        val own = store.list(helper.space, "careLogs").single { it.key != made.key }
+        assertEquals(JsonPrimitive(id(98)), own.data.webField("createdBy"))
+        assertEquals(JsonPrimitive(9), own.data.webField("moisture"))
+    }
+
+    @Test
+    fun aHelperIsToldThatSomeoneElsesWateringStays() = runBlocking {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        store.saveLocal(listOf(
+            TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Hall"}""", helper.space),
+            TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Aloe","placeId":"${id(kitchen)}"}""", helper.space),
+            TodayRecords.record("plants", """{"id":"${id(2)}","nickname":"Fern","placeId":"${id(kitchen)}"}""", helper.space),
+        ))
+        RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = helper).also { it.load() }.water()
+        val made = store.list(helper.space, "careLogs").single()
+        val other = RawRecord.read(helper.space, "careLogs", made.json.replace(id(98), id(97)))
+        store.saveLocal(listOf(other))
+
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = helper)
+        round.load()
+        // The round starts at the plant nobody has watered yet.
+        assertEquals(id(2), round.snapshot.cards[round.snapshot.index!!].subject.id)
+        round.back()
+        round.water()
+        assertEquals(SOMEONE_ELSES, round.snapshot.failure)
+        assertEquals(other.json, store.find(made.key)?.json)
+    }
+
+    @Test
+    fun aHelperMayPhotographAndSkipButNeverMarkLookedOverOrPutOffTheDailyRound() = runBlocking {
         val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
         store.saveLocal(listOf(
             TodayRecords.record("places", """{"id":"${id(kitchen)}","name":"Kitchen"}""", active.space),
             TodayRecords.record("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}"}""", active.space),
         ))
-        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, { zone }, "en", active = active)
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen), daily = true), clock, { zone }, "en", active = active)
         round.load()
+        assertFalse(round.snapshot.canLookOver)
         round.lookedOver()
         assertNotNull(round.snapshot.failure)
         assertTrue(store.list(active.space, "timeline").isEmpty())
+        round.skip()
+        assertTrue(round.snapshot.done)
+        assertTrue(store.list(active.space, "putOffs").isEmpty())
     }
 
     @Test

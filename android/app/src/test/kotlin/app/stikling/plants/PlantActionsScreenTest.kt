@@ -92,8 +92,8 @@ class PlantActionsScreenTest {
         override fun messageSeen() = session.messageSeen()
         override fun water(kind: CareKind) = run { water(kind) }
         override fun undoWatering(logId: String) = run { undoWatering(logId) }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
-            run { addNote(text, day, measures, id, bringBack) }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice, picked: List<JsonObject>) =
+            run { addNote(text, day, measures, id, bringBack, picked) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
         override val question = FormQuestion()
@@ -101,10 +101,10 @@ class PlantActionsScreenTest {
         override fun correctCare(logId: String, was: (DiaryCare) -> PlantCareEntry, correct: (DiaryCare) -> PlantCareEntry) =
             run { correctCare(logId, was, correct) }
         override fun correctNote(
-            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown,
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?, was: NoteShown, picked: List<JsonObject>?,
             correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
         ) {
-            val save = { run { correctNote(entryId, measures, bringBack, was, correct) } }
+            val save = { run { correctNote(entryId, measures, bringBack, was, picked, correct) } }
             val waiting = held ?: return save()
             slow = true
             state = state.copy(busy = true)

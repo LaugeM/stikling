@@ -223,6 +223,24 @@ class DictionaryVectorsTest {
     }
 
     @Test
+    fun savingANoteDeletedToSyncAsksBeforeBringingItBack() {
+        val name = NoteName(NoteLevel.Genus, "hoya")
+        val kept = """"id":"${name.id}","level":"Genus","key":"hoya","text":"old","future":"keep","createdAt":"2026-01-01T00:00:00Z""""
+        val live = RawRecord.read(space, "nameNotes", """{$kept,"updatedAt":"2026-03-01T00:00:00Z","deletedAt":null}""")
+        val gone = RawRecord.read(space, "nameNotes",
+            """{$kept,"updatedAt":"2026-11-01T12:00:10Z","deletedAt":"2026-11-01T12:00:10Z","DeletedAt":null}""")
+        val opened = OpenedNote.of(name, live)
+        fun save(answers: EditAnswers) = NameNotes.save(gone, opened, "my note", answers, context, CollectionRole.Editor)
+        assertEquals(EditQuestion.Deleted, assertFailsWith<AskFirst> { save(EditAnswers()) }.question)
+        val back = after(gone, save(EditAnswers(bringBack = true)))!!.data
+        assertNull(back.text("deletedAt"))
+        assertNull(back.text("DeletedAt"))
+        assertEquals("my note", back.text("text"))
+        assertEquals("keep", back.text("future"))
+        assertTrue(Instant.parse(back.text("updatedAt")!!) > Instant.parse("2026-11-01T12:00:10Z"))
+    }
+
+    @Test
     fun onlyAnEditorWritesNotes() {
         val opened = OpenedNote(NoteName(NoteLevel.Genus, "hoya"))
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer))

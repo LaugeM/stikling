@@ -1,5 +1,6 @@
 package app.stikling.storage
 
+import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
@@ -179,6 +180,21 @@ class SqlRecordStore(
         }
         if (batch != null) putRestore(batch)
         checkActive()
+    }
+
+    override suspend fun saveCheckedEdits(
+        source: KindSnapshot, records: List<RawRecord>, checkActive: () -> Unit,
+    ): Boolean = transactions.write {
+        source.checkEdits(records)
+        for ((kind, originals) in source.kinds) {
+            val current = rows(source.space, kind, null)
+            if (current.size != originals.size || current.any {
+                source.byKey[RecordKey(source.space, kind, it.id)]?.json != it.body
+            }) return@write false
+        }
+        records.forEach { put(it); putMark(it.key, newMark()) }
+        checkActive() // A lost role or sign-in rolls the transaction back, marks included.
+        true
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = transactions.write {

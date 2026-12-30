@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -345,14 +346,15 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val view = case.view
     val found = view.case.foundOnPlantIds
     val foundSet = remember(found) { found.toHashSet() }
-    var ticked by rememberSaveable {
-        mutableStateOf(view.plants.filter { it.id in foundSet }.joinToString(",") { it.id })
-    }
+    val keeper = remember { listSaver<FoundChecks, String>(
+        save = { listOf(it.on.joinToString(","), it.off.joinToString(",")) },
+        restore = { FoundChecks(it[0].ids().toSet(), it[1].ids().toSet()) },
+    ) }
+    var checks by rememberSaveable(stateSaver = keeper) { mutableStateOf(FoundChecks()) }
     var extra by rememberSaveable { mutableStateOf("") }
-    val tickedList = remember(ticked) { ticked.ids() }
-    val tickedSet = remember(tickedList) { tickedList.toHashSet() }
+    val tickedSet = remember(checks, foundSet) { checks.checked(foundSet) }
     val extraList = remember(extra) { extra.ids() }
-    WatchForm(nav, tickedList.sorted())
+    WatchForm(nav, checks.on.sorted(), checks.off.sorted())
     val viewIds = remember(view.plants) { view.plants.mapTo(HashSet()) { it.id } }
     val outside = remember(book.plants, viewIds) { book.plants.filter { it.inCollection && it.id !in viewIds } }
     val outsideById = remember(outside) { outside.associateBy { it.id } }
@@ -366,18 +368,17 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         items(shown, key = { it.id }) { plant ->
             CheckRow(
                 words.name(plant).text, plant.id in tickedSet,
-                { ticked = if (it) ticked.with(plant.id) else ticked.without(plant.id) },
+                { checks = checks.pick(plant.id, it, foundSet) },
                 detail = book.places.nameOf(plant.placeId),
             )
         }
     }
     PlantFinder(nav, book, remainingOutside) {
         extra = extra.with(it.id)
-        ticked = ticked.with(it.id)
+        checks = checks.pick(it.id, true, foundSet)
     }
     FormButtons(nav, words.text(R.string.problems_case_back_to_treating)) {
-        val add = tickedList.filterNot { it in foundSet }
-        val remove = shown.map { it.id }.filter { it in foundSet && it !in tickedSet }
+        val (add, remove) = checks.changes(shownIds)
         // Nothing ticked is allowed, and the case still goes back to treating
         nav.save(After.Open(Pages.treat(case.id))) { seen(case.id, add, remove, resume = true) }
     }

@@ -37,7 +37,9 @@ object PlantFormChecks {
     fun numberFits(typed: String?) = number(typed)?.let(PlantRecordRules::validNumber) ?: true
 
     /** `CollectionNumbers.NextFree`: one more than the highest number in use. */
-    fun nextNumber(plants: List<FormPlant>): Int = (plants.mapNotNull { leading(it.number) }.maxOrNull() ?: 0) + 1
+    fun nextNumber(plants: List<FormPlant>): Int = nextAfter(plants.map { it.number })
+
+    internal fun nextAfter(codes: List<String?>): Int = (codes.mapNotNull(::leading).maxOrNull() ?: 0) + 1
 
     private fun leading(code: String?): Int? {
         val digits = code?.takeWhile { it in '0'..'9' } ?: return null

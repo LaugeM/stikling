@@ -128,14 +128,56 @@ class GrowingSessionTest {
     }
 
     @Test
+    fun budsFlowersAndEndInTheSameMonthStayOneFinishedFloweringAfterRestart() {
+        val token = "a6290895-da0b-4000-ab55-000000000311"
+        repeat(2) { runBlocking { session().addPast(plant, "2026-12", "2026-12", "2026-12", token) } }
+        val periods = read().flowerings
+        assertEquals(1, periods.size)
+        assertEquals(listOf(FloweringStage.Buds, FloweringStage.InFlower, FloweringStage.Done),
+            periods.single().marks.map { it.stage })
+        assertEquals(null, read().now)
+        assertEquals(3, live("floweringMarks").size)
+    }
+
+    @Test
     fun stillWritesNoLine() {
         put("floweringMarks", 20, """"plantId":"$plant","stage":"Buds","on":"2026-05-01"""")
-        assertTrue(checkNotNull(read().now).stale)
+        val shown = checkNotNull(read().now)
+        assertTrue(shown.stale)
 
-        runBlocking { session().still(plant, FlowerStage.Buds) }
+        repeat(2) { runBlocking { session().still(plant, FlowerStage.Buds, shown.period.marks.last().id) } }
+        assertEquals(2, live("floweringMarks").size)
 
         assertEquals(false, read().now?.stale)
         assertTrue(live("timeline").isEmpty())
+    }
+
+    @Test
+    fun answeringAnOldBudsQuestionCannotReopenAFinishedFlowering() {
+        put("floweringMarks", 20, """"plantId":"$plant","stage":"Buds","on":"2026-05-01"""")
+        val shown = checkNotNull(read().now)
+        assertTrue(shown.stale)
+        put("floweringMarks", 21, """"plantId":"$plant","stage":"Done","on":"2026-12-20"""")
+        runBlocking { session().still(plant, FlowerStage.Buds, shown.period.marks.last().id) }
+        assertNull(read().now)
+        assertEquals(2, live("floweringMarks").size)
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun anOldConfirmationCannotConfirmAnotherStaleFloweringAtTheSameStage() {
+        put("floweringMarks", 20, """"plantId":"$plant","stage":"Buds","on":"2026-03-01"""")
+        val first = checkNotNull(read().now)
+        put("floweringMarks", 21, """"plantId":"$plant","stage":"Done","on":"2026-04-01"""")
+        put("floweringMarks", 22, """"plantId":"$plant","stage":"Buds","on":"2026-06-01"""")
+        assertTrue(checkNotNull(read().now).stale)
+        runBlocking { session().still(plant, FlowerStage.Buds, first.period.marks.last().id) }
+        val fresh = checkNotNull(read().now)
+        assertTrue(fresh.stale)
+        assertEquals(3, live("floweringMarks").size)
+        runBlocking { session().still(plant, FlowerStage.Buds, fresh.period.marks.last().id) }
+        assertEquals(false, checkNotNull(read().now).stale)
+        assertEquals(4, live("floweringMarks").size)
     }
 
     @Test
@@ -144,7 +186,7 @@ class GrowingSessionTest {
 
         for (of in listOf(id(3), id(4))) {
             fails<GrowingGoneException> { session().mark(of, FlowerStage.Buds, LocalDate(2026, 12, 20), "a") }
-            fails<GrowingGoneException> { session().still(of, FlowerStage.Buds) }
+            fails<GrowingGoneException> { session().still(of, FlowerStage.Buds, id(20)) }
             fails<GrowingGoneException> { session().addPast(of, null, "2024", null, "b") }
             fails<GrowingGoneException> { session().addLeaf(SubjectType.Plant, of, LeafForm("2026-12-20", Variegation.Low), "c") }
         }

@@ -123,6 +123,19 @@ class AllPhotosScreenTest {
         )
     }
 
+    @Test fun anOldTagListDoesNotHideThePictureFromTheGalleryOrItsTagFilter() {
+        seed(record("plants", """{"id":"${id(1)}","nickname":"Fern","tags":[null,"indoors"]}"""),
+            photo(11, 1, "2026-03-15T12:00:00Z"))
+        val opened = mutableListOf<String>()
+        show { _, owner, _ -> opened += owner }
+        waitForPhoto("Fern")
+        ui.onNodeWithContentDescription("Tag: All tags").performClick()
+        ui.onNode(hasText("indoors") and hasAnyAncestor(isPopup())).performClick()
+        waitForDescription("Tag: indoors")
+        ui.onNodeWithContentDescription("Fern, 15 Mar 2026").performClick()
+        assertEquals(listOf(id(1)), opened)
+    }
+
     @Test fun aPickedPlantShowsOnlyItsOwnPhotos() {
         seed(
             room(5, "Kitchen"),
