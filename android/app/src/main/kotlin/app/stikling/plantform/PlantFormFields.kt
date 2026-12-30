@@ -9,7 +9,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -30,6 +29,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.identify.IdentifyButton
@@ -197,18 +198,18 @@ internal fun NameBoxes(
     nowLabel: Int = R.string.plant_form_now,
     identify: @Composable (() -> Unit) -> Unit = {},
 ) {
-    // The saver keeps a copy. Without it the state itself is kept, and the old screen clears that when it closes.
-    var typing by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf<NameField?>(null) }
+    var typing by rememberSaveable { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
     // Read the saved field once, before the new text fields start reporting focus.
     var restoreFocus by remember { mutableStateOf(typing) }
     // A window that has just come up may put the cursor in its first field, so wait until it has.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(windowFocused) {
         if (!windowFocused) return@LaunchedEffect
-        restoreFocus?.takeUnless { it == NameField.Species && !showSpecies }
-            ?.let { focus.getValue(it).requestFocus() }
+        val field = restoreFocus ?: return@LaunchedEffect
         restoreFocus = null
+        if (field == NameField.Species && !showSpecies) typing = null else focus.getValue(field).requestFocus()
     }
     // Each box starts with no chips while its own words are looked up.
     val found by key(typing, genus, species, cultivar, suggester) {
@@ -261,7 +262,10 @@ internal fun NameBoxes(
                     },
                     { typed -> change(mapOf(key to typed)) },
                     Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
-                        if (it.isFocused) typing = field else if (typing == field) typing = null
+                        // A turned screen loses the cursor as it closes and is saved after that, and the new one starts
+                        // without it. Neither means that the person left the box.
+                        if (it.isFocused) typing = field
+                        else if (typing == field && restoreFocus == null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) typing = null
                     }.semantics { if (boxError != null) error(boxError) },
                     label = { Text(stringResource(words.first)) }, placeholder = words.second?.let { { Text(stringResource(it)) } },
                     isError = boxError != null, singleLine = true, shape = ControlShape,
