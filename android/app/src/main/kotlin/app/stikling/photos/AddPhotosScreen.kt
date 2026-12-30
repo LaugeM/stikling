@@ -108,6 +108,7 @@ import app.stikling.PhotoBitmapCache
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.SyncStatus
+import app.stikling.collectionName
 import app.stikling.failureMessage
 import app.stikling.rememberPhotoCache
 import app.stikling.core.care.SubjectType
@@ -197,7 +198,7 @@ internal fun AddPhotosRoute(
         }
         val access = PhotoAccess(
             active?.space, active?.canLog == true,
-            sync.memberships.firstOrNull { it.id == active?.collectionId }?.name,
+            sync.memberships.firstOrNull { it.id == active?.collectionId }?.let { collectionName(it) },
             unavailable = if (active == null && sync.failed) stringResource(sync.failureMessage) else null,
         )
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

@@ -57,8 +57,9 @@ internal fun RemovedScreen(view: CollectionView, parentTitle: Int, back: () -> U
         LaunchedEffect(active, view.revision, labels) { state.load(active, labels) }
         val membership = sync.memberships.firstOrNull { it.id == active.collectionId && !it.gone }
         val denied = if (active.canEdit) null else membership?.let {
-            if (it.ownerName.isNullOrBlank()) stringResource(R.string.tags_cant_change_here_no_owner, it.name)
-            else stringResource(R.string.tags_cant_change_here, it.name, it.ownerName.orEmpty())
+            val name = collectionName(it)
+            if (it.ownerName.isNullOrBlank()) stringResource(R.string.tags_cant_change_here_no_owner, name)
+            else stringResource(R.string.tags_cant_change_here, name, it.ownerName.orEmpty())
         } ?: stringResource(R.string.tags_cant_change_title)
         var detail by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val page = state.page(active)

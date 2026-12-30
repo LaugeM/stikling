@@ -305,7 +305,7 @@ class MainActivity : ComponentActivity() {
                         backup = { back ->
                             if (active == null) CollectionUnavailable(sync)
                             else RecordsPage(active) {
-                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.name
+                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.let { collectionName(it) }
                                 BackupSettings(app, active, name, back)
                             }
                         },
