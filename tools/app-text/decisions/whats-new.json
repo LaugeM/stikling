@@ -612,6 +612,10 @@
   "only in the app": {
     "2026-12": [
       {
+        "en": "Choose a backup folder, include a page you can read without Stikling or make a smaller copy with thumbnails. You can also save photos in folders, export spreadsheets and rename or copy files on orders.",
+        "da": "Vælg en mappe til sikkerhedskopier, tag en side med som du kan læse uden Stikling, eller lav en mindre kopi med miniaturebilleder. Du kan også gemme billeder i mapper, hente regneark og omdøbe eller kopiere filer på bestillinger."
+      },
+      {
         "en": "You can now mark in the app when a plant has buds, is in flower or is done, add past flowerings and log new leaves with photos. Open the menu on the page of a plant or cutting.",
         "da": "Du kan nu i appen markere når en plante har knopper, blomstrer eller er færdig, tilføje tidligere blomstringer og skrive nye blade ned med billeder. Åbn menuen på plantens eller stiklingens side."
       },

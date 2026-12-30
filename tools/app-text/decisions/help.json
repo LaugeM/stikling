@@ -204,6 +204,10 @@
           "da": "Åbn Indstillinger under Mere, så <em>Sikkerhedskopi</em>, og tryk på <em>Lav en sikkerhedskopi</em>. Du får en ZIP-fil med det hele, også billederne. Gem den et andet sted end på telefonen, fx i skyen eller på din computer. En meget stor samling bliver gemt som flere ZIP-filer, så gem dem alle."
         },
         {
+          "en": "You can choose a folder for this collection and include a page you can read by opening index.html. A small backup keeps only thumbnails. Leave that option off to keep full-size photos.",
+          "da": "Du kan vælge en mappe til samlingen og tage en side med som du kan læse ved at åbne index.html. En lille sikkerhedskopi gemmer kun miniaturebilleder. Lad feltet stå tomt hvis du vil gemme billederne i fuld størrelse."
+        },
+        {
           "en": "To put it back, tap <em>Restore a backup</em> on the same page and pick all the files. A restore adds to what is already there instead of replacing it.",
           "da": "Vil du hente den ind igen, trykker du på <em>Gendan en sikkerhedskopi</em> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det."
         },
@@ -215,11 +219,43 @@
     },
     "get-photos-out-app": {
       "web": "28933964e6d0",
-      "leave": "Saving photos and spreadsheets out of the collection is only on the web."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Backup and storage",
+              "<em>Backup</em>"
+            ]
+          ],
+          "da": [
+            [
+              "Sikkerhedskopi og lager",
+              "<em>Sikkerhedskopi</em>"
+            ]
+          ]
+        }
+      ]
     },
     "get-plants-into-spreadsheet": {
       "web": "f7fbd20e10d7",
-      "leave": "Saving photos and spreadsheets out of the collection is only on the web."
+      "answer": [
+        {
+          "from": "A1",
+          "en": [
+            [
+              "Backup and storage",
+              "<em>Backup</em>"
+            ]
+          ],
+          "da": [
+            [
+              "Sikkerhedskopi og lager",
+              "<em>Sikkerhedskopi</em>"
+            ]
+          ]
+        }
+      ]
     },
     "move-new-phone": {
       "web": "d2fdc27f6a97",
@@ -1532,6 +1568,10 @@
         {
           "en": "With an order, yes. Open the order and tap <em>Add file</em>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <em>Files</em> on its page.",
           "da": "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <em>Tilføj fil</em>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <em>Filer</em> på dens side."
+        },
+        {
+          "en": "Tap <em>Save a copy</em> under a file to keep it on your phone. If you can edit the order, you can also tap <em>Rename</em>.",
+          "da": "Tryk på <em>Gem en kopi</em> under en fil for at gemme den på telefonen. Hvis du kan redigere bestillingen, kan du også trykke på <em>Omdøb</em>."
         },
         {
           "en": "The files sync to your other devices, count toward the same 1 GB as your photos and are in backups.",

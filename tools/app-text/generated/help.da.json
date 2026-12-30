@@ -189,6 +189,7 @@
               "essential": true,
               "answer": [
                 "Åbn Indstillinger under Mere, så <b>Sikkerhedskopi</b>, og tryk på <b>Lav en sikkerhedskopi</b>. Du får en ZIP-fil med det hele, også billederne. Gem den et andet sted end på telefonen, fx i skyen eller på din computer. En meget stor samling bliver gemt som flere ZIP-filer, så gem dem alle.",
+                "Du kan vælge en mappe til samlingen og tage en side med som du kan læse ved at åbne index.html. En lille sikkerhedskopi gemmer kun miniaturebilleder. Lad feltet stå tomt hvis du vil gemme billederne i fuld størrelse.",
                 "Vil du hente den ind igen, trykker du på <b>Gendan en sikkerhedskopi</b> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det.",
                 "Har du ikke en konto, minder I dag dig om det når det er tid til at lave en."
               ],
@@ -197,6 +198,26 @@
               ],
               "related": [
                 "move-new-phone"
+              ]
+            },
+            {
+              "id": "get-photos-out-app",
+              "question": "Kan jeg få mine billeder ud af appen?",
+              "answer": [
+                "Tryk på <b>Download billeder</b> under <b>Sikkerhedskopi</b> i Indstillinger. Du får en ZIP-fil med en mappe for hver plante, stikling og potte, og en mappe, Shelf photos, med en for hver plads, og hvert billede er navngivet efter den dag det blev taget. Referencebilleder ligger i en mappe, Reference, inde i plantens mappe, eller du kan lade dem være ude. Sikkerhedskopien har også billederne, men den er lavet til at Stikling kan læse den igen, så brug den her hvis du vil gemme billederne eller kigge dem igennem på en computer."
+              ],
+              "related": [
+                "get-plants-into-spreadsheet"
+              ]
+            },
+            {
+              "id": "get-plants-into-spreadsheet",
+              "question": "Kan jeg få mine planter ind i et regneark?",
+              "answer": [
+                "Tryk på <b>Planter som CSV</b> eller <b>Stiklinger som CSV</b> under <b>Sikkerhedskopi</b> i Indstillinger. Du får en fil som Excel og Google Sheets kan åbne. Det er en kopi til at læse og sortere i, ikke en sikkerhedskopi: importerer du plantefilen igen, får du planterne og deres detaljer tilbage, men ikke deres billeder, historik eller pleje."
+              ],
+              "related": [
+                "get-photos-out-app"
               ]
             },
             {
@@ -1118,6 +1139,7 @@
               "question": "Kan jeg gemme en kvittering eller et plantemærke?",
               "answer": [
                 "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side.",
+                "Tryk på <b>Gem en kopi</b> under en fil for at gemme den på telefonen. Hvis du kan redigere bestillingen, kan du også trykke på <b>Omdøb</b>.",
                 "Filerne synkroniseres til dine andre enheder, bruger af de samme 1 GB som dine billeder og er med i sikkerhedskopier."
               ]
             }
