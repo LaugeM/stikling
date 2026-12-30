@@ -69,11 +69,11 @@ internal class OrderFiles(
 
     /** Returns the newer name for confirmation when another edit got there first. */
     suspend fun rename(order: String, id: String, expected: String, name: String): String? =
-        store.saveWrites({ current() && active.canEdit }, saved, ::OrderGoneException) {
+        store.saveWrites<String?>({ current() && active.canEdit }, saved, ::OrderGoneException) {
             val files = rows(order)
             val rules = rules()
             val latest = rules.forOrder(files, order).single { it.id == id }.name
-            if (latest != expected && latest != name.trim()) emptyList() to latest
+            if (latest != expected && latest != name.trim()) emptyList<app.stikling.core.today.RecordWrite>() to latest
             else {
                 val change = rules.rename(files, id, name)
                 check(change.renamed)
