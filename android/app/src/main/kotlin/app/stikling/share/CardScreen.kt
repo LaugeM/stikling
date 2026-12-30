@@ -22,7 +22,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.Announced
@@ -179,15 +182,18 @@ private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean
     var drawn by remember { mutableStateOf<DrawnYearArtwork?>(null) }
     var failed by remember { mutableStateOf(false) }
     var index by remember { mutableIntStateOf(0) }
-    LaunchedEffect(media, playing, enabled) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(media, playing, enabled, lifecycle) {
         try {
-            do {
-                val card = plan.cards[index]
-                drawn = withContext(Dispatchers.IO) { drawYearArtwork(card, 432, media::photo) }
-                if (!playing || !enabled) break
-                delay(plan.shots[index].holdMillis)
-                index = (index + 1) % plan.cards.size
-            } while (isActive)
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                do {
+                    val card = plan.cards[index]
+                    drawn = withContext(Dispatchers.IO) { drawYearArtwork(card, 432, media::photo) }
+                    if (!playing || !enabled) break
+                    delay(plan.shots[index].holdMillis)
+                    index = (index + 1) % plan.cards.size
+                } while (isActive)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -199,7 +205,7 @@ private fun CardPreview(plan: CardPlan, media: YearMediaAccess, enabled: Boolean
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Crossfade(drawn, Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(ratio),
             animationSpec = tween(if (plan.video) plan.speed.fade.toInt() else 0), label = "card") {
-            if (it != null) Image(it.bitmap.asImageBitmap(), card.card.spoken, Modifier.fillMaxSize())
+            if (it != null) Image(it.bitmap.asImageBitmap(), plan.cards[index].card.spoken, Modifier.fillMaxSize())
         }
     }
     if (failed) ErrorLine(stringResource(R.string.numbers_year_export_failed))

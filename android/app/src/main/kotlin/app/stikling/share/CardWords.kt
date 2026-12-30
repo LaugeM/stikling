@@ -9,9 +9,8 @@ import kotlinx.datetime.number
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import java.time.format.DateTimeFormatter
+import kotlinx.datetime.toJavaLocalDate
 
 internal data class CardWords(val line: String?, val number: Int?, val caption: String?)
 
@@ -37,23 +36,6 @@ private fun JsonObject.intField(name: String): Int =
 
 private fun JsonObject.boolField(name: String): Boolean =
     (webField(name) as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toBooleanStrictOrNull() ?: false
-
-// --- Public interface ---
-
-internal fun cardWords(
-    context: Context,
-    data: JsonObject,
-    propagation: Boolean,
-    today: LocalDate,
-    parentName: String?,
-    from: JsonObject?,
-    taken: Int,
-): CardWords = cardWords(data, propagation, today, parentName, from, taken, context.cardText())
-
-internal fun daySuffix(context: Context, data: JsonObject, propagation: Boolean, day: LocalDate): String =
-    daySuffix(data, propagation, day, context.cardText())
-
-// --- Pure logic ---
 
 internal fun cardWords(
     data: JsonObject,
@@ -137,7 +119,7 @@ private fun propagationCard(data: JsonObject, today: LocalDate, parentName: Stri
 }
 
 private fun propagationLine(data: JsonObject, today: LocalDate, parentName: String?, text: CardText): String? {
-    val typeName = data.field("type")
+    val typeName = data.field("type") ?: "Cutting"
     val seed = typeName == "Seed"
     val startedOn = data.dateField("startedOn") ?: return null
     val stage = data.field("stage")
@@ -157,14 +139,14 @@ private fun propagationLine(data: JsonObject, today: LocalDate, parentName: Stri
         when {
             first != null -> text.fmt(
                 if (seed) R.string.card_words_first_seedling else R.string.card_words_first_roots,
-                arrayOf(startedOn.daysUntil(first).coerceAtLeast(0), medium),
+                arrayOf<Any>(startedOn.daysUntil(first).coerceAtLeast(0), medium),
             )
             sign != null -> text.fmt(
                 if (seed) R.string.card_words_came_up_in else R.string.card_words_rooted_in,
                 arrayOf(days(sign, text), medium),
             )
             started == 0 -> text.fmt(R.string.card_words_started_today, arrayOf(medium))
-            else -> text.fmt(R.string.card_words_day_n, arrayOf(started, medium))
+            else -> text.fmt(R.string.card_words_day_n, arrayOf<Any>(started, medium))
         }
     } else if (sign != null) {
         val base = text.fmt(
@@ -224,7 +206,7 @@ private fun plantCard(
 }
 
 private fun inCollection(data: JsonObject): Boolean =
-    data.field("status") == "Active" &&
+    (data.field("status") ?: "Active") == "Active" &&
         data.field("pottedWithPlantId") == null &&
         !data.boolField("livesElsewhere")
 
@@ -261,7 +243,7 @@ private fun plantLine(
     else if (rooted == null) origin
     else text.fmt(R.string.card_words_join, arrayOf(origin, rooted))
 
-    val acquiredOn = data.field("acquiredOn")
+    val acquiredOn = data.field("acquiredOn")?.takeIf { parseLooseStart(it) != null }
     val since = if (inCollection(data) && acquiredOn != null) {
         val formatted = when (acquiredOn.length) {
             4 -> acquiredOn
@@ -324,8 +306,7 @@ private fun plantAge(data: JsonObject, day: LocalDate, text: CardText): String? 
     if (acquiredOn.length == 4) return null
     val start = parseLooseStart(acquiredOn) ?: return null
     if (day < start) return null
-    var months = (day.year - start.year) * 12 + day.month.number - start.month.number
-    if (day.day < start.day) months--
+    val months = wholeMonths(start, day)
     if (months < 1) {
         if (acquiredOn.length != 10) return null
         val days = start.daysUntil(day)
@@ -345,7 +326,7 @@ private fun plantAge(data: JsonObject, day: LocalDate, text: CardText): String? 
 private fun parseLooseStart(text: String): LocalDate? = runCatching {
     when (text.length) {
         4 -> LocalDate(text.toInt(), 1, 1)
-        7 -> LocalDate(text.substring(0, 4).toInt(), text.substring(5, 7).toInt(), 1)
+        7 -> LocalDate.parse("$text-01")
         10 -> LocalDate.parse(text)
         else -> null
     }
@@ -353,7 +334,7 @@ private fun parseLooseStart(text: String): LocalDate? = runCatching {
 
 // --- Android string provider ---
 
-private fun Context.cardText(): CardText {
+internal fun Context.cardText(): CardText {
     val res = resources
     val locale = res.configuration.locales.get(0)
     return CardText(
@@ -363,17 +344,7 @@ private fun Context.cardText(): CardText {
         pluralFmt = { id, count, arg -> res.getQuantityString(id, count, arg) },
         dateFmt = { patternId, text ->
             val pattern = res.getString(patternId)
-            formatLooseDate(pattern, text, locale)
+            checkNotNull(parseLooseStart(text)).toJavaLocalDate().format(DateTimeFormatter.ofPattern(pattern, locale))
         },
     )
-}
-
-private fun formatLooseDate(pattern: String, text: String, locale: Locale): String {
-    val cal = Calendar.getInstance()
-    when (text.length) {
-        7 -> cal.set(text.substring(0, 4).toInt(), text.substring(5, 7).toInt() - 1, 1)
-        10 -> cal.set(text.substring(0, 4).toInt(), text.substring(5, 7).toInt() - 1, text.substring(8, 10).toInt())
-        else -> return text
-    }
-    return SimpleDateFormat(pattern, locale).format(cal.time)
 }

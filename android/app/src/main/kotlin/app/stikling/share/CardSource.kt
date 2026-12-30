@@ -60,16 +60,17 @@ internal suspend fun readCard(
     val own = store.forSubject(space, "photos", id).filter { it.ownPhoto(type) }
         .map { it to timestamp(it.data.field("takenAt"), zone) }
         .sortedWith(compareBy({ it.second == null }, { it.second }, { it.first.key.id }))
+    val text = context.cardText()
     val photos = own.mapNotNull { (record, time) ->
         fun available(size: PhotoSize) = app.photoCache.fileKey(app.media, space, record.key.id, size, 1080) != null
         val small = !available(PhotoSize.Full)
         if (small && !available(PhotoSize.Thumbnail)) return@mapNotNull null
         val day = time?.toLocalDateTime(zone)?.date
-        val date = if (day == null) "" else formatter.format(day.toJavaLocalDate()) + daySuffix(context, data, propagation, day)
+        val date = if (day == null) "" else formatter.format(day.toJavaLocalDate()) + daySuffix(data, propagation, day, text)
         CardPhoto(record.crop(), date, small)
     }
     media.checkOwner()
     return CardSource(names.name, listOfNotNull(names.latin, names.cultivar?.let { "'$it'" }).joinToString(" ").ifBlank { null },
-        cardWords(context, data, propagation, today, parent, from, taken), photos,
+        cardWords(data, propagation, today, parent, from, taken, text), photos,
         names.coverPhotoId?.takeIf { cover -> photos.any { it.id == cover } } ?: photos.lastOrNull()?.id, own.size - photos.size)
 }
