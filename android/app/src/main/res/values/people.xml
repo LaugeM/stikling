@@ -7,6 +7,7 @@
     <string name="people_limit">There can be ten open invitations and you can make twenty a day. Withdraw an invitation or try again later.</string>
     <string name="people_update">Update Stikling to continue.</string>
     <string name="people_offline">Could not get an answer. Check your internet connection and refresh before trying again.</string>
+    <string name="people_no_answer_yet">No answer yet. Check your internet connection. Still waiting for one.</string>
     <string name="people_wait">Waiting for a reply…</string>
     <string name="people_refresh">Refresh</string>
     <string name="people_rename">Rename collection</string>

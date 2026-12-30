@@ -1,0 +1,304 @@
+{
+  "description": "What CollectionNames.Label and DeviceCopy.LabelFor call a collection, with Possessive.Of.",
+  "cases": [
+    {
+      "name": "a name someone chose",
+      "input": {
+        "name": "Greenhouse",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "Anna",
+        "personName": null,
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Named",
+          "text": "Greenhouse",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Named",
+          "text": "Greenhouse",
+          "possessive": null
+        }
+      }
+    },
+    {
+      "name": "own default",
+      "input": {
+        "name": "My plants",
+        "yours": true,
+        "isOwner": true,
+        "ownerName": "Sam",
+        "personName": "Sam",
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        }
+      }
+    },
+    {
+      "name": "own default in another case",
+      "input": {
+        "name": " my PLANTS ",
+        "yours": true,
+        "isOwner": true,
+        "ownerName": null,
+        "personName": null,
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        }
+      }
+    },
+    {
+      "name": "another's default",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "Anna",
+        "personName": "Sam",
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "Anna",
+          "possessive": "Anna's"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Anna",
+          "possessive": "Anna's"
+        }
+      }
+    },
+    {
+      "name": "another's default in Danish",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": " Anna ",
+        "personName": "Sam",
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "Anna",
+          "possessive": "Annas"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Anna",
+          "possessive": "Annas"
+        }
+      }
+    },
+    {
+      "name": "Danish name ending in s",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "Jens",
+        "personName": null,
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "Jens",
+          "possessive": "Jens'"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Jens",
+          "possessive": "Jens'"
+        }
+      }
+    },
+    {
+      "name": "Danish name ending in x",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "Alex",
+        "personName": null,
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "Alex",
+          "possessive": "Alex'"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Alex",
+          "possessive": "Alex'"
+        }
+      }
+    },
+    {
+      "name": "Danish name ending in capital Z",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "LIZ",
+        "personName": null,
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "LIZ",
+          "possessive": "LIZ'"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "LIZ",
+          "possessive": "LIZ'"
+        }
+      }
+    },
+    {
+      "name": "English name ending in s",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "Jens",
+        "personName": null,
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Owners",
+          "text": "Jens",
+          "possessive": "Jens's"
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Jens",
+          "possessive": "Jens's"
+        }
+      }
+    },
+    {
+      "name": "owner without a name",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": null,
+        "personName": "Sam",
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Named",
+          "text": "My plants",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Named",
+          "text": "My plants",
+          "possessive": null
+        }
+      }
+    },
+    {
+      "name": "owner with a blank name",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": false,
+        "ownerName": "  ",
+        "personName": "Sam",
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Named",
+          "text": "My plants",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Named",
+          "text": "My plants",
+          "possessive": null
+        }
+      }
+    },
+    {
+      "name": "copy of another person's own collection",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": true,
+        "ownerName": null,
+        "personName": "Sam",
+        "language": "en"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Owners",
+          "text": "Sam",
+          "possessive": "Sam's"
+        }
+      }
+    },
+    {
+      "name": "copy of another person's own collection without a name",
+      "input": {
+        "name": "My plants",
+        "yours": false,
+        "isOwner": true,
+        "ownerName": "Anna",
+        "personName": null,
+        "language": "da"
+      },
+      "expected": {
+        "listed": {
+          "kind": "Yours",
+          "text": "",
+          "possessive": null
+        },
+        "copy": {
+          "kind": "Named",
+          "text": "My plants",
+          "possessive": null
+        }
+      }
+    }
+  ]
+}

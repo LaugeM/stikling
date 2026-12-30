@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && startedOnTop()) return finish()
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        if (savedInstanceState == null) app.clearLeftIdentificationPhotos()
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
         if (savedInstanceState != null) {
             round = RoundVisit.restore(savedInstanceState.getBundle(KEY_ROUND))
@@ -305,7 +306,7 @@ class MainActivity : ComponentActivity() {
                         backup = { back ->
                             if (active == null) CollectionUnavailable(sync)
                             else RecordsPage(active) {
-                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.name
+                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.let { collectionName(it) }
                                 BackupSettings(app, active, name, back)
                             }
                         },
@@ -577,6 +578,7 @@ internal fun StiklingApp(
             CompositionLocalProvider(
                 LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
+                app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
