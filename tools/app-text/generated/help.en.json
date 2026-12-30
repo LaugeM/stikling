@@ -256,7 +256,7 @@
               "id": "limit-on-photos",
               "question": "Is there a limit on photos?",
               "answer": [
-                "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space."
+                "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space. When the collection has used at least 80% of its space, the account under More shows how much is used."
               ]
             },
             {
@@ -1105,6 +1105,15 @@
         {
           "title": "Comparing photos",
           "entries": [
+            {
+              "id": "same-angle",
+              "question": "How do I take a photo from the same angle every time?",
+              "answer": [
+                "In the daily round, tap <b>Same angle</b> beside <b>Photo</b> on a plant or propagation that already has a photo. Line it up with the faint copy of the latest photo, then take the new one. Only the new photo goes into the history.",
+                "<b>Ghost</b> hides or shows the faint copy, and the slider next to it sets how strong it is. Stikling remembers the strength. When there are several photos, tap one in the row above to line up with that one for this shot. That changes nothing in the history.",
+                "If the camera can't start, tap <b>Use the normal picker</b> to choose a photo, or close the camera and carry on with the round."
+              ]
+            },
             {
               "id": "growth",
               "question": "How do I keep track of how a plant grows?",

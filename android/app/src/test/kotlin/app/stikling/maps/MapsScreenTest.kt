@@ -174,8 +174,8 @@ class MapsScreenTest {
         tap("Open plant");assertEquals(MapLink.Subject(mid(9),false),to)
     }
 
-    /** A helper may read the entire map, but the native round also changes put-offs (editor only). */
-    @Test fun helperCanOpenThePlantButHasNeitherMapEditingNorFullRound() {
+    /** Helpers may now use the camera on a round, but never edit the map or create put-offs. */
+    @Test fun helperCanOpenThePlantAndRoundWithoutMapEditing() {
         val s = session(ActiveRecords(Login("synthetic"), mid(10), mid(11), CollectionRole.Helper))
         val book = sample(s)
         val room = book.place(mid(1))!!
@@ -185,7 +185,8 @@ class MapsScreenTest {
         } }
         headingOnScreen("Map of Hall")
         app.onNodeWithText(text(R.string.map_arrange)).assertDoesNotExist()
-        app.onNodeWithText(text(R.string.map_go_round_from_here)).assertDoesNotExist()
+        tap(text(R.string.map_go_round_from_here))
+        assertTrue(destination is MapLink.Round)
         tap(text(R.string.map_open_plant))
         assertEquals(MapLink.Subject(mid(9), false), destination)
     }

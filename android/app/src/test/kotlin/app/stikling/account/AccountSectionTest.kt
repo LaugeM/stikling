@@ -1,5 +1,7 @@
 package app.stikling.account
 
+import app.stikling.core.sync.PhotoUsage
+
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -41,6 +43,29 @@ class AccountSectionTest {
         app.activityRule.scenario.onActivity {
             it.setContent { AccountSection(state, busy, error, onSignIn = {}, onSignOut = { signOuts++ }) }
         }
+    }
+
+    @Test
+    fun nearFullUses64BitServerTotalsWithoutRoundingUp() {
+        val max = Long.MAX_VALUE
+        val first = max - max / 5
+        org.junit.Assert.assertFalse(PhotoUsage(first - 1, max).showOnAccount())
+        org.junit.Assert.assertTrue(PhotoUsage(first, max).showOnAccount())
+        org.junit.Assert.assertFalse(PhotoUsage(0, 0).showOnAccount())
+    }
+
+    @Test
+    fun photoSpaceIsShownAtFourFifthsOnlyForTheSignedInAccount() {
+        val state = androidx.compose.runtime.mutableStateOf<AccountState>(AccountState.SignedIn("Sam", null))
+        val usage = mutableStateOf(PhotoUsage(799, 1000))
+        app.activityRule.scenario.onActivity {
+            it.setContent { AccountSection(state.value, false, false, {}, {}, usage = usage.value) }
+        }
+        app.onNodeWithText("Photos take", substring = true).assertDoesNotExist()
+        usage.value = PhotoUsage(800, 1000)
+        app.onNodeWithText("Photos take 800 B of the 1000 B they have on the server.").assertExists()
+        state.value = AccountState.SignedOut()
+        app.onNodeWithText("Photos take", substring = true).assertDoesNotExist()
     }
 
     @Test

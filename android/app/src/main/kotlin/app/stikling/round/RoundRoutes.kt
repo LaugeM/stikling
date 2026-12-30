@@ -25,7 +25,7 @@ import app.stikling.plants.PagePhotos
 internal fun RoundRoute(
     visit: RoundVisit, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
 ) {
-    val round: RoundViewModel = viewModel(key = visit.key, factory = RoundViewModel.factory(request, active, visit.saved))
+    val round: RoundViewModel = viewModel(key = "${visit.key}|${active.role}", factory = RoundViewModel.factory(request, active, visit.saved))
     SideEffect { visit.model = round }
     if (round.finishedBeforeRestore) {
         LaunchedEffect(round) { onClose() }
@@ -33,10 +33,11 @@ internal fun RoundRoute(
     }
     val state by round.state.collectAsStateWithLifecycle()
     val photo = cardPhotos(LocalActivity.current?.application as StiklingApplication, active)
+    val camera = roundCameraActions(visit.key, active, state, round::photosAdded)
     Surface(Modifier.fillMaxSize()) {
         RoundScreen(
             state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant, photo,
-            fromMap = (request as? RoundRequest.Room)?.fromMap == true,
+            fromMap = (request as? RoundRequest.Room)?.fromMap == true, camera = camera,
         )
     }
 }

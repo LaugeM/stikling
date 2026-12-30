@@ -244,6 +244,44 @@ internal class Photos(
     private fun round(id: String, target: PhotoTarget?, photos: List<RoundPhoto>) =
         PhotoRound(id, target, clock.now().toEpochMilliseconds(), photos).also { if (photos.isNotEmpty()) inbox.rounds.start(it) }
 
+    private val roundShutters = ConcurrentHashMap.newKeySet<String>()
+
+    /** Note the original target and id before the shutter, so a stopped process never guesses either. */
+    @Synchronized
+    fun prepareRoundShot(target: PhotoTarget): Pair<PhotoRound, File> {
+        check(target !in current.value.busy)
+        val who = active()
+        check(who != null && who.space == target.space && who.canLog)
+        val id = newId()
+        val file = inbox.roundShot(id)
+        val round = round(id, target, listOf(RoundPhoto(id, Uri.EMPTY, camera = true)))
+        if (!inbox.rounds.isNoted(id)) throw IOException("Could not note the capture")
+        roundShutters += round.id
+        expect(round)
+        return round to file
+    }
+
+    /** Only the JPEG from ImageCapture enters the inbox; the preview overlay is never drawn into it. */
+    fun finishRoundShot(round: PhotoRound, captured: Boolean): Job = scope.launch(Dispatchers.IO) {
+        if (!roundShutters.remove(round.id)) return@launch
+        inTurn { }
+        line.withLock {
+            taking(round) {
+                try {
+                    if (captured) takeInAndPlace(round) else {
+                        inbox.roundShot(round.id).delete()
+                        inbox.rounds.end(round)
+                        null
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    PhotoResult(round.target, failure = PhotoFailure.NotSaved)
+                }
+            }
+        }
+    }
+
     /** An empty file for the camera app to write in. */
     fun newCameraFile(): File {
         inbox.camera.mkdirs()
@@ -484,7 +522,10 @@ internal class Photos(
             val tries = inbox.rounds.tries(round)
             round.photos.filter { it.id !in settled }.sortedBy { if (inbox.has(it.id)) -1 else tries[it.id] ?: 0 }
         }
-        if (clock.now().toEpochMilliseconds() - round.at <= MONTH || isLeft(round)) return takeInAndPlace(round, rest, again = true, silent)
+        // A permission to another app's URI expires; our completed camera file does not.
+        if (round.photos.any { it.camera } || clock.now().toEpochMilliseconds() - round.at <= MONTH || isLeft(round)) {
+            return takeInAndPlace(round, rest, again = true, silent)
+        }
         return inTurn {
             val (here, gone) = rest.partition { inbox.has(it.id) }
             val failure = PhotoFailure.NotSaved.takeIf { here.isNotEmpty() && target?.draft == false }
@@ -568,7 +609,7 @@ internal class Photos(
             val result = if (!mayPlace) {
                 // Adding them is what stopped the app, twice. They are safe on the page.
                 PhotoResult(target, failure = PhotoFailure.NotSaved)
-            } else finish(target, here, told)
+            } else finish(target, here, told, keptByCamera = later.isNotEmpty() && round.photos.any { it.camera })
             if (later.isNotEmpty()) {
                 stuck[round.id] = MissingPhotos(round.id, target, 0, again = true)
                 // How the others went is said now. After a stop, those that can't be read are counted when the whole round is done.
@@ -592,6 +633,13 @@ internal class Photos(
         if (inTurn { inbox.has(photo.id) || photo.id in rounds.settled(round) }) {
             rounds.readDone(round, photo)
             return null
+        }
+        if (photo.camera) return inTurn {
+            val file = inbox.roundShot(photo.id)
+            val problem = takeIn(file, photo.id, round.target?.draftId, round.target?.type)
+            if (problem == PhotoProblem.Full) later += photo.id
+            if (problem == null) rounds.readDone(round, photo)
+            problem
         }
         // One that can't be read at the next start, like most shared photos, gets a short try now
         val hurried = photo.uri.authority in silent

@@ -299,8 +299,8 @@
       "web": "f093098fe609",
       "answer": [
         {
-          "en": "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space.",
-          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+          "en": "Each account has 1 GB for photos on the server, which is roughly 2,500 photos. If it fills up, new photos stay on the phone they were added on, and More says how many are waiting. Deleting photos you don't need makes room. The photos on your phone aren't limited by this. Files you attach count toward the same space. When the collection has used at least 80% of its space, the account under More shows how much is used.",
+          "da": "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads. Når samlingen har brugt mindst 80 % af pladsen, kan du se forbruget under din konto i Mere."
         }
       ]
     },
@@ -1504,7 +1504,17 @@
     },
     "same-angle": {
       "web": "88fabe7ae6ce",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In the daily round, tap <em>Same angle</em> beside <em>Photo</em> on a plant or propagation that already has a photo. Line it up with the faint copy of the latest photo, then take the new one. Only the new photo goes into the history.",
+          "da": "På den daglige runde kan du trykke på <em>Samme vinkel</em> ved siden af <em>Billede</em> på en plante eller stikling der allerede har et billede. Stil op efter det seneste billede, som du kan se svagt, og tag så det nye. Kun det nye billede bliver føjet til historikken."
+        },
+        "A2",
+        {
+          "en": "If the camera can't start, tap <em>Use the normal picker</em> to choose a photo, or close the camera and carry on with the round.",
+          "da": "Kan kameraet ikke starte, kan du trykke på <em>Brug den almindelige billedvælger</em> og vælge et billede, eller lukke kameraet og fortsætte runden."
+        }
+      ]
     },
     "compare-photos": {
       "web": "56c842fdf6ee",

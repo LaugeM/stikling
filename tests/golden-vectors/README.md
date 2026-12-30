@@ -38,6 +38,8 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `merge-targets.json` | Treat `records` as places and then as sellers. Look up `id` with each collection's `Find`. Compare the resolved ids or null, including chains and cycles. |
 | `record-kinds.json` | Compare every kind in sync order, with its name, owner and whether it is content, and the backup list each kind is in, in file order. The Kotlin test fails when a kind is added in C# only. |
 
+The same-angle camera is covered by `ghost-choices.json`: filter the input by subject type and id, then use `PhotoKinds.GhostChoices` to compare the ordered ids. The cases include references, deletion, equal times, another subject and an empty result.
+
 ## Restore and care
 
 | File | What to check |

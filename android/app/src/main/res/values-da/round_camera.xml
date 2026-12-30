@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_camera_title">Kamera</string>
+    <string name="round_camera_starting">Starter kameraet</string>
+    <string name="round_camera_unavailable">Kameraet kunne ikke starte.</string>
+    <string name="round_camera_retry">Prøv igen</string>
+    <string name="round_camera_picker">Brug den almindelige billedvælger</string>
+    <string name="round_camera_ghost">Spøgelse</string>
+    <string name="round_camera_strength">Hvor tydeligt spøgelset er</string>
+    <string name="round_camera_earlier">Billede fra %1$s</string>
+    <string name="round_camera_shutter">Tag billede</string>
+    <string name="round_camera_save_failed">Billedet kunne ikke gemmes. Prøv igen.</string>
+    <string name="round_camera_same_angle">Samme vinkel</string>
+    <string name="round_camera_close">Luk</string>
+    <string name="round_camera_photo">Billede</string>
+    <string name="round_camera_added">(tilføjet i dag)</string>
+    <string name="round_camera_usage">Billeder fylder %1$s af de %2$s der er plads til på serveren.</string>
+    <string name="round_camera_b">%1$s B</string>
+    <string name="round_camera_kb">%1$s kB</string>
+    <string name="round_camera_mb">%1$s MB</string>
+    <string name="round_camera_gb">%1$s GB</string>
+    <string name="round_camera_denied">Kameraet er slået fra for Stikling. Du kan tillade det i Androids indstillinger.</string>
+    <plurals name="round_camera_photos">
+        <item quantity="one">%1$d billede</item>
+        <item quantity="other">%1$d billeder</item>
+    </plurals>
+</resources>

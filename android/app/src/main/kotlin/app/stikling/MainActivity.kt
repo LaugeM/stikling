@@ -657,7 +657,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems(ProblemPages.report(plantId)) }
             CompositionLocalProvider(
-                LocalMapRound provides { request -> if (sync.active?.canRound == true) onStartRound(request) },
+                LocalMapRound provides { request -> if (sync.active?.canLog == true) onStartRound(request) },
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 LocalOpenProblem provides ::openProblems,
@@ -696,7 +696,7 @@ internal fun StiklingApp(
                                         todayPages = listOf(it)
                                     }
                                 }
-                                val start = onStartRound.takeIf { sync.active?.canRound == true }
+                                val start = onStartRound.takeIf { sync.active?.canLog == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val placeAfterMove: (() -> Unit)? = if (sync.active?.canEdit == true) ({
                                     todayPagesIn = collection.space.id
