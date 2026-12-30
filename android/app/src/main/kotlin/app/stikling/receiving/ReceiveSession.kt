@@ -8,6 +8,7 @@ import app.stikling.core.receiving.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.today.WriteContext
 import app.stikling.photos.PhotoConverter
 import app.stikling.storage.RestoreCleanupException
@@ -41,7 +42,13 @@ internal class ReceiveSession(
     suspend fun checkCopy(copy: ShareCopy): ReceiveCheck {
         val subject = store.find(RecordKey(space, copy.kind, copy.localId))
         val present = store.findMany(space, "photos", copy.ids.values).filter { it.isLiveForLinks() }.mapTo(hashSetOf()) { it.key.id }
-        val missing = copy.ordered.map { it.id }.filter { copy.ids[it] !in present }
+        // A deleted subject may have live photo rows whose files have already been freed.
+        // For a copy already here, missing full sizes are fetched on demand as for other photos.
+        val restoring = subject?.isDeleted() == true
+        val missing = copy.ordered.map { it.id }.filter {
+            val local = copy.ids.getValue(it)
+            local !in present || restoring && !media.hasPhoto(space, local, PhotoSize.Full)
+        }
         val places = places()
         val locations = places.currentRooms.flatMap { room ->
             listOf(room.name) + places.spotsIn(room.id).mapNotNull { places.nameOf(it.id) }
@@ -92,6 +99,14 @@ internal class ReceiveSession(
                     val now = checkCopy(copy)
                     if (shown.subject?.json != now.subject?.json || now.missing.any { it !in shown.missing }) throw ChangedCopy()
                     val fetched = downloaded.intersect(now.missing.toSet())
+                    if (now.subject?.isDeleted() == true) {
+                        // Do not silently restore a live photo row without its file. Opening the link
+                        // again would see an existing record and would not offer to retry it.
+                        for (id in now.missing - fetched) {
+                            val key = RecordKey(space, "photos", copy.ids.getValue(id))
+                            check(store.find(key)?.isLiveForLinks() != true)
+                        }
+                    }
                     val ctx = context()
                     val rules = ReceivedRecords(copy, ctx)
                     val writes = if (now.here) {
