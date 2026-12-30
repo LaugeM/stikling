@@ -5,6 +5,7 @@ import app.stikling.account.AccountState
 import app.stikling.account.Accounts
 import app.stikling.account.FakeAuthServer
 import app.stikling.account.FakeTokenStore
+import app.stikling.account.RefreshNotSentException
 import app.stikling.account.RefreshRefusedException
 import app.stikling.account.StoredAccount
 import app.stikling.account.TokenGrant
@@ -115,7 +116,8 @@ class AppSyncTest {
         onRefresh = { TokenGrant("fresh", Long.MAX_VALUE, "rotated", null) }
         onExchange = { TokenGrant("second", Long.MAX_VALUE, "new", null) }
     }
-    private val session = AccountSession(tokens, auth, elapsedMs = { System.nanoTime() / 1_000_000 })
+    private var clock = 1_000_000L
+    private val session = AccountSession(tokens, auth, now = { clock }, elapsedMs = { System.nanoTime() / 1_000_000 })
     private val view = MutableStateFlow(CollectionView())
     private val requests = CopyOnWriteArrayList<String>()
     private val versions = CopyOnWriteArrayList<String?>()
@@ -132,6 +134,8 @@ class AppSyncTest {
     private var settings: String? = null
     private var photo = byteArrayOf()
     private var before: suspend (String) -> HttpStatusCode? = { null }
+    private var leftShared = false
+    private var loseLeaveAnswer = false
     private val client = HttpClient(MockEngine { request ->
         val token = request.headers[HttpHeaders.Authorization]!!.removePrefix("Bearer ")
         val path = request.url.encodedPath
@@ -145,6 +149,13 @@ class AppSyncTest {
         val who = if (token == "second") other else person
         when {
             error != null -> respond("", error)
+            path == "/collections/$shared/leave" -> {
+                leftShared = true
+                if (loseLeaveAnswer) throw IOException("The answer was lost.")
+                respond("", HttpStatusCode.NoContent)
+            }
+            path == "/me" && leftShared -> respond("""{"personId":"$who","collections":[
+                {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
             path == "/me" && noCollections -> respond("""{"personId":"$who","collections":[]}""")
             path == "/me" && role != null -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"$role"}$joined]}""")
@@ -1070,6 +1081,154 @@ class AppSyncTest {
         assertEquals(JsonPrimitive("dark"), mine["theme"])
         assertEquals(JsonPrimitive(42), mine["future"])
         assertEquals(home, tokens.saved?.mainCollectionId)
+    }
+
+    @Test
+    fun aRefusedLeaveKeepsTheOriginalMainAndMembership() = exercise {
+        role = "viewer"
+        shown()
+        val active = checkNotNull(finished().active)
+        val warning = beforeLeaving(active)
+        before = { if (it.endsWith("/leave")) HttpStatusCode.Conflict else null }
+        val error = runCatching { leave(active, warning) }.exceptionOrNull()
+        assertEquals(409, (error as app.stikling.core.sync.SyncHttpException).status)
+        syncAgain()
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        assertEquals(active, state.value.active)
+        assertFalse(leftShared)
+    }
+
+    /** Opens the shared collection as the main one, with a change on the phone that can't be sent. */
+    private suspend fun AppSync.openShared(): ActiveRecords {
+        role = "viewer"
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = shared)
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(person, shared))))
+        shown()
+        return checkNotNull(finished().active).also { assertEquals(shared, it.collectionId) }
+    }
+
+    private suspend fun nothingAdopted() {
+        assertEquals(raw, store.list(collectionSpace(person, shared), "plants").single().json)
+        assertTrue(store.list(own, "plants").isEmpty())
+        assertTrue(pushes.isEmpty())
+    }
+
+    @Test
+    fun aLeaveWithoutConnectionOrWithAServerErrorKeepsTheCollectionOpen() = exercise {
+        val active = openShared()
+        val warning = beforeLeaving(active)
+        for (fail in listOf<() -> HttpStatusCode?>({ throw IOException("offline") }, { HttpStatusCode.ServiceUnavailable })) {
+            // Nothing answers, so the sync after the leave can't tell either.
+            before = { fail() }
+            assertTrue(runCatching { leave(active, warning) }.isFailure)
+            syncAgain()
+            assertEquals(active, state.value.active)
+            assertEquals(shared, tokens.saved?.mainCollectionId)
+            assertEquals(setOf(shared), tokens.saved?.leaving?.keys)
+        }
+        before = { null }
+        syncAgain()
+        assertFalse(leftShared)
+        assertEquals(active, state.value.active)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        // The request can still be on its way, so the mark stays until it can't be.
+        assertEquals(setOf(shared), tokens.saved?.leaving?.keys)
+        clock += 11 * 60_000L
+        syncAgain()
+        assertEquals(emptySet<String>(), tokens.saved?.leaving?.keys)
+        assertEquals(active, state.value.active)
+        nothingAdopted()
+    }
+
+    @Test
+    fun aFailedTokenRefreshDuringALeaveKeepsTheCollectionOpen() = exercise {
+        val active = openShared()
+        val warning = beforeLeaving(active)
+        auth.onRefresh = { throw RefreshNotSentException(IOException("offline")) }
+        clock = Long.MAX_VALUE
+        assertTrue(runCatching { leave(active, warning) }.isFailure)
+        assertFalse(leftShared)
+        assertEquals(active, state.value.active)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        nothingAdopted()
+    }
+
+    @Test
+    fun aLeaveWhoseAnswerWasLostIsSettledByTheNextSyncWithoutAdoption() = exercise {
+        val active = openShared()
+        val warning = beforeLeaving(active)
+        loseLeaveAnswer = true
+        before = { if (it.endsWith(" GET /me")) HttpStatusCode.ServiceUnavailable else null }
+        assertTrue(runCatching { leave(active, warning) }.isFailure)
+        assertTrue(leftShared)
+        assertEquals(active, state.value.active)
+        // Trying again is refused, since the person is no longer in it. That must not undo the mark.
+        before = { if (it.endsWith(" GET /me")) HttpStatusCode.ServiceUnavailable else if (it.endsWith("/leave")) HttpStatusCode.Forbidden else null }
+        assertTrue(runCatching { leave(active, warning) }.isFailure)
+        before = { null }
+        syncAgain()
+        assertEquals(home, state.value.active?.collectionId)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        assertEquals(emptySet<String>(), tokens.saved?.leaving?.keys)
+        nothingAdopted()
+    }
+
+    @Test
+    fun anAppStoppedDuringALeaveOpensTheSameCollectionUntilTheServerAnswers() = exercise {
+        val mine = listOf(Membership(shared, "Work", CollectionRole.Viewer), Membership(home, "Home", CollectionRole.Editor, isOwner = true))
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = shared, leaving = mapOf(shared to clock))
+        store.saveDirectory(CollectionDirectory(person, mine))
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(person, shared))))
+        before = { throw IOException("offline") }
+        shown()
+        state.first { it.failed }
+        assertEquals(shared, state.value.active?.collectionId)
+        leftShared = true
+        before = { null }
+        syncAgain()
+        assertEquals(home, state.value.active?.collectionId)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        nothingAdopted()
+    }
+
+    @Test
+    fun anAppStoppedJustAfterALeaveOpensAnotherCollectionAndSaysNothingWaits() = exercise {
+        val mine = listOf(Membership(shared, "Work", CollectionRole.Viewer, gone = true), Membership(home, "Home", CollectionRole.Editor, isOwner = true))
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = shared, leaving = mapOf(shared to clock))
+        store.saveDirectory(CollectionDirectory(person, mine))
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(person, shared))))
+        before = { throw IOException("offline") }
+        shown()
+        val offline = state.first { it.failed && !it.running }
+        assertEquals(home, offline.active?.collectionId)
+        assertFalse(offline.signedOutLeft)
+        leftShared = true
+        before = { null }
+        syncAgain()
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        nothingAdopted()
+    }
+
+    @Test
+    fun leavingRechecksHeldBackChangesAndDoesNotAdoptTheSharedMainIntoHome() = exercise {
+        role = "viewer"
+        shown()
+        val active = checkNotNull(finished().active)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        val before = beforeLeaving(active)
+        store.saveLocal(listOf(record("plants", raw, active.space)))
+        val warning = checkNotNull(leave(active, before))
+        assertFalse(leftShared)
+        assertTrue(warning.items.isNotEmpty())
+        assertNull(leave(active, warning))
+        syncAgain()
+        assertTrue(leftShared)
+        assertEquals(home, state.value.active?.collectionId)
+        assertEquals(raw, store.list(active.space, "plants").single().json)
+        assertTrue(store.list(own, "plants").isEmpty())
+        assertTrue(pushes.isEmpty())
+        assertTrue(onPhone().single().waiting.gone.isNotEmpty())
     }
 
     @Test

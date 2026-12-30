@@ -17,6 +17,7 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.HttpSyncServer
+import app.stikling.core.sync.SyncHttpException
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
@@ -363,10 +364,12 @@ internal class AppSync(
                     try {
                         val store = open()
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
-                        select(next, person, members, next.savedMain)
+                        // One the person left is not waiting to move anywhere.
+                        val main = next.savedMain.takeUnless { it in next.savedLeaving && members.none { m -> m.id == it } }
+                        select(next, person, members, main)
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         // Said offline too, or the plants would just seem to be gone.
-                        val left = waitingSpaces(store, person, members, next.savedMain).any { store.holdsRecords(it) }
+                        val left = waitingSpaces(store, person, members, main).any { store.holdsRecords(it) }
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready, signedOutLeft = left) }
                         count(next, person, members)
                     } catch (e: CancellationException) {
@@ -698,6 +701,50 @@ internal class AppSync(
     }
 
     /** What each person has on this phone from a sign-in, whoever is signed in now. */
+    suspend fun beforeLeaving(active: ActiveRecords): Waiting {
+        val expected = checkNotNull(active.login)
+        request(expected)?.end?.await()
+        return operations.withLock { leaveWarning(active) }
+    }
+
+    private suspend fun leaveWarning(active: ActiveRecords): Waiting {
+        if (active != state.value.active || state.value.memberships.none { it.id == active.collectionId && !it.isOwner }) {
+            throw SyncHttpException(409)
+        }
+        return LocalRemoval(open(), media(), forget).beforeLeaving(checkNotNull(active.personId), active.space)
+    }
+
+    /** Keep this copy for the usual removal warning, even if it was the main collection. */
+    suspend fun leave(active: ActiveRecords, accepted: Waiting) = operations.withLock {
+        val expected = checkNotNull(active.login)
+        val person = checkNotNull(active.personId)
+        val id = checkNotNull(active.collectionId)
+        val waiting = leaveWarning(active)
+        if (!waiting.isWithin(accepted)) return@withLock waiting
+        val store = open()
+        val directory = store.directory(person)
+        try {
+            withContext(NonCancellable) {
+                val main = session.markLeaving(expected, id)
+                // Any failure keeps the collection open and the mark in place. Even a refusal can mean
+                // that an earlier try got through, so the next sync asks /me.
+                api(expected).people.leave(id)
+                select(expected, person, state.value.memberships.filterNot { it.id == id }, main)
+                if (directory != null) store.saveDirectory(directory.copy(
+                    collections = directory.collections.map {
+                        if (it.id == id) it.copy(role = CollectionRole.Viewer, managesPeople = false, isOwner = false, gone = true)
+                        else it
+                    },
+                ))
+                // Last, so a stop before this leaves the mark for the next sync.
+                session.finishLeaving(expected, id)
+            }
+        } finally {
+            request(expected)
+        }
+        null
+    }
+
     suspend fun onPhone(): List<OnPhone> = LocalRemoval(open(), media(), forget).people()
 
     /**
@@ -758,7 +805,8 @@ internal class AppSync(
             server = api(expected)
             val store = open()
             val me = server.getMe()
-            val main = session.identify(expected, me.personId, me.name)
+            session.identify(expected, me.personId, me.name)
+            val main = session.settleLeaving(expected, me.collections.filterNot { it.gone }.map { it.id }.toSet())
             person = me.personId
             members = me.collections
             val zone = TimeZone.currentSystemDefault()
