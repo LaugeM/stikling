@@ -195,8 +195,14 @@ internal fun NameBoxes(
     nowLabel: Int = R.string.plant_form_now,
     identify: @Composable (() -> Unit) -> Unit = {},
 ) {
-    var typing by remember { mutableStateOf<NameField?>(null) }
+    var typing by rememberSaveable { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
+    // Read the saved field once, before the new text fields start reporting focus.
+    val restoreFocus = remember { typing }
+    LaunchedEffect(Unit) {
+        restoreFocus?.takeUnless { it == NameField.Species && !showSpecies }
+            ?.let { focus.getValue(it).requestFocus() }
+    }
     // Each box starts with no chips while its own words are looked up.
     val found by key(typing, genus, species, cultivar, suggester) {
         produceState(emptyList<NameSuggestion>()) {
