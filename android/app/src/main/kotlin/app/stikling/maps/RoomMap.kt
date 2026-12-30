@@ -151,7 +151,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
             if(scene.guessed)Muted(stringResource(R.string.map_guess))
             else if(scene.spots.any { it.guessed })Muted(stringResource(R.string.map_some_guessed))
         }
-        val round = !room.left && s.active.canRound && items.isNotEmpty()
+        val round = !room.left && s.active.canLog && items.isNotEmpty()
         if (editor || round) Buttons {
             if (editor) {
                 val arrange = stringResource(R.string.map_arrange)

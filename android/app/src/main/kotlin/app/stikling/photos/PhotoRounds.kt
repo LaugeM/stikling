@@ -17,7 +17,7 @@ import org.json.JSONObject
 /** Photos picked or shared together, as noted before any of them is read. */
 internal data class PhotoRound(val id: String, val target: PhotoTarget?, val at: Long, val photos: List<RoundPhoto>)
 
-internal data class RoundPhoto(val id: String, val uri: Uri)
+internal data class RoundPhoto(val id: String, val uri: Uri, val camera: Boolean = false)
 
 /**
  * What went wrong with one round that was cut off when the app was stopped. Kept until the person has closed it. The
@@ -68,7 +68,7 @@ internal class PhotoRounds(
     fun start(round: PhotoRound) {
         mine += round.id
         val about = JSONObject().put("at", round.at).put("target", round.target?.toJson()).put(
-            "photos", JSONArray(round.photos.map { JSONObject().put("id", it.id).put("uri", it.uri.toString()) }),
+            "photos", JSONArray(round.photos.map { JSONObject().put("id", it.id).put("uri", it.uri.toString()).apply { if (it.camera) put("camera", true) } }),
         )
         try {
             save(about, note(round.id))
@@ -342,7 +342,7 @@ internal class PhotoRounds(
             val photos = about.getJSONArray("photos")
             PhotoRound(file.nameWithoutExtension, about.target(), about.getLong("at"), List(photos.length()) {
                 val photo = photos.getJSONObject(it)
-                RoundPhoto(photo.getString("id"), Uri.parse(photo.getString("uri")))
+                RoundPhoto(photo.getString("id"), Uri.parse(photo.getString("uri")), photo.optBoolean("camera"))
             })
         }
     }

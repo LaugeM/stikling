@@ -8,9 +8,9 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Platform storage of raw records with their change list. Each write call is one
  * all-or-nothing transaction, and apart from saveRestore every record it is given must be in one space
- * (on the web each collection is its own IndexedDB database). Only the final restore guard runs
- * inside a transaction: decisions are made before, on what was read, and a write
- * that depends on what is stored checks it again itself.
+ * (on the web each collection is its own IndexedDB database). A restore and a checked bulk edit verify
+ * their inputs again inside the transaction. Other writes that depend on what was read must perform
+ * their own checks.
  */
 interface RecordStore {
     /** The last batch committed for this collection. Only disk-backed media needs recovery. */
@@ -48,6 +48,15 @@ interface RecordStore {
     /** Apply local edits to a freshly fetched base in one write, without saving it over pending edits first. */
     suspend fun edit(base: RawRecord, edits: List<JsonEdit>): RawRecord =
         base.editToSave(edits).also { saveLocal(listOf(it)) }
+
+    /**
+     * Commit edits only if the complete listed kinds still have exactly their original records, including tombstones.
+     * Checks newly inserted rows as well as edited/deleted ones, and [checkActive], in the write transaction.
+     * False means nothing was saved. Stores without the guard must not fall back to an unconditional write.
+     */
+    suspend fun saveCheckedEdits(
+        source: KindSnapshot, records: List<RawRecord>, checkActive: () -> Unit,
+    ): Boolean = error("Checked collection edits are not supported")
 
     /** New records and restores (BackupMerge's toSave): write each and put it on the change list. */
     suspend fun saveLocal(records: List<RawRecord>)

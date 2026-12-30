@@ -31,6 +31,7 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /** A record a sheet was going to change is not stored any more. */
 internal class BatchGoneException : Exception()
@@ -129,7 +130,7 @@ internal class PropagationSession(
      */
     suspend fun addNote(
         batchId: String, text: String, day: LocalDate?, measures: MeasureDraft = MeasureDraft(), id: String = "",
-        bringBack: BringBackChoice = BringBackChoice(),
+        bringBack: BringBackChoice = BringBackChoice(), picked: List<JsonObject> = emptyList(),
     ) {
         write {
             val record = batch(batchId)
@@ -145,7 +146,7 @@ internal class PropagationSession(
             val entry = id.ifEmpty { context.newId() }
             val typed = "$day|$text|${measures.typed}" + back?.let { "|${bringBack.typed}" }.orEmpty()
             store.noteOnce(context, entry, typed, day ?: today()) { own ->
-                fun note() = PotUpWrites(own, role).addNote(record, text, day, back)
+                fun note() = PotUpWrites(own, role).addNote(record, text, day, back, picked)
                 val entries = MeasurementEntries(own, role, language == "da")
                 when {
                     !measures.hasInput -> listOf(note())
@@ -208,7 +209,7 @@ internal class PropagationSession(
     suspend fun correctEntry(
         batchId: String, entryId: String, measures: MeasureDraft = MeasureDraft(),
         bringBack: (BatchEntry) -> BringBackChoice? = { null }, was: NoteShown = NoteShown(), opened: OpenedBatchEntry? = null,
-        answers: EditAnswers = EditAnswers(), correct: (BatchEntry) -> Pair<String?, LocalDate>,
+        answers: EditAnswers = EditAnswers(), picked: List<JsonObject>? = null, correct: (BatchEntry) -> Pair<String?, LocalDate>,
     ) {
         write {
             if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
@@ -229,7 +230,7 @@ internal class PropagationSession(
             val (text, day) = correct(now)
             val writes = NoteCorrections(context, role, language == "da").correct(SubjectType.Propagation, batchId, row, opened?.stored,
                 text, day, bringBack(now), measures, was, list(RecordKinds.photos.name) + list(RecordKinds.measurements.name),
-                list(RecordKinds.ownMeasureKinds.name), answers)
+                list(RecordKinds.ownMeasureKinds.name), answers, picked)
             (writes ?: throw EntryGoneException()) to Unit
         }
     }

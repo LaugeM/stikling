@@ -717,6 +717,20 @@ internal class AppSync(
         }
     }
 
+    /** Optional account hint. An unreachable server gives no line, never a guess based on local files. */
+    suspend fun photoUsage(active: ActiveRecords): app.stikling.core.sync.PhotoUsage? {
+        val expected = active.login ?: return null
+        val collection = active.collectionId ?: return null
+        if (state.value.active != active) return null
+        return try {
+            api(expected).photoUsage(collection).takeIf { state.value.active == active }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun fetchOrderFile(active: ActiveRecords, id: String): Boolean = fetches.withLock {
         val expected = active.login ?: return@withLock false
         val collection = active.collectionId ?: return@withLock false
