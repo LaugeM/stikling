@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -162,6 +163,21 @@ class SymptomPageTest {
         tap("Back")
 
         app.waitUntil(5_000) { closed }
+    }
+
+    @Test
+    fun theGuideAboutLookingForPestsOpensOverTheCheck() {
+        show("problem:${ProblemRecords.yellow}")
+        waitFor("What could it be?")
+        tap("What could it be?")
+        waitFor("Likely causes")
+
+        tap("How to check for pests")
+        waitFor("Checking for pests")
+
+        app.onAllNodesWithText("Back").onLast().performClick()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Checking for pests").fetchSemanticsNodes().isEmpty() }
+        app.onNodeWithText("Likely causes").assertExists()
     }
 
     @Test

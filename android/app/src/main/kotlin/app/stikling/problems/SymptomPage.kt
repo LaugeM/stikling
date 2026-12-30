@@ -32,6 +32,7 @@ import app.stikling.core.problems.SymptomCheck
 import app.stikling.core.problems.SymptomContext
 import app.stikling.core.problems.SymptomFactKind
 import app.stikling.core.problems.WhichLeaves
+import app.stikling.guides.GuideLink
 
 /**
  * SymptomCheckView.razor, "What could it be?": the few likely causes for the [signs] someone picked, and what to look at for
@@ -106,6 +107,7 @@ private fun CausePanel(nav: ProblemNav, cause: SymptomCause, known: SymptomConte
     if (cause.kind == SymptomCauseKind.Pests && canOpenCase) {
         SecondaryButton(words.text(R.string.symptoms_open_pest_case), nav.enabled, { nav.open(Pages.newCase(plantId)) })
     }
+    if (cause.kind == SymptomCauseKind.Pests) GuideLink("checking-for-pests", words.text(R.string.symptoms_guide_link))
     // The facts that moved it up, in the words of their lines
     val why = cause.because.mapNotNull { fact -> known.lines.firstOrNull { it.kind == fact } }.map { SymptomWords.fact(words, it) }
     if (why.isNotEmpty()) Muted("${words.text(R.string.symptoms_why)} ${words.joined(*why.toTypedArray())}")

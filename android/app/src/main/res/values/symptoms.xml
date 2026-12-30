@@ -21,6 +21,7 @@
     <string name="symptoms_why">Why it\'s listed:</string>
     <string name="symptoms_sources">Sources:</string>
     <string name="symptoms_open_pest_case">Open a pest case</string>
+    <string name="symptoms_guide_link">How to check for pests</string>
     <string name="symptoms_no_clear">These answers don\'t point to one cause. These are worth a look whatever it is:</string>
     <string name="symptoms_cause_too_wet">Too wet at the roots</string>
     <string name="symptoms_cause_too_dry">Too dry</string>

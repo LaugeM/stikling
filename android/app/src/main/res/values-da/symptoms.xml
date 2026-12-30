@@ -21,6 +21,7 @@
     <string name="symptoms_why">Derfor står den her:</string>
     <string name="symptoms_sources">Kilder:</string>
     <string name="symptoms_open_pest_case">Åbn en sag om skadedyr</string>
+    <string name="symptoms_guide_link">Sådan tjekker du for skadedyr</string>
     <string name="symptoms_no_clear">Svarene peger ikke på én årsag. Det er værd at kigge på, uanset hvad det er:</string>
     <string name="symptoms_cause_too_wet">For vådt ved rødderne</string>
     <string name="symptoms_cause_too_dry">For tørt</string>
