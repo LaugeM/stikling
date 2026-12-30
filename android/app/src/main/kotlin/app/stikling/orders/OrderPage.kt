@@ -49,6 +49,8 @@ internal fun OrderPage(
 ) {
     val data = model.data
     val order = data?.parcel(id)
+    val fileSave = rememberOrderFileSave(model, id)
+    var renaming by rememberSaveable(model.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
     var asked by rememberSaveable { mutableStateOf(unpackNow) }
     var unpacking by rememberSaveable(stateSaver = unpackSaver) { mutableStateOf(null) }
     // The items another device had changed, from the last time this box was unpacked
@@ -61,7 +63,11 @@ internal fun OrderPage(
     val guard = LocalUnsavedForms.current
     val gone = data != null && order == null
     // A box can be restored for an order that is gone. It is never drawn, so the guard would go on asking about it.
-    LaunchedEffect(gone) {
+    LaunchedEffect(gone, data?.canEdit) {
+        if (gone || (data != null && !data.canEdit)) renaming?.let {
+            guard?.forget(it.form)
+            renaming = null
+        }
         if (gone) unpacking?.let {
             guard?.forget(it.id)
             unpacking = null
@@ -105,7 +111,14 @@ internal fun OrderPage(
         }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        key(model.space.id, id) { OrderAttachments(model, order, data) }
+        key(model.fileOwner, id) {
+            OrderAttachments(model, order, data, fileSave) { file ->
+                renaming = RenameFile.open(model.fileOwner, id, file)
+            }
+        }
+    }
+    renaming?.takeIf { data.canEdit && it.owner == model.fileOwner && it.order == id }?.let { input ->
+        key(input.form) { RenameFileSheet(model, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->

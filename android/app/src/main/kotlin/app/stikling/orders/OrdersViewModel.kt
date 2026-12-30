@@ -26,6 +26,7 @@ import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.RecordStore
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.sheetOwner
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal enum class OrderWork { Save, Delete, Unpack }
+internal enum class OrderWork { Save, Delete, Unpack, RenameFile }
 
 internal enum class OrderWorkState { Busy, Done, Failed, Gone }
 
@@ -55,10 +56,13 @@ internal class OrdersViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String, private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val open: suspend () -> RecordStore = { app.records.open() },
+    private val currentRecords: () -> ActiveRecords? = { app.sync.state.value.active },
 ) : ViewModel() {
+    internal val fileCopies = OrderFileCopies()
+    internal val fileOwner get() = active.sheetOwner
     internal val media get() = app.media
-    internal fun current() = app.sync.state.value.active == active
-    internal suspend fun files() = OrderFiles(open(), media, active, ::current) { app.sync.localWrite(active) }
+    internal fun current() = currentRecords() == active
+    internal suspend fun files() = OrderFiles(open(), media, active, ::current, { app.sync.localWrite(active) }, language)
     internal suspend fun fetchFile(id: String) = app.sync.fetchOrderFile(active, id)
 
     internal suspend fun covers(plants: List<String>, cuttings: List<String> = emptyList()): Map<String, String> {
@@ -163,6 +167,11 @@ internal class OrdersViewModel(
         run(from, OrderWork.Save) { it.save(form, answers); 0 }
     }
 
+    fun renameFile(from: String, order: String, file: String, openedName: String, draft: String) {
+        val answers = question.answers
+        run(from, OrderWork.RenameFile) { files().rename(order, file, openedName, draft, answers); 0 }
+    }
+
     fun delete(from: String, id: String) = run(from, OrderWork.Delete) { it.delete(id); 0 }
 
     fun unpack(from: String, id: String, choices: List<ParcelChoice>, day: LocalDate, place: String?) =
@@ -195,7 +204,7 @@ internal class OrdersViewModel(
                 started.copy(state = OrderWorkState.Failed)
             }
             if (done.state == OrderWorkState.Gone) job = done
-            if (done.state == OrderWorkState.Done && work == OrderWork.Save) question.clear()
+            if (done.state == OrderWorkState.Done && (work == OrderWork.Save || work == OrderWork.RenameFile)) question.clear()
             // The page behind the form shows what was saved as soon as the form is gone
             if (done.state != OrderWorkState.Failed) {
                 loading?.cancel()
@@ -227,7 +236,7 @@ internal class OrdersViewModel(
     }
 
     private suspend fun session(): OrderSession = session ?: OrderSession(
-        open(), active, clock, zone, language, isCurrent = { app.sync.state.value.active == active },
+        open(), active, clock, zone, language, isCurrent = ::current,
         saved = { app.sync.localWrite(active) },
     ).also { session = it }
 

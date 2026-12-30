@@ -1,7 +1,9 @@
 package app.stikling.orders
 
 import app.stikling.ActiveRecords
+import app.stikling.core.edits.EditAnswers
 import app.stikling.core.media.MediaStore
+import app.stikling.core.moving.AttachmentName
 import app.stikling.core.moving.FileMetadataWrites
 import app.stikling.core.moving.FileSubject
 import app.stikling.core.storage.*
@@ -9,15 +11,36 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.FileRules
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.saveWrites
+import java.io.OutputStream
+import java.security.MessageDigest
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
+internal data class OrderFileCopy(val title: String, val mime: String, val fingerprint: String)
+
+/** A rotation can redeliver the same pending copy. Never let two streams truncate/write that document concurrently. */
+internal class OrderFileCopies {
+    private val lock = Mutex()
+    private var finished: String? = null
+
+    suspend fun once(token: String, write: suspend () -> Unit): Unit = lock.withLock {
+        if (finished != token) {
+            write()
+            finished = token
+        }
+    }
+}
+
 internal class OrderFiles(
     private val store: RecordStore, private val media: MediaStore, private val active: ActiveRecords,
-    private val current: () -> Boolean, private val saved: () -> Unit,
+    private val current: () -> Boolean, private val saved: () -> Unit, private val language: String = "en",
 ) {
     private val space = active.space
     private fun checkEditor() = check(active.canEdit && current())
@@ -31,7 +54,7 @@ internal class OrderFiles(
         return store.forSubject(space, "files", order)
     }
 
-    suspend fun list(order: String) = rules().forOrder(rows(order), order)
+    suspend fun list(order: String) = rules().forOrder(rows(order), order, language)
 
     suspend fun read(order: String, id: String, fetch: suspend () -> Boolean): ByteArray? {
         check(list(order).any { it.id == id })
@@ -40,6 +63,43 @@ internal class OrderFiles(
         check(current() && list(order).any { it.id == id })
         return bytes
     }
+
+    suspend fun rename(order: String, id: String, openedName: String, proposed: String, answers: EditAnswers) {
+        store.saveWrites({ active.canEdit && current() }, saved, ::OrderGoneException) {
+            val result = rules().renameOnOrder(rows(order), order, id, openedName, proposed, answers)
+            if (!result.renamed) throw OrderGoneException()
+            result.writes to Unit
+        }
+    }
+
+    /** Fetch first: don't offer to create an empty document when this receipt hasn't arrived yet. */
+    suspend fun prepareCopy(order: String, id: String, fetch: suspend () -> Boolean): OrderFileCopy? {
+        val bytes = read(order, id, fetch) ?: return null
+        val file = list(order).firstOrNull { it.id == id } ?: throw OrderGoneException()
+        val format = requireNotNull(FileRules.formatOf(bytes))
+        return OrderFileCopy(AttachmentName.forDevice(file.name, format), format.contentType, fingerprint(bytes))
+    }
+
+    /** A picker can return much later. Recheck the order, collection and bytes before opening its destination. */
+    suspend fun writeCopy(order: String, id: String, expected: String, open: () -> OutputStream) {
+        val bytes = checkNotNull(read(order, id) { false })
+        check(fingerprint(bytes) == expected)
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        check(current())
+        open().use { out ->
+            var offset = 0
+            while (offset < bytes.size) {
+                context.ensureActive()
+                check(current())
+                val count = minOf(64 * 1024, bytes.size - offset)
+                out.write(bytes, offset, count)
+                offset += count
+            }
+        }
+    }
+
+    private fun fingerprint(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 
     suspend fun add(order: String, name: String?, bytes: ByteArray) {
         require(bytes.size <= FileRules.MAX_FILE_BYTES && FileRules.reads(bytes))

@@ -1530,8 +1530,8 @@
       },
       "answer": [
         {
-          "en": "With an order, yes. Open the order and tap <em>Add file</em>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <em>Files</em> on its page.",
-          "da": "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <em>Tilføj fil</em>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <em>Filer</em> på dens side."
+          "en": "With an order, yes. Open the order and tap <em>Add file</em>. That can be a receipt, a plant tag or a care card, as an image or a PDF. Each can be up to 10 MB, and each order holds 20. They show under <em>Files</em> on its page. Tap one to open it, or use the menu on its row to rename it, save a copy to your device or delete it.",
+          "da": "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <em>Tilføj fil</em>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <em>Filer</em> på dens side. Tryk på en fil for at åbne den, eller brug menuen ud for den til at omdøbe den, gemme en kopi på enheden eller slette den."
         },
         {
           "en": "The files sync to your other devices, count toward the same 1 GB as your photos and are in backups.",
