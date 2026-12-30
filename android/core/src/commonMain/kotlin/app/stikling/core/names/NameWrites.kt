@@ -36,12 +36,26 @@ object NameWrites {
                  cultivar: String?, text: String?, c: WriteContext, role: CollectionRole): List<RecordWrite> {
         authorize(c,role,"nameNotes")
         val (g,s)=dictionary.current(genus,species)
-        val genusKey=nameKey(g);require(genusKey.isNotEmpty())
-        val key=when(level) {
-            NoteLevel.Genus -> genusKey
-            NoteLevel.Species -> genusKey+" "+nameKey(s).also { require(it.isNotEmpty()) }
-            NoteLevel.Cultivar -> genusKey+"|"+nameKey(clean(cultivar)?.trim('\'','"')).also { require(it.isNotEmpty()) }
+        return writeNote(rows,level,requireNotNull(noteKey(level,g,s,cultivar)),text,c,role)
+    }
+
+    /**
+     * The key a note on this name has, from names that are already the current ones. Null when the level needs a part the
+     * name doesn't have. A cultivar's key leaves the species out, since it isn't always written down.
+     */
+    internal fun noteKey(level: NoteLevel, genus: String?, species: String?, cultivar: String?): String? {
+        val g=nameKey(genus).ifEmpty { return null }
+        return when(level) {
+            NoteLevel.Genus -> g
+            NoteLevel.Species -> nameKey(species).ifEmpty { null }?.let { "$g $it" }
+            NoteLevel.Cultivar -> nameKey(clean(cultivar)?.trim('\'','"')).ifEmpty { null }?.let { "$g|$it" }
         }
+    }
+
+    /** Writes the note with [key], which [noteKey] gives. Nothing in [text] removes it. */
+    internal fun writeNote(rows: List<RawRecord>, level: NoteLevel, key: String, text: String?, c: WriteContext,
+                           role: CollectionRole): List<RecordWrite> {
+        authorize(c,role,"nameNotes")
         val id=noteId(level,key)
         val holder=rows.scoped(c,"nameNotes").singleOrNull { it.key.id==id }
         val value=DotNetText.trim(text.orEmpty())
@@ -65,7 +79,7 @@ object NameWrites {
             })
     }
 
-    private fun noteId(level: NoteLevel,key: String): String {
+    internal fun noteId(level: NoteLevel,key: String): String {
         val namespace=Uuid.parse("3d9b7e52-6c1a-4f08-a5d4-91e2b7c80f36").toByteArray()
         val hash=sha1Prefix(namespace+(level.name+"|"+key).encodeToByteArray())
         hash[6]=(hash[6].toInt() and 15 or 0x50).toByte();hash[8]=(hash[8].toInt() and 63 or 0x80).toByte()

@@ -165,6 +165,11 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `moving-house-pages.json` | Read rooms with their actual plant and propagation counts and move defaults; list subjects still awaiting placement, their old room and spot metadata in C# service order, in both languages. Include stored decimal and field-name read boundaries. |
 | `labels-page.json` | Compare label content in both languages and all date styles, normalized device choices, label sizes and sticker positions, and links built and read for labels with the C# rules. No camera or printing. |
 | `plant-story-pages.json` | Read a printable story, a family and the history of rooms and spots at UTC+01:00 in Danish and English. Compare carried photos, selected notes, inferred stays, merged places, pollen parents, cycles and the limits of a duration. |
+| `dictionary-pages.json` | Lay out the supplied names by group, family, genus, species and cultivar, with everyday names in English and Danish. Compare the order, counts, old names and names that aren't there. |
+| `dictionary-regions.json` | Look up where a species grows wild, also through an old genus name and for a variety that isn't listed. Compare the area codes. |
+| `dictionary-yours.json` | Find the plants, propagations and wishes that go with a genus, species or cultivar. Compare the ids, the results per medium, the answers to getting it again and how many there are. |
+| `collection-summary.json` | Sum up the collection on the given day in English and Danish. Compare the numbers, the rows per genus and room and the plant kept longest. |
+| `name-note-edits.json` | Save a note on a name after it was changed or removed somewhere else. Compare what is asked and the note that is stored, before and after the answer. |
 | `import-rows.json` | Read CSV sheets, the suggested columns, dates and prices, and the rows shown before an import. Import the same file twice and check that nothing is added again. |
 | `shelf-photo-pages.json` | Read the shelf photos by place, the marks shown on each and the ranked plants to pick from, in English and Danish. |
 | `shelf-photo-subject-media.json` | Read what a plant or propagation grows in from its latest record before it is offered or marked on a shelf photo. |
