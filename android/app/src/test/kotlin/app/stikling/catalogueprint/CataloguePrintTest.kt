@@ -44,7 +44,8 @@ class CataloguePrintTest {
         val adapter = CataloguePrint(app, "Catalogue", lines, media, MainSpaces.collection, { true }, { true }, "Changed")
         val attrs = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
-        PrintedPdfDocument(app, attrs).use { doc ->
+        val doc = PrintedPdfDocument(app, attrs)
+        try {
             val pages = adapter.draw(doc, arrayOf(PageRange.ALL_PAGES), CancellationSignal())
             assertTrue(pages.size > 10)
             assertEquals(300, reads)
@@ -52,11 +53,12 @@ class CataloguePrintTest {
                 doc.writeTo(out)
                 assertTrue(out.size() > 0)
             }
-        }
+        } finally { doc.close() }
         reads = 0
-        PrintedPdfDocument(app, attrs).use { doc ->
-            assertEquals(listOf(PageRange(1, 1)), adapter.draw(doc, arrayOf(PageRange(1, 1)), CancellationSignal()))
+        val selected = PrintedPdfDocument(app, attrs)
+        try {
+            assertEquals(listOf(PageRange(1, 1)), adapter.draw(selected, arrayOf(PageRange(1, 1)), CancellationSignal()))
             assertTrue(reads in 1..20)
-        }
+        } finally { selected.close() }
     }
 }
