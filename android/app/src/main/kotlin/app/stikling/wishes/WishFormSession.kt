@@ -52,7 +52,11 @@ internal enum class WishFormPhase { Loading, Failed, Gone, Ready }
 internal enum class WishFormTrouble { NotAllowed, Gone, NotSaved, NotDeleted }
 
 /** What the form is for: a wish that is stored, or a new one with the id it gets. */
-internal data class WishFormSubject(val id: String, val isNew: Boolean)
+internal data class WishFormSubject(
+    val id: String, val isNew: Boolean,
+    /** What the names start as, when it is added from the dictionary. */
+    val name: NameInUse? = null,
+)
 
 internal data class WishFormState(
     val phase: WishFormPhase = WishFormPhase.Loading,
@@ -163,7 +167,7 @@ internal class WishFormSession(
         // The form is also read for someone who lost the right to change it while it was open, so what is typed can
         // still be seen. The save asks for the role.
         val edit = if (back != null) WishEditData(WishScreenActions.opened(back), isNew = false, got = back.has("gotOn"), emptyList(), emptyList())
-            else data?.edit(CollectionRole.Editor, if (stored) subject.id else null)
+            else data?.edit(CollectionRole.Editor, if (stored) subject.id else null, subject.name?.genus, subject.name?.species, subject.name?.cultivar)
         if (data == null || edit == null) {
             update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
             return false

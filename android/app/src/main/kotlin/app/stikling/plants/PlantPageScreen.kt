@@ -78,6 +78,9 @@ import app.stikling.promises.PromisesCard
 import app.stikling.promises.PromisesSheets
 import app.stikling.promises.rememberPromises
 import app.stikling.core.today.WateringForms
+import app.stikling.dictionary.DictionaryLink
+import app.stikling.dictionary.NameLinks
+import app.stikling.dictionary.NameNoteLines
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
@@ -103,9 +106,11 @@ internal class PlantLinks(
     val story: (() -> Unit)? = null,
     val family: (() -> Unit)? = null,
     val roomMap: ((String) -> Unit)? = null,
+    /** The notes on its name and its page in the dictionary. */
+    val names: NameLinks? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names)
 }
 
 @Composable
@@ -832,6 +837,7 @@ private fun LazyListScope.profile(
         Column(Modifier.padding(bottom = 14.dp)) {
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
+            links.names?.let { NameNoteLines(row.plant, it) }
             if (page.hasFamily) links.family?.let {
                 app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
             }
@@ -1038,6 +1044,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                 if (page.hasFamily) links.family?.let {
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
+                links.names?.let { DictionaryLink(row.plant, it.open) }
                 Family(page, names, links)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
             }

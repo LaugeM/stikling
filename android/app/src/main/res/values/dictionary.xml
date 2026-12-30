@@ -120,6 +120,5 @@
     <string name="dictionary_less_than_month">less than a month</string>
     <string name="dictionary_source_line">%1$s. %2$s.</string>
     <string name="dictionary_note_not_yours">Only someone who can edit the collection can change the note.</string>
-    <string name="dictionary_browse_wide">%1$s, %2$s</string>
     <string name="dictionary_collection_failed">Couldn\'t count your collection. Try again.</string>
 </resources>

@@ -200,7 +200,7 @@ class DictionaryVectorsTest {
             val wanted = expected["note"].objectOrNull()
             assertEquals(wanted?.let { listOf(it.text("id"), it.text("level"), it.text("key"), it.text("text"), it.text("removed")) },
                 note?.let { listOf(it.text("id"), it.text("level"), it.text("key"), it.text("text"), (it.text("deletedAt") != null).toString()) }, case.name)
-            if (input["before"] is JsonObject) assertEquals("kept", note?.text("future"), case.name)
+            if (note != null && input["before"] is JsonObject) assertEquals("kept", note.text("future"), case.name)
         }
     }
 

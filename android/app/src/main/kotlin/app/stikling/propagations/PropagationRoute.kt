@@ -45,6 +45,7 @@ import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.maps.MapPageRoute
+import app.stikling.dictionary.DictionaryLink
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
 import app.stikling.photos.AddPhoto
@@ -286,7 +287,12 @@ internal fun PropagationRoute(
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
-                                                breeding = { BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) } },
+                                                breeding = {
+                                                    Column {
+                                                        DictionaryLink(batch.propagation) { pages = listOf(it) }
+                                                        BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
+                                                    }
+                                                },
                                                 notice = notice,
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },

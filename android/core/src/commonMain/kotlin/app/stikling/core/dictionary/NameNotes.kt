@@ -58,6 +58,9 @@ data class OpenedNote(val name: NoteName, val row: JsonObject? = null, val remov
 class NameNotes(private val store: RecordStore, private val space: RecordSpace) {
     suspend fun stored(name: NoteName): RawRecord? = store.find(RecordKey(space, RecordKinds.nameNotes.name, name.id))
 
+    /** Whether there is a note on any name. */
+    suspend fun any(): Boolean = store.listReadable(space, RecordKinds.nameNotes.name).any { !it.data.isRemoved() }
+
     /** The notes a plant's names have, genus first and cultivar last. Only the ones that are written. */
     suspend fun forName(dictionary: PlantDictionary, genus: String?, species: String?, cultivar: String?): List<NameNote> =
         NoteLevel.entries.mapNotNull { NoteName.of(dictionary, it, genus, species, cultivar) }.mapNotNull { name ->

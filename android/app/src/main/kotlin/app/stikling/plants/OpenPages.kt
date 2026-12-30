@@ -37,6 +37,15 @@ import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
+import app.stikling.core.dictionary.DictionaryPage
+import app.stikling.core.names.NameInUse
+import app.stikling.dictionary.CollectionScreen
+import app.stikling.dictionary.DictionaryLinks
+import app.stikling.dictionary.DictionaryRoute
+import app.stikling.dictionary.NameLinks
+import app.stikling.dictionary.NameTitle
+import app.stikling.dictionary.PlantNamesScreen
+import app.stikling.numbers.NumbersResultsScreen
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
 import app.stikling.labels.labelsPage
@@ -77,6 +86,14 @@ internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
 
 /** The page of the plants with one tag. */
 internal fun tagPage(tag: String) = "tag:$tag"
+
+/** The name to begin a new plant or wish with when it is about a page of the dictionary. A plant's own id has no "/" in it. */
+private fun nameOfPage(about: String): NameInUse? = if ('/' !in about) null else when (val page = DictionaryPage.of(about)) {
+    is DictionaryPage.Genus -> NameInUse(page.name, null, null)
+    is DictionaryPage.Species -> NameInUse(page.genus, page.name, null)
+    is DictionaryPage.Cultivar -> NameInUse(page.genus, page.species, page.name)
+    else -> null
+}
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -161,7 +178,8 @@ internal fun OpenPages(
                         labels = { open(labelsPage(plants = id)) },
                         breeding = { open("breeding:$it") },
                         story = { open("story:$id") }, family = { open("family:$id") },
-                        roomMap = { room -> open(MapPageRoute.forSubject(room, id)) }))
+                        roomMap = { room -> open(MapPageRoute.forSubject(room, id)) },
+                        names = NameLinks(view, open)))
             }
             "story" -> PlantStoryPage(view, id, back)
             "family" -> {
@@ -181,7 +199,8 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = page.startsWith("new:")
-                val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
+                val subject = if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
+                    else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") }, leave = back, saved = {
                     // A new plant is shown where its form was
@@ -256,6 +275,25 @@ internal fun OpenPages(
                 }
             }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
+            "dictionary", "collection" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else if (page.startsWith("collection:")) CollectionScreen(app, view, stringResource(label), back, open,
+                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit })
+                else DictionaryRoute(DictionaryPage.of(id), view, active, DictionaryLinks(back, stringResource(label), open, form))
+            }
+            "plant-names" -> PlantNamesScreen(app, view, stringResource(label), back)
+            // The plants behind a bar on Your collection
+            "genus-plants" -> {
+                val genus = Uri.decode(id).ifEmpty { null }
+                SomePlants(app, view, { NameTitle(genus ?: stringResource(R.string.collection_no_genus), italic = genus != null) },
+                    label, back, { open("plant:$it") }) { loadGenus(genus, it) }
+            }
+            "room-plants" -> SomePlants(app, view, { rows ->
+                NameTitle(rows.firstOrNull()?.room?.name ?: stringResource(R.string.plants), italic = false)
+            }, label, back, { open("plant:$it") }) { loadRoom(id, it) }
+            "results" -> NumbersResultsScreen(view, onBack = back, onAddPlant = { open(newPlantPage()) }, onAddBatch = { open(newBatchPage()) })
             "map", "mapcase" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
@@ -294,7 +332,7 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = page.startsWith("wish-new:")
-                val subject = if (isNew) WishFormSubject(formId, true) else WishFormSubject(about, false)
+                val subject = if (isNew) WishFormSubject(formId, true, nameOfPage(about)) else WishFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
             }

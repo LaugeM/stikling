@@ -120,6 +120,5 @@
     <string name="dictionary_less_than_month">mindre end en måned</string>
     <string name="dictionary_source_line">%1$s. %2$s.</string>
     <string name="dictionary_note_not_yours">Kun en der kan redigere samlingen, kan ændre noten.</string>
-    <string name="dictionary_browse_wide">%1$s, %2$s</string>
     <string name="dictionary_collection_failed">Din samling kunne ikke tælles. Prøv igen.</string>
 </resources>

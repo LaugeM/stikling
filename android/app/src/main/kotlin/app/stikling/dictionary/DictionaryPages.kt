@@ -1,0 +1,32 @@
+package app.stikling.dictionary
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import app.stikling.MoreDestination
+import app.stikling.MorePageContext
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.plants.OpenPages
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data object PlantDictionaryPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom(dictionaryPath(), context)
+}
+
+@Serializable
+internal data object YourCollectionPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) = PagesFrom("collection:", context)
+}
+
+/** A page opened from More, with what is opened from it on top. */
+@Composable
+private fun PagesFrom(first: String, context: MorePageContext) = with(context) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    var pages by rememberSaveable(active.space.id, active.personId) { mutableStateOf(listOf(first)) }
+    OpenPages(app, collection, pages, R.string.more) { next -> if (next.isEmpty()) back() else pages = next }
+}
