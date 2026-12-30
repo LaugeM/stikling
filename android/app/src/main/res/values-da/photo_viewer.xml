@@ -5,14 +5,14 @@
     <string name="viewer_first">1 · %1$s</string>
     <string name="viewer_second">2 · %1$s</string>
     <string name="viewer_caption">Beskriv billedet</string>
-    <string name="viewer_choose">Brug som forsidebillede</string>
-    <string name="viewer_cover">Forsidebillede</string>
+    <string name="viewer_choose">Brug som profilbillede</string>
+    <string name="viewer_cover">Profilbillede</string>
     <string name="viewer_frame">Tilpas udsnittet</string>
     <string name="viewer_mark">Tegn på billedet</string>
     <string name="viewer_reference">Flyt til referencebilleder</string>
     <string name="viewer_history">Flyt til historikken</string>
     <string name="viewer_delete">Slet billede</string>
-    <string name="viewer_confirm">Vil du slette billedet? Du kan gendanne det under Slettet for nylig i 30 dage.</string>
+    <string name="viewer_confirm">Vil du slette billedet? Resten af posten bliver stående hvis den har tekst, målinger eller andre billeder.</string>
     <string name="viewer_cancel">Annuller</string>
     <string name="viewer_save">Gem</string>
     <string name="viewer_failed">Billedet kunne ikke åbnes eller gemmes. Prøv igen.</string>

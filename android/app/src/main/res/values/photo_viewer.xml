@@ -12,7 +12,7 @@
     <string name="viewer_reference">Move to references</string>
     <string name="viewer_history">Move to history</string>
     <string name="viewer_delete">Delete photo</string>
-    <string name="viewer_confirm">Delete this photo? You can restore it under Recently removed for 30 days.</string>
+    <string name="viewer_confirm">Delete this photo? The rest of the entry stays if it has text, measurements or other photos.</string>
     <string name="viewer_cancel">Cancel</string>
     <string name="viewer_save">Save</string>
     <string name="viewer_failed">The photo could not be opened or saved. Try again.</string>

@@ -82,6 +82,9 @@
       "month": "2026-11",
       "lines": [
         {
+          "text": "Describe what a photo shows. It's read out by screen readers, in the app and on pages you share."
+        },
+        {
           "text": "Wishes can be marked Must have, Want or Maybe, and the wishlist puts the must-haves first.",
           "page": "wishlist"
         },
@@ -180,7 +183,13 @@
           "page": "rooms"
         },
         {
+          "text": "Mark up a photo: draw a circle or an arrow on a photo in a plant's history and give it a short label. The photo itself isn't changed."
+        },
+        {
           "text": "Measure a plant or cutting when you write a note, and see a growth curve once there are a few."
+        },
+        {
+          "text": "Open a photo on a plant or propagation and compare two photos side by side or with a slider."
         },
         {
           "text": "Compare your lists with a list a friend sent, to see what you could swap.",
@@ -274,6 +283,9 @@
         },
         {
           "text": "Photos from your gallery can be added to a plant in one go from the new Add photos page, and from the share menu."
+        },
+        {
+          "text": "On a round, line up the camera with a faint copy of an earlier photo to take the next one from the same angle."
         },
         {
           "text": "A plant dictionary to browse: groups like aroids and cacti, families, every genus and species with where it grows wild, and what you have of each.",

@@ -82,6 +82,9 @@
       "month": "2026-11",
       "lines": [
         {
+          "text": "Du kan skrive hvad et billede viser. Skærmlæsere læser det op, i appen og på sider du deler."
+        },
+        {
           "text": "Du kan markere ønsker som \"Skal have\", \"Vil have\" eller \"Måske\", og dem du skal have, står øverst på ønskelisten.",
           "page": "wishlist"
         },
@@ -180,7 +183,13 @@
           "page": "rooms"
         },
         {
+          "text": "Markeringer på et billede: tegn en cirkel eller en pil på et billede i en plantes historik og giv den en kort tekst. Selve billedet bliver ikke ændret."
+        },
+        {
           "text": "Mål en plante eller stikling når du skriver en note, og se en vækstkurve når der er et par målinger."
+        },
+        {
+          "text": "Åbn et billede på en plante eller stikling og sammenlign to billeder ved siden af hinanden eller med en skyder."
         },
         {
           "text": "Sammenlign dine lister med en liste en ven har sendt, og se hvad I kan bytte.",
@@ -274,6 +283,9 @@
         },
         {
           "text": "Billeder fra dit galleri kan tilføjes til en plante på én gang fra den nye side Tilføj billeder og fra delingsmenuen."
+        },
+        {
+          "text": "Når du går en runde, kan du se et tidligere billede svagt hen over kamerabilledet og tage det næste fra samme vinkel."
         },
         {
           "text": "En planteordbog at gennemse: grupper som aroider og kaktus, familier, alle slægter og arter med hvor de vokser vildt, og hvad du har af hver.",
