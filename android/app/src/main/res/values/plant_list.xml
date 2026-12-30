@@ -97,4 +97,5 @@
     <string name="list_safe">No plants with a recorded limit need moving at this temperature.</string>
     <string name="list_coldmove">Move selected plants (%1$d)</string>
     <string name="list_limit">%1$s, minimum %2$s</string>
+    <string name="list_newplace">New room or room / spot</string>
 </resources>

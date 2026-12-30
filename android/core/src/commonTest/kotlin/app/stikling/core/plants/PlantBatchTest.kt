@@ -62,6 +62,9 @@ class PlantBatchTest {
         assertEquals(2, result.changed)
         assertEquals(mapOf(id(1) to rose.data.listVersion()), result.cameInside)
         assertEquals(JsonPrimitive(42), rose.data["future"])
+        val newPlace = plan(PlantBatch.Move("Hall / Shelf", typed = true), selected())
+        assertEquals(2, newPlace.writes.filterIsInstance<RecordWrite.New>().count { it.record.key.kind == "places" })
+        assertEquals(setOf(id(1)), newPlace.cameInside.keys)
         assertEquals(1, plan(PlantBatch.Quarantine, selected()).changed)
         assertEquals(2, plan(PlantBatch.Checked, selected()).writes.size)
     }
@@ -69,7 +72,10 @@ class PlantBatchTest {
     @Test
     fun aCompanionFollowsOnceAndTagsKeepUnknownFields() = runTest {
         val originals = stored.list(stored.space, "plants")
-        val status = plan(PlantBatch.Status(PlantStatus.Sold, "All"), selected())
+        val changedSelection = assertFailsWith<SelectionChanged> {
+            plan(PlantBatch.Status(PlantStatus.Sold, "All"), selected())
+        }
+        val status = plan(changedSelection.action, changedSelection.current)
         val changed = PlantFormSave.records(status.writes, originals).filter { it.key.kind == "plants" }
         assertEquals(3, changed.size)
         assertTrue(changed.all { it.data.text("status") == "Sold" })

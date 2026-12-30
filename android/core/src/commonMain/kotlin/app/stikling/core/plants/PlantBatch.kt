@@ -6,6 +6,7 @@ import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.plantform.PlantFormSave
 import app.stikling.core.plantform.PlantLookups
+import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -20,13 +21,13 @@ sealed interface PlantBatch {
     data class Note(val text: String) : PlantBatch
     data class Tags(val names: List<String>) : PlantBatch
     data class Field(val id: String?, val value: String?) : PlantBatch
-    data class Move(val place: String) : PlantBatch
-    data class Status(val status: PlantStatus, val pots: String) : PlantBatch
+    data class Move(val place: String, val typed: Boolean = false) : PlantBatch
+    data class Status(val status: PlantStatus, val pots: String, val companions: Map<String, String> = emptyMap()) : PlantBatch
     data object Quarantine : PlantBatch
     data object Checked : PlantBatch
 }
 
-class SelectionChanged(val current: Map<String, String>) : Exception()
+class SelectionChanged(val current: Map<String, String>, val action: PlantBatch) : Exception()
 class SelectionGone : Exception()
 
 /** Keep the revision from the moment of selection, even if a pull redraws the cards before saving. */
@@ -54,7 +55,12 @@ suspend fun RecordStore.planBatch(
             ?: throw SelectionGone()
     }
     val current = chosen.associate { it.key.id to it.data.listVersion() }
-    if (versions != current) throw SelectionChanged(current)
+    val companions = if (action is PlantBatch.Status) plants.filter {
+        !it.data.isDeleted() && it.key.id !in versions && guid(it.data.text("pottedWithPlantId")) in versions
+    } else emptyList()
+    val checked = if (action is PlantBatch.Status)
+        action.copy(companions = companions.associate { it.key.id to it.data.listVersion() }) else action
+    if (versions != current || checked != action) throw SelectionChanged(current, checked)
     val ids = versions.keys.toList()
     val today = context.now.toLocalDateTime(context.zone).date
     var cameIn = emptyList<String>()
@@ -74,24 +80,30 @@ suspend fun RecordStore.planBatch(
                 put("potsTaken", action.pots)
             }
             // A selected companion gets its own change, otherwise it follows its host once.
-            val others = plants.filterNot { it.key.id in versions }
+            val others = companions.groupBy { guid(it.data.text("pottedWithPlantId")) }
             chosen.filterNot { it.data.text("status")?.equals(action.status.name, true)
                 ?: (action.status == PlantStatus.Active) }.flatMap {
-                FullPlantFormWrites.setStatus(it, changes, others, role, context)
+                FullPlantFormWrites.setStatus(it, changes, others[it.key.id].orEmpty(), role, context)
             }
         }
         is PlantBatch.Move, PlantBatch.Quarantine -> {
             val reader = RecordReader(context.zone)
-            val places = Places(list(space, "places").mapNotNull { reader.decode<Place>(it.data, keepMerges = true) })
+            val stored = list(space, "places").mapNotNull { reader.decode<Place>(it.data, keepMerges = true) }
+            val directory = Places(stored)
+            val added = if (action is PlantBatch.Move && action.typed)
+                PlaceFormWrites.placeId(action.place, null, directory, role, context) else null
+            val newPlaces = added?.writes.orEmpty()
+            val places = Places(stored + newPlaces.mapNotNull { reader.decode<Place>(it.record.data) })
             val lights = list(space, "growLights").mapNotNull { reader.decode<GrowLight>(it.data) }
             val lookups = PlantLookups(places, lights)
             if (action is PlantBatch.Move) {
-                val to = places.find(action.place)?.id ?: throw SelectionGone()
+                val to = (added?.id ?: places.find(action.place)?.id)
+                    ?.takeIf { places.roomOf(it)?.leftOn == null } ?: throw SelectionGone()
                 cameIn = chosen.filter {
                     it.data.day("quarantinedSince") == null &&
                         PlantActionWrites.cameInside(guid(it.data.text("placeId")), to, places)
                 }.map { it.key.id }
-                PlantActionWrites.move(chosen, to, lookups, role, context)
+                newPlaces + PlantActionWrites.move(chosen, to, lookups, role, context)
             } else {
                 val days = SettingsReader(latestSettings(person, context.zone)?.data).number("quarantineDays")
                     ?.takeIf { it > 0 } ?: 14

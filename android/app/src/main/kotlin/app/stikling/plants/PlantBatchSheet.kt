@@ -83,7 +83,7 @@ internal fun PlantBatchSheet(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SelectionChanged) {
-                retry = batch to e.current
+                retry = e.action to e.current
             } catch (_: SelectionGone) {
                 problem = SaveProblem.PlantGone
             } catch (_: IllegalArgumentException) {
@@ -146,6 +146,7 @@ internal fun PlantBatchSheet(
 private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, busy: Boolean, problem: SaveProblem?,
                         close: () -> Unit, save: (PlantBatch) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    var newPlace by rememberSaveable { mutableStateOf("") }
     var fieldId by rememberSaveable { mutableStateOf<String?>(null) }
     var clear by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<PlantStatus?>(null) }
@@ -155,17 +156,22 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, b
     val leaving = status in listOf(PlantStatus.Sold, PlantStatus.GivenAway)
     val askPots = leaving && rows.any { it.innerPot || it.outerPot }
     val tags = text.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() }
+    val companions = rememberSaveable(stateSaver = jsonSaver<Map<String, String>>()) {
+        val ids = rows.mapTo(mutableSetOf()) { it.plant.id }
+        mutableStateOf(list.rows.filter { it.plant.pottedWithPlantId in ids && it.plant.id !in ids }
+            .associate { it.plant.id to it.listVersion })
+    }
     val batch = when (action) {
         Action.Note -> PlantBatch.Note(text).takeIf { text.isNotBlank() }
         Action.Tags -> PlantBatch.Tags(tags).takeIf { tags.isNotEmpty() }
         Action.Field -> PlantBatch.Field(fieldId, text.takeUnless { clear })
             .takeIf { (fieldId == null || field != null) && (clear || text.isNotBlank()) }
-        Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None") }.takeIf { !askPots || pots != null }
-        Action.Move -> PlantBatch.Move(text).takeIf { list.places.find(text) != null }
+        Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None", companions.value) }.takeIf { !askPots || pots != null }
+        Action.Move -> if (newPlace.isNotBlank()) PlantBatch.Move(newPlace, typed = true) else PlantBatch.Move(text).takeIf { list.places.find(text) != null }
         Action.Care -> error("care form")
     }
     Sheet(stringResource(action.label), stringResource(R.string.list_apply), batch != null, busy, problem, close,
-        { batch?.let(save) }, changed = text.isNotEmpty() || clear || status != null, holds = true) {
+        { batch?.let(save) }, changed = text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null, holds = true) {
         when (action) {
             Action.Status -> {
                 Choices(R.string.list_col_status) {
@@ -177,16 +183,18 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, b
                 }
                 if (askPots) Choices(R.string.list_potquestion) {
                     Choice(pots == "None", stringResource(R.string.list_nonepots)) { pots = "None" }
-                    if (rows.any { it.innerPot } && rows.any { it.outerPot })
+                    if (rows.any { it.innerPot })
                         Choice(pots == "Inner", stringResource(R.string.list_innerpots)) { pots = "Inner" }
-                    Choice(pots == "All", stringResource(R.string.list_allpots)) { pots = "All" }
+                    if (rows.any { it.outerPot }) Choice(pots == "All", stringResource(R.string.list_allpots)) { pots = "All" }
                 }
             }
             Action.Move -> {
                 val places = list.places.currentRooms.flatMap { room -> listOf(room) + list.places.spotsIn(room.id) }
                     .sortedBy { list.places.nameOf(it.id) }
-                FilterChoices(stringResource(R.string.list_destination), places, places.filter { it.id == text },
-                    { list.places.nameOf(it.id).orEmpty() }) { text = it.id }
+                if (places.isNotEmpty()) FilterChoices(stringResource(R.string.list_destination), places, places.filter { it.id == text },
+                    { list.places.nameOf(it.id).orEmpty() }) { text = it.id; newPlace = "" }
+                OutlinedTextField(newPlace, { newPlace = it; text = "" }, singleLine = true,
+                    label = { Text(stringResource(R.string.list_newplace)) })
             }
             Action.Field -> {
                 FilterChoices(stringResource(R.string.list_field), listOf(null) + list.fields.map { it.id }, listOf(fieldId),
