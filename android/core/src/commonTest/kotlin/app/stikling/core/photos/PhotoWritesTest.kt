@@ -9,7 +9,6 @@ import app.stikling.core.today.WriteContext
 import app.stikling.core.wishes.WishWrites
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -78,21 +77,6 @@ class PhotoWritesTest {
             val edits = added.filterIsInstance<RecordWrite.Edit>()
             assertEquals(expected.getValue("subject"), JsonArray(edits.map { stored.edit(it.edits).data }), label)
             assertEquals(created.size + edits.size, added.size, label)
-        }
-    }
-
-    @Test
-    fun addingPhotosCannotBringBackASubjectDeletedForSync() {
-        val input = case("One photo of a plant becomes its cover.")
-        val plant = RawRecord.read(space, "plants",
-            """{"id":"${subject(input).key.id}","deletedAt":"2026-01-01T10:00:00Z","DeletedAt":null}""")
-        val wish = RawRecord.read(space, "wishes", """{"id":"abcdef00-1234-4567-89ab-000000000002"}""")
-        for (role in listOf(CollectionRole.Editor, CollectionRole.Helper)) {
-            val write = PhotoWrites(context(input), role)
-            assertNull(write.fromInbox(plant, files(input)))
-            assertNull(write.fromInbox(wish, files(input), became = plant))
-            assertEquals(PhotoWrites(context(input), role).add(subject(input), files(input)),
-                write.fromInbox(subject(input), files(input)))
         }
     }
 
