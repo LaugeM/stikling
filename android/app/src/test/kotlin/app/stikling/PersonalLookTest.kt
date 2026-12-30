@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.compositionContext
@@ -37,7 +36,6 @@ import app.stikling.photos.ShareActivity
 import app.stikling.settings.PersonalSettingsUi
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,11 +64,11 @@ class PersonalLookTest {
     @After
     fun closeTheStore() = runBlocking { app.records.close() }
 
-    private fun page(theme: ThemeMode, size: TextSize) = PersonalSettingsUi(SyncedSettingsPage(
+    private fun page(theme: ThemeMode, size: TextSize, reduceMotion: Boolean = false) = PersonalSettingsUi(SyncedSettingsPage(
         LengthUnit.Centimetres, TemperatureUnit.Celsius, photoReminder = false, goodMonthsLine = false,
         stocktakeReminder = false, promisesOnToday = null, wateringReminder = false, outerPotMinutes = 0, dailyRound = false,
         roundDays = emptyList(), latitude = null, firstFrost = null, lastFrost = null, potWarningCm = "5", cleanWeeks = 4,
-        quarantineDays = 14, quarantineNewPlants = false, theme = theme, textSize = size,
+        quarantineDays = 14, quarantineNewPlants = false, theme = theme, textSize = size, reduceMotion = reduceMotion,
     ))
 
     private fun choose(theme: ThemeMode, size: TextSize = TextSize.Normal, active: ActiveRecords = ActiveRecords()) =
@@ -195,16 +193,30 @@ class PersonalLookTest {
         assertTrue("$background", background < 0.1f)
     }
 
-    /** Android gives an activity that is made again the window of the one before it. */
     @Test
-    fun turningLessMotionOffLeavesNothingOfItOnTheWindow() {
-        val controller = Robolectric.buildActivity(JoinActivity::class.java)
-        val window = controller.get().window.decorView
-        window.compositionContext = Recomposer(EmptyCoroutineContext).also { it.cancel() }
-        controller.setup()
-        assertNull(window.compositionContext)
-        compose.waitForIdle()
+    fun turningLessMotionOffRecreatesTheActivityWithAWorkingWindow() {
+        app.look.follow(ActiveRecords(), page(ThemeMode.System, TextSize.Normal, reduceMotion = true))
+        val controller = Robolectric.buildActivity(JoinActivity::class.java).setup()
+        val first = controller.get()
+        val previous = checkNotNull(first.window.decorView.compositionContext)
+        choose(ThemeMode.System)
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            controller.get() !== first
+        }
+        val next = controller.get()
+        assertNotSame(previous, next.window.decorView.compositionContext)
+        next.setContent { Text("Motion restored") }
+        compose.onNodeWithText("Motion restored").assertExists()
         controller.pause().stop().destroy()
+
+        // Robolectric can give the new activity a fresh window. Also check Android's reused window case.
+        val reused = Robolectric.buildActivity(JoinActivity::class.java)
+        val window = reused.get().window.decorView
+        window.compositionContext = previous
+        reused.setup()
+        assertNull(window.compositionContext)
+        reused.pause().stop().destroy()
     }
 
     @Test
