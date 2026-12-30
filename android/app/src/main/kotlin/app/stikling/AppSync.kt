@@ -795,11 +795,17 @@ internal class AppSync(
                 update(expected) { it.copy(settingsReady = true) }
                 reschedule()
             }
-            if (run.complete()) {
-                for (member in me.collections) {
-                    if (member.role == CollectionRole.Editor) sendPageRenames(expected, me.personId, member.id)
+            if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
+            for (member in me.collections) {
+                val result = run.collections[member.id] ?: continue
+                if (member.role != CollectionRole.Editor || result.more || result.refused != 0) continue
+                try {
+                    sendPageRenames(expected, me.personId, member.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A pending page rename retries next sync without failing the record sync.
                 }
-                success = run.syncedAt.toEpochMilliseconds()
             }
             // A move that failed is tried again soon. One that waits for a role would only fail again.
             done = run.settled() && moved != Moved.Failed

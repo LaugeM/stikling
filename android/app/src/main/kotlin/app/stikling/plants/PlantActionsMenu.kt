@@ -64,7 +64,7 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             // A dead or potted-in plant still gets its print actions here.
             if (standing?.livesElsewhere != true && !doing.page.row.plant.livesElsewhere) {
                 if (standing?.inCollection == true) PlantPrintLabelRow(doing) else PlantReaderMenuRows(doing)
-            }
+            } else Item(R.drawable.ic_note, R.string.publish_link, null) { doing.open("share") }
         }
     }
 }

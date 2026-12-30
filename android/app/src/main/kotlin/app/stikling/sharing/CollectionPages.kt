@@ -73,20 +73,21 @@ internal fun CollectionPages(
         add("Tag" to tag)
         add("Swap" to swap)
     }
-    var kind by rememberSaveable { mutableStateOf(options.first().first) }
+    var chosen by rememberSaveable { mutableStateOf(options.first().first) }
+    val kind = chosen.takeIf { choice -> options.any { it.first == choice } } ?: options.first().first
     var value by rememberSaveable { mutableStateOf("") }
     Heading(stringResource(R.string.publish_new))
-    Chips(options, { it == kind }, { kind = it; value = "" })
+    Chips(options, { it == kind }, { chosen = it; value = "" })
     if (kind == "Tag" || kind == "Genus") {
         val choices = remember(all, kind) {
             (if (kind == "Tag") all.flatMap { it.tags } else all.mapNotNull { it.genus })
                 .filter { it.isNotBlank() && it.length <= 100 }.distinctBy { it.lowercase() }.sorted()
         }
         Field(if (kind == "Tag") tag else genus, value, { value = it })
-        Chips(choices.filter { it.contains(value, true) }.take(12).map { it to it }, { it == value }, { value = it })
-        if (value !in choices) return
+        Chips(choices.filter { it.contains(value.trim(), true) }.take(12).map { it to it }, { it == value }, { value = it })
+        if (choices.none { it.equals(value.trim(), true) }) return
     }
-    val filter = if (kind == "All") null else PageFilter(kind, value.takeIf { kind != "Swap" })
+    val filter = if (kind == "All") null else PageFilter(kind, value.trim().takeIf { kind != "Swap" })
     val existing = pages.find { it.filter?.kind == filter?.kind && it.filter?.value.equals(filter?.value, true) }
     if (existing != null) {
         SecondaryButton(label(filter), true, { open(existing.id) })
@@ -100,9 +101,9 @@ internal fun CollectionPages(
         val photo = item.photoIds.firstOrNull()
         if (photo != null) {
             val cover by produceState<ImageBitmap?>(null, photo, revision) {
-                value = null
+                this.value = null
                 try {
-                    value = app.photoCache.decodeMedia(app.media, active.space, photo, PhotoSize.Thumbnail, 256)
+                    this.value = app.photoCache.decodeMedia(app.media, active.space, photo, PhotoSize.Thumbnail, 256)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

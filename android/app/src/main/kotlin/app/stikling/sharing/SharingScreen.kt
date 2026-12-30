@@ -111,6 +111,10 @@ internal fun SharingScreen(active: ActiveRecords, back: () -> Unit, id: String? 
                 } catch (e: Exception) {
                     snapshot = null
                     error = when ((e as? SharingFailure)?.status) {
+                        401, 403 -> {
+                            app.sync.refresh()
+                            R.string.publish_access
+                        }
                         400 -> R.string.publish_invalid
                         409 -> R.string.publish_conflict
                         429 -> R.string.publish_limit

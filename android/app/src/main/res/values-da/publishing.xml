@@ -35,4 +35,5 @@
     <string name="publish_plant">Plante</string>
     <string name="publish_photos">Viste billeder (%1$d af %2$d)</string>
     <string name="publish_photo">Billede %1$d</string>
+    <string name="publish_access">Tjek, at du er logget ind og har adgang til at redigere samlingen.</string>
 </resources>

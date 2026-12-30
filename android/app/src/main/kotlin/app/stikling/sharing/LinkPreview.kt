@@ -11,6 +11,8 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -82,18 +84,27 @@ internal suspend fun loadLinkPreview(
     val data = subject.data
 
     val expected = if (propagation) "Propagation" else "Plant"
-    val photos = store.forSubject(space, RecordKinds.photos.name, id).mapNotNull { record ->
+    suspend fun pictures(owner: String, type: String) = store.forSubject(space, RecordKinds.photos.name, owner).mapNotNull { record ->
         val photo = record.data
         if (record.isDeleted() || photo.flag("isReference")) return@mapNotNull null
-        if (!(photo.text("subjectType") ?: "Plant").equals(expected, ignoreCase = true)) return@mapNotNull null
+        if (!(photo.text("subjectType") ?: "Plant").equals(type, ignoreCase = true)) return@mapNotNull null
         LinkPhoto(record.key.id, timestamp(photo.text("takenAt"), zone), photo.text("description"))
     }.sortedWith(compareBy<LinkPhoto> { it.takenAt == null }.thenBy { it.takenAt }.thenBy { it.id })
 
+    val from = if (propagation) null else guid(data.text("fromPropagationId"))
+    val rooting = if (from != null && store.find(RecordKey(space, "propagations", from))?.isDeleted() == false) {
+        val cutoff = data.text("acquiredOn")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: timestamp(data.text("createdAt"), zone)?.toLocalDateTime(zone)?.date
+        pictures(from, "Propagation").filter { photo ->
+            cutoff == null || photo.takenAt == null || photo.takenAt.toLocalDateTime(zone).date <= cutoff
+        }
+    } else emptyList()
+    val photos = rooting + pictures(id, expected)
     val parts = nameParts(data)
     return LinkPreview(
         name = displayName(parts, data.text("nickname"), unnamed, nameUnknown),
         latin = latinName(parts, data.text("nickname")),
-        cultivar = parts.cultivar,
+        cultivar = parts.cultivar.takeIf { data.text("nickname") != null },
         coverPhotoId = guid(data.text("coverPhotoId")),
         photos = photos,
     )

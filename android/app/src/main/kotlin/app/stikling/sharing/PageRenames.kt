@@ -37,7 +37,7 @@ internal class PageRenames(private val base: File) {
             try {
                 post(Json.parseToJsonElement(file.readText()).jsonObject)
             } catch (e: SharingFailure) {
-                if (e.status != 400) throw e
+                if (e.status !in 400..499 || e.status in listOf(401, 408, 426, 429)) throw e
             }
             check(file.delete())
         }

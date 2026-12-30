@@ -301,10 +301,10 @@ private fun PhotoGrid(
 ) {
     if (media == null) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (photo in page.photos) {
+        for ((index, photo) in page.photos.withIndex()) {
             val included = photo.id !in leftOut
             LocalPhoto(
-                media, space, PlantPicture(photo.id, photo.takenAt, photo.description), page.name,
+                media, space, PlantPicture(photo.id, photo.takenAt, photo.description), stringResource(R.string.publish_photo, index + 1),
                 Modifier.size(72.dp)
                     .alpha(if (included) 1f else 0.4f)
                     .toggleable(included, role = Role.Checkbox, onValueChange = { toggle(photo.id) }),

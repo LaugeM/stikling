@@ -79,7 +79,7 @@ class LinkPreviewTest {
         val preview = memory.preview(1)!!
         assertEquals("Monstera deliciosa 'Thai' Variegated", preview.name)
         assertNull(preview.latin)
-        assertEquals("Thai", preview.cultivar)
+        assertNull(preview.cultivar)
     }
 
     @Test

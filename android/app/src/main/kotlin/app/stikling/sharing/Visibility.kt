@@ -26,7 +26,7 @@ internal data class PublicItem(
     val photoIds = photos.filterNot { it.hidden() }.map { it.key.id }
 }
 
-internal fun RawRecord.hidden() = data.webField("hiddenFromPublicPage")?.jsonPrimitive?.boolean ?: false
+internal fun RawRecord.hidden() = (data.webField("hiddenFromPublicPage") as? JsonPrimitive)?.booleanOrNull == true
 
 // ExampleFamily in Core is internal to Today. The server never lists these four examples.
 private val examples = setOf(
