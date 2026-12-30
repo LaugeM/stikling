@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import app.stikling.AppSync
+import app.stikling.LocalMenuLabel
 import app.stikling.R
 import app.stikling.SyncStatus
 import app.stikling.Waiting
@@ -70,7 +71,7 @@ internal fun PeoplePage(account: AccountSession, signIn: SignIn, sync: SyncStatu
         else if (id != null) showing = id
     }
     Page {
-        BackButton(stringResource(R.string.more), back)
+        BackButton(stringResource(LocalMenuLabel.current), back)
         Title(stringResource(R.string.people_title))
         Muted(stringResource(R.string.people_intro))
         PasteInvitation()

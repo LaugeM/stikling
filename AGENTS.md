@@ -16,6 +16,7 @@ Blazor WebAssembly PWA. Everything is stored on the device in IndexedDB. When so
 - `tests/Stikling.Api.Tests`: the API's endpoints, against a real SQL Server and Azurite that Testcontainers starts in Docker.
 - `tests/js` and `tests/python`: the JavaScript modules (`node --test "tests/js/*.test.mjs"`) and the scripts in `.github/scripts`, `tools/git` and `tools/phone` (`python -m unittest`).
 - `tools/plant-names`: builds `wwwroot/data/plant-names.json`, the names the genus, species and cultivar fields suggest. Its README says how to add names. Never edit the JSON by hand.
+- [tools/app-text](tools/app-text/README.md): makes the Android app's Guides, Help and What's new from the web's text. A change to that text fails `AppTextTests` until it is brought over.
 - `infra`: the hosted API's Azure resources, in Bicep, deployed by hand. `docs/ops/hosting.md` has the details.
 
 `Directory.Build.props` sets the target framework, nullable and implicit usings for every project and treats warnings as errors. `global.json` pins the SDK.

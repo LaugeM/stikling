@@ -1,5 +1,6 @@
 package app.stikling.shelves
 
+import app.stikling.LocalMenuLabel
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,7 +39,7 @@ import java.util.UUID
 internal fun ShelfPhotosScreen(collection:CollectionView,onBack:()->Unit,openPhoto:(String,Boolean)->Unit,placeFilter:String?=null,
     /** What the button back says when the screen wasn't opened from More or the place itself. */
     backLabel:Int?=null){
-    val origin = stringResource(backLabel ?: if (placeFilter == null) R.string.more else R.string.rooms_title)
+    val origin = stringResource(backLabel ?: if (placeFilter == null) LocalMenuLabel.current else R.string.rooms_title)
     RoomsHost(collection,"shelf-list:"+placeFilter,onBack,origin){s,a,lang->
         var filter by rememberSaveable {mutableStateOf(placeFilter)}
         var adding by rememberSaveable {mutableStateOf(false)}

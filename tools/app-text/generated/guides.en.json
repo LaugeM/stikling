@@ -1,0 +1,4346 @@
+{
+  "groups": [
+    {
+      "title": "Propagating",
+      "guides": [
+        {
+          "id": "taking-a-cutting",
+          "title": "Taking a cutting",
+          "row": "Cut, root and pot up",
+          "lead": "A cutting is a piece of stem that grows its own roots and becomes a new plant. Most climbing and trailing houseplants, like pothos, philodendron and tradescantia, root easily this way.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "When",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Cuttings root fastest in late spring and early summer, while the plant is growing, but they root at most times of year. Many growers find rooting slower in a cool room."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "You'll need",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Clean, sharp scissors or a knife, and a glass, pot or box for what it roots in."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Steps",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Pick a healthy stem the plant can spare, with no pests on it.",
+                    "Find the nodes: the joints where a leaf meets the stem, often with a bump or a small brown root. Roots grow from the nodes.",
+                    "Cut just below a node, so the piece is about 8 to 10 cm long with two or more nodes. A tip cutting usually roots fastest.",
+                    "Take off the lower leaves and any flowers, and keep 2 or 3 leaves at the top. Leaves that would sit in water or compost rot there.",
+                    "For succulents, cacti, pelargoniums and rubber plants, leave the cut end to dry and seal for a day or so first.",
+                    "Rooting powder is optional. Some sources dip the end in it, others don't use it, and easy plants like pothos root well without."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Root it in",
+              "methods": [
+                {
+                  "id": "water",
+                  "title": "Water",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "You can see the roots come, and it needs nothing but a glass. Many growers pick it for that."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Steps",
+                      "text": "Stand the cutting in water with a node under the surface and the leaves above it. Keep it in a bright spot out of direct sun. Change the water every few days so it stays clean."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "About 10 days for the easiest, 3 to 4 weeks for most."
+                    },
+                    {
+                      "type": "text",
+                      "text": "In winter, when cuttings root slowly, they may rot in water before they root, and a mix does better."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Cloudy or smelly water and a soft brown stem end mean rot. Many growers cut above it and start again in fresh water. Roots grown in water are used to water, so the move to compost is the risky part. See Potting it up."
+                    }
+                  ]
+                },
+                {
+                  "id": "mix",
+                  "title": "Cutting mix",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The roots grow in what the plant will live in, so there is no move from water to compost. Many growers pick it for that."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Steps",
+                      "text": "Fill a small pot with half peat-free multipurpose compost and half perlite, or equal parts peat and perlite, vermiculite or sand. Make a hole with a pencil, set the cutting in so a node is buried and the leaves sit just above the surface, and water well."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Keep the mix moist but not soggy. A clear bag over the pot, or a clear box or jar, keeps the air around it damp. Keep it out of direct sun, which heats it up. Some growers open the cover now and then for air."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "1 to 2 weeks for soft stems, about 3 to 4 weeks for most. Many growers read a gentle tug that meets resistance as roots."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Mould on the surface or a blackened stem, which many growers put down to too wet a mix or too little air."
+                    }
+                  ]
+                },
+                {
+                  "id": "sphagnum",
+                  "title": "Sphagnum moss",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "It holds water and air at the same time, and many growers use it for aroids and hoyas."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Steps",
+                      "text": "Wet the moss and put it in a clear cup, enough to cover the base of the cutting. Push the cutting gently in and cover the cup with plastic that doesn't touch the leaves. Keep it in bright light out of direct sun, and add water if the moss dries. Many growers squeeze the moss until it no longer drips."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "About a month."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Wear gloves: a rare skin infection has been linked to sphagnum moss, and a mask is advised when handling it dry."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Moss kept dripping wet, which many growers say rots the stem."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why won't my cutting root?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "It may just need longer. Counted from the day you took it, the RHS says roots take 3 to 4 weeks and Iowa State University 3 to 6, and some growers have waited months. Many growers leave a cutting alone while the stem is firm and the leaves look healthy, also when a new leaf comes before the roots. If nothing happens, look at these:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "No node where it should root. At least one node has to be under the water or in the mix, and a piece of stem won't root upside down.",
+                    "Too cold or too dark. Cuttings root faster in the warm, best at 18 to 24°C. In too little light they may rot or dry out before the roots come.",
+                    "It loses more water than it can take up, since it has no roots yet. Cover it loosely with a clear bag, and take off some of the leaves if they are large. Many growers leave succulents uncovered.",
+                    "A soft, brown stem end is rot. Many growers cut back to firm stem and start again in clean water or fresh mix.",
+                    "Not every plant roots in water. Some growers move a cutting that is still firm after weeks without roots to a mix or moss."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Potting it up",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Sources differ on how long to wait, and both ways are common:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Early: pot it up once the roots are about 2.5 cm long, since short roots settle into compost more easily. Many growers say the same.",
+                    "Later: wait for a good set of roots and new growth before potting up."
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "Pot each one into a small pot, 8 to 10 cm, of peat-free multipurpose compost. Some growers keep the compost a little moister than usual for the first week or two while the roots get used to it. Others add a spoonful of compost to the water over a few days before the move."
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Can a leaf without a node become a plant?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "It depends on the plant. The leaf has to grow both roots and a new shoot, and only some plants can do that. Roots alone don't mean a new plant is on its way."
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "These can: African violets, peperomias, snake plants, ZZ plants, rex begonias and many succulents, like echeveria and the jade plant. Small new plants form at the base of the leaf or where it was cut. A variegated snake plant or peperomia can come up plain green.",
+                    "Hoyas can't. A leaf without a node often roots, but it stays a single leaf and never grows into a vine.",
+                    "Philodendrons and pothos are grown from a leaf that still has the bud where it meets the stem, at the node. Many growers say monstera needs the node too.",
+                    "Growers don't all agree about fiddle leaf figs and monsteras. Some have had a whole plant from a leaf they thought had no node, and others put that down to a bit of stem that came off with the leaf."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "For leaves from succulents, see",
+                  "rows": [
+                    {
+                      "guide": "cacti-and-succulents"
+                    }
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "For leaves from begonias, see",
+                  "rows": [
+                    {
+                      "guide": "begonias"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Mark the propagation Rooting when the first root shows and Rooted when it is ready, and Pot up when it goes into a pot. The days it took are then counted for you."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Hunt, How to take cuttings from houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/how-to-take-cuttings-from-houseplants"
+            },
+            {
+              "title": "Cuttings",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/houseplants/cuttings"
+            },
+            {
+              "title": "Robinson and Roberts, Propagating Houseplants, FS 98-92, 1998",
+              "publisher": "University of Nevada, Reno Extension",
+              "url": "https://extension.unr.edu/small-business-education/pub.aspx?PubID=3384"
+            },
+            {
+              "title": "Fischer and Fox, Propagation of House Plants, 1969, reprinted 2025",
+              "publisher": "Cornell Cooperative Extension Suffolk County",
+              "url": "https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf"
+            },
+            {
+              "title": "Hildinger, Rooting Spider Plants in Sphagnum Moss, 2024",
+              "publisher": "UF/IFAS Therapeutic Horticulture Activity Database",
+              "url": "https://hos.ifas.ufl.edu/media/hosifasufledu/therapeutic-horticulture-activities-database/pdfs/Rooting-Spider-Plants-in-Sphagnum.pdf"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Stem Tip Cuttings, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-stem-tip-cuttings"
+            },
+            {
+              "title": "Leaf cuttings",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/propagation/leaf-cuttings"
+            },
+            {
+              "title": "Leaf Cuttings, 2023",
+              "publisher": "University of Florida, UF/IFAS",
+              "url": "https://propg.ifas.ufl.edu/05-cuttings/02-types/05-cuttingtypes-leaf.html"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Leaf Petiole Cuttings, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-petiole-cuttings"
+            },
+            {
+              "title": "Steil, All About Hoyas, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-hoyas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Growing media",
+      "guides": [
+        {
+          "id": "semi-hydro",
+          "title": "Moving a plant to semi-hydro",
+          "row": "From soil to LECA or PON",
+          "lead": "In semi-hydro a plant grows in clay pebbles (LECA) or a mix of mineral grains like PON instead of soil, and drinks from water that stands at the bottom of the pot and that the pebbles soak up. The pebbles give off almost no nutrients, so the water carries the feed. The move from soil can be tricky, and rotting roots are the main risk.",
+          "where": "No horticultural society or university has written about moving a houseplant from soil to semi-hydro. This guide is how growers and the makers of PON and hydroculture fertiliser describe it, and a line that only growers stand behind says so.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Which plants",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Young plants and cuttings make the move most easily. An old plant that has grown in soil for years finds it harder. Robust plants like pothos, spider plant and peace lily are the easiest to start with. Some growers find that plants that like to dry out between waterings do less well with water always at their roots."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "You'll need",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "LECA or PON.",
+                    "A pot with holes inside a pot without holes, or a self-watering pot, so the water stands below the roots. Many growers set it up this way.",
+                    "A fertiliser made for hydroculture, since the pebbles give off almost no nutrients.",
+                    "An opaque pot, since light on the water grows algae, as many growers say."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Get the medium ready",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rinse LECA until the water runs clear, to wash off the clay dust. Many growers soak it for a few hours too. Some growers rinse PON, others use it straight from the bag."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Steps",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Take the plant out of its pot.",
+                    "Get all the soil off the roots. Many growers soak the root ball in a bowl of water first to loosen it, then work it loose with their fingers and rinse. Soil left between the pebbles packs down and rots, and some fine roots break off.",
+                    "Trim any soft, brown or rotten roots.",
+                    "Set the plant in the new pot and fill around the roots with the pebbles, at the depth it stood before, as many growers do."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Two ways to set up the pot",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "The pot of pebbles can stand in the water, or stand above it with a wick drawing the water up. Many growers use each. The wick way has its own guide:",
+                  "rows": [
+                    {
+                      "guide": "wick-watering"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "How to move it",
+              "methods": [
+                {
+                  "id": "straight",
+                  "title": "Straight in",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "One step, and the plant keeps its roots. Many growers pick it for that."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Move it straight into the pebbles after washing. Many growers keep the water low at first, just touching the bottom of the pebbles, and change it often."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Many growers see the old soil roots die back over the first weeks while new white water roots grow. Some leaves may yellow."
+                    }
+                  ]
+                },
+                {
+                  "id": "water-first",
+                  "title": "Water roots first",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The plant grows roots made for water before it goes into the pebbles, so less dies back, as many growers describe it."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "After washing, stand the roots in water, change it every few days, and move the plant into the pebbles once new white roots have grown. Some growers use this mostly for small plants and cuttings."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "The same rot signs as in a glass: cloudy water and soft brown roots."
+                    }
+                  ]
+                },
+                {
+                  "id": "lechuza",
+                  "title": "Soil over PON (LECHUZA's way)",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "It is how LECHUZA, the maker of PON, tells you to start a plant in its planters."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "LECHUZA's planters hold a layer of PON under potting soil, and the plant is set in the soil. For the first 3 months it is watered from above while the roots grow down, and only then does it drink from the reservoir. This is not a move to PON alone."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "LECHUZA says to refill the reservoir only once its indicator reads min, after a dry phase of about 1 week for small plants and 2 for larger ones."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "The water level",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Growers keep it at different heights, and all of these are common:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "About a third of the pot's height, say many growers.",
+                    "Just touching the bottom of the pebbles, so they wick the water up, say some growers.",
+                    "Some growers let the reservoir run empty for a few days before filling it again, so the roots get air. LECHUZA's instructions do the same, with a dry phase of about 1 to 2 weeks before each refill. Others top it up so the level stays the same."
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "COMPO says the water shouldn't reach where the stem meets the roots, and that the plant shouldn't stand in water all the time."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "While it settles",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Change the water and flush the pebbles with fresh water, rather than only topping up, so the roots get oxygen and salts don't build up. Once new roots are growing, COMPO and many growers do it every week or two.",
+                    "Feed: COMPO, a maker of hydroculture fertiliser, says a weak feed each week while the plant is growing. Some growers start straight away, others wait until new roots show.",
+                    "It takes weeks to months before new roots and a new leaf show, say many growers.",
+                    "Watch for: a sour smell, soft brown roots, or a white crust of salts on the pebbles, as many growers put it."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Moving to semi-hydro is under Pot in the menu on a plant's page. The tracking card then asks for Roots washed, First new water root and First new leaf, and Today asks for a look if nothing happens for a while."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Follow the move",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "To follow a move, open the menu on the plant's page and pick \"Moving to semi-hydro\" under Pot."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "A guide to compost mixes for houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+            },
+            {
+              "title": "Soilless Growing Mediums, HLA-6728",
+              "publisher": "Oklahoma State University Extension",
+              "url": "https://extension.okstate.edu/fact-sheets/soilless-growing-mediums"
+            },
+            {
+              "title": "Planting and watering instructions",
+              "publisher": "LECHUZA, the maker of PON",
+              "url": "https://getpotted.com/upload/Lechuza%20Instructions.pdf"
+            },
+            {
+              "title": "Hydrokultur für Zimmerpflanzen?",
+              "publisher": "COMPO, a maker of hydroculture fertiliser",
+              "url": "https://www.compo.de/ratgeber/pflanzenpflege/grundlagen/erde-kompost/hydrokultur"
+            },
+            {
+              "title": "How to repot a plant",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/container-gardening/how-to-repot-a-plant"
+            }
+          ]
+        },
+        {
+          "id": "wick-watering",
+          "title": "Watering through a wick",
+          "row": "A cord that lifts water from a reservoir",
+          "lead": "In a wick pot the plant's pot stands above a reservoir of water, and a cord runs from the water up into the mix. The water climbs the cord the way it climbs a strip of kitchen paper, and the mix takes up what it can hold. It works with soil and with semi-hydro, and many growers use it to water less often or while they are away.",
+          "where": "No RHS or extension page covers wick pots for houseplants beyond a mention in one old Cornell paper. The most careful page found leans on research for how wet a mix stays, one source is a pot maker, and the rest is what growers do.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "How wet it gets",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The wick can't make the mix wetter than the mix itself holds. A mix that holds a lot of water stays too wet in a wick pot, which is why the mix matters more than the wick. A thicker wick only brings the water faster, so a big pot needs a thicker wick or more than one."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "You'll need",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "A pot with a hole in the bottom, and a container for the water that the pot can stand on or in without touching the water. Some self-watering pots come with both.",
+                    "A wick of synthetic cord, like nylon or acrylic yarn, or a strip of nylon stocking. Cotton and wool rot in the wet, and many growers avoid them."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Steps",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Thread the wick through the hole in the bottom of the pot, so a few centimetres lie along the bottom inside and the rest hangs below.",
+                    "Many growers wet the wick through before they start, so the water starts climbing at once.",
+                    "Fill the pot with the mix and the plant, with the wick lying at the bottom. A wick pushed up into the middle makes the middle wetter.",
+                    "Fill the container with water and stand the pot over it, so the wick hangs in the water but the bottom of the pot never touches it.",
+                    "Many growers water once from the top to settle the mix around the roots."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "What it grows in",
+              "methods": [
+                {
+                  "id": "soil",
+                  "title": "Soil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The plant stays in soil and simply gets its water from below."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Mix",
+                      "text": "An ordinary potting mix stays too wet. Wick growers open it up with a lot of perlite, often half the mix or more."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "The top of the mix staying dry on a plant with few roots. Water small plants and new cuttings from the top for a few weeks until the roots reach down."
+                    }
+                  ]
+                },
+                {
+                  "id": "semi-hydro",
+                  "title": "Semi-hydro",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The pebbles never stand in the water, so the roots always have air, and a slow drinker is less likely to rot, as many growers see it."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Mix",
+                      "text": "LECA alone wicks poorly, since the round pebbles barely touch. Many growers use PON, pumice or perlite, or mix some into the LECA."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "A dry top layer. Roots that grow out through the hole into the water are fine, say many growers."
+                    },
+                    {
+                      "type": "links",
+                      "text": "See",
+                      "rows": [
+                        {
+                          "guide": "semi-hydro"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Looking after it",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Fill the container before it runs dry. A dry wick stops drawing and has to be wetted again.",
+                    "Liquid feed can go in the water. Many growers use it weaker than on the bottle, since it goes in every time.",
+                    "Water from the top now and then, which flushes out salts that build up when water only comes from below. Many growers do.",
+                    "Keep light off the water, or it grows algae. The colour of the wick doesn't matter.",
+                    "Many growers change the wick if it goes slimy or stops drawing."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Where growers disagree",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Wick or no wick in semi-hydro: some growers wick every pot, others take the wicks out and let the pebbles stand in a shallow layer of water instead.",
+                    "How thick: some growers split a yarn into single strands for small pots. One careful source says thickness only changes how fast the water comes, not how wet the mix is."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A pot can be marked as a self-watering pot with a wick on the Pots page, and the watering reminder then learns how long the water lasts instead of how long the soil takes to dry."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Pavlis, Wick Watering: How It Works & Common Myths",
+              "publisher": "Garden Myths",
+              "url": "https://www.gardenmyths.com/wick-watering-how-it-works-common-myths/"
+            },
+            {
+              "title": "Wick & Grow",
+              "publisher": "Costa Farms, the maker of a wick pot",
+              "url": "https://help.costafarms.com/en/knowledge/wick-grow"
+            },
+            {
+              "title": "Fischer and Fox, Propagation of House Plants, 1969, reprinted 2025",
+              "publisher": "Cornell Cooperative Extension Suffolk County",
+              "url": "https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf"
+            }
+          ]
+        },
+        {
+          "id": "mixing-soil",
+          "title": "Mixing soil",
+          "row": "What goes in a potting mix",
+          "lead": "A potting mix is a base that holds water with something added for air. Roots need both, and how much of each depends on the plant. Compost also breaks down and packs tighter over time, which is why plants are moved into fresh mix every couple of years.",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Many growers match the mix to how they water: a mix that drains fast suits someone who waters often, and one that holds more suits someone who waters less often."
+            },
+            {
+              "type": "section",
+              "title": "What goes in",
+              "blocks": [
+                {
+                  "type": "table",
+                  "rows": [
+                    {
+                      "name": "Peat-free multipurpose compost",
+                      "text": "The usual base."
+                    },
+                    {
+                      "name": "Peat",
+                      "text": "Holds a lot of water and is acidic. Many people avoid it, since digging it harms peat bogs, and the RHS stopped selling it in 2019."
+                    },
+                    {
+                      "name": "Coir",
+                      "text": "Coconut husk, used instead of peat. Holds water but lets the rest drain, and is close to neutral."
+                    },
+                    {
+                      "name": "Loam-based compost (John Innes No 2 in the UK)",
+                      "text": "Heavier, so tall plants don't tip over."
+                    },
+                    {
+                      "name": "Bark",
+                      "text": "Air and drainage. The base for orchids. Use bark that has been aged."
+                    },
+                    {
+                      "name": "Perlite",
+                      "text": "Light white grains that add air and drainage."
+                    },
+                    {
+                      "name": "Pumice",
+                      "text": "Adds air and holds a little water. Good for thick roots."
+                    },
+                    {
+                      "name": "Grit or coarse sand",
+                      "text": "Drainage and weight. Fine sand makes the mix dense."
+                    },
+                    {
+                      "name": "Vermiculite",
+                      "text": "Holds several times its weight in water. Packs down if pressed hard."
+                    },
+                    {
+                      "name": "Worm castings",
+                      "text": "A gentle feed that also holds water."
+                    },
+                    {
+                      "name": "Charcoal",
+                      "text": "Drainage."
+                    },
+                    {
+                      "name": "Sphagnum moss",
+                      "text": "Holds a lot of water. Used on top for plants that like it damp."
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "Garden soil can go in a mix, but it may carry pests, disease and weed seeds unless it is sterilised first."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Starting points",
+              "note": "Each is a starting point to change to suit the plant and how you water, not a fixed recipe.",
+              "methods": [
+                {
+                  "id": "foliage",
+                  "title": "Most foliage plants",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "2 parts peat or coir, 1 part perlite, 1 part coarse sand.",
+                        "Or 1 part peat or coir, 1 part bark, 1 part coarse sand."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "aroids",
+                  "title": "Aroids",
+                  "detail": "monstera, philodendron, anthurium",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "A chunky mix for thick roots: coir with perlite, bark and pumice, and some worm castings and charcoal.",
+                        "Many growers use a simpler one: about half multipurpose compost, with bark and perlite making up the rest."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "cacti",
+                  "title": "Cacti and succulents",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "Loam-based compost with up to 30 percent grit or fine gravel, or a ready-made cactus compost.",
+                        "Or 2 parts soil, 1 part peat or coir, 1 part perlite, 1 part coarse sand."
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "orchids",
+                  "title": "Orchids",
+                  "blocks": [
+                    {
+                      "type": "list",
+                      "numbered": false,
+                      "items": [
+                        "Mostly bark. Specialist orchid mixes are sold ready to use."
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Save a mix you like on Soil mixes, in parts, so you can pick it when you repot."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "A guide to compost mixes for houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+            },
+            {
+              "title": "Homemade Potting Mix",
+              "publisher": "UF/IFAS Extension",
+              "url": "https://sfyl.ifas.ufl.edu/lawn-and-garden/homemade-potting-mix/"
+            },
+            {
+              "title": "How to repot a plant",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/container-gardening/how-to-repot-a-plant"
+            },
+            {
+              "title": "Hunt, How to take cuttings from houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/how-to-take-cuttings-from-houseplants"
+            },
+            {
+              "title": "How to grow cacti and succulents",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Pests",
+      "guides": [
+        {
+          "id": "checking-for-pests",
+          "title": "Checking for pests",
+          "row": "How to look a plant over, and what to do when you find something",
+          "lead": "Most pests come into a home on a new plant, since many of them barely move on their own. Finding them early, while there are few, makes them much easier to deal with.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "New plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Look a plant over before you buy it or bring it home: the undersides of the leaves, where leaves meet the stem, the base, any flowers, and the roots, by sliding it out of its pot.",
+                    "Keep it away from your other plants for a while, at least a month where you can, so eggs have time to hatch and show.",
+                    "Look it over every week for the first several weeks. If nothing shows, once a month is enough.",
+                    "Look again at a plant that comes back in from outdoors."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "How to look",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Turn the leaves over. Most pests sit on the undersides and where leaves meet the stem.",
+                    "A magnifier that enlarges 10 times shows mites and eggs you can't see otherwise.",
+                    "Shake a shoot over a sheet of white paper. Specks that walk are mites or thrips.",
+                    "Sticky leaves, or a black film on them, mean something is sucking the sap above. The film is sooty mould growing on the sugary droppings, and wipes off with a damp cloth."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Sticky traps",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Yellow traps catch fungus gnats and whitefly, and blue ones catch thrips. They show what is there and whether the numbers go up or down, but they don't clear a plant, and they catch harmless insects too."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Which pest is it?",
+              "blocks": [
+                {
+                  "type": "links",
+                  "rows": [
+                    {
+                      "guide": "thrips",
+                      "text": "Silvery patches dotted with tiny black droppings."
+                    },
+                    {
+                      "guide": "spider-mites",
+                      "text": "Fine pale speckles, and fine webbing in a bad case."
+                    },
+                    {
+                      "guide": "fungus-gnats",
+                      "text": "Small dark flies around the pots."
+                    },
+                    {
+                      "guide": "mealybugs",
+                      "text": "White cottony fluff in leaf joints and crevices."
+                    },
+                    {
+                      "guide": "scale",
+                      "text": "Small brown bumps along the veins and stems that don't move."
+                    },
+                    {
+                      "guide": "aphids",
+                      "text": "Clusters on new shoots and buds, and white cast skins."
+                    },
+                    {
+                      "guide": "whitefly",
+                      "text": "Tiny white flies that rise from the leaves when the plant is touched."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Found something",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others. Wash your hands after handling it.",
+                    "Look over the plants that stood near it.",
+                    "Remove fallen and dead leaves, which can carry pests and eggs.",
+                    "A plant badly overrun, above all by mealybugs or scale, can be easier to replace than to clear."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Before you spray anything",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Use only a product sold for houseplants, for that pest and that kind of plant, and follow its label.",
+                    "Spray outdoors if you can, and cover the undersides of the leaves and the stems.",
+                    "Try it on a few leaves a day or two first, to see that it doesn't mark them.",
+                    "Not on a plant that is dry and thirsty, or above 32°C.",
+                    "Soap and oil only kill what they touch, so it takes more than one round."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Natural enemies",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Predatory mites and insects can be bought by mail for most pests. They breed best from about 21°C and in good light, need the pest there to feed on, and most sprays kill them. The RHS says to leave a day after soap or oil before letting them out."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Settings can start quarantine when you add a bought, swapped or gifted plant. When you find something, open a pest case for the plants it covers, and Today keeps track of the treatments."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Mealybug (glasshouse)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+            },
+            {
+              "title": "Flint, Pest Notes: Mealybugs, UC ANR Publication 74174, 2016",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74174.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Glasshouse red spider mite",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Fungus gnats (sciarid flies)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+            },
+            {
+              "title": "Flint, Pest Notes: Whiteflies, UC ANR Publication 7401, 2015",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7401.html"
+            },
+            {
+              "title": "How to grow houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"
+            },
+            {
+              "title": "Flint, Pest Notes: Aphids, UC ANR Publication 7404, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7404.html"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "thrips",
+          "title": "Thrips",
+          "row": "How to tell thrips from other pests, and the ways to treat them",
+          "lead": "Thrips are slender insects up to about 2 mm long that feed on leaves and flowers. They are hard to see, so the damage is often what shows first.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Leaves that turn dull, then silvery on top, dotted with tiny black droppings.",
+                    "Pale flecks and scars, and new leaves and buds that grow twisted.",
+                    "Narrow insects, more often under the leaves: dark adults with fringed wings folded along the back, and paler young without wings.",
+                    "To find them, shake a shoot over white paper and look with a magnifier."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "thrips-adult.webp",
+                      "caption": "A western flower thrips on a flower. The bar is 1 mm.",
+                      "width": 800,
+                      "height": 703,
+                      "author": "Jesse Rorabaugh",
+                      "source": "https://commons.wikimedia.org/wiki/File:Frankliniella_occidentalis_14827630.jpg",
+                      "licence": "CC0",
+                      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Spider mites speckle leaves too, but leave fine webbing and no black droppings.",
+                  "rows": [
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A female lays up to about 100 eggs, one or two a day, in young leaves and buds. The young feed, then rest in the mix or in sheltered spots on the plant before they grow wings, where sprays don't reach them. A generation takes about 24 to 35 days, and indoors they breed all year."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others.",
+                    "Cut off the worst leaves and any flowers with thrips in them.",
+                    "Hang a blue sticky trap above or among the plants, to see how many there are and whether that falls."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "rinse",
+                  "title": "Rinse and cut off",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Rinse the plant with water, the undersides too, and keep cutting off what is badly hit."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Young growing again from the mix and buds. Rinsing reaches only what is on the leaves."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Soap or oil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap or horticultural oil, sprayed so it covers the buds, the shoot tips and the undersides of the leaves."
+                    },
+                    {
+                      "type": "text",
+                      "text": "It only kills what it touches, so it takes more than one round."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Marked leaves. Try it on a few leaves first."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "The RHS lists predatory mites (Amblyseius, Hypoaspis and Macrocheles species) and the predatory bug Orius laevigatus, for under glass."
+                    },
+                    {
+                      "type": "text",
+                      "text": "UC IPM, writing about gardens, finds that bought predators rarely clear thrips on their own."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "They need warmth, light and thrips to eat."
+                    },
+                    {
+                      "type": "links",
+                      "text": "See",
+                      "rows": [
+                        {
+                          "guide": "checking-for-pests"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "A product for houseplants",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A product sold for houseplants and for thrips, used as its label says."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Leaves silvered by thrips stay silver after the thrips are gone, so look at the new leaves. Many growers take clean new growth and an empty trap for some weeks to mean it is over."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A thrips case starts at 5 days between treatments, which you can change. Count the trap on the case to see whether the catch falls week by week, and once you stop treating, the case is watched until it has been clean long enough."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Bethke, Dreistadt and Varela, Pest Notes: Thrips, UC ANR Publication 7429, 2014",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7429.html"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "spider-mites",
+          "title": "Spider mites",
+          "row": "How to tell spider mites from other pests, and the ways to treat them",
+          "lead": "Spider mites are tiny relatives of spiders, about half a millimetre long, that feed from the undersides of leaves. They do most harm in warm, dry rooms.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Fine pale speckles on the top of the leaves, which can turn yellow or bronze before the leaves dry and drop.",
+                    "Fine silk webbing between leaves and stems in a bad case.",
+                    "Under the leaves, tiny oval mites, yellowish green with two dark spots, or orange red in winter and when crowded, with round eggs. A magnifier that enlarges 10 times helps.",
+                    "Shake a shoot over white paper. Specks that walk are mites."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "spider-mite.webp",
+                      "caption": "A spider mite in its red form, with strands of silk.",
+                      "width": 800,
+                      "height": 536,
+                      "author": "Gilles San Martin",
+                      "source": "https://commons.wikimedia.org/wiki/File:Tetranychus_urticae_with_silk_threads.jpg",
+                      "licence": "CC BY-SA 2.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+                    },
+                    {
+                      "file": "spider-mite-webbing.webp",
+                      "caption": "Webbing in a bad case, here on a tomato.",
+                      "width": 800,
+                      "height": 800,
+                      "author": "Clemson University, USDA Cooperative Extension Slide Series, Bugwood.org",
+                      "source": "https://commons.wikimedia.org/wiki/File:Solanum_lycopersicum_-_spider_mite_-Clemson_University_-_USDA.jpg",
+                      "licence": "CC BY 3.0 US",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/us/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Thrips speckle leaves too, but leave tiny black droppings and no webbing.",
+                  "rows": [
+                    {
+                      "guide": "thrips"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "From egg to adult takes about 12 days at 21°C and about 55 at 10°C, so a warm room speeds them up. Dust and a plant short of water make it worse. The damage often shows after the mites have built up."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others, and look over the plants that stood near it.",
+                    "Cut off the worst leaves."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "rinse",
+                  "title": "Rinse and wipe",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Rinse the leaves often, above all the undersides, and wipe off dust. UC IPM, writing about gardens, sprays a plant with mites at least once a day."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Misting and moist air help keep them down, but don't clear them on their own."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Soap or oil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap or horticultural oil, reaching the undersides of the leaves. UC IPM's houseplant note keeps this for when rinsing hasn't worked."
+                    },
+                    {
+                      "type": "text",
+                      "text": "It only kills what it touches, so it takes more than one round."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Marked leaves. Try it on a few leaves first, and not on a dry plant or above 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "Phytoseiulus persimilis is the predatory mite most used, and eats every stage. Amblyseius species, often A. californicus, do less against a heavy attack but can be let out early and last longer."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "They need mites to eat and die out without them."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "A product for houseplants",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A product sold for houseplants and for mites, used as its label says."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "If it doesn't stop",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "If they keep coming back or get worse, UC IPM says to throw the plant out, and the RHS says the same of a plant badly infested in late summer."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Many growers look for no new speckles on new leaves, and nothing walking on the paper for some weeks."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A spider mite case starts at 4 days between treatments, which you can change. Mites don't fly into sticky traps, so you don't need one for them."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Glasshouse red spider mite",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+            },
+            {
+              "title": "Godfrey, Pest Notes: Spider Mites, UC ANR Publication 7405, 2011",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7405.html"
+            },
+            {
+              "title": "Thrips",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/thrips"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "fungus-gnats",
+          "title": "Fungus gnats",
+          "row": "How to tell fungus gnats from other pests, and the ways to treat them",
+          "lead": "Fungus gnats are small dark flies, 3 to 4 mm long, that run over the mix and fly slowly around the pots. The adults don't harm plants. Their larvae live in the mix and mostly eat dead roots, rotting bits and fungi.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Small dark flies on the mix, on the plant and at the windows.",
+                    "In the top of the mix, slender white larvae up to 6 mm long with shiny black heads, and slime trails in very wet pots.",
+                    "To check for larvae, lay a piece of raw potato on the mix, cut side down, and look under it after a few days."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "fungus-gnat-trap.webp",
+                      "caption": "A yellow sticky trap in a houseplant's pot, full of fungus gnats.",
+                      "width": 662,
+                      "height": 800,
+                      "author": "Ich (Wikimedia Commons user)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Gelbsticker_mit_Trauerm%C3%BCcken.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    },
+                    {
+                      "file": "fungus-gnat.webp",
+                      "caption": "An adult fungus gnat.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "AfroBrazilian",
+                      "source": "https://commons.wikimedia.org/wiki/File:Bradysia_sp._01.JPG",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Does it harm the plant?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Seedlings and soft cuttings can be harmed. A plant with a few years of roots rarely is. Many larvae in a wet mix rich in organic matter can stunt young plants, but a wilting houseplant is more often down to watering or root rot than to gnats."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Shore flies look much the same but have short, bristly antennae.",
+                  "rows": [
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Eggs laid on the mix hatch in a few days, and the larvae turn into adults in the mix. From egg to adult takes about 17 days at 24°C, and indoors they breed all year."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "They breed in mix that stays wet. Letting the top of the mix dry between waterings, where the plant can take it, and emptying water left in saucers, cuts their numbers.",
+                    "Clear dead leaves and rotting bits off the pots.",
+                    "When you repot, use fresh houseplant compost rather than old, which can hold eggs and larvae, and keep open bags closed."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "A mix with perlite or sand in it drains faster and stays wet for less time. See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "traps",
+                  "title": "Sticky traps",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Yellow sticky traps, cut into squares and stuck in the pots, catch the adults."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "They cut the numbers but don't end it while larvae are in the mix, and they catch helpful insects too."
+                    }
+                  ]
+                },
+                {
+                  "id": "bti",
+                  "title": "Bacteria in the water",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Bti (Bacillus thuringiensis israelensis), watered into the mix, kills the larvae."
+                    },
+                    {
+                      "type": "text",
+                      "text": "It doesn't last indoors, so it is repeated about every 5 days."
+                    }
+                  ]
+                },
+                {
+                  "id": "nematodes",
+                  "title": "Nematodes",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Steinernema feltiae, tiny worms watered into the mix, which kill the larvae."
+                    },
+                    {
+                      "type": "text",
+                      "text": "They need a moist mix and 16 to 32°C, can breed in the mix and last, and are sold by mail and keep only a short time."
+                    }
+                  ]
+                },
+                {
+                  "id": "mites",
+                  "title": "Predatory mites",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "The RHS lists the mites Hypoaspis miles and Macrocheles robustulus and the rove beetle Atheta coriaria, put in the mix to eat eggs, larvae and pupae."
+                    },
+                    {
+                      "type": "text",
+                      "text": "UC IPM finds Hypoaspis mites do poorly in a single houseplant and doesn't suggest them for homes."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "No spray is listed: UC IPM says other insecticides are rarely needed against fungus gnats in a home."
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Many growers look for no new flies on the trap for some weeks, and no larvae under the potato."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A fungus gnat case starts at 7 days between treatments, which you can change. Count the trap on the case to see whether the catch falls week by week."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Fungus gnats (sciarid flies)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+            },
+            {
+              "title": "Bethke and Dreistadt, Pest Notes: Fungus Gnats, UC ANR Publication 7448, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7448.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "mealybugs",
+          "title": "Mealybugs",
+          "row": "How to tell mealybugs from other pests, and the ways to treat them",
+          "lead": "Mealybugs are soft, oval insects up to 4 mm long, hidden under white wax, that suck sap in tight spots. Females hardly move, so they nearly always come in on a new plant.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "White cottony fluff in leaf joints, leaf sheaths and other crevices, with insects or orange pink eggs under it.",
+                    "Sticky leaves, and black sooty mould on them.",
+                    "A plant that grows slowly, yellows and drops leaves.",
+                    "Long-tailed mealybugs have two tail threads longer than the body.",
+                    "Root mealybugs live on the roots, with white wax on them, and are usually only found when repotting."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "mealybug-colony.webp",
+                      "caption": "Mealybugs on a clivia leaf.",
+                      "width": 800,
+                      "height": 552,
+                      "author": "Sinikka Halme",
+                      "source": "https://commons.wikimedia.org/wiki/File:Citrus_mealybug_Planococcus_citrus_on_Clivia_miniata_02.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    },
+                    {
+                      "file": "mealybug-long-tailed.webp",
+                      "caption": "A long-tailed mealybug on an orchid bud.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Gianni Del Bufalo",
+                      "source": "https://commons.wikimedia.org/wiki/File:Cocciniglia_-_Pseudococcus_longispinus_-_Mealybug_-Gianni_Del_Bufalo_bygdb.jpg",
+                      "licence": "CC BY 2.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/2.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Some scale insects lay eggs under white wax, and some aphids have a white waxy coat. The larvae of the mealybug ladybird, sold to eat them, look like large mealybugs.",
+                  "rows": [
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Females lay 100 to 200 eggs over 10 to 20 days in a cottony sac, and the young grow up in about a month in summer, all year indoors. The wax keeps sprays off, and they hide where sprays don't reach, so no single treatment gets them all. The RHS says it is often impossible to get rid of them completely."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others.",
+                    "Look for egg sacs on the pot, stakes and saucer, and remove dead leaves, which can carry eggs."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "wipe",
+                  "title": "Wipe off",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Pick them off, or dab each one with a cotton bud dipped in rubbing alcohol (isopropyl, 70% or weaker). On a sturdy plant, a strong spray of water every few days washes off those in the open."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Try the alcohol on a small part of the plant a day or two before, since it can burn leaves, and keep it away from flames."
+                    }
+                  ]
+                },
+                {
+                  "id": "spray",
+                  "title": "Spray",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap, horticultural oil or neem oil, sprayed onto the insects. They work best on the young, which have less wax."
+                    },
+                    {
+                      "type": "text",
+                      "text": "For more than a few, UC IPM gives a spray of 10 to 25% rubbing alcohol in water, repeated weekly until they are gone."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Try it on a few leaves first."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "The mealybug ladybird Cryptolaemus montrouzieri, and parasitic wasps such as Leptomastix, which only attacks citrus mealybug."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "They need warmth and do best from May to September. The ladybird needs egg sacs to breed, so it is let out when there are many."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "A product for houseplants",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A product sold for houseplants and for mealybugs, used as its label says. Products that go in the soil work less well against mealybugs than against other sap suckers."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "If it doesn't stop",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A badly infested plant is often better thrown out than treated again and again."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Many growers look for no new fluff for some weeks, looking in the crevices and at the roots when you repot."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A mealybug case starts at 7 days between treatments, which you can change."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Mealybug (glasshouse)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+            },
+            {
+              "title": "Flint, Pest Notes: Mealybugs, UC ANR Publication 74174, 2016",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74174.html"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Scale insects",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/scale-insects"
+            },
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "scale",
+          "title": "Scale",
+          "row": "How to tell scale from other pests, and the ways to treat it",
+          "lead": "Scale insects settle on a leaf or stem, stop moving and grow a waxy or hard shell. They look like small bumps, which makes them easy to miss.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Small, light brown bumps shaped like limpets on the stems and along the veins under the leaves. Brown soft scale is common on houseplants.",
+                    "Sticky, shiny leaves and black sooty mould on them.",
+                    "Yellowing leaves and poor growth.",
+                    "Tiny yellow or orange young that walk, before they settle.",
+                    "On ferns, scale can look like the spore clusters under the fronds."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "scale-ficus.webp",
+                      "caption": "Brown soft scale on a ficus leaf, shiny with honeydew.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Whitney Cranshaw, Colorado State University, Bugwood.org",
+                      "source": "https://commons.wikimedia.org/wiki/File:Coccus_hesperidum01.jpg",
+                      "licence": "CC BY 3.0 US",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/us/"
+                    },
+                    {
+                      "file": "scale-single.webp",
+                      "caption": "One brown soft scale beside a leaf's vein.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "AfroBrazilian",
+                      "source": "https://commons.wikimedia.org/wiki/File:Coccus_hesperidum_01.JPG",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Soft and armoured",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Soft scale is rounded, its shell is its body, and it makes sticky honeydew. Armoured scale is flat, its cover lifts off and leaves the insect behind, it makes no honeydew, and sprays reach it less well."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Alive or dead?",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Dead scales stay stuck to the plant. Squash a few: live ones leave a wet smear, dead ones don't. Clean new growth is the sign a treatment worked."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The young spread and settle within a day or two, and indoors scale breeds all year, so every stage is there at once. Sprays mostly kill the young."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others.",
+                    "Cut off stems and leaves that are covered."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "scrape",
+                  "title": "Scrape off",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Scrape or wipe the adults off, and wash the young off with water."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "On a big plant this may not keep up."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Soap or oil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap or horticultural oil, which work best on the small young. Cover the plant well."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Since there are young all year indoors, it takes more than one round."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "For soft scale, parasitic wasps such as Metaphycus helvolus, and the nematode Steinernema feltiae. For armoured scale indoors, the ladybirds Chilocorus nigritus and Rhyzobius lophanthae."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "A product for houseplants",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A product sold for houseplants and for scale, used as its label says. One that goes in the soil works against some soft scales."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "A few is fine",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A healthy plant copes with a few scale insects, so not every one has to go. One badly overrun can be easier to replace."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "New leaves and stems that stay clean for some weeks."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A scale case starts at 7 days between treatments, which you can change."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Kabashima and Dreistadt, Pest Notes: Scales, UC ANR Publication 7408, 2014",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7408.html"
+            },
+            {
+              "title": "Scale insects",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/scale-insects"
+            },
+            {
+              "title": "How to grow houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "aphids",
+          "title": "Aphids",
+          "row": "How to tell aphids from other pests, and the ways to treat them",
+          "lead": "Aphids are soft, pear-shaped insects, 1 to 7 mm long, green, black, yellow, pink or white, that live in colonies on new growth. Unlike most pests, they are easy to see.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Clusters on shoot tips, buds and under young leaves.",
+                    "White cast skins on the tops of the leaves.",
+                    "Sticky leaves, and black sooty mould on them.",
+                    "New leaves that curl and twist.",
+                    "Two small tubes sticking out from the back end, which no other pest has."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "aphids.webp",
+                      "caption": "Aphids on a stem.",
+                      "width": 646,
+                      "height": 800,
+                      "author": "Jules Verne Times Two",
+                      "source": "https://commons.wikimedia.org/wiki/File:Green_peach_aphid_(Myzus_persicae)_on_a_stem,_Lisbon,_Portugal_(approx._GPS_location)_julesvernex2.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "White specks on top of the leaves are cast aphid skins, not whitefly. Aphids with a white waxy coat can look like mealybugs.",
+                  "rows": [
+                    {
+                      "guide": "whitefly"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Indoors they are mostly females that give birth to live young without mating, up to a dozen a day, and in warmth a newborn is an adult in about a week. Winged ones appear when a colony is crowded and fly to other plants. Even so, heavy damage to houseplants is uncommon."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others.",
+                    "Look over the shoot tips of the plants near it."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "squash",
+                  "title": "Squash and rinse",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Squash colonies with your fingers, rinse them off with water, and cut off tips that are covered."
+                    },
+                    {
+                      "type": "text",
+                      "text": "Sooty mould wipes off with a damp cloth."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Soap or oil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap, horticultural oil or neem oil."
+                    },
+                    {
+                      "type": "text",
+                      "text": "They only kill the aphids they touch, so it takes more than one round."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Try it on a few leaves first, and not on a dry plant or above 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "Lacewing larvae, the predatory midge Aphidoletes aphidimyza and parasitic wasps such as Aphidius."
+                    }
+                  ]
+                },
+                {
+                  "id": "product",
+                  "title": "A product for houseplants",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A product sold for houseplants and for aphids, used as its label says. UC IPM's houseplant note keeps one that goes in the soil for last."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Many growers look for no new colonies on the shoot tips for some weeks."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "An aphid case starts at 5 days between treatments, which you can change."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Aphids",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/aphids"
+            },
+            {
+              "title": "Flint, Pest Notes: Aphids, UC ANR Publication 7404, 2013",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7404.html"
+            },
+            {
+              "title": "Indoor plants: sap feeders",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/indoor-plants-sap-feeding-insects"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        },
+        {
+          "id": "whitefly",
+          "title": "Whitefly",
+          "row": "How to tell whitefly from other pests, and the ways to treat them",
+          "lead": "Whiteflies are tiny white winged insects, about 1.5 mm long, that rise in a cloud when the plant is touched. Their young are flat and sit still under the leaves.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What you see",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Small white flies that rise from the leaves.",
+                    "Under the leaves, flat, oval, creamy young that look like scale, and grey white eggs, often in a ring.",
+                    "Sticky leaves, and black sooty mould on them.",
+                    "Leaves that yellow and drop. Poinsettias often have them.",
+                    "Black young are dead, killed by a parasitic wasp."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "whitefly-adults.webp",
+                      "caption": "Adult whiteflies on a squash leaf.",
+                      "width": 800,
+                      "height": 531,
+                      "author": "Pablo Oliveri (Pro Huerta)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Pro_Huerta_-_Cucurbita_maxima_var._zapallito_-_Trialeurodes_vaporariorum_01_adults.jpg",
+                      "licence": "CC BY-SA 2.5",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/"
+                    },
+                    {
+                      "file": "whitefly-young.webp",
+                      "caption": "Young whiteflies and a ring of eggs on a leaf.",
+                      "width": 800,
+                      "height": 533,
+                      "author": "Tashkoskim",
+                      "source": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D1%80%D0%B2%D0%B8_%D0%B8_%D1%98%D0%B0%D1%98%D1%86%D0%B0_%D0%BE%D0%B4_%D0%B1%D0%B5%D0%BB%D0%BE%D0%BA%D1%80%D0%B8%D0%BB%D0%BA%D0%B8.jpg",
+                      "licence": "CC BY-SA 4.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mistaken for",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "White specks on top of the leaves are more likely cast aphid skins.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "checking-for-pests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Why it comes back",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Each female lays over 200 eggs, without needing a male, and from egg to adult takes about three weeks at 21°C. Indoors they breed all year. They quickly stop dying from most sprays, apart from soap and oil."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "First",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": true,
+                  "items": [
+                    "Move the plant away from the others.",
+                    "Remove the worst leaves."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Treat it with",
+              "methods": [
+                {
+                  "id": "traps",
+                  "title": "Sticky traps",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A yellow sticky trap in each pot catches adults."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "They show how many there are and cut the numbers somewhat, but don't clear a plant."
+                    }
+                  ]
+                },
+                {
+                  "id": "rinse",
+                  "title": "Rinse",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Wash the eggs and young off the undersides of the leaves with water."
+                    }
+                  ]
+                },
+                {
+                  "id": "soap",
+                  "title": "Soap or oil",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Insecticidal soap or horticultural oil, covering the undersides of the leaves well, repeated, and best in the early evening."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Not on a dry plant or above 32°C."
+                    }
+                  ]
+                },
+                {
+                  "id": "enemies",
+                  "title": "Natural enemies",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "What",
+                      "text": "The parasitic wasp Encarsia formosa, let out before there are many, since it doesn't work at once. The young it kills turn black, so you can see it working. The predatory mite Amblyseius andersoni eats the eggs."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "If it doesn't stop",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "UC IPM says a plant with a large infestation may be best thrown out."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "When it's over",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Many growers look for no adults rising and nothing new on the trap for some weeks."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A whitefly case starts at 5 days between treatments, which you can change. Count the trap on the case to see whether the catch falls week by week."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Glasshouse whitefly",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+            },
+            {
+              "title": "Flint, Pest Notes: Whiteflies, UC ANR Publication 7401, 2015",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7401.html"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            },
+            {
+              "title": "Biological control in the home garden",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/prevention-protection/biological-control-garden"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "By plant group",
+      "guides": [
+        {
+          "id": "aroids",
+          "title": "Aroids",
+          "row": "Climbing, aerial roots and alocasias at rest",
+          "lead": "Aroids are the arum family, more than 100 genera, with monstera, philodendron, alocasia, anthurium, pothos and peace lily among them. Most have a flower made of a spike inside a hood, but only a few grown indoors have showy ones. Many climb trees in the wild and root onto them as they go.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Most do well when the compost dries a little between waterings. The RHS waits until the top has dried for philodendrons, until it is almost dry for monsteras, and until the top 5 cm is dry for alocasias.",
+                    "Yellowing leaves and a plant that collapses point to roots rotting in wet compost.",
+                    "Brown leaf edges point to dry air.",
+                    "Long stems with fewer, smaller leaves mean too little light. A monstera in low light makes leaves with fewer holes.",
+                    "Direct sun can scorch the leaves."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons. See Mixing soil.",
+                    "A pot only a few centimetres bigger than the root ball, since a much bigger one stays wet and rots the roots. They do well slightly pot-bound.",
+                    "A heavy pot for a big climber or a large alocasia, which get top-heavy."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Give it something to climb",
+              "note": "Bushy kinds need no support. For climbers, all of these are common:",
+              "methods": [
+                {
+                  "id": "moss-pole",
+                  "title": "Moss pole",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The stems can root into the moss, and a plant that climbs often makes bigger leaves, with more holes on a monstera."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Tie the stems to the pole and keep the moss moist, or the roots won't grow into it."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "A plant that outgrows the pole. Many growers add a piece on top before it does."
+                    }
+                  ]
+                },
+                {
+                  "id": "stake",
+                  "title": "Stake or trellis",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "It holds the plant up without a pole to keep moist."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Tie the stems on, and guide the aerial roots down into the pot, where they root and help hold the plant. Many growers say a plant with its aerial roots in the pot does fine without a moss pole."
+                    }
+                  ]
+                },
+                {
+                  "id": "trail",
+                  "title": "Let it trail",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "Climbing kinds like heartleaf philodendron and pothos hang well from a basket or a shelf."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Trailing stems usually keep smaller leaves than climbing ones."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Aerial roots",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The roots that grow from the stems are how the plant climbs in the wild. They can be left, guided onto a pole or into the pot, or cut off close to the stem, which doesn't harm the plant."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Winter rest for alocasias",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Alocasias rest in winter. Kept cooler and drier, but above 10°C, they may lose some of their leaves, which is normal, and grow new ones in spring. Wet compost while they rest rots the roots. Many growers find some lose every leaf and go back to a bare corm or rhizome, which can sit still for months before it grows again."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Making new plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Stem cuttings with a node, rooted in water or a mix. See Taking a cutting.",
+                    "Offsets, the small plants at the base of a grown alocasia or a bushy philodendron, cut off with some root and potted on their own.",
+                    "Pieces of an alocasia's rhizome, in late spring or early summer.",
+                    "The small corms found around an alocasia's roots when it is repotted. Many growers start them in damp moss or perlite in a closed box somewhere warm."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Gloves",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The sap irritates skin, and the plants are poisonous if eaten. Wear gloves when cutting them, and keep them away from children and pets."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Mealybugs, spider mites and scale. Spider mites like dry air, which alocasias often get.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "When an alocasia drops its leaves for winter, mark it Dormant on its page, so it shows as resting rather than dead. A corm, an offset or a cutting can be tracked as a propagation from its parent."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow Swiss cheese plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants"
+            },
+            {
+              "title": "How to grow philodendrons",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/philodendron/growing-guide"
+            },
+            {
+              "title": "How to grow alocasias",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/alocasia/growing-guide"
+            },
+            {
+              "title": "Steil, Growing Philodendrons at Home, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-philodendrons-home"
+            },
+            {
+              "title": "Haynes, A is for Aroids!, 2021",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/article/2021/01/aroids"
+            }
+          ]
+        },
+        {
+          "id": "begonias",
+          "title": "Begonias",
+          "row": "Keeping the leaves dry, and the kinds that root from a leaf",
+          "lead": "Begonias grown indoors come in a few kinds that are looked after differently: cane begonias with tall, bamboo-like stems, often called angel wings; rhizomatous ones like rex begonias, which grow from a creeping stem and are kept for their leaves; fibrous-rooted ones with upright stems; and semi-tuberous ones sold in flower. Cane begonias are the easiest indoors.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brown leaf edges: dry air, or too warm.",
+                    "Rotting or dropping leaves: air that is too damp, too much water or too little light.",
+                    "Flower buds that drop: dry air or too little water.",
+                    "The RHS says most begonias brought to it were overwatered or kept in air that was too dry. Roots rot quickly in compost that stays wet. Many growers let a rex begonia dry until the pot feels light."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Keep the leaves dry",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Don't wet the leaves or the middle of a rex or other rhizomatous begonia, and don't mist the fibrous kinds. Air that is damp and still brings powdery mildew and grey mould, so give them air as well as humidity."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Humidity",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The RHS gives rex and rhizomatous begonias high humidity in summer and stands cane and fibrous ones on a tray of damp gravel. Many growers find cane begonias manage in ordinary room air, and keep the rex begonias for a humid spot."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Peat-free multipurpose compost for cane and fibrous begonias. Many growers keep them in a pot on the small side."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Making new plants",
+              "methods": [
+                {
+                  "id": "leaf",
+                  "title": "Leaf cuttings",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Rex and other rhizomatous begonias."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Take a firm, newly grown leaf and cut off its stalk. Cut through the main veins on the underside, about 2.5 cm apart, and lay the leaf flat on a sandy cutting mix with the cuts touching it, held down with pins or small stones. Water it, cover it with a bag or dome that doesn't seal tight, and keep it warm and bright, out of direct sun."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "Small plants appear at the cuts in 6 to 8 weeks. Pot them up once they have two or three leaves."
+                    }
+                  ]
+                },
+                {
+                  "id": "stem",
+                  "title": "Stem cuttings",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Cane and fibrous begonias."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A piece 7 to 10 cm long cut just below a node, rooted in a sandy cutting mix, or in water."
+                    }
+                  ]
+                },
+                {
+                  "id": "division",
+                  "title": "Division",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Rhizomatous begonias."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "In spring, divide the rhizome so each piece has one or more growing points."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Rest",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Semi-tuberous begonias rest for about six weeks after flowering, cooler and with less water, then are cut back. Rex and cane begonias only get less water in winter."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Aphids and spider mites, and powdery mildew and grey mould.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A leaf cutting can be tracked as a propagation of the kind Leaf, and a bag or dome as a rooting aid, so the results page shows whether it helped."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Begonias: houseplants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/begonias/houseplants"
+            },
+            {
+              "title": "Haynes, Growing Begonias in Iowa, reviewed 2024",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-begonias-iowa"
+            },
+            {
+              "title": "Steil, How to Propagate Houseplants by Leaf Vein Cuttings, reviewed 2025",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-vein-cuttings"
+            }
+          ]
+        },
+        {
+          "id": "bromeliads",
+          "title": "Bromeliads and air plants",
+          "row": "The cup, pups, and air plants that need no soil",
+          "lead": "Bromeliads grow as a rosette of leaves, and many hold water in a cup in the middle. Air plants (Tillandsia) are bromeliads too, and most live with no compost at all. They take up water and food mainly through their leaves and the cup, and the roots mostly hold the plant in place.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Long, thin, greener leaves mean too little light, and shorter, thicker, paler ones a lot. Bleached or brown patches are scorch from strong sun.",
+                    "Brown leaf tips and rotting roots: too much water, or a pot standing wet.",
+                    "An air plant whose middle or leaves turn brown or black is rotting, mostly from water left in the middle with too little air around it.",
+                    "An air plant that dries out was watered too seldom, too warm or in too dry air. An overnight soak can sometimes bring it back. Many growers say the leaves curl more when it is dry."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "The cup",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Keep the cup in the middle filled, with rainwater or distilled water if you can, and empty it and fill it fresh every month or two so it doesn't go stale. Keep the compost damp but not wet. Fresh water in the cup also keeps mosquito larvae out."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A loose mix, like equal parts fine bark, grit and coir, or peat, bark and coarse sand. Most need only a small pot, 7.5 to 12.5 cm."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Air plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "No compost. Fix them to wood, shells or stone with wire, a tie or glue.",
+                    "Rainwater. Hard tap water leaves a crust on the small scales that take up water.",
+                    "Let them dry after watering, turned upside down or shaken, so no water sits in the middle. Many growers make sure they are dry within a few hours.",
+                    "Not below 12°C."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Watering an air plant",
+              "methods": [
+                {
+                  "id": "soaking",
+                  "title": "Soaking",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The whole plant gets wet at once. The RHS waters this way."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Put the plant under rainwater for a while, then let it dry. Many growers soak for 20 to 30 minutes."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "Water left in the middle. Some growers find the thick, silvery kinds, like xerographica, rot from soaking."
+                    }
+                  ]
+                },
+                {
+                  "id": "misting",
+                  "title": "Misting",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "Less water stays in the middle. Some growers mist the silvery kinds rather than soak them."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Mist the whole plant. The RHS mists only between soaks, in warm weather, and says misting alone is not enough."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Flowers and pups",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The colourful part is a bract that lasts for months. Most bromeliads flower only once and then slowly die, after making pups at the base. A grown bromeliad that won't flower can be put in a large clear bag with a few ripe apples or bananas for up to two weeks."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Making new plants",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Cut a pup off once it is about a third the size of its parent, in spring, and pot it up or treat it as a grown air plant. With only one pup, the old rosette can be cut away after flowering instead."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Mealybugs and scale.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A pup with its own roots is a plant: add it with its parent picked. Before that it can be tracked as a propagation of the kind Offset."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Air plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/air-plants"
+            },
+            {
+              "title": "How to grow bromeliads",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/bromeliads/growing-guide"
+            },
+            {
+              "title": "Bromeliads",
+              "publisher": "UF/IFAS Gardening Solutions",
+              "url": "https://gardeningsolutions.ifas.ufl.edu/plants/ornamentals/bromeliads/"
+            }
+          ]
+        },
+        {
+          "id": "cacti-and-succulents",
+          "title": "Cacti and succulents",
+          "row": "Light, a gritty mix, winter rest and stretched plants",
+          "lead": "Cacti and succulents store water in thick leaves or stems. They need a lot of light, a mix that drains fast and compost that dries between waterings.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Wrinkled or drying lower leaves, or a shrivelling plant: too dry.",
+                    "Yellowing leaves, soft stems, blisters or rot: too wet.",
+                    "Pale, stretched growth that leans to the window: too little light. Turning the pot keeps it even.",
+                    "Wait until the compost is dry before watering, then water so it runs out of the bottom, and never leave the pot standing in water.",
+                    "A white, chalky crust on the leaves comes from hard tap water. The RHS uses rainwater."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Forest cacti are different",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Christmas cactus, orchid cactus (Epiphyllum) and Rhipsalis like semi-shade, an east or west window, and more water than other cacti. A Christmas cactus flowers in winter and rests in summer."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel. See Mixing soil.",
+                    "A pot with a hole in the bottom, only just big enough. Clay dries faster.",
+                    "Hold a spiny plant with a band of folded newspaper or thick gloves."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Winter rest",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Most rest from November to early March. The RHS keeps them at 8 to 10°C at night and gives them only enough water to stop them shrivelling, and a cool, dry, bright rest helps them flower."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Stretched plants",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A plant that has stretched stays stretched. Many growers cut off the top, let it dry, root it as a cutting, and leave the stem, which often grows new heads."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Making new plants",
+              "methods": [
+                {
+                  "id": "offsets",
+                  "title": "Offsets",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Kinds that grow in clumps or rosettes, like aloe."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Cut off an offset once it has roots of its own, and pot it up. Many growers wait until it is about a third the size of the plant, and let the cut dry for a few days first."
+                    }
+                  ]
+                },
+                {
+                  "id": "stem",
+                  "title": "Stem cuttings",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Branching plants and columnar cacti."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Cut a piece of stem, leave it to dry and seal for a day to a week, then set it in a gritty mix kept only just moist."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "Roots in a few weeks to a month. A gentle tug that meets resistance means roots."
+                    }
+                  ]
+                },
+                {
+                  "id": "leaves",
+                  "title": "Leaves",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "For",
+                      "text": "Many succulents, like echeveria and crassula. Many growers find that aloe, haworthia and the string-of plants rarely or never grow from a single leaf."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Let a leaf dry like a cutting and lay it on the mix. Many growers twist it off whole, so it breaks cleanly where it met the stem."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "A small plant forms at the base in one to two months, and the old leaf shrivels away."
+                    }
+                  ]
+                },
+                {
+                  "id": "seed",
+                  "title": "Seed",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Sow in spring on a gritty mix, cover small seeds only with sand, keep it at about 21°C, bright but out of direct sun, under glass or a clear bag. Seedlings can take up to a year to be big enough to pot."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Mealybugs, spider mites and scale. Cold causes dead or discoloured patches.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "scale"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Set Growing season to \"Grows in summer, rests in winter\" under What it likes, and Today asks \"Gone dormant?\" when its rest comes round. Leaves, cuttings, offsets and seed can each be tracked as a propagation."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow cacti and succulents",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+            },
+            {
+              "title": "Steil, Growing Succulents Indoors, reviewed 2024",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors"
+            },
+            {
+              "title": "Anderson, Propagating Succulents and Cacti, 2015",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/blogs/hort-home-landscape/2015-06-04-propagating-succulents-and-cacti"
+            }
+          ]
+        },
+        {
+          "id": "carnivorous-plants",
+          "title": "Carnivorous plants",
+          "row": "Water without minerals, a poor mix, food and a winter rest",
+          "lead": "Carnivorous plants grow in bogs and other places too poor for most plants, and catch insects for what the soil lacks. The easiest indoors are the Cape sundew, the Venus flytrap and the purple pitcher plant. Tropical pitcher plants (Nepenthes) need warmth and humid air.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "Water",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rainwater, distilled water or reverse osmosis water. Tap water can kill them, above all hard water. The ICPS uses tap water only when it has under 90 ppm of dissolved salts, and says an ordinary water filter doesn't take them out."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Standing in water",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Most stand in a saucer of water while they grow. The RHS keeps up to 2.5 cm in it, and the ICPS keeps the water at least 5 cm below the surface of the mix. In winter the RHS waters from below and tips the rest away."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "A mix with almost no food in it, never potting compost or garden soil, and no fertiliser.",
+                    "The ICPS uses peat and sand 1 to 1, or pure sphagnum, and no perlite. The RHS avoids peat and uses sphagnum with fine pine bark.",
+                    "Keep a new plant in its pot and mix for the first year."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Food",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Most catch enough on their own. Indoors, where there is little to catch, the ICPS feeds flytraps live insects or soaked dried bloodworms.",
+                    "A trap only digests something that moves, so a dead insect needs the trap gently pressed after it closes.",
+                    "A flytrap's trap closes only a few times before it dies, so don't set them off for fun."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Light",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The RHS keeps them bright but out of direct sun behind glass, which can scorch them. A flytrap in poor light makes weak traps, and in strong light they turn red. The ICPS finds a windowsill too dark for a flytrap and grows them under lights. Pitcher plants with thick, waxy leaves do well in a window with some direct sun."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Winter for a flytrap",
+              "methods": [
+                {
+                  "id": "rest",
+                  "title": "A cool rest",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The RHS gives flytraps and many other carnivorous plants a rest in winter."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A cooler spot in winter, not a warm room, but above 10°C indoors, and less water, given only when the mix starts to dry. Some lose leaves."
+                    }
+                  ]
+                },
+                {
+                  "id": "grow-on",
+                  "title": "Growing on",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "Why people pick it",
+                      "text": "The ICPS has grown flytraps indoors under lights for years without a rest, and says one is only needed for plants outdoors that freeze. Many growers do the same, and others still give a rest."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Under lights on a timer, kept the same all year."
+                    },
+                    {
+                      "type": "field",
+                      "label": "Watch for",
+                      "text": "A rest in the fridge for a plant indoors does nothing, the ICPS says."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Many growers say tropical pitcher plants don't rest at all."
+            },
+            {
+              "type": "section",
+              "title": "Flowers",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The RHS cuts off flowers once they fade. Many growers let flytraps flower and say it doesn't kill them."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Making new plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Flytraps: divide a large clump with four or more crowns.",
+                    "Sundews and butterworts: leaf cuttings, division or seed.",
+                    "Tropical pitcher plants: stem cuttings.",
+                    "Trumpet pitchers: divide large clumps, or rhizome cuttings."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Aphids and mealybugs on new shoots, and grey mould indoors. Most problems go away with the right water and mix. A few sundews among other plants catch fungus gnats.",
+                  "rows": [
+                    {
+                      "guide": "aphids"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "fungus-gnats"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "For a flytrap given a rest, set Growing season to \"Grows in summer, rests in winter\" and How it rests to \"Kept cooler\", and Today asks \"Gone dormant?\" when it comes round."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow carnivorous plants",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/carnivorous/growing-guide"
+            },
+            {
+              "title": "Brittnacher, Growing Dionaea muscipula, updated 2019",
+              "publisher": "International Carnivorous Plant Society",
+              "url": "https://www.carnivorousplants.org/grow/guides/Dionaea"
+            },
+            {
+              "title": "Venus fly trap",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/venus-fly-trap"
+            },
+            {
+              "title": "Brittnacher, Growing Nepenthes",
+              "publisher": "International Carnivorous Plant Society",
+              "url": "https://www.carnivorousplants.org/grow/guides/Nepenthes"
+            }
+          ]
+        },
+        {
+          "id": "ferns",
+          "title": "Ferns",
+          "row": "Humid air, brown fronds and spore cases",
+          "lead": "The ferns kept indoors are ones that can't take temperatures below 10°C. Some grow in the ground, like Boston and maidenhair ferns. Others grow on trees in the wild, like bird's nest, hare's foot and staghorn ferns, and need less water than ground ferns. Tough, leathery ferns manage indoor air better than fine, feathery ones.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brown fronds can come from too much water, hard tap water, direct sun, dry air, a cold draught or a radiator. Check the compost first: brown often means less water, not more.",
+                    "Brown leaflets on fine fronds, like a maidenhair's, mean dry air.",
+                    "Ground ferns should never dry out completely. The tree-growing kinds are watered once the compost starts to feel dry.",
+                    "Rows of brown dots under the fronds are spore cases, part of the fern. Scale insects can look like them."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "fern-sori.webp",
+                      "caption": "The spore cases (sori) on the underside of the fronds of Nephrolepis cordifolia.",
+                      "width": 800,
+                      "height": 600,
+                      "author": "Ixitixel",
+                      "source": "https://commons.wikimedia.org/wiki/File:Nephrolepis_cordifolia_(Sori).jpg",
+                      "licence": "CC BY-SA 3.0",
+                      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Humid air",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A tray of damp gravel under the pot, plants grouped together, a bright bathroom or a glass case. Clemson stands the pot inside a bigger one lined with damp sphagnum. Indoor air is driest in winter."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Water",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rainwater or filtered water where you can, at room temperature. Hard tap water undoes the slightly acid mix they like."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "An open, slightly acid mix: the RHS uses 2 parts peat-free ericaceous compost, 1 part perlite and 1 part orchid bark, or orchid compost alone for many tree-growing kinds.",
+                    "Repot in spring once the roots are crowded, into a pot just bigger than the roots. Don't bury the furry surface stems of a hare's foot fern.",
+                    "A staghorn fern grows on a board or bark, not in soil, held on by the round, flat fronds at its base. It needs very humid air."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Making new plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Divide a clump so each part has plenty of fronds and roots, cutting a tight root ball if needed.",
+                    "Ferns with creeping stems, like hare's foot ferns, can be divided along the stem.",
+                    "From spores, which is possible but hard."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Scale insects and mites are the most common, and Boston ferns also get mealybugs. Many sprays harm ferns, so try one on a small part first. Pests can often be picked off or rinsed off with water.",
+                  "rows": [
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A division with its own roots can be added straight away as a plant with its parent picked."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow epiphytic ferns",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/epiphytic-ferns/how-to-grow-epiphytic-ferns"
+            },
+            {
+              "title": "Russ, Pertuit and Smith, Indoor Ferns, HGIC 1505, revised 2015",
+              "publisher": "Clemson Cooperative Extension",
+              "url": "https://hgic.clemson.edu/factsheet/indoor-ferns/"
+            },
+            {
+              "title": "Tender ferns",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/ferns/tender-ferns-houseplants"
+            },
+            {
+              "title": "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020",
+              "publisher": "University of California",
+              "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+            }
+          ]
+        },
+        {
+          "id": "hoyas",
+          "title": "Hoyas",
+          "row": "Watering by the leaves, peduncles and rooting a cutting",
+          "lead": "Hoyas, or wax plants, are climbing and trailing plants with thick leaves, from tropical Asia and Australia. Many grow on trees in the wild. They flower in clusters of waxy, often scented stars.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Thick leaves hold a lot of water. Collectors wait until the leaves pucker slightly before watering. Wrinkled or soft leaves mean dry, but soft leaves in wet compost can mean damaged roots.",
+                    "Yellow leaves in compost that stays wet: too much water.",
+                    "Thin, stretched growth and no flowers: too little light. Leaves that redden or scorch: too much.",
+                    "Leaves that drop or blacken, and stems that die back, come from waterlogged compost or a cold winter. A plant with rotting roots seldom recovers, so take cuttings as soon as you see it."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "A chunky mix that drains at once, like equal parts orchid bark, peat-free compost and coarse perlite, or potting soil with bark and perlite or pumice. Many growers use a mostly bark mix in a clear pot.",
+                    "A snug pot. Hoyas flower better slightly pot-bound, and a big pot stays wet. Move up only one size, when the roots fill the pot.",
+                    "A wire hoop, a trellis or a hanging pot."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Flowers",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Hoyas flower from short spurs called peduncles, and many flower from the same one again and again. Don't cut them off with the old flowers.",
+                    "Once buds show, don't move or turn the plant, since a change of light or water drops them.",
+                    "Young plants often take several years to flower. A plant that grows well but doesn't flower usually needs more light."
+                  ]
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "hoya-peduncle.webp",
+                      "caption": "The old flower peduncle of a Hoya carnosa, still on the stem.",
+                      "width": 800,
+                      "height": 800,
+                      "author": "MPF (Wikimedia Commons user)",
+                      "source": "https://commons.wikimedia.org/wiki/File:Hoya_carnosa1.jpg",
+                      "licence": "CC BY 2.5",
+                      "licenceUrl": "https://creativecommons.org/licenses/by/2.5/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Rest",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "From October to February they grow little. The RHS keeps them a bit cooler and drier then, but never dry right through."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Pruning",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Light pruning only, in late winter or early spring. Hoyas don't take hard pruning."
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "Root a cutting in",
+              "note": "Take a piece with one or two nodes and take off the lowest leaves. A single leaf roots, but never grows into a vine without a node at its base, which is how sweetheart hoyas are often sold.",
+              "methods": [
+                {
+                  "id": "water",
+                  "title": "Water",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Stand it with the node in water."
+                    },
+                    {
+                      "type": "field",
+                      "label": "How long",
+                      "text": "Roots in two or three weeks."
+                    }
+                  ]
+                },
+                {
+                  "id": "sphagnum",
+                  "title": "Sphagnum moss",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "The node in damp sphagnum. Some growers wrap moss round each node, lay the cuttings on a damp mix and close them in a clear bag."
+                    }
+                  ]
+                },
+                {
+                  "id": "mix",
+                  "title": "A light mix",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "A light propagation mix. Many growers use perlite, which makes the move to a pot easy."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Layering",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A low shoot pegged down into a pot of cutting compost beside the plant, and cut free once it has rooted."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Gloves",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The milky sap irritates skin."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Mealybugs, often hidden where the leaves meet the stem, scale, and spider mites, which come with very dry air.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "spider-mites"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "Steil, All About Hoyas, reviewed 2026",
+              "publisher": "Iowa State University Extension and Outreach",
+              "url": "https://yardandgarden.extension.iastate.edu/how-to/all-about-hoyas"
+            },
+            {
+              "title": "How to grow hoya",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/hoya/how-to-grow"
+            },
+            {
+              "title": "Smith, Hoyas as Houseplants, 2026",
+              "publisher": "Penn State Extension",
+              "url": "https://extension.psu.edu/hoyas-as-houseplants"
+            }
+          ]
+        },
+        {
+          "id": "orchids",
+          "title": "Orchids",
+          "row": "Moth orchids: roots, watering, and what to do after they flower",
+          "lead": "This guide is about moth orchids (Phalaenopsis), the easiest to grow at home and the ones sold most. In the wild their roots cling to trees in the open air. Other orchids, like slipper orchids, are looked after differently.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "The roots. Healthy roots are plump, firm and silvery white. Grey, shrivelled ones are too dry, and brown, mushy or hollow ones are dead. Many growers water once the roots turn from green to silvery.",
+                    "A clear pot shows the roots and the moisture inside.",
+                    "The weight of the pot: after a few waterings you can tell by lifting it. If in doubt, wait a day.",
+                    "The leaves: olive green is right. Darker means too little light, a red tinge too much."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Water",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Never leave it standing in water, and blot any water left where the leaves meet in the middle, or it rots there.",
+                    "Use water at room temperature. The RHS uses rainwater or boiled water, since they don't like the chlorine in tap water. The American Orchid Society says not to use softened or distilled water.",
+                    "Bark holds less water than moss, so an orchid in moss needs water less often.",
+                    "Plain water now and then washes out the salts from feeding. Some growers water before they feed, since dry roots soak up the feed too strong."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "methods",
+              "label": "How to water",
+              "methods": [
+                {
+                  "id": "run",
+                  "title": "Running water through",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "In the sink, let tepid water run through the pot for a minute, then let it drain completely."
+                    }
+                  ]
+                },
+                {
+                  "id": "soak",
+                  "title": "Soaking",
+                  "blocks": [
+                    {
+                      "type": "field",
+                      "label": "How",
+                      "text": "Stand the pot in a bowl of water, then let it drain completely. Many growers soak for 15 to 30 minutes."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Ice cubes, sometimes sold with orchids, are not in any of these sources, and many growers advise against them."
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Bark orchid compost. Never multipurpose or loam-based compost, which kills them.",
+                    "Repot every one to three years, when the bark breaks down, while the roots have green tips. Cut off dead roots, set the plant at the same height and don't bury the roots growing in the air."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Aerial roots",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Roots growing above the pot are normal. Don't bury or cut them."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "After it flowers",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Both are common:"
+                },
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Cut the stem just above a node lower down, one of the small brown rings, and a side shoot often flowers again within 8 to 12 weeks.",
+                    "Cut it down to the leaves. The plant flowers again within a year, with larger flowers on a stronger stem. If the stem turns pale and dry, cut it off at the base."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Flowering again",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A healthy plant that hasn't flowered for a while can be moved somewhere about 5°C cooler for a month, or given more light. Cold draughts and changing temperatures make buds drop."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Keikis",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A keiki is a small plant that sometimes grows from a node on the flower stem. Once it has several good roots it can be cut off and potted in orchid compost."
+                },
+                {
+                  "type": "photos",
+                  "photos": [
+                    {
+                      "file": "orchid-keiki.webp",
+                      "caption": "A Phalaenopsis keiki, joined to the mother plant by the flower stem.",
+                      "width": 600,
+                      "height": 800,
+                      "author": "Dominique Lyon",
+                      "source": "https://commons.wikimedia.org/wiki/File:Phalaenopsis_keiki.jpg",
+                      "licence": "CC0",
+                      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Mealybugs. Water on the flowers spots them.",
+                  "rows": [
+                    {
+                      "guide": "mealybugs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "In Stikling",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "The Flowering calendar under More shows when your plants flowered, and what usually flowers next month. A keiki with its own roots is a plant: add it with its parent picked."
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow Phalaenopsis (moth orchids)",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/phalaenopsis/growing-guide"
+            },
+            {
+              "title": "Sullivan, Novice Culture Sheet: Phalaenopsis, 2012",
+              "publisher": "American Orchid Society",
+              "url": "https://secure.aos.org/media/Content-Images/PDFs/Phalaenopsis_novice.pdf"
+            },
+            {
+              "title": "Richards, Top tips for growing orchids at home",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/types/houseplants/top-tips-for-growing-orchids-at-home"
+            }
+          ]
+        },
+        {
+          "id": "prayer-plants",
+          "title": "Prayer plants",
+          "row": "Water, humid air and brown leaf edges",
+          "lead": "Prayer plants are the arrowroot family: Maranta, and calatheas, most of which are called Goeppertia now. Their leaves fold up at night.",
+          "where": "The RHS's calathea guide is the one full source. The rest is a short University of Illinois page, one extension answer and what growers say, and each part says which.",
+          "blocks": [
+            {
+              "type": "section",
+              "title": "What to look at",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Brown leaf tips and edges: dry air. Water with a lot of minerals or additives can cause them too.",
+                    "Patches that look soaked with water, mostly in winter: oedema, from compost kept too wet.",
+                    "Weak growth: too little light.",
+                    "Yellowing on the oldest, outermost leaves can be normal.",
+                    "Don't let water stand where the stems meet, since they rot easily."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Water",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Rainwater is best. Tap water left to stand for a day will do, and distilled water from a dehumidifier or tumble dryer works too. They react to hard water and to what is added to tap water. Many growers water with distilled or rainwater and say the brown edges stopped. Keep the compost evenly moist while they grow, and let the top dry a little in winter, but never dry through."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Humid air",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A tray of damp gravel with the water below the top of the gravel, plants grouped together, or a bathroom. Sources differ on misting: the RHS mists the leaves regularly, and Maryland's answer says to stop, since wet leaves invite disease."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Mix and pot",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "A peat-free compost that holds water and drains, or multipurpose compost with about 10% grit. Repot every few years, one or two sizes up. Many growers check the root ball of a new plant for a mesh plug from the nursery."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Making new plants",
+              "blocks": [
+                {
+                  "type": "list",
+                  "numbered": false,
+                  "items": [
+                    "Division in spring: cut the root ball into pieces with several leaves each, pot them on their own, and keep them warm, humid and moist until they grow.",
+                    "Branching kinds like Ctenanthe: cut just below where a stem branches and root it in a covered pot."
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "title": "Problems",
+              "blocks": [
+                {
+                  "type": "links",
+                  "text": "Spider mites, mealybugs and soft scale, and fungus gnats.",
+                  "rows": [
+                    {
+                      "guide": "spider-mites"
+                    },
+                    {
+                      "guide": "mealybugs"
+                    },
+                    {
+                      "guide": "scale"
+                    },
+                    {
+                      "guide": "fungus-gnats"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "How to grow calatheas",
+              "publisher": "Royal Horticultural Society",
+              "url": "https://www.rhs.org.uk/plants/calathea/growing-guide"
+            },
+            {
+              "title": "Prayer plant leaves turning yellow/brown, 2023",
+              "publisher": "Home and Garden Information Center, University of Maryland Extension, on Ask Extension",
+              "url": "https://ask.extension.org/kb/faq.php?id=852330"
+            },
+            {
+              "title": "Prayer Plant",
+              "publisher": "University of Illinois Extension",
+              "url": "https://extension.illinois.edu/houseplants/prayer-plant"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "outside": [
+    {
+      "title": "Pests",
+      "pages": [
+        {
+          "title": "Thrips",
+          "text": "What thrips look like, the damage they leave and how they spread.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/thrips"
+        },
+        {
+          "title": "Spider mites",
+          "text": "Spotting spider mites, how fast they multiply and how to keep them down.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/glasshouse-red-spider-mite"
+        },
+        {
+          "title": "Fungus gnats",
+          "text": "What fungus gnats are, why they come and how to cut their numbers.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/fungus-gnats"
+        },
+        {
+          "title": "Mealybugs",
+          "text": "Telling mealybugs from other white fluff, and the ways to control them.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/mealybug"
+        },
+        {
+          "title": "Scale",
+          "text": "Recognising scale insects and what can be done about them.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/scale-insects"
+        },
+        {
+          "title": "Aphids",
+          "text": "What aphids do to a plant and the ways to control them.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/aphids"
+        },
+        {
+          "title": "Whitefly",
+          "text": "Identifying whitefly and the ways to control it under glass and indoors.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/biodiversity/glasshouse-whitefly"
+        },
+        {
+          "title": "Houseplant pests in general",
+          "text": "An overview of the insects and mites on houseplants, with how to tell them apart.",
+          "site": "UC IPM",
+          "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+        }
+      ]
+    },
+    {
+      "title": "By plant group",
+      "pages": [
+        {
+          "title": "Aroids",
+          "text": "Growing monstera, philodendron, alocasia and the rest of the aroids indoors.",
+          "site": "Iowa State University Extension",
+          "url": "https://yardandgarden.extension.iastate.edu/article/2021/01/aroids"
+        },
+        {
+          "title": "Begonias",
+          "text": "Growing begonias as houseplants: light, water and the kinds that suit a home.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/begonias/houseplants"
+        },
+        {
+          "title": "Bromeliads",
+          "text": "Growing bromeliads indoors, including how the cup and the pups are looked after.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/bromeliads/growing-guide"
+        },
+        {
+          "title": "Air plants",
+          "text": "Looking after tillandsias, which grow without soil.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/air-plants"
+        },
+        {
+          "title": "Cacti and succulents",
+          "text": "Growing cacti and succulents indoors: light, water and a gritty mix.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+        },
+        {
+          "title": "Carnivorous plants",
+          "text": "What carnivorous plants need that other houseplants don't, such as pure water and a poor mix.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/carnivorous/growing-guide"
+        },
+        {
+          "title": "Venus flytrap",
+          "text": "A growing guide for the Venus flytrap from a society of carnivorous plant growers.",
+          "site": "ICPS",
+          "url": "https://www.carnivorousplants.org/grow/guides/Dionaea"
+        },
+        {
+          "title": "Ferns",
+          "text": "Growing the ferns that are kept as houseplants, and what they need from the air and the water.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/ferns/tender-ferns-houseplants"
+        },
+        {
+          "title": "Hoyas",
+          "text": "Growing hoyas indoors: light, water, flowering and taking cuttings.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/hoya/how-to-grow"
+        },
+        {
+          "title": "Orchids",
+          "text": "Tips for growing orchids at home, from light and water to repotting.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/top-tips-for-growing-orchids-at-home"
+        },
+        {
+          "title": "Moth orchids",
+          "text": "A growing guide for Phalaenopsis, the orchid most often kept at home.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/phalaenopsis/growing-guide"
+        },
+        {
+          "title": "Prayer plants",
+          "text": "Growing calatheas and their relatives, and what makes their leaves curl or brown.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/calathea/growing-guide"
+        }
+      ]
+    },
+    {
+      "title": "Propagating",
+      "pages": [
+        {
+          "title": "Taking cuttings",
+          "text": "How to take cuttings from houseplants, step by step.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/how-to-take-cuttings-from-houseplants"
+        }
+      ]
+    },
+    {
+      "title": "Growing media",
+      "pages": [
+        {
+          "title": "Potting mixes",
+          "text": "What goes into a mix for houseplants, from compost and bark to perlite and clay pebbles.",
+          "site": "RHS",
+          "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-media-houseplants"
+        }
+      ]
+    }
+  ]
+}

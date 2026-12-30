@@ -1,5 +1,6 @@
 package app.stikling.crosses
 
+import app.stikling.LocalMenuLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -53,7 +54,7 @@ internal fun BreedingBack(
         recordTitle ?: LocalBreedingParentTitle.current, route.name, route.id, route.pod, route.donor,
         pages, words.t("CompareKindPlant"),
     ) ?: when (route.name) {
-        "crosses", "lots", "pollen" -> stringResource(R.string.more)
+        "crosses", "lots", "pollen" -> stringResource(LocalMenuLabel.current)
         "cross", "crossEdit", "pair", "compare" ->
             (if (route.name == "cross") null else pages?.crosses?.firstOrNull { it.raw.key.id == route.id }?.fullName)
                 ?: words.t("LogTitle")

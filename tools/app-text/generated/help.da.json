@@ -1,0 +1,2046 @@
+{
+  "topics": [
+    {
+      "id": "start",
+      "band": "StartAndData",
+      "title": "Kom i gang",
+      "lead": "Hvad appen er til, hvor du starter, og hvad der virker uden forbindelse.",
+      "groups": [
+        {
+          "title": "De første skridt",
+          "entries": [
+            {
+              "id": "stikling-for",
+              "question": "Hvad kan jeg bruge Stikling til?",
+              "essential": true,
+              "answer": [
+                "Til at holde styr på dine stueplanter og de nye planter du dyrker af dem, med en historik med noter og billeder for hver enkelt. Den har også en plejelog, skadedyrsbehandlinger og de potter, jordblandinger og gødninger du bruger, men det er alt sammen valgfrit. En plante med bare et navn er helt fint."
+              ]
+            },
+            {
+              "id": "propagation",
+              "question": "Hvad hører til under Stiklinger?",
+              "answer": [
+                "Alt du er ved at gøre til en ny plante, af en du allerede har eller af frø. En stikling i et glas vand er det typiske eksempel. Andre er en knold, en aflægger, et blad, en deling, en luftaflægger og frø. Appen samler dem alle under Stiklinger og holder dem adskilt fra dine planter indtil de har slået rødder og du potter dem op.",
+                "Appen hedder <b>Stikling</b> efter den mest almindelige måde at formere en plante på."
+              ]
+            },
+            {
+              "id": "where-start",
+              "question": "Hvor skal jeg starte?",
+              "essential": true,
+              "answer": [
+                "Åbn <b>Planter</b>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder. Du skriver i den med <b>Tilføj et billede</b>, <b>Note</b> og <b>Pleje</b>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <b>Start en stikling</b>.",
+                "Har du allerede en liste over dine planter? Så kan du importere den fra siden Planter."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "At finde rundt",
+          "entries": [
+            {
+              "id": "where-settings",
+              "question": "Hvor er indstillingerne?",
+              "answer": [
+                "Under <b>Mere</b> nederst på skærmen, sammen med login og alt det andet der ikke er I dag, Planter eller Stiklinger. <b>Indstillinger</b> har tema, tekststørrelse, enheder, notifikationer, valgene til I dag og din sikkerhedskopi. Rum, tags og udstyr har deres egne rækker under Mere."
+              ]
+            },
+            {
+              "id": "search-everything-at-once",
+              "question": "Kan jeg søge i det hele på én gang?",
+              "answer": [
+                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen."
+              ]
+            },
+            {
+              "id": "other-language",
+              "question": "Kan jeg bruge Stikling på et andet sprog?",
+              "answer": [
+                "Stikling findes på engelsk og dansk. Appen følger det sprog din telefon er sat til, og viser engelsk hvis det er et andet sprog."
+              ]
+            },
+            {
+              "id": "use-inches",
+              "question": "Kan jeg bruge tommer eller fahrenheit?",
+              "answer": [
+                "Ja. I Indstillinger kan du vise længder i centimeter eller tommer og temperaturer i celsius eller fahrenheit. Når du er logget ind, følger valgene med til dine andre enheder. Størrelser gemmes altid i centimeter, så du mister ikke noget ved at skifte tilbage. Doser beholder enhederne fra flasken, milliliter og liter."
+              ]
+            },
+            {
+              "id": "bigger-text",
+              "question": "Kan teksten være større?",
+              "answer": [
+                "Ja. Under <b>Udseende</b> i Indstillinger kan du vælge <b>Større</b> eller <b>Størst</b> tekst, som lægges oven i den tekststørrelse du har valgt i Androids indstillinger. Der kan du også vælge et lyst eller mørkt tema, eller lade det følge telefonen.",
+                "Valgene gemmes med dine indstillinger, så de følger med til alle de enheder du er logget ind på."
+              ],
+              "related": [
+                "screen-reader"
+              ]
+            },
+            {
+              "id": "screen-reader",
+              "question": "Virker Stikling med en skærmlæser?",
+              "answer": [
+                "Ja, med TalkBack. Alt du kan trykke på, har et navn, og du behøver aldrig at trække i noget: kortene og rækkefølgen på runden har knapper til det. Hvis noget bliver læst dårligt op, så fortæl mig det med <b>Meld en fejl</b> under Mere.",
+                "Tekststørrelsen står under <b>Udseende</b> i Indstillinger, se svaret ovenfor."
+              ],
+              "related": [
+                "bigger-text"
+              ]
+            },
+            {
+              "id": "guides",
+              "question": "Er der guider i appen?",
+              "answer": [
+                "Ja. <b>Guider</b> under Mere har korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord, og i at tjekke for skadedyr og behandle de almindelige, med billeder så du kan kende dem fra hinanden. De virker uden forbindelse, og hver siger hvor den kommer fra. Hvor gartnere gør noget på forskellige måder, viser en guide de almindelige måder og peger ikke på en bedste. Der er også en guide til hver af ni plantegrupper (aroider, begonier, bromelier og luftplanter, kaktusser og sukkulenter, kødædende planter, bregner, hoyaer, orkidéer og bedeplanter) om det der er særligt ved at passe dem."
+              ]
+            },
+            {
+              "id": "outside-pages",
+              "question": "Linker guiderne til sider på andre websteder?",
+              "answer": [
+                "Nogle få. Nederst på siden Guider er der en kort liste med sider fra Royal Horticultural Society, universiteter og planteforeninger om det guiderne ikke dækker: en side om hvert skadedyr, en om hver plantegruppe og sider om stiklinger og jordblandinger. Hver side er læst før den kom med, og listen holdes kort. Modsat guiderne åbner de i din browser og kræver forbindelse. På dansk får du en dansk side hvor der findes en god, og ellers den engelske."
+              ]
+            },
+            {
+              "id": "report-problem",
+              "question": "Hvordan melder jeg en fejl eller kommer med et forslag?",
+              "answer": [
+                "Åbn <b>Meld en fejl</b> under Mere, og beskriv hvad der skete. Din mailapp åbner en kladde til mig med Androids og Stiklings version og appens sprog udfyldt, og du ser det hele før du sender det. Appen sender ikke noget af sig selv, og ingen planter eller noter følger med."
+              ]
+            },
+            {
+              "id": "see-stikling-made",
+              "question": "Kan jeg se hvordan Stikling er lavet?",
+              "answer": [
+                "Ja, koden er open source. Den ligger på <a href=\"https://github.com/LaugeM/stikling\">GitHub</a>, hvor du også kan melde fejl eller komme med forslag."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "På telefon og computer",
+          "entries": [
+            {
+              "id": "use-on-computer",
+              "question": "Kan jeg bruge den på en computer?",
+              "answer": [
+                "Ja. Webappen på <a href=\"https://stikling.app\">stikling.app</a> virker i alle browsere på en computer eller tablet. Log ind med den samme konto dér og i denne app, så har begge de samme planter."
+              ]
+            },
+            {
+              "id": "work-without-signal",
+              "question": "Virker den uden internet?",
+              "essential": true,
+              "answer": [
+                "Ja. Alt det du har gemt, er på telefonen, og det samme er guiderne, svarene her og forslagene til plantenavne. Appen går på nettet for at synkronisere hvis du er logget ind, for at hente et billede fra en anden enhed i fuld størrelse, og når du finder et navn ud fra et billede. Det du ændrer uden forbindelse, bliver sendt når den er tilbage."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "band": "StartAndData",
+      "title": "Data og sikkerhedskopier",
+      "lead": "Hvor dine planter bliver gemt, hvordan du tager en sikkerhedskopi, og hvad en konto giver dig.",
+      "groups": [
+        {
+          "title": "Hvor dine planter bliver gemt",
+          "entries": [
+            {
+              "id": "unreadable",
+              "question": "Hvorfor står der at nogle oplysninger ikke kunne læses?",
+              "answer": [
+                "En nyere version kan have gemt noget som denne version ikke forstår. Oplysningerne ligger stadig på telefonen. Indtil de kan læses, viser nogle sider mindre, og der kan du ikke ændre noget. Opdater appen hvis der er en ny version. Undlad at slette appen eller rydde dens data, for så bliver dine oplysninger slettet."
+              ]
+            },
+            {
+              "id": "where-data-kept",
+              "question": "Hvor bliver mine data gemt?",
+              "answer": [
+                "På denne telefon, i appens eget lager. Logger du ind, bliver dine planter og billeder også gemt på Stiklings server, så dine andre enheder også får dem. Uden en konto forlader intet telefonen medmindre du selv gemmer en sikkerhedskopi og flytter den."
+              ]
+            },
+            {
+              "id": "app-send-anything-when-something",
+              "question": "Sender appen noget, når noget går galt?",
+              "answer": [
+                "Nej. Appen sender ingen fejlrapporter og heller ikke andet om hvordan du bruger den. Hvis noget ikke virker, så fortæl mig det med <b>Meld en fejl</b> under Mere. Den åbner en mail med appens version udfyldt, og intet bliver sendt før du selv sender det."
+              ]
+            },
+            {
+              "id": "happens-if-clear-browser-or",
+              "question": "Hvad sker der hvis jeg sletter appen?",
+              "answer": [
+                "Så forsvinder dine planter, stiklinger og billeder på telefonen også. Er du logget ind, og er alt synkroniseret, kommer de tilbage når du logger ind igen. Uden en konto er en sikkerhedskopi den eneste måde at få dem tilbage på."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sikkerhedskopier og flytning af data",
+          "entries": [
+            {
+              "id": "back-up",
+              "question": "Hvordan tager jeg en sikkerhedskopi?",
+              "essential": true,
+              "answer": [
+                "Åbn Indstillinger under Mere, så <b>Sikkerhedskopi</b>, og tryk på <b>Lav en sikkerhedskopi</b>. Du får en ZIP-fil med det hele, også billederne. Gem den et andet sted end på telefonen, fx i skyen eller på din computer. En meget stor samling bliver gemt som flere ZIP-filer, så gem dem alle.",
+                "Vil du hente den ind igen, trykker du på <b>Gendan en sikkerhedskopi</b> på samme side og vælger alle filerne. Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det.",
+                "Har du ikke en konto, minder I dag dig om det når det er tid til at lave en."
+              ],
+              "opens": [
+                "backup"
+              ],
+              "related": [
+                "move-new-phone"
+              ]
+            },
+            {
+              "id": "move-new-phone",
+              "question": "Hvordan flytter jeg til en ny telefon?",
+              "answer": [
+                "Det nemmeste er at logge ind på den nye telefon med den samme konto. Så kommer alt det der er synkroniseret, over af sig selv, også billederne. Tjek først at den gamle telefon er færdig med at synkronisere: Mere viser hvornår den sidst synkroniserede, og hvad der venter på at blive sendt.",
+                "Uden en konto laver du en sikkerhedskopi på den gamle telefon og får filen over på den nye. Åbn så <b>Sikkerhedskopi</b> i Indstillinger der, og tryk på <b>Gendan en sikkerhedskopi</b>.",
+                "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <b>Flyt fra webappen</b> under Mere dig igennem det."
+              ],
+              "related": [
+                "back-up",
+                "use-on-two-devices"
+              ]
+            },
+            {
+              "id": "use-on-two-devices",
+              "question": "Kan jeg bruge den på to enheder?",
+              "answer": [
+                "Ja. Log ind med den samme konto på begge, så dukker det du tilføjer eller ændrer på den ene, op på den anden, også billederne."
+              ],
+              "related": [
+                "move-new-phone",
+                "when-sync"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Din konto",
+          "entries": [
+            {
+              "id": "need-account",
+              "question": "Skal jeg have en konto?",
+              "answer": [
+                "Nej. En konto er valgfri, og næsten alt virker uden. Du skal bruge den for at have de samme planter på flere enheder, for at dele en samling med andre og for at finde et navn ud fra et billede. Vil du oprette en, åbner du <b>Mere</b> og trykker på <b>Log ind</b>.",
+                "Når du logger ind, flytter det du har tilføjet uden konto, ind i din egen samling."
+              ],
+              "related": [
+                "when-sync"
+              ]
+            },
+            {
+              "id": "when-sync",
+              "question": "Hvornår synkroniserer den?",
+              "answer": [
+                "Når du åbner appen, når du ændrer noget, når du trækker ned i I dag, og hvert femte minut mens den er åben. Det du har ændret uden forbindelse, bliver sendt når den er tilbage, også når appen er lukket. <b>Mere</b> viser hvornår den sidst synkroniserede, og har knappen <b>Synkronisér nu</b>.",
+                "Billeder bliver sendt op fra den enhed de blev tilføjet på. Hver enhed har en lille kopi af hvert billede, så listerne ser hele ud, også offline, og henter den fulde størrelse når du åbner et billede. Når det er hentet, bliver det på enheden.",
+                "Uden forbindelse virker alt som det plejer, og dine ændringer venter på telefonen til de kan sendes. Er det samme ændret på to enheder, vinder den nyeste ændring, ligesom når du gendanner en sikkerhedskopi. Bliver det du er ved at redigere, ændret på en anden enhed imens, beholdes begge når du gemmer, og du vælger selv hvor de er forskellige. Kan serveren ikke tage imod et billede eller en fil på grund af formatet eller størrelsen, bliver det på den enhed du tilføjede det på, og Mere viser hvor mange der er."
+              ],
+              "related": [
+                "need-account",
+                "use-on-two-devices"
+              ]
+            },
+            {
+              "id": "limit-on-photos",
+              "question": "Er der en grænse for billeder?",
+              "answer": [
+                "Hver konto har 1 GB til billeder på serveren, hvilket er omkring 2.500 billeder. Er der ikke mere plads, bliver nye billeder på den telefon de blev tilføjet på, og Mere viser hvor mange der venter. Du kan få plads ved at slette billeder du ikke har brug for. Billederne på din telefon er ikke omfattet af grænsen. Filer du vedhæfter, bruger af den samme plads."
+              ]
+            },
+            {
+              "id": "happens-when-sign-out",
+              "question": "Hvad sker der når jeg logger ud?",
+              "answer": [
+                "Dine samlinger bliver på telefonen, men de er skjult, medmindre du sætter hak ved <b>Fjern også mine samlinger fra telefonen</b>. Det der er synkroniseret, bliver på din konto uanset hvad og kommer tilbage når du logger ind igen. Det du har tilføjet uden konto, bliver på telefonen.",
+                "Appen fjerner ikke noget der stadig kan blive sendt. Er der ændringer der aldrig kan sendes, fortæller den hvad der går tabt, før du vælger. Samlinger der stadig er på telefonen når du er logget ud, står under <b>Ligger stadig på telefonen</b>, hvor du kan fjerne dem senere."
+              ],
+              "related": [
+                "delete-account"
+              ]
+            },
+            {
+              "id": "delete-account",
+              "question": "Hvordan sletter jeg min konto?",
+              "answer": [
+                "Tryk på <b>Slet konto</b> under Mere. Det åbner vejledningen på stikling.app, hvor du selv sletter den. Så bliver alt hvad din konto har på Stiklings server, slettet, også billederne og dit login. Det kan ikke fortrydes. En samling som andre er med i, bliver hos dem."
+              ],
+              "related": [
+                "happens-when-sign-out"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "today",
+      "band": "Everyday",
+      "title": "I dag",
+      "lead": "Hvad der venter i dag, hvordan runden virker, og hvad appen gør mens du er væk.",
+      "groups": [
+        {
+          "title": "Runden",
+          "entries": [
+            {
+              "id": "shows-up-on-today",
+              "question": "Hvad viser \"I dag\"?",
+              "answer": [
+                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
+                "En stikling uden kaldenavn står som fx <b>Stikling af Monstera deliciosa</b>, så den ikke forveksles med den plante den kom fra. Linjen øverst tæller dine planter og de stiklinger der er i gang."
+              ]
+            },
+            {
+              "id": "look-at-these-first",
+              "question": "Hvad er listen \"Se til dem først\"?",
+              "answer": [
+                "Den dag du kommer hjem, starter I dag med en kort liste over de planter og stiklinger der er værd at se på før alt andet: åbne skadedyrssager, stiklinger i vand som ingen har set til i et stykke tid, planter der er længst over deres sædvanlige tempo, og dem du har markeret. Tryk på <b>Gå en runde med dem</b> for at gå dem igennem én ad gangen. Resten af I dag kommer tilbage når du er igennem. På siden Ude og pause kan du sætte hvor mange den viser."
+              ]
+            },
+            {
+              "id": "your-year",
+              "question": "Hvad er \"Dit år\"?",
+              "answer": [
+                "En række billeder af dit år med dine planter: hvor mange planter du har tilføjet, og hvor de kom fra, hvordan dine stiklinger klarede sig, hvilken der var hurtigst til at slå rødder, hvilket medie der virkede bedst, hvilken plante du har taget flest billeder af, én plantes første og sidste billede i året side om side, og en collage. Du åbner det fra <b>Dit år</b> under Mere eller nederst i I dag. Fjern de kort du ikke vil have med, og gem eller del resten ét ad gangen, alle på én gang eller som en video. Det hele bliver lavet på din telefon. Tidligere år er der også. Planter der døde i løbet af året, kommer aldrig med på et kort."
+              ],
+              "opens": [
+                "year"
+              ]
+            },
+            {
+              "id": "go-round-room",
+              "question": "Hvordan går jeg runde i et rum?",
+              "answer": [
+                "Tryk på <b>Start runden</b> i I dag for at gå runden hos de planter der skal tjekkes nu. Vil du gå runden i ét rum, åbner du rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
+                "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd.",
+                "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <b>Hold skærmen tændt under en runde</b> i Indstillinger."
+              ]
+            },
+            {
+              "id": "walking-order",
+              "question": "Kan jeg selv vælge rækkefølgen når jeg går runden i et rum?",
+              "answer": [
+                "Ja. Åbn rummets side og tryk på <b>Rækkefølge på runden</b>. Der står alle planter og stiklinger i rummet og på dets pladser. Flyt dem med pilene, og tryk på <b>Gem</b>. Så følger runden i rummet eller på en af dets pladser din rækkefølge. En plante du tilføjer senere, kommer efter den sidste på samme plads. <b>Brug den sædvanlige rækkefølge</b> sætter rækkefølgen tilbage som den var."
+              ]
+            },
+            {
+              "id": "daily-round",
+              "question": "Hvad er den daglige runde?",
+              "answer": [
+                "Slå den til under <b>Daglig runde</b> i Indstillinger. Så foreslår I dag det rum der er gået længst uden at noget er logget på dets planter og stiklinger, så du kommer hele hjemmet rundt med et rum om dagen. Går du runden i et rum og springer alle planterne over, bliver det ved med at blive foreslået, for der blev ikke logget noget. Har du sat rundedage, vises den kun på de dage."
+              ]
+            },
+            {
+              "id": "round-days",
+              "question": "Hvad er rundedage?",
+              "answer": [
+                "Går du runde i dine planter på faste dage, fx søndag eller onsdag og søndag, så vælg dem under <b>Rundedage</b> i Indstillinger. Så kommer et vandingstjek op på rundedagen før det skal gøres, og du ser dem alle på én gang i stedet for hver på sin dag. Et tjek er ikke en vanding, så det skader ikke at kigge lidt tidligt. En plante der tørrer hurtigere ud end tiden mellem dine rundedage, beholder sine egne dage.",
+                "Stiklinger der venter på et kig, og pleje du har sat til at vende tilbage, samles på samme måde. Skadedyrsbehandlinger, markeringer og karantæne beholder deres egne dage. På dagene imellem siger I dag hvor mange planter og stiklinger der venter på næste runde, med <b>Gå en runde nu</b> hvis du vil gå runden tidligere."
+              ]
+            },
+            {
+              "id": "what-is-easy-day",
+              "question": "Hvad er \"Rolig dag\"?",
+              "answer": [
+                "Er det en tung morgen, kan du trykke på <b>Rolig dag</b> under tallene i I dag. Så viser I dag kun det der er værst at vente med: en skadedyrsbehandling der skal gives, en plante du har markeret med <b>Kræver opmærksomhed</b>, og vand der skal skiftes på en stikling. Vanding, pleje, tjek og resten bliver skjult, og siden slutter med en linje om at resten kan vente til i morgen.",
+                "Du skal ikke give en grund, og der bliver ikke holdt regnskab med noget. Den slutter af sig selv ved midnat, eller før hvis du trykker på <b>Vis det hele</b>. Ude og pause og \"Velkommen tilbage\" vises som sædvanligt."
+              ]
+            },
+            {
+              "id": "can-look-at-just-one-plant",
+              "question": "Kan jeg nøjes med at se til én plante?",
+              "answer": [
+                "Ja. Tryk på <b>Bare én plante</b> i I dag eller i starten af en runde. Så får du én plante: først en der er markeret med <b>Kræver opmærksomhed</b>, den ældste markering først, og ellers den du har set til for længst tid siden. Planter der hviler eller er væk, kommer ikke med, og mens du er ude, kommer ingen med.",
+                "<b>Tjekket</b> kommer i plantens historik, som i en runde. Tryk så på <b>Det er fint for nu</b> for at gå tilbage til I dag eller på <b>Én til</b> for at få den næste. Der bliver ikke gemt andet."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Vanding i dag",
+          "entries": [
+            {
+              "id": "dont-have-moisture-meter",
+              "question": "Jeg har ikke en fugtmåler",
+              "answer": [
+                "Den behøver du ikke. På runden stikker du en finger et par centimeter ned i jorden. Er den tør, og vander du planten, trykker du på <b>Vandet</b>. Er den stadig fugtig, trykker du på <b>Tjekket</b>, så ved vandingspåmindelsen at den ikke er klar endnu. Fugtmålingen på kortet er kun til dem der har en måler."
+              ]
+            },
+            {
+              "id": "check-pot-by-weight",
+              "question": "Kan jeg tjekke en potte på vægten?",
+              "answer": [
+                "Ja. Vej potten når jorden er tør og igen lige efter vanding, og skriv begge vægte under <b>Vanding</b> når du redigerer planten. Så kan du eller en anden løfte potten og mærke om den er nærmest tør eller nyvandet. Vægten kommer også med på plantesitterarket. Appen siger aldrig at du skal vande ud fra vægten, det er kun en måde at tjekke på."
+              ]
+            },
+            {
+              "id": "needs-a-hand",
+              "question": "Hvordan viser jeg at en plante er svær at komme til?",
+              "answer": [
+                "Redigér planten, og åbn <b>Kræver en ekstra hånd</b>. Vælg <b>Højt oppe</b>, <b>Hængende</b> eller <b>Tung</b>, eller skriv dit eget mærke, fx <b>Bag sofaen</b>.",
+                "Mærkerne står på plantens side, på dens kort når du går runden, på arket til plantesitteren som <b>Bed om hjælp</b> og ved planten i I dag når den er markeret, så en hjælper ved det på forhånd. Når du går runden, kan du springe de planter over der kræver en ekstra hånd."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Når du er væk",
+          "entries": [
+            {
+              "id": "when-im-away",
+              "question": "Hvad sker der når jeg er ude at rejse?",
+              "answer": [
+                "Tilføj din rejse under <b>Ude og pause</b> i Mere med den dag du tager af sted, og den dag du kommer hjem. Så beder I dag ikke om noget før du er hjemme igen: ingen skadedyrsbehandlinger, markeringer, vandingstjek, stiklinger at se til eller billedpåmindelser. Arket til en plantesitter er på samme side.",
+                "Vandingspåmindelsen lærer ikke af hullet hen over rejsen, for der skulle ikke ske noget i den, medmindre der blev logget en vanding undervejs, fx af den der passede dine planter. Kommer du tidligere hjem, kan du trykke på <b>Jeg er tilbage</b> i I dag, så begynder den at spørge igen med det samme."
+              ],
+              "opens": [
+                "away"
+              ],
+              "guides": [
+                "wick-watering"
+              ],
+              "related": [
+                "week-ahead"
+              ]
+            },
+            {
+              "id": "quiet-time",
+              "question": "Hvad er en pause?",
+              "answer": [
+                "Det samme som at være ude, bare uden rejse. Brug den i en travl periode eller når du vil holde fri fra appen, med en slutdato om en uge, to uger, en måned eller en dato du vælger. Indtil da beder I dag ikke om noget, og vandingspåmindelsen lader være med at lære af de dage. Du tilføjer den under <b>Ude og pause</b> i Mere."
+              ]
+            },
+            {
+              "id": "week-ahead",
+              "question": "Kan jeg se, hvad der kommer i denne uge?",
+              "answer": [
+                "Ja, på <b>Ugen, der kommer</b> under Mere. Når du bruger vandingspåmindelsen eller plejeintervaller, er den også øverst i I dag. Hver dag viser de planter der er værd at tjekke for vand, og pleje fra dine intervaller. Hver ting står der kun én gang, på den næste dag den er aktuel. Dagene er skønnet ud fra det du har logget, og flytter sig når du logger mere, så det er ikke en plan at vande efter.",
+                "<b>Markér dagen som klaret</b> viser alt på dagen og spørger før der bliver logget noget. Fjern fluebenet ved det du ikke har gjort. Det bliver logget som klaret i dag, også for en senere dag, så sæt kun flueben ved en plante der skal tjekkes, når du har tjekket den og givet den vand."
+              ],
+              "related": [
+                "when-im-away"
+              ]
+            },
+            {
+              "id": "make-sheet-for-plant-sitter",
+              "question": "Hvordan laver jeg et ark til en plantesitter?",
+              "answer": [
+                "Åbn <b>Ude og pause</b> under Mere, og tryk på <b>Ark til plantesitteren</b>. Så får du én side til den der passer dine planter: hvilke planter der skal tjekkes ved hvilket besøg, hvordan man ser om en plante skal have vand, hvordan den skal vandes, hvor den står, og en note om den. Vælg hvor tit de kommer forbi, hvordan du plejer at vande, om der er en fugtmåler, og hvilke planter der skal med. Slå <b>Hvor den står</b> fra hvis rummenes navne ikke skal med.",
+                "Der er tre layouts. <b>Planteetiketter</b> giver hver plante et kort med en boks til hvert besøg. <b>Besøg først</b> viser hvad der skal tjekkes ved hvert besøg, med kortene på en side for sig. <b>Skema</b> er en tabel til køleskabet med planterne ned ad siden og besøgene hen ad, også med kortene på en side for sig.",
+                "Arket siger hvornår en plante skal tjekkes, aldrig hvornår den skal vandes. En boks betyder at planten skal ses til den dag. Planter du har vandet nogle gange, bliver tjekket omkring det tidspunkt hvor de plejer at skulle have vand, og resten ved hvert besøg.",
+                "Tryk på <b>Print eller gem som PDF</b> for at printe arket eller gemme det som PDF, eller del det som tekst i en besked. Intet bliver lagt på nettet."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Markeringer, noter og billeder",
+          "entries": [
+            {
+              "id": "get-propagation-off-worth-look",
+              "question": "Hvordan får jeg en stikling væk fra \"Værd at se på\"?",
+              "answer": [
+                "Tilføj en note eller et billede, log pleje på den, eller ryk den et trin videre. Alt i dens historik tæller som at du har set til den."
+              ]
+            },
+            {
+              "id": "flag-something-later",
+              "question": "Hvordan markerer jeg noget der skal gøres senere?",
+              "answer": [
+                "Åbn menuen på en plante eller stikling, tryk på <b>Markér den</b>, som ligger under <b>Sundhed</b> på en plante, og skriv hvad den har brug for, fx \"Ompot snart\". Med <b>Nu</b> bliver den i I dag under <b>Kræver opmærksomhed</b> til du markerer den som færdig.",
+                "Vælg <b>Senere</b> for at vente med den til en bestemt måned eller dag. Indtil da holder den sig ude af I dag, og fra den dag virker den som alle andre markeringer."
+              ],
+              "related": [
+                "why-today-ask-if-plant"
+              ]
+            },
+            {
+              "id": "photo-reminder",
+              "question": "Hvad er billedpåmindelsen?",
+              "answer": [
+                "En gang om måneden får I dag en række, fx <b>5 billeder at tage</b>, for de planter og stiklinger der ikke har fået et billede den måned. Sådan bliver historikken ved med at vokse. Den er slået fra til du slår <b>Månedlig billedpåmindelse</b> til i Indstillinger."
+              ]
+            },
+            {
+              "id": "why-today-ask-if-plant",
+              "question": "Hvorfor spørger I dag om en plante hviler?",
+              "answer": [
+                "Når en plantes vækstsæson er sat under <b>Hvad den kan lide</b> i dens formular, spørger I dag omkring det tidspunkt hvor den plejer at gå i hvile. Det er fra november for en plante der hviler om vinteren (maj på den sydlige halvkugle), og fra juni for en der hviler om sommeren (december på den sydlige halvkugle). Gik den i hvile tidligere end det, spørger I dag tidligere året efter. Planter uden sæson bliver aldrig spurgt, for de fleste stueplanter hviler ikke."
+              ],
+              "related": [
+                "flag-something-later"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Notifikationer og kalenderen",
+          "entries": [
+            {
+              "id": "notifications",
+              "question": "Hvordan får jeg en notifikation hver dag?",
+              "answer": [
+                "Åbn Indstillinger, find <b>Notifikationer</b>, slå den daglige notifikation til, og sig ja når Android spørger. Så får du én om dagen med det I dag beder om, fx skadedyrsbehandlinger der skal gives, eller planter der skal tjekkes, på det tidspunkt du vælger. Du kan få den hver dag, kun på dine rundedage eller kun på de ugedage du vælger.",
+                "Telefonen regner den selv ud, så den kræver hverken konto eller forbindelse. Du slår den til på hver enhed for sig."
+              ]
+            },
+            {
+              "id": "why-didnt-notification-come",
+              "question": "Hvorfor fik jeg ikke en notifikation?",
+              "answer": [
+                "Der kommer ingen notifikation på en dag hvor der ikke er noget at gøre, eller på en dag du ikke har valgt. Listen bliver regnet ud fra det der ligger på telefonen, så noget du har ændret på en anden enhed, tæller først med når telefonen har synkroniseret. Notifikationer kan også være slået fra for Stikling i Androids indstillinger, og en batterisparer kan holde dem tilbage til du tager telefonen op.",
+                "Du kan tjekke at de når frem, med <b>Send en testbesked</b> under Notifikationer i Indstillinger."
+              ]
+            },
+            {
+              "id": "will-tell-me-water",
+              "question": "Siger den at jeg skal vande?",
+              "answer": [
+                "Nej. En notifikation beder dig aldrig om at vande. Den kan bede dig tjekke jorden på en plante, ligesom I dag gør, men om du skal vande, bestemmer du selv."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "care",
+      "band": "Everyday",
+      "title": "Pleje",
+      "lead": "Sådan skriver du ned hvad du gør, hvilke påmindelser du kan sætte, og hvad en plante kan lide.",
+      "groups": [
+        {
+          "title": "Plejeloggen",
+          "entries": [
+            {
+              "id": "log-watering-feeding",
+              "question": "Hvordan logger jeg vanding og gødning?",
+              "answer": [
+                "Åbn planten, og tryk på <b>Pleje</b> ved siden af <b>Note</b>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand.",
+                "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
+              ],
+              "related": [
+                "logged-care-wrong-fix"
+              ]
+            },
+            {
+              "id": "logged-care-wrong-fix",
+              "question": "Jeg har logget pleje forkert. Hvordan retter jeg det?",
+              "answer": [
+                "Åbn planten, og tryk på de tre prikker ved posten. Du kan rette dagen, målingerne og noten eller slette den, så den forsvinder fra historikken og fra vandingspåmindelsen. Hvad der blev gjort, kan ikke ændres, så slet posten og log den igen."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
+              "id": "own-kinds-of-care",
+              "question": "Kan jeg logge pleje som appen ikke har på listen?",
+              "answer": [
+                "Ja. Åbn <b>Plejetyper</b> under Mere, og tryk på <b>Tilføj en plejetype</b>. Giv den et navn, fx forstøvet, vandet nedefra eller fyldt luftfugteren op. Så står den under <b>Dine egne</b> når du logger pleje.",
+                "<b>Tæller som</b> siger hvad det er: en <b>Vanding</b> tæller med i vandingspåmindelsen, og en <b>Gødning</b> kan have produkter og en EC- eller pH-måling. <b>Ingen af dem</b> kommer kun i plejeloggen. <b>Vis den i plantens historik</b> skriver også en linje om det på plantens side. Du kan omdøbe eller fjerne en plejetype senere, og det du har logget, bliver."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Påmindelser",
+          "entries": [
+            {
+              "id": "care-intervals",
+              "question": "Kan appen minde mig om at gøde eller ompotte?",
+              "answer": [
+                "Ja, med et plejeinterval. Åbn <b>Plejeintervaller</b> under Mere. Vælg hvad det er, fx gødning, ompotning, beskæring eller en af dine egne plejetyper, og hvor tit: hver så mange dage, uger, måneder eller år. Med <b>Kun en del af året</b> kan du begrænse det, fx fra april til oktober eller fra oktober til marts hen over nytår. Vælg så hvilke planter det gælder: udvalgte planter, et rum, et tag som det på dine semi-hydro-planter, planterne i LECA eller PON eller dem alle. Et rum, et tag eller planterne i LECA eller PON følger planterne, så en plante der bliver flyttet, får tagget eller kommer i LECA eller PON senere, er med fra da af.",
+                "Så viser I dag det der skal gøres, samlet efter hvad det er. Hver plante skal have det ét interval efter sidste gang du loggede det. En plante uden noget logget kommer først op ét interval efter du satte intervallet, så en ny er stille i starten. Gødning holder pause mens en plante hviler, og starter igen når den vågner. Har du sat rundedage, kommer plejen op på rundedagen før den skal gøres.",
+                "Vanding har aldrig et interval. Vandingspåmindelsen lærer hvor tit hver plante skal have vand, ud fra de vandinger du logger, og en fast plan ville vande en plante der ikke er klar."
+              ],
+              "opens": [
+                "care-intervals"
+              ],
+              "related": [
+                "watering-reminder-work"
+              ]
+            },
+            {
+              "id": "watering-reminder-work",
+              "question": "Hvordan virker vandingspåmindelsen?",
+              "answer": [
+                "Slå den til under <b>Vandingspåmindelse</b> i Indstillinger. Den lærer hvor ofte hver plante får vand, ud fra det du har logget, og beder dig tjekke planten i I dag når den sandsynligvis er tør. Den siger aldrig at du skal vande, og den bruger aldrig en plejeguide eller et fast antal dage. Den siger ingenting om en plante før den har set nogle vandinger, så de første uger er der stille. Log vandingerne når du giver dem, så bliver den bedre. Er den i tvivl, foreslår den hellere for sent end for tidligt, for en plante der bliver tjekket en dag for sent, har det bedre end en der bliver vandet for tidligt.",
+                "Logger du fugtmålinger, lærer den hvor lang tid planten er om at tørre ned til det niveau du vander ved, og det virker så snart en vanding er blevet fulgt af en tør måling. Det gælder planter du vander fra oven. Semi-hydro (LECA og PON), knoldstativer, selvvandende potter og planter i en yderpotte med vand i tæller i stedet hvor længe reservoiret holder. En plante i vand bliver fyldt op, og det tæller på samme måde. Når måden en plante får vand på, ændrer sig, fx fra jord til LECA, begynder den at lære forfra, for de gamle vandinger siger ikke noget om den nye måde. Den lærer heller ikke af et hul hen over en rejse eller pause du har tilføjet under <b>Ude og pause</b>, medmindre der blev logget en vanding i perioden."
+              ],
+              "related": [
+                "care-intervals"
+              ]
+            },
+            {
+              "id": "reminder-know-about-seasons-grow",
+              "question": "Ved påmindelsen noget om årstider og vækstlys?",
+              "answer": [
+                "Ja. Planter drikker mindre når dagene bliver kortere, så i den tid af året venter påmindelsen lidt længere med en plante uden vækstlys, og den bruger de samme uger fra tidligere år når den har dem. En plante under vækstlys går ikke ned i tempo om vinteren, så tilføj et vækstlys under \"Om rummet\" på siden for rummet eller pladsen. Planter der står der, holdes uden for årstiderne. Den holder også de perioder hvor en plante hviler, adskilt fra resten, så en langsom vinter ikke gør påmindelsen for sen om foråret."
+              ]
+            },
+            {
+              "id": "why-today-say-empty-outer",
+              "question": "Hvorfor siger I dag at jeg skal tømme yderpotten?",
+              "answer": [
+                "En plante i en yderpotte står i det vand der løber igennem når den bliver vandet, og rødder der står i vand i flere dage, kan rådne. En time efter du har logget en vanding, beder I dag dig om at hælde det ud, for planter med en yderpotte hvor du ikke har vand med vilje (potten står i det, eller med en væge). Under <b>Mind mig om at tømme yderpotten</b> i Indstillinger kan du ændre ventetiden eller slå det fra."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Vand, lys og vejr",
+          "entries": [
+            {
+              "id": "water-at-reading",
+              "question": "Hvad er målingen \"Vand ved\"?",
+              "answer": [
+                "Det er den fugtmåling du vander ved, fra 1 til 10. Du finder den under <b>Vanding</b> når du redigerer en plante der vandes fra oven. Den er 3 medmindre du ændrer den, og det er toppen af det røde, tørre felt på de fleste målere. Sæt den højere for en plante du holder fugtigere, fx en fredslilje. Vil du holde en enkelt plante uden for påmindelsen, slår du <b>Mind mig om at vande</b> fra samme sted. Så holder den sig ude af I dag til du slår det til igen."
+              ]
+            },
+            {
+              "id": "keep-track-semi-hydro-reservoir",
+              "question": "Hvordan holder jeg styr på reservoiret hos en semi-hydro-plante?",
+              "answer": [
+                "Når du redigerer planten, er <b>Fyld reservoiret til</b> under <b>Vanding</b> den højde vandet skal stå i, fx 3 cm. Den vises for en plante i LECA eller PON eller en med vand i yderpotten, og den står også på arket til plantesitteren. Vil du notere hvor fyldt reservoiret er, trykker du på <b>Pleje</b> på plantens side og vælger <b>Vandstand</b>.",
+                "Vil du mindes om at skylle, tilføjer du et interval under <b>Plejeintervaller</b> i Mere og vælger <b>Planter i LECA eller PON</b>. Planter der kommer i LECA eller PON senere, er med fra da af."
+              ],
+              "guides": [
+                "semi-hydro"
+              ]
+            },
+            {
+              "id": "keep-track-plant-moving-leca",
+              "question": "Hvordan holder jeg styr på en plante der skifter til LECA eller PON?",
+              "answer": [
+                "Åbn menuen på dens side, og vælg <b>Skifter til semi-hydro</b> under Potte, eller ændr <b>Vokser i</b> når du redigerer den. Så får dens side en tjekliste med vaskede rødder, den første nye vandrod og det første nye blad. Tryk på et trin når det sker, og tryk igen for at fjerne det. Når både en rod og et blad er kommet, står der på siden at den er faldet til. Bliver der ikke sat hak ved noget nyt i 6 uger, eller det antal uger du har valgt, beder I dag dig om at se på rødder og blade."
+              ]
+            },
+            {
+              "id": "light-setting-for",
+              "question": "Hvad skal jeg bruge lysindstillingen til?",
+              "answer": [
+                "<b>Lys hvor den står</b> noterer hvor meget lys planten får der hvor den står: lidt lys, moderat lys, lyst uden direkte sol eller lidt direkte sol. Den er valgfri, og du kan sætte den under <b>Flere detaljer</b> når du tilføjer eller redigerer planten. Det lys planten kan lide, er en anden indstilling under <b>Hvad den kan lide</b>."
+              ]
+            },
+            {
+              "id": "frost",
+              "question": "Kan den minde mig om at tage planter ind før frosten?",
+              "answer": [
+                "Ja. Skriv hvornår den første og sidste frost plejer at komme i <b>Indstillinger</b>. Fra en uge før den første frost viser I dag planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som <b>Frostfrit</b> på dets side, så kommer det ikke med. Der bliver ikke hentet nogen vejrudsigt."
+              ]
+            },
+            {
+              "id": "daylight",
+              "question": "Hvor kommer dagslystimerne fra?",
+              "answer": [
+                "Skriv din breddegrad, eller vælg en by under <b>Hvor du er, til dagslys</b> i Indstillinger. Timerne bliver regnet ud på telefonen ud fra datoen, så der bliver ikke hentet noget. I dag viser dem når dagene er korte. Uden en breddegrad bliver linjen ikke vist."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Hvad en plante kan lide",
+          "entries": [
+            {
+              "id": "what-it-likes",
+              "question": "Hvad bruger jeg \"Hvad den kan lide\" til?",
+              "answer": [
+                "Her noterer du hvad en plante gerne vil have: det lys den kan lide, hvordan den vil vandes, hvor meget luftfugtighed, den laveste temperatur den tåler, og om den hviler om vinteren eller sommeren. Lyset der hvor den står, og det lys den kan lide, er to forskellige ting, så det den kan lide, sætter du under <b>Hvad den kan lide</b> i plantens formular, under <b>Flere detaljer</b>.",
+                "Når du har sat en vækstsæson, spørger I dag om planten er gået i hvile når den tid kommer.",
+                "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik."
+              ]
+            },
+            {
+              "id": "flowering",
+              "question": "Hvordan holder jeg styr på, hvornår en plante blomstrer?",
+              "answer": [
+                "Kalenderen <b>Blomstring</b> under Mere viser det, og hvert trin står i plantens historik. Indtil videre markerer du på <a href=\"https://stikling.app\">stikling.app</a>, med den samme konto, at en plante har knopper, blomstrer eller er færdig."
+              ]
+            },
+            {
+              "id": "flowering-calendar-show",
+              "question": "Hvad viser blomstringskalenderen?",
+              "answer": [
+                "Åbn <b>Blomstring</b> under Mere. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Den siger aldrig hvad du skal gøre ved det."
+              ]
+            },
+            {
+              "id": "tags-for",
+              "question": "Hvad bruger jeg tags til?",
+              "answer": [
+                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plants",
+      "band": "Everyday",
+      "title": "Planter",
+      "lead": "Sådan tilføjer du planter, finder en i en lang liste og printer en etiket eller en historie.",
+      "groups": [
+        {
+          "title": "Nye planter og import",
+          "entries": [
+            {
+              "id": "identify-from-photo",
+              "question": "Kan Stikling sige hvilken plante det er?",
+              "answer": [
+                "Ja, ud fra et billede. Når du tilføjer eller redigerer en plante eller en stikling, trykker du på knappen til et billede ved navnefelterne. Tag et billede, eller vælg et, så viser Stikling op til fem forslag og hvor godt hvert af dem passer. Tryk på et for at udfylde slægt og art. Intet bliver udfyldt før du trykker. Den giver arten, ikke kultivaren.",
+                "Billedet bliver sendt til Pl@ntNet, en tjeneste der genkender planter, og bliver ikke gemt der. Du skal være logget ind og have forbindelse, og du kan prøve 10 gange om dagen."
+              ]
+            },
+            {
+              "id": "bring-plants-from-spreadsheet",
+              "question": "Kan jeg hente mine planter ind fra et regneark?",
+              "answer": [
+                "Ja. Gem arket som CSV, eller kopiér cellerne med overskrifterne, og tryk på <b>Importér planter</b> på siden Planter. Hver af dine kolonner bliver koblet til et felt, fx navnet, rummet eller datoen du fik planten, og du kan ændre alle koblingerne. En kolonne der ikke passer til noget felt, kan blive til et felt for sig eller en linje i Om planten, så intet går tabt. Tjek så planterne: en række der ligner en plante du allerede har, bliver sprunget over medmindre du sætter hak ved den. Når importen er færdig, kan du fortryde den på samme side."
+              ]
+            },
+            {
+              "id": "bring-propagations-from-spreadsheet",
+              "question": "Kan jeg hente mine stiklinger ind fra et regneark?",
+              "answer": [
+                "Ja. Tryk på importknappen på siden Stiklinger. Det virker som for planter. Hver af dine kolonner bliver koblet til noget en stikling har: navnet, hvornår den er startet, hvordan, vækstmediet, hvor mange, rummet og noter. Har arket en kolonne med den plante hver stikling er taget fra, bliver stiklingen koblet til planten. Hvis ingen plante passer, eller flere gør, bliver stiklingen tilføjet uden moderplante, og det står i resultatet."
+              ]
+            },
+            {
+              "id": "add-field-app-doesnt",
+              "question": "Kan jeg tilføje et felt som appen ikke har?",
+              "answer": [
+                "Ja. Åbn <b>Dine egne felter</b> under Mere. Et felt kan rumme tekst, et tal, en dato eller et valg fra en liste du selv laver, fx klonnavn, præmier eller luftfugtighed. Du udfylder det når du redigerer en plante, og så vises det på plantens side. Fjerner du et felt, bliver det skjult. Værdierne bliver på dine planter og kommer tilbage hvis du tilføjer et felt med samme navn igen."
+              ],
+              "related": [
+                "where-note-tissue-culture-seed"
+              ]
+            },
+            {
+              "id": "where-note-tissue-culture-seed",
+              "question": "Hvor noterer jeg vævskultur, frødyrket eller et samlernummer?",
+              "answer": [
+                "Vælg <b>Hvordan den er dyrket</b> under <b>Hvor den kom fra</b> i plantens formular. Du kan vælge dyrket i planteskole, vævskultur, fra frø, fra stikling eller deling og indsamlet i naturen. Feltet er med for planter du har købt, fået eller byttet dig til, og for planter hvor du ikke kender oprindelsen. En plante du selv har sået eller formeret, viser det allerede. Et samlernummer eller en lokalitet skriver du i <b>Lokalitet eller kode</b> ved siden af navnet."
+              ],
+              "related": [
+                "add-field-app-doesnt"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Søgning og sortering",
+          "entries": [
+            {
+              "id": "find-plant-long-list",
+              "question": "Hvordan finder jeg en plante i en lang liste?",
+              "answer": [
+                "Tryk på forstørrelsesglasset, og skriv. Søgningen finder en plante på alle dens navne. På siden Planter kan du også nøjes med at vise ét rum eller de planter der er i karantæne, hviler eller har et problem."
+              ]
+            },
+            {
+              "id": "many-plants-have-each-kind",
+              "question": "Hvor mange planter har jeg af hver slags?",
+              "answer": [
+                "<b>Din samling</b> under Mere viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne."
+              ]
+            },
+            {
+              "id": "keep-plant-at-top-list",
+              "question": "Hvordan holder jeg en plante øverst på listen?",
+              "answer": [
+                "Åbn planten, og tryk på stjernen ved siden af dens navn. Planter med stjerne kommer først på listen, og resten følger fra A til Å. Tryk på stjernen igen for at fjerne den."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Kan jeg se mine planter som billeder?",
+              "answer": [
+                "Ja. En knap på siden Planter skifter mellem en liste og et gitter af billeder. Gitteret viser hver plantes profilbillede med navnet."
+              ]
+            },
+            {
+              "id": "collection-numbers",
+              "question": "Hvad er et samlingsnummer?",
+              "answer": [
+                "Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet <b>Samlingsnummer</b> i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under <b>Flere detaljer</b> indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Potter, status og oprydning",
+          "entries": [
+            {
+              "id": "keep-several-plants-one-pot",
+              "question": "Kan jeg have flere planter i én potte?",
+              "answer": [
+                "Ja. På plantens redigeringsside kan du skrive hvor mange der er i potten, fx fem aloe-aflæggere som du holder som én plante. Antallet står efter navnet i listerne.",
+                "Når nogle dør, bliver givet væk eller får deres egen potte, åbner du menuen på plantens side og vælger hvad der er sket, under Potte. Dem du potter op hver for sig, bliver til planter for sig selv med denne som moderplante.",
+                "Når en plante kommer i en anden plantes potte, trykker du på <b>Potte sammen</b> i menuen på dens side. Så bliver den talt med i den anden plante og forsvinder fra listerne, men den beholder sin historik og kan åbnes fra den anden plantes side. <b>Tag den ud igen</b> fortryder det. Stiklinger med rødder kan komme direkte i en plantes potte når du potter dem op."
+              ]
+            },
+            {
+              "id": "why-pot-up-say-pot",
+              "question": "Hvorfor siger \"Potte op\" at potten er meget større?",
+              "answer": [
+                "En potte der er meget bredere end den forrige, holder jorden våd længere, og det er en almindelig årsag til rodråd. Når du vælger en ny potte, viser appen den gamle og den nye bredde øverst og siger til hvis den nye er meget bredere. Du kan sagtens bruge den, men vand så mindre til rødderne fylder den ud. Under <b>Sig til, når en ny potte er meget større</b> i Indstillinger kan du ændre hvor meget bredere der tæller som meget, 5 cm som udgangspunkt. Det kræver at bredden er udfyldt på begge potter."
+              ]
+            },
+            {
+              "id": "dormant-quarantine-mean",
+              "question": "Hvad betyder hviler og karantæne?",
+              "answer": [
+                "Hviler er til en plante der holder pause, fx en alocasia der taber bladene om vinteren, så den ikke ser død ud. Karantæne er til en ny eller syg plante du holder adskilt fra resten. Du starter og afslutter begge dele i menuen på plantens side, hvor Karantæne ligger under <b>Sundhed</b>. De kan filtreres på siden Planter og bliver skrevet i plantens historik når de starter og slutter.",
+                "En ny plante kan komme direkte i karantæne når du tilføjer den. Vil du have at nye planter starter der, slår du <b>Karantæne for nye planter</b> til i Indstillinger. <b>Karantænens længde</b> samme sted bestemmer hvor længe nye karantæner varer. Når en er slut, kommer planten på I dag, så du kan tjekke den og lukke den ud."
+              ]
+            },
+            {
+              "id": "when-a-plant-dies",
+              "question": "Hvad sker der når en plante dør, eller jeg giver den væk?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på <b>Den er her ikke mere</b>, og vælg <b>Den døde</b> eller <b>Gav den væk eller solgte den</b>. Planten forsvinder fra listen, men beholder sin historik, og du kan stadig finde den under <b>Væk</b>. Du kan skrive hvad der skete, hvem der fik den, hvad den blev solgt for, og om du ville have den igen.",
+                "Tilføjer du en plante med samme navn som en der døde, minder formularen dig om den og om hvad der gik galt. Kommer planten tilbage, eller valgte du forkert, finder du <b>Tilbage i samlingen</b> samme sted. Sletter du en plante, forsvinder den sammen med sin historik, så det er som regel bedre at skrive hvad der skete."
+              ]
+            },
+            {
+              "id": "delete-plant",
+              "question": "Hvordan sletter jeg en plante jeg har tilføjet ved en fejl?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på <b>Den er her ikke mere</b> og så på <b>Slet plante</b>. Den spørger én gang til først. Sletter du planten, forsvinder dens billeder, noter og historik også, så det er til en plante der er tilføjet to gange eller ved en fejl. Er den død eller givet væk, så brug valgene ovenover i stedet. Sletter du den forkerte, ligger den i <b>Fjernet for nylig</b> under Mere i 30 dage."
+              ],
+              "related": [
+                "recently-removed"
+              ]
+            },
+            {
+              "id": "recently-removed",
+              "question": "Jeg har slettet noget ved en fejl. Kan jeg få det tilbage?",
+              "answer": [
+                "Ja. Planter, stiklinger, billeder og noter du har slettet, bliver gemt i 30 dage i <b>Fjernet for nylig</b> under Mere. Tryk på <b>Sæt tilbage</b> ved en af dem, så er den der igen med alt det den havde. Sætter du et billede eller en note fra en slettet plante tilbage, kommer planten også tilbage. Når du er logget ind, kan du kun sætte noget tilbage på den enhed du slettede det på, for serveren gemmer kun at det er slettet. Efter 30 dage vises det ikke længere, men du kan stadig få det tilbage ved at gendanne en sikkerhedskopi fra før."
+              ],
+              "related": [
+                "delete-plant",
+                "tidy-up"
+              ]
+            },
+            {
+              "id": "tidy-up",
+              "question": "Kan appen pege på det der skal ryddes op i?",
+              "answer": [
+                "Ja. <b>Ryd op</b> under Mere viser aktive planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er lagt ind to gange, og tags, produkter og jordblandinger ingen bruger. Tryk på en plante for at åbne den og rette den der. Hvis to planter i virkeligheden er forskellige, så tryk på <b>Ikke den samme</b>, så bliver de ikke vist mere. Intet ændres før du vælger det."
+              ],
+              "opens": [
+                "settings/tidy-up"
+              ],
+              "related": [
+                "stocktake",
+                "recently-removed"
+              ]
+            },
+            {
+              "id": "stocktake",
+              "question": "Hvad bruges optællingen til?",
+              "answer": [
+                "En gang eller to om året, i marts eller september, kan du gå dine rum igennem og markere hver plante som <b>Her</b>, <b>Kan ikke finde den</b> eller <b>Etiket væk</b>. Et svar bekræfter kun at planten stadig er der: der skrives ikke noget til dens historik eller plejelog.",
+                "Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder <b>Markér som væk</b>. Slå <b>Optællingspåmindelse</b> til i Indstillinger hvis I dag skal minde dig om den. Hvis planten er flyttet, eller resultatet er ændret imens, skal du se den nye liste før du svarer."
+              ],
+              "related": [
+                "tidy-up"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Print og etiketter",
+          "entries": [
+            {
+              "id": "plant-story",
+              "question": "Kan jeg skrive en plantes historie ud?",
+              "answer": [
+                "Ja, til at give en plante væk med dens historie eller til at gemme. Åbn menuen på plantens side, tryk på Del og udskriv, og vælg <b>Skriv dens historie ud</b>. Du får én side med dens billeder efter dato, dens noter, hvor den kom fra, og hvad der er kommet fra den, og du vælger selv hvad der skal med.",
+                "Androids printvindue åbner, hvor du også kan gemme den som PDF. Hvad planten kostede, og hvem du har givet planter til, kommer ikke med."
+              ]
+            },
+            {
+              "id": "labels",
+              "question": "Hvordan udskriver jeg etiketter?",
+              "answer": [
+                "Tryk på <b>Vælg</b> på siden Planter eller Stiklinger, og sæt hak ved dem du vil lave etiketter til. For en enkelt plante eller stikling åbner du menuen på dens side. På en plante vælger du <b>Del og udskriv</b> og så <b>Udskriv en etiket</b>, og på en stikling <b>Print en etiket</b>. Hver etiket har samlingsnummeret i stor skrift og navnet ved siden af. Du kan tilføje det botaniske navn, datoen og en QR-kode.",
+                "<b>Etiketmaskine-app</b> er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så bliver etiketterne delt som billeder med maskinens app. <b>Tapeprinter</b> er til en printer som en Brother P-touch eller en Dymo. <b>Ark</b> er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter, lange strimler til plantepinde eller klistermærker."
+              ],
+              "related": [
+                "label-qr"
+              ]
+            },
+            {
+              "id": "label-qr",
+              "question": "Kan en etiket åbne planten når jeg scanner den?",
+              "answer": [
+                "Ja. På siden Etiketter sætter du hak ved <b>QR-kode der åbner den</b>. Du kommer til Etiketter fra <b>Vælg</b> på Planter eller Stiklinger, eller fra menuen på en plantes side med <b>Udskriv en etiket</b> og på en stiklings side med <b>Print en etiket</b>. Størrelserne til etiketmaskiner, tape fra 12 mm, potteetiketterne, plantepindene og klistermærkearkene kan alle få en kode.",
+                "Klistermærkearkene findes til A4 med 21 etiketter og Letter med 30. Udskriv dem i faktisk størrelse. Med <b>Start ved klistermærke</b> kan du bruge resten af et ark du allerede er begyndt på.",
+                "Åbn <b>Scan en etiket</b> under Mere, og ret kameraet mod koden, eller vælg et billede af etiketten, så åbner planten eller stiklingen. Telefonens eget kamera åbner koden i browseren, ikke i denne app."
+              ],
+              "related": [
+                "labels"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rooms",
+      "band": "Everyday",
+      "title": "Rum, lys og kort",
+      "lead": "Rum og pladser, kortet over dit hjem og lyset og målingerne for hvert sted.",
+      "groups": [
+        {
+          "title": "Rum og pladser",
+          "entries": [
+            {
+              "id": "rooms-spots-work",
+              "question": "Hvordan virker rum og pladser?",
+              "answer": [
+                "Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx \"Stue / Oven på computeren\". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Viser du kun ét rum på siden Planter, kommer dets pladser med. Under <b>Rum</b> i Mere kan du tilføje et rum før der står planter i det, omdøbe det og fjerne det så længe det er tomt."
+              ],
+              "opens": [
+                "rooms"
+              ]
+            },
+            {
+              "id": "room-page",
+              "question": "Hvad er siden for et rum?",
+              "answer": [
+                "Hvert rum og hver plads har en side med planterne og stiklingerne, og under <b>Om rummet</b> ligger noten om hvordan stedet er, vinduerne, og om det er udendørs. Målingerne af lys og klima, vækstlysene, kortet og det der har stået der, åbner du også derfra. Du åbner den fra <b>Rum</b> under Mere. Noten hører til rummet eller pladsen og ikke til en plante, så den er der stadig når planterne skifter."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Kortet",
+          "entries": [
+            {
+              "id": "home-map",
+              "question": "Kan jeg se hvor planterne står i et rum?",
+              "answer": [
+                "Ja. Åbn et rum fra <b>Rum</b> under Mere, og tryk på <b>Kort over rummet</b>, eller tryk på <b>Vis på kortet</b> på en plante. Du kan se rummet i <b>3D</b>, ovenfra med <b>Oppefra</b> eller en væg ad gangen med <b>Væg</b>, og med <b>Drej</b> ser du det fra en anden side. Tryk på en plads for at komme tættere på, og så på en plante for at se hvad den hedder og åbne dens side. Under tegningen er der en liste over alle pladser med det der står der, så du kan bruge kortet uden tegningen.",
+                "Indtil du indretter rummet, gætter kortet ud fra hvad pladserne hedder, for eksempel vindueskarm eller reol. Tryk på <b>Indret</b> for at rette det: hvor stort rummet er, og for hver plads hvad den er, hvor den er, og hvor stor den er. Du kan flytte en væghylde eller en hængende plads højere op eller længere ned, og en reol kan have flere eller færre hylder. Der bliver ikke ændret noget før du trykker på <b>Gem</b>.",
+                "Dine stiklinger er også på kortet. Vil du flytte noget, vælger du det, trykker på <b>Flyt</b> og vælger den nye plads. Flytningen bliver gemt med det samme med en linje i historikken, og <b>Fortryd</b> sætter den tilbage. <b>Gå runden herfra</b> starter rummets runde ved den plads.",
+                "<b>Hele hjemmet</b> viser alle rum på ét kort. Indtil du indretter hjemmet, er placeringen et gæt, hvor rummene står ved siden af hinanden i rækker."
+              ],
+              "opens": [
+                "map"
+              ],
+              "related": [
+                "map-colours"
+              ]
+            },
+            {
+              "id": "map-colours",
+              "question": "Hvad betyder farverne på kortet?",
+              "answer": [
+                "<b>Farver</b> kan vise hvornår planterne sidst blev vandet, hvor lyst der er, eller hvor der er skadedyr. Forklaringen under tegningen siger hvad hver farve betyder, og listen siger det samme med ord.",
+                "<b>Sidst vandet</b> farver hver plante efter hvornår den sidst blev logget som vandet, i de samme grupper for alle planter: inden for en uge, 1 til 2 uger siden, over 2 uger siden eller ikke logget. Farven viser kun hvad der er logget, aldrig at en plante trænger til vand.",
+                "<b>Lys</b> farver en plads efter den nyeste lysmåling du har skrevet ind for den, og gulvet efter rummets nyeste måling, fra mørkt til gult, med samme grænser som i lystjekket. En plads under et vækstlys viser en lampe. En plads ingen har målt, har ingen farve, og kortet gætter aldrig: tilføj en måling på pladsens side, så får pladsen sin farve.",
+                "Med <b>Skadedyr</b> er de planter et skadedyr er set på, røde. De andre på samme plads får en rød ring til de er tjekket."
+              ],
+              "related": [
+                "home-map"
+              ]
+            },
+            {
+              "id": "moving-house",
+              "question": "Vi er flyttet. Hvad gør jeg?",
+              "answer": [
+                "Åbn <b>Rum</b> under Mere, og tryk på <b>Vi er flyttet</b>. Vælg den dag du flyttede, og vælg så hvad der sker med hvert rum. Det der står i et rum, kan flytte til et nyt rum som du giver et navn. Rummet kan også selv følge med, som et plantestativ, eller planterne kan vente til du placerer dem senere. Et tomt rum følger med eller bliver tilbage. Intet bliver slettet: et rum du lader blive tilbage, bliver gemt under <b>Før flytningen</b> med sin historik og sine billeder.",
+                "Hver plante og stikling får linjen <b>Vi flyttede</b> i sin historik på flyttedagen, og dem der flytter til et nyt rum, får også den sædvanlige linje om rummet. Vandingerne fra før flytningen bliver i historikken, men vandingspåmindelsen lærer forfra fra flytningen, fordi lys og varme er anderledes i et nyt hjem.",
+                "Det du valgte at placere senere, står på siden Rum, hvor du vælger et rum til hver. Et rum fra før flytningen er ikke med når du vælger rum til en plante, og heller ikke i runderne. Er du flyttet tilbage, åbner du rummet og trykker på <b>Brug dette rum igen</b>."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Lys og målinger",
+          "entries": [
+            {
+              "id": "spot-history",
+              "question": "Kan jeg se hvilke planter der har stået i et rum?",
+              "answer": [
+                "Ja. <b>Det der har stået her</b> på siden for et rum eller en plads viser hvilke planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre, døde der eller forlod hjemmet derfra. Listen kommer fra flytningerne i hver plantes historik, så du behøver ikke skrive noget ekstra. Den siger kun hvad der er sket, og giver ikke stedet en karakter."
+              ]
+            },
+            {
+              "id": "readings-keep",
+              "question": "Kan jeg gemme målinger af lys, temperatur og luftfugtighed?",
+              "answer": [
+                "Ja. På siden for et rum eller en plads trykker du på <b>Tilføj en måling</b> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser målingerne med den nyeste først. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
+              ]
+            },
+            {
+              "id": "light-guess",
+              "question": "Hvad betyder \"Svarer til lyst uden direkte sol\" ved en lysmåling?",
+              "answer": [
+                "Det er et groft gæt på lysniveauet ud fra lux. Under cirka 2.150 lux (200 foot-candles) er lidt lys, op til cirka 5.400 lux (500) er moderat lys, op til cirka 10.800 lux (1.000) er lyst uden direkte sol, og over det er direkte sol. Grænserne er dem Clemson Cooperative Extensions Home &amp; Garden Information Center angiver for planter med lavt, middel, højt og meget højt lysbehov. Andre kilder trækker grænserne et andet sted, og lyset skifter gennem dagen og året, så det er kun en rettesnor. Det ændrer aldrig det lys du har sat på en plante."
+              ]
+            },
+            {
+              "id": "grow-lights",
+              "question": "Hvordan tilføjer jeg et vækstlys?",
+              "answer": [
+                "Åbn rummet eller pladsen og tryk på <b>Tilføj et vækstlys</b> under <b>Vækstlys</b>. Giv det et navn, vælg det rum eller den plads det lyser på, og skriv watt og timer om dagen hvis du vil. Et lys på et rum lyser også på dets pladser, og på siden for en plads står rummets lys markeret som \"Rummets\". Tryk på et lys for at rette eller fjerne det. Når et lys bliver tilføjet, fjernet eller flyttet til et andet sted, får hver plante og stikling der står der en linje i sin historik med lysets navn. Ændrer du navn, watt eller timer, kommer der ingen linje. Flytter du en plante til et sted med et andet lys, får flytningen en ekstra linje, fx <b>Står nu under vækstlys</b>. En plante under vækstlys vandes ikke efter årstiderne, og watt og timer er kun en note til dig."
+              ]
+            },
+            {
+              "id": "window-direction",
+              "question": "Kan jeg skrive hvilken vej vinduerne vender?",
+              "answer": [
+                "Ja. På siden for et rum eller en plads sætter du kryds ved retningerne under <b>Vinduer</b>: nord, øst, syd, vest eller tag. Du kan sætte flere. En plads uden kryds bruger rummets. Det er kun en note, og det ændrer ikke noget på en plante."
+              ]
+            },
+            {
+              "id": "light-check",
+              "question": "Hvad er lystjekket?",
+              "answer": [
+                "Det er tre spørgsmål om et rum eller en plads, til når du ikke har en lysmåler: hvor meget direkte sol det får, hvor langt der er til vinduet, og om der står noget i vejen. Du åbner det fra <b>Lystjek</b> på siden for rummet eller pladsen. Buddet starter ved solen (ingen sol er moderat lys, op til 4 timers sol er lyst uden direkte sol, over 4 timer er direkte sol). Står det 1 til 2 meter (3 til 6 fod) fra vinduet, går det et trin ned, og over 2 meter (6 fod) to trin. Lidt i vejen, fx et tyndt gardin, giver et trin ned, og meget i vejen, fx en bygning tæt på, giver to. Det går aldrig lavere end lidt lys. Det er et groft bud, og der bliver ikke gemt noget på en plante."
+              ]
+            },
+            {
+              "id": "winter-light",
+              "question": "Hvorfor skriver I dag at dagene er korte?",
+              "answer": [
+                "Fra 15. oktober til udgangen af februar, eller fra 15. april til 31. august på den sydlige halvkugle, viser I dag de planter i din samling som du har sat til at kunne lide lyst uden direkte sol eller direkte sol, og som hverken har vækstlys eller står udendørs. Det er en påmindelse om at flytte dem tættere på et vindue eller tilføje et vækstlys på rummets side. Det ændrer aldrig en plante. Har du sat hvor du er i Indstillinger, starter og slutter den i stedet efter dagens længde: når dagene er kortere end 10 t 30 der hvor du bor. Hvor dagene aldrig bliver så korte, bruger den de faste datoer."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "band": "Everyday",
+      "title": "Historik",
+      "lead": "Billeder og noter på en plante, hvordan du tilføjer dem, og hvordan du følger dens vækst.",
+      "groups": [
+        {
+          "title": "Billeder og historik",
+          "entries": [
+            {
+              "id": "on-plants-page",
+              "question": "Hvad er der på en plantes side?",
+              "answer": [
+                "Planten med dens fakta øverst og dens historik nedenunder. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm. Blyanten øverst åbner <b>Rediger plante</b>, og resten ligger i menuen."
+              ]
+            },
+            {
+              "id": "fix-note-with-wrong-date",
+              "question": "Hvordan retter jeg en note der har forkert dato?",
+              "answer": [
+                "Tryk på de tre prikker ved noten eller billedet i historikken, og vælg <b>Ret post</b> for at ændre teksten eller datoen. Den tidligere version bliver gemt, og posten bliver markeret <b>ændret</b>. Vil du skrive noget ned der skete tidligere, ændrer du dagen når du tilføjer noten."
+              ]
+            },
+            {
+              "id": "note-come-back-next-year",
+              "question": "Kan en note komme tilbage næste år?",
+              "answer": [
+                "Ja. Når du skriver en note, trykker du på <b>Vis den igen</b> og vælger samme dag næste år eller en dag du selv vælger. Den dag vises noten i I dag under <b>Noter der dukker op igen</b>. Tryk på <b>Færdig</b> når du har klaret det, eller <b>Igen næste år</b> hvis den skal komme igen et år senere. Ret noten hvis du vil ændre dagen eller fjerne den."
+              ]
+            },
+            {
+              "id": "speak-note-instead-typing",
+              "question": "Kan jeg tale en note ind i stedet for at skrive den?",
+              "answer": [
+                "Ja, med mikrofonknappen på dit tastatur. Den sidder på selve tastaturet eller kommer frem med et langt tryk på kommaet eller mellemrumstasten. Den virker i alle felter i appen, og appen hører aldrig optagelsen."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Nye billeder og filer",
+          "entries": [
+            {
+              "id": "reference-photos",
+              "question": "Hvad er et referencebillede?",
+              "answer": [
+                "Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten. Billeder på et ønske flytter over på planten som referencebilleder når du får den, og de vises i en række under plantens historik. Du kan indtil videre kun tilføje et direkte på en plante på stikling.app, og så vises det her efter en synkronisering."
+              ]
+            },
+            {
+              "id": "add-photos",
+              "question": "Kan jeg tilføje billeder fra mit galleri til en plante på en gang?",
+              "answer": [
+                "Ja. Åbn <b>Tilføj billeder</b> under Mere, vælg billeder fra dit galleri, fjern fluebenet ved dem du ikke vil have, vælg den plante eller stikling de hører til, og tryk på <b>Tilføj</b>. Hvert billede lander på den dag det blev taget. Du kan også dele billeder til Stikling fra galleriets delingsmenu.",
+                "Billeder der venter, bliver på denne telefon og er hverken med i en sikkerhedskopi eller synkroniseret før du har sorteret dem. <b>Kassér</b> tager dem kun af ventelisten, originalerne bliver i dit galleri."
+              ]
+            },
+            {
+              "id": "add-old-photos-from-before",
+              "question": "Kan jeg tilføje gamle billeder fra før jeg begyndte at bruge appen?",
+              "answer": [
+                "Ja. Tryk på <b>Tilføj et billede</b> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
+              ]
+            },
+            {
+              "id": "attach-files",
+              "question": "Kan jeg gemme en kvittering eller et plantemærke?",
+              "answer": [
+                "Ja, sammen med en bestilling. Åbn bestillingen, og tryk på <b>Tilføj fil</b>. Det kan være en kvittering, et plantemærke eller et plejekort, som billede eller PDF. Hver fil kan være op til 10 MB, og hver bestilling har plads til 20. De står under <b>Filer</b> på dens side.",
+                "Filerne synkroniseres til dine andre enheder, bruger af de samme 1 GB som dine billeder og er med i sikkerhedskopier."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sammenligning af billeder",
+          "entries": [
+            {
+              "id": "growth",
+              "question": "Hvordan følger jeg en plantes vækst?",
+              "answer": [
+                "Tryk på <b>Note</b> på siden for en plante eller stikling og så på <b>Mål</b>. Skriv det du har målt: højde, bredde, blade og rodlængde. Det du ikke har målt, lader du bare stå tomt, og du kan godt gemme målinger uden en note. Vil du måle noget andet, fx knuder, tilføjer du en type under <b>Målinger</b> i Mere.",
+                "Når der er tre målinger af en type, kommer dens vækstkurve frem. Længder står i cm eller tommer, alt efter hvad du har valgt i Indstillinger. Er en måling forkert, retter du den post den blev skrevet sammen med."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Hyldebilleder",
+          "entries": [
+            {
+              "id": "shelf-photos",
+              "question": "Hvad er et hyldebillede?",
+              "answer": [
+                "Et billede af en hylde, en vindueskarm eller et rum med en prik på hver plante på det. Tryk på en prik for at se planten og åbne dens side. Tilføj et under <b>Hyldebilleder</b> i Mere. En plads beholder alle sine billeder, så du kan se hvordan en hylde har ændret sig. Et billede bliver ved sin plads, også hvis pladsen får et nyt navn."
+              ],
+              "opens": [
+                "shelf"
+              ]
+            },
+            {
+              "id": "mark-plants-in-shelf-photo",
+              "question": "Hvordan markerer jeg planterne på et hyldebillede?",
+              "answer": [
+                "Åbn billedet og tryk på <b>Markér planter</b>. Tryk så på en plante i billedet og vælg hvilken plante det er. Dem på den plads står først. Tryk på <b>Færdig</b> når du er færdig. Vil du fjerne en prik, så tryk på Markér planter, tryk på prikken og vælg Fjern. Vil du flytte en, så fjern den og markér planten igen. At markere en plante ændrer aldrig hvor planten står."
+              ]
+            },
+            {
+              "id": "shelf-photo-plant-gone",
+              "question": "Hvad sker der med en prik når planten dør eller bliver slettet?",
+              "answer": [
+                "En plante der er død, givet væk eller solgt bliver på billedet med en svag prik, og prikken åbner stadig dens side. En slettet plantes prik er skjult og kommer tilbage hvis planten gendannes fra en sikkerhedskopi. Når du sletter et hyldebillede, forsvinder dets prikker med, og planterne bliver ikke berørt."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "propagations",
+      "band": "PropagationAndPests",
+      "title": "Stiklinger",
+      "lead": "En ny stikling, hvad den kan slå rødder i, frø og krydsninger og hvad der kom ud af det.",
+      "groups": [
+        {
+          "title": "En ny stikling",
+          "entries": [
+            {
+              "id": "start-one",
+              "question": "Hvordan starter jeg en stikling?",
+              "answer": [
+                "Åbn menuen på den plante du har taget den af, og tryk på <b>Start en stikling</b>, så den nye plante bliver koblet til den. Har den ingen moderplante, fx købte frø, bruger du +-knappen på Stiklinger.",
+                "I formularen er <b>Gror i</b> det den står i, fx perlite, sphagnum, LECA eller vand, og <b>Beholder</b> er den boks eller det glas den står i. Beholderne ligger sammen med dine potter under <b>Potter</b> i Mere.",
+                "Har du startet en af den samme plante før, eller en anden af samme slægt, foreslår formularen <b>Som sidst</b> med det du brugte dengang. Tryk på <b>Brug</b> for at udfylde type, vækstmedie, beholder, rodhjælp og tørring, og ret det du vil. Intet bliver udfyldt før du trykker."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ],
+              "related": [
+                "stages-mean"
+              ]
+            },
+            {
+              "id": "cutting-came-from-someone-else",
+              "question": "Min stikling er fra en andens plante. Kan jeg vise det?",
+              "answer": [
+                "Ja. Under feltet til moderplanten, både i stiklingens og plantens formular, trykker du på <b>Moderplanten er ikke min</b>. Giv planten et navn, og skriv hvem den tilhører, fx Mormor, så bliver den valgt som moderplante.",
+                "Den plante får en side og vises i slægtstræet, men den holdes ude af din planteliste, dine optællinger og I dag, fordi det ikke er dig der skal passe den. Bliver den en dag din, kan du redigere den og fjerne hakket ved <b>Ikke min, den bor hos en anden</b>."
+              ]
+            },
+            {
+              "id": "stages-mean",
+              "question": "Hvad betyder trinene?",
+              "answer": [
+                "<b>Startet</b> er den dag du satte den i vand eller et vækstmedie. <b>Slår rødder</b> er når de første rødder viser sig. <b>Har slået rødder</b> er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen på stiklingens side viser næste skridt, fx <b>Slår rødder?</b>, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. For frø hedder de samme trin Sået, Spirer og Spiret.",
+                "En stikling er afsluttet når det hele er pottet op, givet væk eller mislykket. Den er så <b>Færdig</b> hvis noget af den blev pottet op eller givet væk, og <b>Mislykkedes</b> hvis intet blev.",
+                "Kom du til at markere en som mislykket eller potte en op ved en fejl? Rediger stiklingen, og ret tallene under <b>Fremgang</b>. Dem der er tilovers, går tilbage til at gro, og historikken gemmer en note om rettelsen."
+              ],
+              "related": [
+                "start-one",
+                "ready-by"
+              ]
+            },
+            {
+              "id": "if-have-several-cuttings-one",
+              "question": "Hvad hvis jeg har flere stiklinger i ét glas?",
+              "answer": [
+                "Skriv et antal når du starter den, fx 3 knolde i LECA. Så følges de som ét batch, og du kan potte op eller markere som mislykket én eller nogle få ad gangen, efterhånden som de går hver sin vej.",
+                "Når en kommer foran de andre, fx en knold der begynder at slå rødder, åbner du trinnene og trykker på <b>Del i to</b>. Den bliver til en stikling for sig med sit eget trin, knyttet til det batch den kom fra, og batchet beholder resten."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Vækstmedier og rødder",
+          "entries": [
+            {
+              "id": "leca-pon-sphagnum-corm-riser",
+              "question": "Hvad betyder LECA, PON, sphagnum, knoldstativ og luftaflægger?",
+              "answer": [
+                "<b>LECA:</b> Brændte lerkugler. Med vand i bunden af potten suger de vandet op til rødderne, helt uden jord. Det kaldes semi-hydro.",
+                "<b>PON:</b> En færdig blanding af mineralkorn som pimpsten, zeolit og lavasten, der bruges til semi-hydro i stedet for jord.",
+                "<b>Sphagnum:</b> Langfibret mos der holder på meget vand og alligevel lukker luft ind. Bruges tit til at få stiklinger til at slå rødder.",
+                "<b>Knoldstativ:</b> Den ligger hævet over vandet i en lukket boks, så den holder sig fugtig uden at stå i vand.",
+                "<b>Luftaflægger:</b> Stilken får rødder mens den stadig sidder på planten, i fugtigt mos der er viklet om den. Når rødderne er der, skærer du den af."
+              ],
+              "guides": [
+                "taking-a-cutting",
+                "semi-hydro"
+              ]
+            },
+            {
+              "id": "should-let-cut-end-dry",
+              "question": "Skal jeg lade snitfladen tørre først?",
+              "answer": [
+                "Rådene er forskellige, så Stikling lader dine egne stiklinger svare. Under <b>Rodhjælp</b>, når du starter eller redigerer en stikling, sætter du hak ved <b>Lad snitfladen tørre først</b> og skriver hvor længe, i timer eller dage. Når du har tørret nogle, sammenligner resultatsiden de batches der ikke blev tørret, med dem der blev tørret under en dag og en dag eller mere, og viser hvor mange der klarede sig, og hvor lang tid de var om at slå rødder."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "water-change-reminder",
+              "question": "Kan jeg få en påmindelse om at skifte vandet?",
+              "answer": [
+                "Ja, for en stikling i vand eller på et knoldstativ. Skriv antal dage når du starter eller redigerer den. Når der er gået så mange dage siden vandet blev skiftet, eller siden den blev startet, dukker den op under <b>Skift vandet</b> i I dag. Lader du feltet stå tomt, bliver du ikke mindet om det."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "log-watering-on-propagation",
+              "question": "Kan jeg logge vanding på en stikling?",
+              "answer": [
+                "Ja. Tryk på <b>Pleje</b> ved siden af <b>Note</b> på dens side. En stikling i jord, bark, LECA eller PON kan vandes eller få en fugtmåling fra 0 til 10, og en i vand eller på et knoldstativ får <b>Skiftede vandet</b>. Den nyeste står under navnet, fx \"vandet for 2 dage siden\", og når du logger pleje, tæller det som at du har set til den, så den ikke kommer på listen over stiklinger ingen har set til. Når den bliver pottet op, følger dens seneste vanding med over til den nye plante. Et vandskift gør ikke, for en plante i jord er ikke blevet vandet af det.",
+                "Du kan gøde med en af dine gemte gødninger når du vander eller skifter vandet, fx en rodstimulator. Vælg den først i plejearket, så står den under linjen."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Frø og krydsninger",
+          "entries": [
+            {
+              "id": "track-seeds",
+              "question": "Kan jeg holde styr på frø?",
+              "answer": [
+                "Ja. Vælg Frø som type, og skriv hvor mange frø du såede, i <b>Hvor mange</b>. Såningsdatoen er den dag du startede den. Rykker du den til Spirer, bliver den dag det første frø kom op, noteret. Vil du skrive hvor mange der er kommet op, redigerer du den og udfylder det under <b>Fremgang</b>. Så viser den hvor mange der er kommet op ud af dem du såede."
+              ]
+            },
+            {
+              "id": "record-cross",
+              "question": "Hvordan registrerer jeg en krydsning?",
+              "answer": [
+                "Åbn menuen på den plante der bærer frøkapslen, tryk på Krydsning og bytte, og vælg <b>Registrer en krydsning, som frøforælder</b>. Vælg pollenforælderen blandt dine planter, eller skriv et navn hvis den ikke er en af dem. Udfyld dagen og hvordan du gjorde det, og senere hvad der kom ud af det. Siden Stiklinger linker til dine krydsninger.",
+                "Giv krydsningen et arbejdsnavn, for eksempel Mørk Stjerne. Det vises på frøplanterne indtil de får et kaldenavn eller et kultivarnavn. Krydsningsloggen viser alle krydsninger, om de lykkedes, og hvor mange frøplanter der er i live. På en krydsning fører linket \"Alle krydsninger mellem de to\" til hver gang du har krydset de samme to forældre, uanset hvilken af dem der var frøforælder, med hvordan det gik hver gang og en linje der samler det hele."
+              ],
+              "related": [
+                "traits"
+              ]
+            },
+            {
+              "id": "seed-lot",
+              "question": "Hvad er et frøparti, og hvordan sår jeg fra det?",
+              "answer": [
+                "Et frøparti er frø du endnu ikke har sået, fra en krydsning, et bytte eller en butik. Skriv hvor de kom fra, hvornår de blev samlet eller købt, hvornår de bør være sået, og hvor mange der er. Mængden må gerne være omtrentlig, for eksempel omkring 100 frø eller 1 g. Har en krydsning modne frø, kan du trykke på <b>Lav et frøparti</b> på krydsningen, så bliver det udfyldt for dig.",
+                "Vælg <b>Så fra dette parti</b> på partiet. Det starter en stikling af frø der husker partiet. Den kommer fra frøforælderen, og slægtstræet viser pollenforælderen ved siden af."
+              ],
+              "related": [
+                "germination-test"
+              ]
+            },
+            {
+              "id": "germination-test",
+              "question": "Hvordan tjekker jeg om gamle frø stadig spirer?",
+              "answer": [
+                "Åbn frøpartiet, og vælg <b>Tilføj spiretest</b>. Så et par frø på fugtigt papir eller i en bakke, og når der ikke lader til at komme flere, skriver du hvor mange du såede, og hvor mange der kom op. Partiet viser resultatet i procent, og det nyeste resultat står også ved partiet i listen.",
+                "Tester du igen senere, bliver det nye resultat tilføjet som en linje for sig, så du kan se hvordan frøene holder sig, for eksempel 62 % i 2024 og 48 % i 2026. En test ændrer ikke hvornår frøene bør være sået, eller hvor mange der er, og du sår fra partiet som før."
+              ],
+              "related": [
+                "seed-lot"
+              ]
+            },
+            {
+              "id": "pollen-store",
+              "question": "Hvordan holder jeg styr på pollen?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på Krydsning og bytte, og vælg <b>Saml pollen</b>, eller brug <b>Tilføj pollen</b> på pollensiden. Skriv hvornår du samlede det, hvor du opbevarer det (fryser, køleskab eller stuetemperatur) og cirka hvor meget. Listen viser hvor længe det er siden du samlede hvert pollen, og hvor det opbevares. Stikling siger ikke hvor længe pollen holder, for det afhænger af planten. Appen viser kun det du har skrevet ned."
+              ]
+            },
+            {
+              "id": "pollen-today",
+              "question": "Hvorfor viser I dag en plante i blomst sammen med pollen?",
+              "answer": [
+                "Når en plante har knopper eller er i blomst, og du har ubrugt pollen fra en anden plante af samme slægt, viser I dag begge dele. <b>Registrer en krydsning</b> starter en krydsning med planten som frøforælder og det nyeste pollen udfyldt. Markér pollenet som brugt op når det er væk, så bliver det ikke vist mere."
+              ]
+            },
+            {
+              "id": "traits",
+              "question": "Hvad er egenskaber, og hvordan sammenligner jeg frøplanter?",
+              "answer": [
+                "Egenskaber er korte tekster om hvad en plante eller frøplante viser, for eksempel mørke nye blade eller sølvstænk. Du tilføjer dem når du redigerer planten eller frøplanten, og dem du har brugt før, bliver foreslået igen. På en krydsning står begge forældres egenskaber side om side. Tryk på <b>Sammenlign frøplanter</b> på krydsningen og vælg to eller flere, så står de ved siden af hinanden med deres nyeste billede, egenskaber, alder, status, seneste blad og målinger."
+              ],
+              "related": [
+                "record-cross"
+              ]
+            },
+            {
+              "id": "hybrid-parents",
+              "question": "Hvordan ser jeg hvor en hybrid kommer fra?",
+              "answer": [
+                "En plante der er vokset op af en krydsning, viser det på sin side, med krydsningen og pollenforælderen. I slægtstræet står pollenforælderen ved siden af frøforælderen, og en plante der har givet pollen, viser under <b>Som pollenforælder</b> frøplanterne fra de krydsninger den har givet pollen til."
+              ]
+            },
+            {
+              "id": "not-sure-which-parent",
+              "question": "Hvad hvis jeg ikke er sikker på hvilken plante en stikling kommer fra?",
+              "answer": [
+                "Vælg dit bedste bud som moderplante, og sæt hak ved <b>Det er et gæt</b> under den når du redigerer planten eller stiklingen. Fjern hakket når du finder ud af det. En plante der er pottet op fra en stikling, beholder gættet."
+              ]
+            },
+            {
+              "id": "family-tree-work",
+              "question": "Hvordan virker slægtstræet?",
+              "answer": [
+                "Linket <b>slægtstræ</b> på en plantes side åbner en side med op til tre generationer bagud, dens søskende og det der er vokset af den, også de stiklinger der stadig er på vej. Tryk på en plante der for at flytte træet over på den. Træet følger koblingerne på tværs af generationer, så en stikling af en stikling stadig fører tilbage til den første plante. Der er intet at udfylde, for det bliver regnet ud fra forældrene."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Resultater",
+          "entries": [
+            {
+              "id": "on-results-page",
+              "question": "Hvad er der på resultatsiden?",
+              "answer": [
+                "<b>Resultater for stiklinger</b> viser hvordan hvert medie, hver type og hver rodhjælp har klaret sig i alt det du har formeret. Du åbner den fra siden Stiklinger eller fra Mere.",
+                "Har du valgt en årsag når noget mislykkedes, viser hvert medie også hvad det mistede stiklinger til, fx råd eller udtørring, og om det mest skete før eller efter de slog rødder. Mislykkede uden årsag vises som ikke noteret.",
+                "Grupperne på siden er det du nu engang har gjort, ikke en test. Hvor batchene i grupperne for det meste også er forskellige i noget andet, fx måneden de blev startet, siger en linje under overskriften det.",
+                "Batches i vand hvor vandet blev skiftet, er også delt op efter hvor ofte: hver 1. til 3. dag, hver 4. til 7. eller længere imellem. Kun batches hvor du har logget vandskift, tæller med, og opdelingen vises først når to af grupperne har en batch."
+              ],
+              "opens": [
+                "propagations/results"
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "ready-by",
+              "question": "Hvornår skal jeg starte en stikling for at den er klar til en bestemt dag?",
+              "answer": [
+                "Tryk på <b>Klar til en dato?</b> på resultatsiden eller på formularen til en ny stikling. Vælg type, vækstmedie og dag. Arket regner ud fra hvor længe dine egne batches af den type i det vækstmedie var om at slå rødder, så du skal have tre der har slået rødder. Du får den dag du skal starte, regnet ud fra den sædvanlige tid, og en sikrere dag ud fra den langsomste. Arket gemmer ikke noget og sætter aldrig noget på I dag."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ],
+              "related": [
+                "stages-mean"
+              ]
+            },
+            {
+              "id": "pot-up",
+              "question": "Hvad gør \"Potte op\"?",
+              "answer": [
+                "Den gør en eller flere fra stiklingen til planter i din samling. Du finder den, og <b>Markér som mislykket</b>, bag trinknappen på stiklingens side. Hver ny plante beholder et link til den plante stiklingen kom fra, så du altid kan se hvor den startede. Begge spørger om en dato, som er i dag medmindre du ændrer den. Når du markerer en som mislykket, kan du også vælge hvorfor og skrive en note.",
+                "En stikling der allerede står i jord, bark, LECA eller PON, har <b>Den er en plante nu</b> samme sted i stedet for Potte op. Så bliver planten lavet i det medie den står i, og du skal ikke vælge et nyt medie medmindre du har flyttet den."
+              ],
+              "guides": [
+                "semi-hydro"
+              ],
+              "related": [
+                "pup-already-has-roots-propagation"
+              ]
+            },
+            {
+              "id": "pup-already-has-roots-propagation",
+              "question": "Min aflægger har allerede rødder. Hører den til under Stiklinger?",
+              "answer": [
+                "Nej, en aflægger eller deling med egne rødder er allerede en plante. Tilføj den som plante, og vælg den plante den kom fra, som moderplante, så slægtstræet stadig viser hvor den startede. Har du allerede startet en som stikling i jord, bark, LECA eller PON, har den <b>Den er en plante nu</b> under trinknappen, og så beholder den det medie den står i."
+              ],
+              "related": [
+                "pot-up"
+              ]
+            },
+            {
+              "id": "keep-or-pass",
+              "question": "Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?",
+              "answer": [
+                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere."
+              ]
+            },
+            {
+              "id": "give-away-cutting-before-has",
+              "question": "Kan jeg give en stikling væk før den har slået rødder?",
+              "answer": [
+                "Ja. Åbn dens trin, og tryk på <b>Gav nogle væk</b>. Den tæller som givet væk og ikke som pottet op eller mislykket, den bliver i historikken, og den ændrer ikke succesraten. Har du solgt dem, sætter du kryds ved <b>De blev solgt</b> og skriver hvad du fik for dem alle sammen, så bliver det lagt sammen under <b>Økonomi</b>."
+              ],
+              "guides": [
+                "taking-a-cutting"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pests",
+      "band": "PropagationAndPests",
+      "title": "Skadedyr og problemer",
+      "lead": "En sag for det du fandt, en plan for behandlingen, og hvordan du ser at den er ovre.",
+      "groups": [
+        {
+          "title": "Sager",
+          "entries": [
+            {
+              "id": "pest-case",
+              "question": "Hvad er en skadedyrssag?",
+              "answer": [
+                "Ét udbrud, fx spindemider i stuen. En sag dækker hele samlingen, ét rum eller de planter du vælger, fordi skadedyr spreder sig og behandles samlet. Du bestemmer hvor ofte der skal behandles, og I dag viser hvornår næste runde skal gives. En sag kan også markere hvilke planter skadedyret er set på. De øvrige behandles stadig.",
+                "På en sag med flere planter åbner <b>Start dagens behandling</b> en tjekliste over dem: vælg hvad du bruger, og sæt hak ved planterne mens du behandler dem. Sagen viser bagefter hvor mange planter der blev behandlet. <b>Log en behandling</b> bruger du til en behandling du allerede har gjort. Nyttedyr du sætter ud, fx rovmider, kan du logge som <b>Nyttedyr sat ud</b>."
+              ],
+              "opens": [
+                "pests"
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "change-case-plants",
+              "question": "Kan jeg ændre hvilke planter en sag dækker?",
+              "answer": [
+                "Ja. Tryk på <b>Rediger</b> i sagen for at sætte eller fjerne hak ved planter, eller skift den til ét rum eller alle planter. En plante der er taget af sagen, er ikke længere med i dens behandlinger og tjek."
+              ]
+            },
+            {
+              "id": "where-pests-when-have-nothing",
+              "question": "Hvor finder jeg skadedyr?",
+              "answer": [
+                "Under <b>Skadedyr og problemer</b> i Mere, sammen med dine gamle sager. Der kan du også oprette en ny sag for én plante, et rum eller dem alle."
+              ]
+            },
+            {
+              "id": "about-plants-that-were-outside",
+              "question": "Hvad med planter der har stået ude om sommeren?",
+              "answer": [
+                "Markér altanen eller haven som <b>Udendørs</b> på dens side under <b>Rum</b>. En plads i et udendørs rum tæller også. Når du redigerer en plante og flytter den derfra ind i et indendørs rum, tilbyder Stikling at sætte den i karantæne og logge et tjek for skadedyr. Den spørger kun når en plante bliver flyttet, aldrig på en bestemt dato."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Problemer",
+          "entries": [
+            {
+              "id": "something-wrong-with-a-plant",
+              "question": "Der er noget galt med en plante. Hvor skriver jeg det?",
+              "answer": [
+                "Åbn planten, og tryk på <b>Der er noget galt</b>. Vælg hvad du ser, fx gule blade, klistrede blade eller rodråd, og tilføj en note eller et billede. Senere trykker du på <b>Hvordan ser det ud?</b> på planten eller problemet og fortæller om det er bedre, det samme eller værre, og hvad du har gjort. Når det er overstået, skriver du hvordan det endte."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "difference-between-a-problem-and-a-pest",
+              "question": "Hvad er forskellen på et problem og en skadedyrssag?",
+              "answer": [
+                "En skadedyrssag er til skadedyr og kan dække et helt rum, med behandlinger efter en plan. Et problem er til én plante og alt andet der kan være galt, fx råd, solskoldning eller brune spidser. Det holder styr på hvad du har prøvet, og om det hjalp."
+              ]
+            },
+            {
+              "id": "look-again",
+              "question": "Hvad gør \"Se igen\"?",
+              "answer": [
+                "Når du logger et problem eller en opdatering, kan du bede om at se på det igen om nogle dage. Den dag kommer planten på I dag med <b>Hvordan ser det ud?</b> Vælger du <b>Nej</b>, kommer der ikke noget."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "will-app-tell-me",
+              "question": "Fortæller appen hvad der er galt, eller hvad jeg skal gøre?",
+              "answer": [
+                "Nej. Den kan ikke se planten. Når du logger et problem, viser den hvad du gjorde de sidste gange en af dine planter havde det samme, og hvordan det endte, så du selv kan beslutte."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Behandling",
+          "entries": [
+            {
+              "id": "difference-between-treating-watching",
+              "question": "Hvad er forskellen på at behandle og at holde øje?",
+              "answer": [
+                "Mens en sag er <b>I behandling</b>, rykker hver behandling du logger, den næste frem med intervallet (eller til næste trin hvis den følger en behandlingsplan), og sagen viser hvornår den næste skal gives, når den første er logget. Indtil da viser I dag og siden Skadedyr og problemer at sagen ikke har fået nogen behandling endnu. Sæt den til <b>Holder øje</b> når skadedyrene ser ud til at være væk, så beder I dag i stedet om et tjek en gang om ugen. Finder et tjek nogle, sætter <b>Fandt nogle</b> den tilbage til behandling."
+              ]
+            },
+            {
+              "id": "know-when-case-over",
+              "question": "Hvordan ved jeg, hvornår en sag er overstået?",
+              "answer": [
+                "En sag du holder øje med, tæller dagene siden sidste behandling, fx <b>Ren i 12 af 28 dage</b>. Det tager 4 uger medmindre du ændrer det i Indstillinger. Når tallet er nået, og du har logget et tjek inden for den sidste uge, siger sagen at den er klar til at blive løst, og I dag viser den under <b>Klar til at blive løst</b>. Den bliver aldrig løst af sig selv, så tryk på <b>Løs</b> når du er enig. Finder du skadedyr igen, starter tællingen forfra."
+              ]
+            },
+            {
+              "id": "sticky-trap-counts",
+              "question": "Hvad er optællinger på limfælder?",
+              "answer": [
+                "Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, og skriv hvor mange det er. Sagen gemmer hver optælling med dagen, så du kan se om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på <b>Tæl en limfælde</b> i sagen."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supplies",
+      "band": "PropagationAndPests",
+      "title": "Udstyr",
+      "lead": "De potter, jordblandinger, gødninger og produkter du bruger, og hvad der er tilbage af dem.",
+      "groups": [
+        {
+          "title": "Potter",
+          "entries": [
+            {
+              "id": "nursery-pots-outer-pots",
+              "question": "Hvad er inderpotter og yderpotter?",
+              "answer": [
+                "En inderpotte er den enkle potte planten faktisk står i, og en yderpotte er den pæne uden hul i bunden som den står i. Nogle potter er ingen af delene og står for sig selv. Siden Potter under Mere viser hvilke af dine der er i brug, og hvilke der er ledige. Beholdere til stiklinger, fx en boks med låg, har deres egen fane. Vælger du en selvvandende potte til en plante, bliver \"Vokser i\" sat til LECA, og det kan du ændre bagefter. En potte behøver kun et navn hvis den er en beholder til stikling. Til de andre kan du vælge en farve i stedet, og så navngiver appen den for dig, fx \"Hvid yderpotte i keramik\". Hvis du bevidst har vand i en yderpotte, enten fordi potten står i vandet eller fordi en væge går ned i det, sætter du kryds ved det på planten og vælger hvilken slags."
+              ],
+              "opens": [
+                "pots"
+              ]
+            },
+            {
+              "id": "pot-fit",
+              "question": "Hvordan kan jeg se hvilken yderpotte en inderpotte passer i?",
+              "answer": [
+                "Åbn \"Passer den?\" på siden Potter og vælg en inderpotte, eller skriv en bredde hvis du står i en butik. Den viser dine ledige yderpotter efter om potten kan stå i, hænger på kanten eller er for smal. Den sammenligner kun de størrelser du har skrevet ind, så den er mest præcis når kanten er udfyldt."
+              ]
+            },
+            {
+              "id": "measure-pot",
+              "question": "Hvordan måler jeg en potte?",
+              "answer": [
+                "Mål foroven og i bunden på ydersiden, fra yderkant til yderkant, sådan som potter bliver solgt. Det gælder også yderpotter. Under <b>Flere mål</b> kan du skrive hvor bred kanten er når du ser ned på potten, så regner appen ud hvor bred potten er indvendigt. De mål du allerede har skrevet, bliver stående, så ret dem du har målt på en anden måde."
+              ]
+            },
+            {
+              "id": "tell-similar-pots-apart",
+              "question": "Hvordan holder jeg styr på potter der ligner hinanden?",
+              "answer": [
+                "Giv hver af dem et billede når du tilføjer eller redigerer den på siden Potter. Billederne hører til potten, ikke til en plante, så de følger med hvis potten flytter til en anden plante. Åbn en pottes billeder for at vælge hvilket der vises, med <b>Brug som profilbillede</b>, eller for at slette et. Sletter du en potte, bliver dens billeder også slettet."
+              ]
+            },
+            {
+              "id": "have-fill-pots-soil-mixes",
+              "question": "Skal jeg udfylde potter, jordblandinger og produkter?",
+              "answer": [
+                "Nej. De ligger alle under Mere til dem der har lyst. Når de først er der, kan en plante vælge sin potte og blanding fra en liste, og når du logger gødning, står der hvad der kom i vandet, uden at du skal skrive det. En stikling der gror i jord, kan også vælge en blanding, og den følger med over til planterne når du potter op."
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Blandinger og gødning",
+          "entries": [
+            {
+              "id": "with-soil-mix",
+              "question": "Hvad kan jeg bruge en jordblanding til?",
+              "answer": [
+                "Gem den under et navn med det der er i den. På siden Jordblandinger trykker du på antallet af planter ved en blanding for at se hvilke planter der står i den, og på en plante for at åbne den. Har alle ingredienser en mængde, kan du trykke på Mål op og skrive hvor meget blanding du vil have, så siger appen hvor meget du skal bruge af hver ingrediens. Med \"Bland en batch\" gemmer du en batch af blandingen med dato, og med \"Fyld på\" blander du mere i den samme. Når du tilføjer en plante eller potter op, er den nyeste batch der ikke er brugt op, valgt på forhånd, og du kan vælge en anden."
+              ],
+              "opens": [
+                "soil-mixes"
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            },
+            {
+              "id": "soil-batch",
+              "question": "Kan jeg holde styr på den jord jeg har blandet?",
+              "answer": [
+                "Ja. På siden Jordblandinger trykker du på Bland en batch ved en blanding og skriver hvor meget du blandede. Det bliver en batch med dato, og med Fyld på blander du mere i den samme, når den er ved at slippe op. Markér en batch som Brugt op, når den er væk. Ved en plante eller stikling kan du vælge hvilken batch den står i, og så viser dens side datoen. Skal det du blander, trækkes fra lageret, trykker du én gang på Kobl til lager ved blandingen og vælger hvilken vare hver ingrediens kommer fra. Det ændrer ikke opskriften. Når du har blandet en batch eller fyldt på, viser appen hvad der skal trækkes fra hver vare, ud fra opskriften og mængden. Ret en mængde eller fjern et flueben, og bekræft. Tælles en vare i kilo eller stk., mens opskriften måler i rumfang, står linjen tom, så du selv kan skrive mængden."
+              ],
+              "guides": [
+                "mixing-soil"
+              ]
+            },
+            {
+              "id": "mixed-can",
+              "question": "Hvordan trækker jeg gødning fra lageret, når jeg blander en kande?",
+              "answer": [
+                "På siden Gødningsblandinger trykker du på Blandet en kande ved gødningen og skriver hvor meget vand der er i kanden. Ud fra doserne regner appen ud hvor meget af hvert produkt der kom i, og viser hvad der skal trækkes fra hver vare på lageret. Ret en mængde eller fjern et flueben, og bekræft. Intet bliver trukket fra før du gør det. Tælles et produkt i noget dosen ikke kan regnes om til, fx stk., står linjen tom, så du selv kan skrive mængden. Når du gøder en plante med gødningen, ændrer det ikke lageret, så ti planter fra én kande tæller kun én gang. Under gødningen kan du se hvornår du sidst blandede den, og med Fjern ved en kande kommer det den trak fra, tilbage på lageret."
+              ]
+            },
+            {
+              "id": "difference-between-product-feed",
+              "question": "Hvad er forskellen på et produkt og en gødning?",
+              "answer": [
+                "Et produkt er én flaske eller pose, fx en gødning eller silica, med den dosis du plejer at bruge. En gødning er flere produkter der blandes i vandet sammen, i den rækkefølge de skal i. Skriv hvor meget vand du blander, så siger appen hvor meget du skal bruge af hver. Tryk på linjen der viser hvor mange planter en gødning er givet til, så får du en liste over planterne og de dage de fik den."
+              ]
+            },
+            {
+              "id": "feed-go-with-every-watering",
+              "question": "Kan en gødning følge med hver vanding?",
+              "answer": [
+                "Ja. Åbn planten, tryk på <b>Rediger</b>, og find <b>Gødning med vandet</b> under <b>Vanding</b>. Vælg en gemt gødning, og vælg så hver vanding, hver anden eller hver tredje. Derefter bliver gødningen og dens doser også logget når du logger en vanding eller opfyldning på de dage hvor der skal gødes. Den er slået fra til du sætter den op, og har du ikke gemt nogen gødning, må du først gemme en på siden Gødningsblandinger."
+              ]
+            },
+            {
+              "id": "opened-use-by",
+              "question": "Hvordan holder jeg styr på hvornår noget blev åbnet?",
+              "answer": [
+                "En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du <b>Åbnet den</b> og <b>Holder efter åbning</b> (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en behandlingsopskrift har <b>Smid ud efter</b>, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på <b>Blandet en kande</b> ved en gødning eller <b>Blandet en flaske</b> ved en behandlingsopskrift når du laver en. Under Udstyr samler <b>Skal bruges snart</b> så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag."
+              ]
+            },
+            {
+              "id": "note-product",
+              "question": "Kan jeg notere, hvad der er i et produkt?",
+              "answer": [
+                "Ja. Når du tilføjer eller redigerer et produkt, kan du skrive hvad det indeholder, som det står på etiketten: N, P og K for en gødning, og andre næringsstoffer som calcium, magnesium eller silicium for alle produkter, under Tilføj et næringsstof. Skriv tallene i procent, som de står på etiketten. Etiketter angiver som regel fosfor og kalium som oxider, og appen regner dem ikke om. Det du udfylder, vises under produktet i listen og ved navnet når du vælger produkter til en gødning, så flasker der ligner hinanden, er nemme at skelne."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Lager og opskrifter",
+          "entries": [
+            {
+              "id": "supplies-stock-shopping",
+              "question": "Hvordan holder jeg styr på mine varer og hvad jeg skal købe?",
+              "answer": [
+                "<b>Lager</b>, i <b>Alt udstyr</b> under Mere, holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
+                "Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte, fra lageret når du har set mængderne efter."
+              ]
+            },
+            {
+              "id": "treatment-recipes",
+              "question": "Hvad er behandlingsopskrifter?",
+              "answer": [
+                "Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Mere, så kan du logge en behandling med ét tryk. <b>Bland en batch</b> regner mængderne ud til en flaske i alle størrelser, og <b>Blandet en flaske</b> gemmer dagen du lavede en, så appen kan sige hvornår den skal smides ud."
+              ],
+              "guides": [
+                "checking-for-pests"
+              ]
+            },
+            {
+              "id": "follow-set-treatments-like-spraying",
+              "question": "Kan jeg følge en række behandlinger, fx at sprøjte to gange og så rovmider?",
+              "answer": [
+                "Ja, med en behandlingsplan. På siden <b>Behandlingsplaner</b> på Mere tilføjer du trinene i rækkefølge. Hvert trin efter det første siger hvor mange dage efter det forrige trin det kommer, og hvad det bruger: en af dine behandlingsopskrifter eller det du selv skriver. Vil du bruge en plan, åbner du en sag og trykker på <b>Følg en plan</b>, eller du vælger planen når du opretter sagen. Har du ingen planer endnu, kan du trykke på <b>Lav en behandlingsplan</b> på sagen og starte den med det samme. Det første trin skal gøres den dag du starter.",
+                "Mens planen kører, viser I dag og sagen det næste trin. <b>Log</b> det når det er gjort, <b>Spring over</b> hvis du ikke vil gøre det, eller <b>Flyt</b> det til en senere dag. Det næste trin tæller fra den dag det forrige blev gjort eller sprunget over, så en sprøjtning der kommer for sent, rykker resten med. En behandling du logger uden for planen, fx en ekstra sprøjtning, rykker den ikke videre. Efter sidste trin spørger I dag om du vil holde øje med sagen eller fortsætte behandlingen. Fortsætter du, kører sagen videre med sit interval. Til skadedyr der kræver flere runder, kan en plan også starte forfra efter sidste trin. Sæt flueben ved <b>Start forfra efter sidste trin</b> på planen. Så viser I dag og sagen hvilken runde den er i, og planen bliver ved med at gå rundt, til du begynder at holde øje med sagen eller markerer den som løst. Du kan også stoppe en plan fra sagen når som helst.",
+                "Sagen har sin egen kopi af trinene, så hvis du ændrer eller sletter planen senere, påvirker det ikke en sag der er i gang. En sag uden plan virker som før, med en behandling hvert interval du har sat."
+              ]
+            },
+            {
+              "id": "days-before-eating",
+              "question": "Hvor længe skal jeg vente med at spise af en behandlet plante?",
+              "answer": [
+                "Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i <b>Dage før spisning</b> når du logger behandlingen. Du kan også skrive dem på <b>behandlingsopskriften</b> én gang, så følger de med alle de behandlinger du laver med den. Slå <b>Jeg spiser af den</b> til på en plante du spiser af, fx en krydderurt. Så står der \"Etiketten siger at du skal vente til 3. dec\" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "band": "More",
+      "title": "Navne",
+      "lead": "Slægt, art og kultivar, og hvad du gør når du ikke er sikker på et navn.",
+      "groups": [
+        {
+          "title": "Slægt, art og kultivar",
+          "entries": [
+            {
+              "id": "genus-species-cultivar",
+              "question": "Hvad er slægt, art og kultivar?",
+              "answer": [
+                "Det er delene af en plantes botaniske navn. I <b>Monstera deliciosa</b> 'Thai Constellation' er Monstera slægten, deliciosa arten og Thai Constellation kultivaren, altså en navngiven sort. Kender du dem ikke, kan du skrive det du kalder planten, under <b>Hvilken plante er det?</b>, fx svigermors tunge, og vælge den på listen, så bliver de udfyldt. Der kommer forslag mens du skriver, men du kan skrive hvad som helst, og alle tre kan stå tomme hvis du giver planten et kælenavn."
+              ]
+            },
+            {
+              "id": "name-not-in-the-list",
+              "question": "Hvordan skriver jeg et navn jeg ikke er sikker på?",
+              "answer": [
+                "Tryk på <b>Usikker på navnet?</b> under navnefelterne, vælg <b>cf.</b>, <b>aff.</b>, <b>sp.</b> eller <b>Navnet er gået tabt</b>, og tilføj en lokalitet eller samlerkode, fx Sumatra eller EPC 123. Så vises navnet sådan overalt, fx Hoya sp. Sumatra EPC 123, og søgningen finder koden. Når du finder ud af hvad det er, sætter du den til <b>Sikker</b>, og plantens historik noterer hvornår den blev bestemt."
+              ]
+            },
+            {
+              "id": "where-family-and-native-come-from",
+              "question": "Hvor ved appen plantefamilien og de vilde voksesteder fra?",
+              "answer": [
+                "De står i planteordbogen. Tryk på <b>Se den i planteordbogen</b> på en plante for at se dens familie og de lande og egne arten vokser vildt i. Det kommer fra Kews World Checklist of Vascular Plants via Catalogue of Life. Kun steder hvor planten hører naturligt hjemme tæller med, ikke steder den er blevet bragt til. En plante som ordbogen ikke kender, har ikke noget link."
+              ]
+            },
+            {
+              "id": "browse-dictionary",
+              "question": "Kan jeg gennemse planteordbogen?",
+              "answer": [
+                "Ja. Åbn <b>Planteordbog</b> under Mere. Den ligger i appen, så den virker uden forbindelse. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie, eller søge i den. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. <b>Tilføj som plante</b> og <b>Tilføj til ønskelisten</b> åbner formularen med navnene udfyldt."
+              ],
+              "opens": [
+                "dictionary"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Dine egne navne",
+          "entries": [
+            {
+              "id": "yours-part",
+              "question": "Hvad er kortet \"Dine\" på en side i planteordbogen?",
+              "answer": [
+                "Hver slægt, art og kultivar i planteordbogen har en del der hedder \"Dine\". Den viser din egen note om navnet, de planter du har og har haft af det, dine stiklinger af det og hvordan de gik i hvert vækstmedie. En slægt tæller sine arter med, og et gammelt navn tæller med under det navn det har i dag. Har du ikke noget med navnet, er der kun noten."
+              ]
+            },
+            {
+              "id": "name-note",
+              "question": "Kan jeg skrive en note om en slægt, art eller kultivar?",
+              "answer": [
+                "Ja. Åbn dens side i planteordbogen, eller tryk på <b>Se den i planteordbogen</b> på en plante, og tryk på <b>Tilføj en note</b> under \"Dine\". En note om Hoya carnosa, som \"mine kan lide at stå trangt\", vises som en kort linje under navnet på alle dine planter med det navn. Den hører til din samling, og når du er logget ind, følger den med til dine andre enheder. Tøm feltet og gem for at fjerne den."
+              ],
+              "related": [
+                "name-check"
+              ]
+            },
+            {
+              "id": "name-check",
+              "question": "Kan jeg notere at jeg har tjekket et usikkert navn?",
+              "answer": [
+                "Ja. Står der cf., aff. eller sp. i navnet, kan du trykke på <b>Tjek navnet</b> under plantens navn. Vælg datoen og hvordan du tjekkede navnet. Du kan også vælge et af dine billeder af planten, fx et nærbillede af en blomst. Det seneste tjek står under navnet. Du kan stadig se alle dine tjek når du har ændret navnet."
+              ],
+              "related": [
+                "name-note"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "buying",
+      "band": "More",
+      "title": "Køb af planter",
+      "lead": "Ønskelisten, de planter du har bestilt, og hvad de har kostet.",
+      "groups": [
+        {
+          "title": "Ønskelisten",
+          "entries": [
+            {
+              "id": "wishlist",
+              "question": "Hvordan laver jeg en liste over planter jeg gerne vil have?",
+              "answer": [
+                "Åbn <b>Ønskeliste</b> under Mere, og tryk på <b>Tilføj et ønske</b>. Søg efter planten ligesom når du tilføjer en, eller skriv bare dit eget navn, fx \"den lyserøde syngonium\". Du kan skrive hvor den kan findes, hvad du højst vil betale, og hvad du godt kunne lide ved den. Et ønske viser når du allerede har planten, fx \"Du har 2\", eller en anden af samme art. Et ønske kan også have billeder, fx af planten i en butik eller i en annonce. Når du får planten, flytter de over på den som referencebilleder. Du kan også markere et ønske som \"Skal have\", \"Vil have\" eller \"Måske\". Så står dem du skal have, øverst på ønskelisten, og du kan filtrere listen efter niveau."
+              ],
+              "opens": [
+                "wishlist"
+              ],
+              "related": [
+                "happens-when-get-plant-from",
+                "money"
+              ]
+            },
+            {
+              "id": "happens-when-get-plant-from",
+              "question": "Hvad sker der når jeg får en plante fra min ønskeliste?",
+              "answer": [
+                "Tryk på <b>Jeg har den</b> på ønsket, og vælg en plante eller en stikling. Har du købt den online, så vælg <b>På en bestilling</b> for at lægge den på en bestilling, der er undervejs. Så står det på ønskelisten, indtil kassen er pakket ud. Formularen åbner udfyldt ud fra ønsket. Når du gemmer, flytter ønsket ned under <b>Fået</b> nederst på ønskelisten med et link til planten eller stiklingen. Starter du en stikling med samme navn på en anden måde, tilbyder formularen at markere ønsket som fået. Et ønske under Fået kan sættes tilbage på listen."
+              ],
+              "related": [
+                "wishlist"
+              ]
+            },
+            {
+              "id": "check-wishlist-while-m-out",
+              "question": "Kan jeg tjekke min ønskeliste når jeg er ude at købe planter?",
+              "answer": [
+                "Ja. Tryk på forstørrelsesglasset, og skriv navnet, så viser den både de planter du har, og de ønsker der passer. Søgningen på siden Ønskeliste viser også de planter og stiklinger du allerede har. Det hele virker uden forbindelse. <b>Del som tekst</b> på siden Ønskeliste sender de åbne ønsker som en liste. Noter og den højeste pris du vil betale, kommer ikke med medmindre du slår dem til."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Bestillinger",
+          "entries": [
+            {
+              "id": "orders",
+              "question": "Hvordan holder jeg styr på planter jeg har bestilt?",
+              "answer": [
+                "Åbn <b>Bestillinger</b> under Mere, og tryk på <b>Ny bestilling</b>. Vælg sælgeren, den dag du bestilte og fragten, og tilføj så det du har købt med et navn og en pris. Navnene foreslås ud fra plantenavnene ligesom i plante-formularen, og du kan også tilføje en plante du allerede har. Potter og udstyr hører ikke hjemme på en bestilling. Ved du hvornår kassen skal komme, så skriv den forventede dag, så vises bestillingen i I dag fra den dag, indtil du pakker den ud."
+              ],
+              "opens": [
+                "orders"
+              ],
+              "related": [
+                "happens-when-unpack-order",
+                "money"
+              ]
+            },
+            {
+              "id": "happens-when-unpack-order",
+              "question": "Hvad sker der når jeg pakker en bestilling ud?",
+              "answer": [
+                "Tryk på <b>Pak ud</b> på bestillingen, og sæt flueben ved det der kom. For hver ting vælger du om det er en plante eller en stikling og hvordan den kom, og hvilket rum de skal stå i. Hver ting bliver lagt ind med sælgeren, prisen og den dag den kom. Det der ikke kom, kan markeres <b>Kom ikke</b>, eller blive stående som undervejs, til det kommer. Bestillingen står som ankommet, når alt er pakket ud eller markeret. Fragten bliver på bestillingen og lægges ikke oven i prisen på planterne. Sletter du en bestilling, bliver de planter, der er lavet ud fra den."
+              ],
+              "related": [
+                "orders"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sælgere og økonomi",
+          "entries": [
+            {
+              "id": "sellers",
+              "question": "Hvor holder jeg styr på hvor mine planter kommer fra?",
+              "answer": [
+                "I plantens formular vælger eller tilføjer du en sælger under <b>Hvor fra</b>. Skriv en butik, en ven eller et byttemarked, så dukker dem du har brugt før, op, og du kan trykke på dem, så den samme butik ikke ender med at blive stavet på tre måder. Under <b>Flere detaljer</b> kan du med <b>Stand ved ankomst</b> notere om den kom i god, OK eller dårlig stand, hvad der var galt (skadedyr, skader, rodråd, forkert plante, mindre end på billedet), og skrive en kort note. <b>Sælgere</b> under Mere har en liste over dem. Åbn en for at se hvor mange af planterne derfra der stadig er her, er døde eller er gået videre, om der dukkede skadedyr op inden for en måned efter du fik en plante, hvad der kom med skadedyr eller skader, og hvad du har betalt. Der kan du også omdøbe en sælger eller slå to sammen der er den samme."
+              ]
+            },
+            {
+              "id": "money",
+              "question": "Kan jeg se hvad jeg har brugt på mine planter?",
+              "answer": [
+                "Ja. Åbn <b>Økonomi</b> under Mere. Siden lægger dine priser sammen år for år: planter (det du betalte, og ting på en bestilling der endnu ikke er blevet til planter), fragt, udstyr du har markeret som købt og andet du har sat flueben ved på indkøbslisten. Har du solgt planter eller stiklinger og skrevet prisen, står det de har indbragt ved siden af. Hver linje åbner den plante, bestilling eller det udstyr den kommer fra. Priser er almindelige tal uden valuta, og kun det der har en pris bliver talt med. En plante fra en bestilling tæller kun én gang, med sin egen pris, og noget der ikke kom, er ikke med. Beløbene kommer aldrig på en delt side eller en udskrevet historie."
+              ],
+              "opens": [
+                "money"
+              ],
+              "related": [
+                "orders",
+                "wishlist"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sharing",
+      "band": "More",
+      "title": "At dele planter",
+      "lead": "En samling du deler med andre, bytte og løfter og hvem der kan se dine planter.",
+      "groups": [
+        {
+          "title": "En delt samling",
+          "entries": [
+            {
+              "id": "share-collection",
+              "question": "Hvordan deler jeg mine planter med en anden?",
+              "answer": [
+                "Åbn <b>Personer og invitationer</b> under Mere, og tryk på <b>Inviter en person</b>. Vælg hvad personen må, og send linket. Linket kan bruges én gang og virker i 7 dage, så lav et nyt til hver person. Indtil personen har åbnet det, kan du se det på samme side og trække det tilbage med <b>Træk invitation tilbage</b>. Du skal være logget ind og have forbindelse."
+              ],
+              "related": [
+                "collection-roles",
+                "who-sees-name",
+                "who-see-plants"
+              ]
+            },
+            {
+              "id": "collection-roles",
+              "question": "Hvad må de personer jeg inviterer?",
+              "answer": [
+                "<b>Kan se</b> ser det hele og ændrer ingenting. <b>Kan logge pleje</b> logger pleje på planter og stiklinger og tilføjer noter og billeder, men kan kun ændre eller fjerne det personen selv har tilføjet. Det passer til en plantesitter. <b>Kan redigere</b> kan ændre alt, ligesom dig. <b>Kan redigere og tilføje personer</b> kan også invitere andre og bestemme hvem der må hvad, og det er kun ejeren der kan give den rolle. Ejeren kan give samlingen videre til en anden."
+              ],
+              "related": [
+                "share-collection",
+                "who-sees-name"
+              ]
+            },
+            {
+              "id": "open-shared-collection",
+              "question": "Hvordan åbner jeg en samling som en anden har delt med mig?",
+              "answer": [
+                "Åbn linket du har fået, eller tryk på <b>Indsæt invitationslink</b> under <b>Personer og invitationer</b> i Mere. Du siger ja på stikling.app, logget ind med den samme konto som her. Dine egne planter bliver som de er. Vælg så hvilken samling der er åben, i Indstillinger. Hver samling har sine egne planter på denne telefon."
+              ]
+            },
+            {
+              "id": "leave-collection",
+              "question": "Hvad sker der når jeg forlader en samling, eller en anden fjerner mig?",
+              "answer": [
+                "Når du forlader en samling, forsvinder den fra denne telefon, og det du har logget, bliver i samlingen hos de andre. Du kan være med igen hvis du får en ny invitation.",
+                "Fjerner en anden dig, bliver samlingen liggende på denne enhed til du selv fjerner den, og du kan stadig se den. Men der bliver ikke synkroniseret eller ændret noget i den. Ejeren kan ikke forlade samlingen uden først at give den videre."
+              ]
+            },
+            {
+              "id": "who-sees-name",
+              "question": "Hvem kan se mit navn?",
+              "answer": [
+                "Dem du deler en samling med. Det står ved siden af det du logger, fx <b>af Sam</b>. Du kan ændre det under <b>Dit navn i delte samlinger</b> på siden <b>Personer og invitationer</b> i Mere."
+              ],
+              "related": [
+                "share-collection",
+                "collection-roles",
+                "who-see-plants"
+              ]
+            },
+            {
+              "id": "who-see-plants",
+              "question": "Hvem kan se mine planter?",
+              "answer": [
+                "Uden en konto er det kun dig, for intet forlader telefonen. Med en konto er det kun dig og dem du inviterer ind i din samling, medmindre du laver en offentlig side eller deler et link. Der er ingen reklamer og ingen sporing. Du kan læse mere på <a href=\"https://stikling.app/privacy\">siden om privatliv</a>."
+              ],
+              "related": [
+                "who-sees-name",
+                "can-i-show-my-whole-collection",
+                "share-collection"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Bytte og løfter",
+          "entries": [
+            {
+              "id": "swap",
+              "question": "Hvordan markerer jeg hvad jeg kan bytte?",
+              "answer": [
+                "Åbn menuen på plantens side, tryk på Krydsning og bytte og så <b>Til bytte</b>, og vælg stiklinger hvis du kan undvære stiklinger af den, eller planten hvis selve planten er til bytte. For en stikling åbner du dens menu, trykker på <b>Til bytte</b> og skriver hvor mange af stiklingerne du kan undvære. Det kan aldrig være flere end dem der er tilbage, og når du noterer stiklinger som givet væk, bliver de trukket fra det tal først. Listen over det du kan bytte, ligger på stikling.app indtil videre."
+              ],
+              "related": [
+                "promises"
+              ]
+            },
+            {
+              "id": "promises",
+              "question": "Kan jeg holde en stikling tilbage til nogen?",
+              "answer": [
+                "<b>Lovet og reserveret</b> på en plante, en stikling, et frøparti og noget pollen holder styr på hvad du har lovet nogen: hvem det er til, hvor mange, en pris hvis der er en, og en note. <b>Spurgt</b> betyder at de har spurgt, uden at noget er holdt tilbage endnu, <b>Reserveret</b> betyder at det er holdt tilbage til dem, og <b>Skal komme tilbage</b> er til frø eller pollen der skal tilbage igen. På en plante finder du den samme formular i menuen under <b>Krydsning og bytte</b>, i <b>Til bytte</b>.",
+                "Der bliver ikke trukket noget fra det stiklingen selv har gemt. <b>Aflever</b> noterer det som givet væk eller solgt, med hvem der fik det, så antal og historik stadig passer. Du kan ikke reservere mere end der er tilbage når de andre reservationer er trukket fra.",
+                "Når en reserveret stikling har slået rødder, nævner I dag den hvis <b>Reserverede stiklinger med rødder på I dag</b> er slået til i Indstillinger."
+              ],
+              "related": [
+                "swap"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Når du deler en plante",
+          "entries": [
+            {
+              "id": "share-link-plants-page",
+              "question": "Kan jeg dele et link til en plantes side?",
+              "answer": [
+                "Ja, hvis du er logget ind og kan redigere samlingen. Åbn menuen på plantens side, tryk på <b>Del og udskriv</b> og så <b>Del et link</b>. På en stikling trykker du på <b>Del</b> øverst. Tryk så på <b>Lav link</b>. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder og milepæle fra første dag til nu. Siden følger planten, så nye billeder kommer med efter næste synkronisering.",
+                "Du bestemmer hvad der står på den. Dine noter vises kun hvis du slår <b>Vis mine noter</b> til. Når linket er lavet, kan du trykke på et billede for at tage det af siden og ændre navnet og teksten. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer.",
+                "<b>Slå linket fra</b> lukker siden inden for få minutter, og det samme sker hvis du sletter planten. Alle der åbner linket, kan så se at den er væk. Slår du det til igen, får du et nyt link. Et link kræver en konto, fordi siden vises fra Stiklings server med de billeder din enhed har sendt op.",
+                "En plante der er pottet op fra en stikling, viser i starten af sin side rodslåningen den kom fra, frem til den dag den blev pottet op. Når du har markeret en plante eller en stikling som givet væk eller solgt, kan den der har linket, gemme en kopi af dens historik i sin egen Stikling."
+              ]
+            },
+            {
+              "id": "compare",
+              "question": "Hvordan sammenligner jeg lister med en ven?",
+              "answer": [
+                "Åbn <b>Sammenlign med en ven</b> under Mere, og indsæt et link eller en liste din ven har sendt. Så ser du hvad de har fra din ønskeliste, og hvad du har fra deres, og derfra kan du sende dem et svar. Der bliver ikke gemt noget om din ven."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Din offentlige side",
+          "entries": [
+            {
+              "id": "can-i-show-my-whole-collection",
+              "question": "Kan jeg vise hele min samling?",
+              "answer": [
+                "Ja, med en offentlig side. Det er én side for hele samlingen, som alle med adressen kan åbne uden en konto. Du skal have en konto for at lave den, og du skal kunne redigere samlingen. Åbn <b>Offentlig side</b> under Mere, vælg <b>Hele samlingen</b>, se forhåndsvisningen igennem, og tryk på <b>Offentliggør siden</b>.",
+                "Den viser dine planter som billeder med deres navne. Alle planter, der stadig er i din samling, er med, medmindre du skjuler dem, og nye planter kommer med af sig selv. Du kan også vise dine stiklinger, det der er til bytte, din ønskeliste (kun navne) og en historie for hver plante med billeder og milepæle. Den viser aldrig rum, priser, butikken eller personen en plante kom fra, tags, potter, pleje eller noter, og aldrig planter der er døde eller væk.",
+                "Tryk på siden på listen for at vælge layout (hylder, én lang side eller en billedvæg), rækkefølgen, en titel og en linje under den. Du kan også give den et navn, så adressen bliver share.stikling.app/@ditnavn. Et navn du opgiver, kan ikke bruges igen, hverken af dig eller andre, og dets adresse holder op med at virke.",
+                "Søgemaskiner bliver bedt om ikke at vise siden, medmindre du slår Lad søgemaskiner vise den til. Når siden først er i søgeresultater, kan der gå uger før den forsvinder igen. Når du slår siden fra, er det for altid: adressen holder op med at virke, og slår du den til igen, får du en ny.",
+                "Slår du \"Åben for bytte\" til i sidens indstillinger, kan venner se hvordan de kan kontakte dig."
+              ],
+              "opens": [
+                "settings/public-page"
+              ],
+              "related": [
+                "who-see-plants",
+                "keep-plant-off-my-public-page",
+                "public-page-for-part"
+              ]
+            },
+            {
+              "id": "keep-plant-off-my-public-page",
+              "question": "Hvordan holder jeg en plante væk fra min offentlige side?",
+              "answer": [
+                "Skjul den. Åbn <b>Offentlig side</b> under Mere, tryk på <b>Vælg planter, stiklinger og billeder</b>, og slå planten fra. Tryk på <b>Viste billeder</b> under en plante for at skjule enkelte billeder. Du kan også åbne menuen på plantens side, trykke på <b>Tags og mærker</b> og slå <b>På din offentlige side</b> fra.",
+                "En ændring når siden efter næste synkronisering. En plante, der er død, givet væk eller solgt, er aldrig på siden, så der er ikke noget at skjule.",
+                "Et link du har delt til en enkelt plante, bliver ikke påvirket. Slå det fra på selve planten."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "public-page-for-part",
+              "question": "Kan jeg dele kun mine hoyaer, eller kun det jeg har til bytte?",
+              "answer": [
+                "Ja. Åbn <b>Offentlig side</b> under Mere, og vælg Slægt, Tag eller Til bytte under <b>Lav en offentlig side</b>. Siden får sin egen adresse på share.stikling.app. Det virker uanset om siden for hele din samling er slået til eller fra.",
+                "Hver side har sin egen titel, linje, layout, rækkefølge og indstilling for søgning, og den kan vise historier. En side for en slægt og en side med Til bytte kan også vise stiklinger. Det du skjuler på din offentlige side, er også skjult her, og planter du tilføjer senere, kommer med på den side de passer til.",
+                "Hvis du omdøber et tag, flytter siden med til det nye navn ved næste synkronisering. En side uden noget på skriver det. Siderne tæller med i de 50 delte sider en samling kan have, og når du slår én fra, bliver de andre som de er."
+              ],
+              "related": [
+                "can-i-show-my-whole-collection"
+              ]
+            },
+            {
+              "id": "someone-sent-me-link-their",
+              "question": "Jeg har fået et link til en andens plante. Kan jeg beholde dens historik?",
+              "answer": [
+                "Ja, når de har markeret den som givet væk eller solgt. Åbn linket, og tryk på <b>Behold dens historik</b>, eller kopiér knappens link, og indsæt det i <b>Modtag en plante eller stikling</b> under Mere. Du ser hvad der bliver kopieret, og kan skrive et kælenavn, hvem der gav dig den, dens rum, og for stiklinger hvor mange du fik. Billederne, milepælene og de noter siden viser, bliver kopieret til din samling én gang. De ændrer sig ikke hvis siden bliver ændret senere, og de bliver hvis linket bliver slået fra. Du behøver ikke en konto, men du skal have forbindelse mens den bliver kopieret. Sletter du den og åbner linket igen, kan du hente den tilbage."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
