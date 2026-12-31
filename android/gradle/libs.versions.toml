@@ -1,6 +1,6 @@
 [versions]
 camera = "1.5.2"
-zxing = "3.5.3"
+zxing = "3.6.0"
 appauth = "0.11.1"
 ktor = "3.6.3"
 agp = "9.5.3"
@@ -14,7 +14,7 @@ junit4 = "4.13.2"
 lifecycle = "2.10.0"
 robolectric = "4.18.1"
 serialization = "1.13.0"
-sqldelight = "2.4.0"
+sqldelight = "2.4.1"
 work = "2.12.0"
 
 [libraries]
