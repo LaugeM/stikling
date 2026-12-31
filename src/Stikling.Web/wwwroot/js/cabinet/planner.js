@@ -2,7 +2,7 @@
 // and what each shelf suits. Everything here gives a new design or reads one, and nothing knows about the page.
 
 import { ceilingOver, clamp, floorOf, tidyDesign, unit } from "./model.js";
-import { LIGHTS, designFrom } from "./catalogue.js";
+import { LIGHTS, designFrom, lightKind } from "./catalogue.js";
 import { add, setCabinet, update } from "./edit.js";
 import { bandOf, shelfLight } from "./light.js";
 
@@ -30,8 +30,8 @@ export const finishOf = cabinet => FINISHES.find(({ material, color }) =>
 export function firstDesign() {
     const design = tidyDesign({
         cabinet: {
-            outside: { w: 80, d: 40, h: 160 }, inside: { w: 76, d: 36, h: 144 }, material: "wood", back: "wood", color: FINISHES[0].color,
-            glass: ["front"], doors: 2, legs: 12
+            outside: { w: 80, d: 40, h: 160 }, inside: { w: 76, d: 36, h: 144 }, measured: false, material: "wood", back: "wood",
+            color: FINISHES[0].color, glass: ["front"], doors: 2, legs: 12
         },
         shelves: [36, 72, 108].map(z => ({ kind: "glass", z, thick: SHELF_KINDS.glass, gapBack: 2 }))
     });
@@ -101,14 +101,52 @@ function spotFields(design, spot, length, width) {
 
 export function putLamp(design, id, spot) {
     const light = design.lights.find(one => one.id === id);
-    return light ? update(design, "light", id, spotFields(design, spot, light.length, light.width)) : design;
+    return light && spot ? update(design, "light", id, spotFields(design, spot, light.length, light.width)) : design;
 }
 
 export function addLamp(design, spot = "top", more = {}) {
     const { w, h } = design.cabinet.inside, room = CORNERS.includes(spot) ? h : w;
     const length = more.length ?? LENGTHS.find(one => one <= room) ?? Math.max(5, Math.floor(room - 2));
-    const lamp = { kind: "bar", length, width: LIGHTS.bar.width, watts: Math.round(length / 3), hours: design.lights[0]?.hours ?? 12, ...more };
+    const lamp = { kind: "bar", length, width: LIGHTS.bar.width, watts: Math.round(length / 3), hours: hoursOf(design), ...more };
     return add(design, "light", { ...lamp, ...spotFields(design, spot, length, lamp.width) });
+}
+
+// Lamps without a model, by what people call them. Bars and strips come in any length, so theirs is only to begin with.
+export const LAMPS = {
+    bar: { kind: "bar", length: 60, wattsPerCm: 1 / 3 },
+    strip: { kind: "strip", length: 60, wattsPerCm: 1 / 5 },
+    "panel-30": { kind: "panel", length: 30, width: 30, watts: 45 },
+    "panel-60": { kind: "panel", length: 60, width: 30, watts: 90 },
+    bulb: { kind: "bulb", length: 7, width: 7, watts: 15 }
+};
+
+/** Which of the choices a lamp is: a model, one of LAMPS, or null for one from somewhere else. */
+export function lampOf(light, models) {
+    if (typeof light.model === "string" && models.has(light.model))
+        return light.model;
+    return Object.keys(LAMPS).find(id => LAMPS[id].kind === light.kind && (LAMPS[id].wattsPerCm || LAMPS[id].length === light.length)) ?? null;
+}
+
+/** Another lamp in the same place. */
+export function chooseLamp(design, id, choice, models) {
+    const light = design.lights.find(one => one.id === id), model = models.get(choice), plain = LAMPS[choice];
+    if (!light || (!model && !plain))
+        return design;
+    const lamp = model ?? { ...plain, watts: plain.watts ?? Math.round(plain.length * plain.wattsPerCm) }, { width, beam } = lightKind(lamp.kind);
+    const spot = spotOf(design, light), fields = {
+        model: model ? choice : null, kind: lamp.kind, length: lamp.length, width: lamp.width ?? width, beam: lamp.beam ?? beam,
+        watts: lamp.watts, ppf: lamp.ppf ?? null, kelvin: lamp.kelvin ?? null
+    };
+    return putLamp(update(design, "light", id, fields), id, spot);
+}
+
+/** A longer or shorter lamp of the same kind, which uses more or less power for it. */
+export function setLampLength(design, id, length) {
+    const light = design.lights.find(one => one.id === id);
+    if (!light)
+        return design;
+    const watts = light.watts === null ? null : Math.max(1, Math.round(light.watts * length / light.length));
+    return putLamp(update(design, "light", id, { length, watts, ppf: null, model: null }), id, spotOf(design, light));
 }
 
 /** A lamp over every shelf and over the bottom, in place of the lamps there are. */
@@ -119,7 +157,7 @@ export const lampOnEachShelf = design => ["top", ...design.shelves.map(shelf => 
 export const lampsInCorners = design => ["front-left", "front-right"]
     .reduce((made, spot) => addLamp(made, spot, { hours: hoursOf(design) }).design, { ...design, lights: [] });
 
-const hoursOf = design => design.lights[0]?.hours ?? 12;
+const hoursOf = design => design.lights[0]?.hours ?? 14;
 
 // --- Fans ---
 
@@ -148,11 +186,14 @@ export function putFan(design, id, spot) {
 
 /**
  * The light of a day over a shelf, or over the bottom when the id is null: the band of each cell, the share of each
- * band, the band most of it has, and the band at the left, in the middle and at the right.
+ * band, the band most of it has, the band at the left, in the middle and at the right, and its mean in mol.
+ *
+ * It is worked out in this many cells, and each is split into finer ones in between, so the edges of the light are
+ * drawn as the curves they are.
  */
-export function shelfSuits(field, design, id, { columns = 18, rows = 6 } = {}) {
-    const { cells } = shelfLight(field, design, id, { columns, rows });
-    const mol = cells.flatMap(row => row.map(cell => cell.day)), bands = mol.map(bandOf);
+export function shelfSuits(field, design, id, { columns: across = 18, rows: deep = 6, finer = 4 } = {}) {
+    const { cells } = shelfLight(field, design, id, { columns: across, rows: deep });
+    const columns = across * finer, rows = deep * finer, mol = finerCells(cells.map(row => row.map(cell => cell.day)), columns, rows), bands = mol.map(bandOf);
     const share = [0, 1, 2, 3, 4].map(band => bands.filter(one => one === band).length / bands.length);
     const third = columns / 3;
     const mean = from => {
@@ -161,13 +202,37 @@ export function shelfSuits(field, design, id, { columns = 18, rows = 6 } = {}) {
     };
     return {
         id, columns, rows, bands, share, most: share.indexOf(Math.max(...share)), parts: [mean(0), mean(third), mean(2 * third)],
-        across: Array.from({ length: columns }, (_, c) => bandOf(cells.reduce((sum, row) => sum + row[c].day, 0) / rows)),
+        mean: mol.reduce((sum, one) => sum + one, 0) / mol.length,
+        across: Array.from({ length: columns }, (_, c) => bandOf(Array.from({ length: rows }, (_, r) => mol[r * columns + c]).reduce((sum, one) => sum + one, 0) / rows)),
         room: Math.max(0, ceilingOver(design, id) - floorOf(design, id))
     };
 }
 
+// Values between the middles of the cells, straight from one to the next
+function finerCells(cells, columns, rows) {
+    const place = (at, many, all) => {
+        const exact = clamp((at + 0.5) * all / many - 0.5, 0, all - 1), low = Math.min(Math.floor(exact), Math.max(0, all - 2));
+        return [low, Math.min(low + 1, all - 1), exact - low];
+    };
+    const over = Array.from({ length: columns }, (_, c) => place(c, columns, cells[0].length));
+    return Array.from({ length: rows }, (_, r) => {
+        const [low, high, up] = place(r, rows, cells.length);
+        return over.map(([left, right, part]) => {
+            const near = cells[low][left] * (1 - part) + cells[low][right] * part, far = cells[high][left] * (1 - part) + cells[high][right] * part;
+            return near * (1 - up) + far * up;
+        });
+    }).flat();
+}
+
 /** Where everything can stand, from the highest shelf to the bottom of the cabinet. */
 export const levels = design => [...design.shelves.map(shelf => shelf.id).reverse(), null];
+
+/** How much room a pot and its plant have over a shelf, under the lamps that hang there. */
+export function plantRoom(design, id) {
+    const over = design.shelves.find(shelf => shelf.z > floorOf(design, id))?.id ?? null;
+    const lamps = design.lights.filter(light => light.mount === "under" && light.shelf === over).map(light => light.drop + 2);
+    return Math.max(0, ceilingOver(design, id) - floorOf(design, id) - Math.max(0, ...lamps));
+}
 
 /** How high a shelf can go without passing the ones beside it. */
 export function shelfRange(design, id) {

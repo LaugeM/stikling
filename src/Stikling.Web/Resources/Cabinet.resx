@@ -1,0 +1,743 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Plant cabinet</value>
+    <comment>Title of the plant cabinet planner, in the browser tab, the menu and as its heading. A free tool where people draw a glass cabinet for plants with shelves, lamps and fans.</comment>
+  </data>
+  <data name="Lead" xml:space="preserve">
+    <value>Draw a cabinet for your plants, and see how much light each shelf gets.</value>
+    <comment>The line under the heading.</comment>
+  </data>
+  <data name="NeedsScript" xml:space="preserve">
+    <value>The planner needs JavaScript and a browser from the last few years.</value>
+    <comment>Shown when the page's script doesn't start.</comment>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>How it is drawn</value>
+    <comment>Read out by screen readers for the choice between Model, Sizes and Lifelike.</comment>
+  </data>
+  <data name="LookModel" xml:space="preserve">
+    <value>Model</value>
+    <comment>The cabinet in 3D with thin outlines. Short, since three of these share a row on a phone.</comment>
+  </data>
+  <data name="LookSizes" xml:space="preserve">
+    <value>Sizes</value>
+    <comment>The cabinet from the front with its measurements.</comment>
+  </data>
+  <data name="LookReal" xml:space="preserve">
+    <value>Lifelike</value>
+    <comment>The cabinet in 3D with wood grain and shadows.</comment>
+  </data>
+  <data name="Drawing" xml:space="preserve">
+    <value>The cabinet</value>
+    <comment>Read out by screen readers for the drawing.</comment>
+  </data>
+  <data name="DrawingHow" xml:space="preserve">
+    <value>Pull to turn the cabinet. Everything can also be changed under it.</value>
+    <comment>Read out by screen readers for the drawing in 3D.</comment>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Getting the drawing …</value>
+    <comment>Shown while the drawing in 3D is fetched.</comment>
+  </data>
+  <data name="NoModel" xml:space="preserve">
+    <value>Your browser can't show the cabinet in 3D, so it is drawn with its sizes.</value>
+    <comment>Shown when the browser can't draw in 3D.</comment>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Read out by screen readers for a button with a picture.</comment>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Do it again</value>
+    <comment>Read out by screen readers for the button that takes back an undo.</comment>
+  </data>
+  <data name="TurnLeft" xml:space="preserve">
+    <value>Turn the cabinet to the left</value>
+    <comment>Read out by screen readers for a button with a picture.</comment>
+  </data>
+  <data name="TurnRight" xml:space="preserve">
+    <value>Turn the cabinet to the right</value>
+    <comment>Read out by screen readers for a button with a picture.</comment>
+  </data>
+  <data name="OpenDoors" xml:space="preserve">
+    <value>Open doors</value>
+    <comment>Button under the drawing. It stays pressed while the doors are drawn open.</comment>
+  </data>
+  <data name="ShowLight" xml:space="preserve">
+    <value>Light</value>
+    <comment>Button under the drawing. It stays pressed while the light on each shelf is drawn in colors.</comment>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>What to change</value>
+    <comment>Read out by screen readers for the row of tabs.</comment>
+  </data>
+  <data name="TabCabinet" xml:space="preserve">
+    <value>Cabinet</value>
+    <comment>Tab. Five of these share a row on a phone, so keep them short.</comment>
+  </data>
+  <data name="TabShelves" xml:space="preserve">
+    <value>Shelves</value>
+    <comment>Tab.</comment>
+  </data>
+  <data name="TabLamps" xml:space="preserve">
+    <value>Lamps</value>
+    <comment>Tab.</comment>
+  </data>
+  <data name="TabAir" xml:space="preserve">
+    <value>Air</value>
+    <comment>Tab about fans and power.</comment>
+  </data>
+  <data name="TabCheck" xml:space="preserve">
+    <value>Check</value>
+    <comment>Tab with what is worth looking at in the cabinet. A number is shown after it.</comment>
+  </data>
+  <data name="Which" xml:space="preserve">
+    <value>Cabinet</value>
+    <comment>Label of the choice of cabinet.</comment>
+  </data>
+  <data name="OwnCabinet" xml:space="preserve">
+    <value>My own</value>
+    <comment>A cabinet that isn't one of the models.</comment>
+  </data>
+  <data name="Models" xml:space="preserve">
+    <value>Models</value>
+    <comment>Heading in a choice, over models by name.</comment>
+  </data>
+  <data name="Outside" xml:space="preserve">
+    <value>Outside</value>
+    <comment>Heading over three boxes with the width, depth and height of the cabinet.</comment>
+  </data>
+  <data name="Inside" xml:space="preserve">
+    <value>Inside</value>
+    <comment>Heading over three boxes with the width, depth and height inside the cabinet.</comment>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Width</value>
+    <comment>Label of a box for a length.</comment>
+  </data>
+  <data name="Depth" xml:space="preserve">
+    <value>Depth</value>
+    <comment>Label of a box for a length.</comment>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>Height</value>
+    <comment>Label of a box for a length.</comment>
+  </data>
+  <data name="KnowInside" xml:space="preserve">
+    <value>I have measured inside</value>
+    <comment>Tick box. When it is on, the three boxes for the size inside are shown.</comment>
+  </data>
+  <data name="Unit" xml:space="preserve">
+    <value>Unit of length</value>
+    <comment>Label of the choice between cm and inches.</comment>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Material and color</value>
+    <comment>Heading over a row of colors to pick from.</comment>
+  </data>
+  <data name="FinishTeak" xml:space="preserve">
+    <value>Teak</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishOak" xml:space="preserve">
+    <value>Oak</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishPine" xml:space="preserve">
+    <value>Pine</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishWalnut" xml:space="preserve">
+    <value>Walnut</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>A white cabinet.</comment>
+  </data>
+  <data name="FinishBlackMetal" xml:space="preserve">
+    <value>Black metal</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishGreyMetal" xml:space="preserve">
+    <value>Grey metal</value>
+    <comment>A material to choose for the cabinet.</comment>
+  </data>
+  <data name="FinishOtherDark" xml:space="preserve">
+    <value>Dark</value>
+    <comment>A cabinet in a dark color, made of something else than wood and metal.</comment>
+  </data>
+  <data name="OwnColor" xml:space="preserve">
+    <value>Own color</value>
+    <comment>Label of a box that picks any color for the cabinet.</comment>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+    <comment>Label of the choice of what the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackWood" xml:space="preserve">
+    <value>Wood</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackMirror" xml:space="preserve">
+    <value>Mirror</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackMetal" xml:space="preserve">
+    <value>Metal</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackGlass" xml:space="preserve">
+    <value>Glass</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="BackOther" xml:space="preserve">
+    <value>Something else</value>
+    <comment>What the back of the cabinet is made of.</comment>
+  </data>
+  <data name="GlassIn" xml:space="preserve">
+    <value>Glass in</value>
+    <comment>Heading over tick boxes for the sides of the cabinet that are glass: Front, Left side, Right side and Top.</comment>
+  </data>
+  <data name="GlassFront" xml:space="preserve">
+    <value>Front</value>
+    <comment>The front of the cabinet, after the heading Glass in.</comment>
+  </data>
+  <data name="GlassLeft" xml:space="preserve">
+    <value>Left side</value>
+    <comment>A side of the cabinet, after the heading Glass in.</comment>
+  </data>
+  <data name="GlassRight" xml:space="preserve">
+    <value>Right side</value>
+    <comment>A side of the cabinet, after the heading Glass in.</comment>
+  </data>
+  <data name="GlassTop" xml:space="preserve">
+    <value>Top</value>
+    <comment>The top of the cabinet, after the heading Glass in.</comment>
+  </data>
+  <data name="Doors" xml:space="preserve">
+    <value>Doors</value>
+    <comment>Label of the choice of how many doors the cabinet has.</comment>
+  </data>
+  <data name="NoDoors" xml:space="preserve">
+    <value>None</value>
+    <comment>The cabinet has no doors and stands open.</comment>
+  </data>
+  <data name="Legs" xml:space="preserve">
+    <value>Legs</value>
+    <comment>Label of the box for how high the legs of the cabinet are.</comment>
+  </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>Start over</value>
+    <comment>Button. It puts the first cabinet back, and Undo takes that back.</comment>
+  </data>
+  <data name="ShelfNumber" xml:space="preserve">
+    <value>Shelf {0}</value>
+    <comment>{0} is the number of the shelf, counted from the top.</comment>
+  </data>
+  <data name="Floor" xml:space="preserve">
+    <value>The bottom</value>
+    <comment>The floor inside the cabinet, where plants can stand too.</comment>
+  </data>
+  <data name="AddShelf" xml:space="preserve">
+    <value>Add a shelf</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Spread" xml:space="preserve">
+    <value>Spread evenly</value>
+    <comment>Button. It moves the shelves so that there is the same room over each.</comment>
+  </data>
+  <data name="ShelfHeight" xml:space="preserve">
+    <value>Height over the bottom</value>
+    <comment>Label of the slider and the box for how high a shelf is.</comment>
+  </data>
+  <data name="ShelfKind" xml:space="preserve">
+    <value>Shelf of</value>
+    <comment>Label of the choice of what the shelf is made of: glass, acrylic, wire, metal or wood.</comment>
+  </data>
+  <data name="KindGlass" xml:space="preserve">
+    <value>Glass</value>
+    <comment>What a shelf is made of.</comment>
+  </data>
+  <data name="KindAcrylic" xml:space="preserve">
+    <value>Acrylic</value>
+    <comment>What a shelf is made of.</comment>
+  </data>
+  <data name="KindWire" xml:space="preserve">
+    <value>Wire</value>
+    <comment>A shelf made of metal wire with gaps between.</comment>
+  </data>
+  <data name="KindMetal" xml:space="preserve">
+    <value>Metal</value>
+    <comment>What a shelf is made of.</comment>
+  </data>
+  <data name="KindWood" xml:space="preserve">
+    <value>Wood</value>
+    <comment>What a shelf is made of.</comment>
+  </data>
+  <data name="GapBack" xml:space="preserve">
+    <value>Gap at the back</value>
+    <comment>Label of the box for how far the shelf is from the back of the cabinet.</comment>
+  </data>
+  <data name="GapFront" xml:space="preserve">
+    <value>Gap at the front</value>
+    <comment>Label of the box for how far the shelf is from the front of the cabinet.</comment>
+  </data>
+  <data name="RoomFor" xml:space="preserve">
+    <value>{0} for pot and plant</value>
+    <comment>How much room there is over a shelf. {0} is a length with its unit, like 34 cm.</comment>
+  </data>
+  <data name="AllOver" xml:space="preserve">
+    <value>{0} on the whole shelf</value>
+    <comment>{0} is a kind of light, like medium light. The first letter is made large.</comment>
+  </data>
+  <data name="ThreeParts" xml:space="preserve">
+    <value>{0} at the left, {1} in the middle and {2} at the right</value>
+    <comment>How the light is spread over a shelf. Each is a kind of light, like medium light. The first letter is made large.</comment>
+  </data>
+  <data name="Between" xml:space="preserve">
+    <value>{0} to {1}</value>
+    <comment>On the drawing, over a shelf. {0} and {1} are the darkest and the brightest light on it, like Low to Bright light.</comment>
+  </data>
+  <data name="Suited" xml:space="preserve">
+    <value>Suits: {0}</value>
+    <comment>{0} is a list of plants with a small first letter, like green house plants.</comment>
+  </data>
+  <data name="MoreLight" xml:space="preserve">
+    <value>Cuttings need about {0} times as much light.</value>
+    <comment>After what a shelf suits, when it has less light than cuttings like. {0} is a number like 1.5 or 3.</comment>
+  </data>
+  <data name="MoreFar" xml:space="preserve">
+    <value>Cuttings need much more light.</value>
+    <comment>The same when it is more than nine times.</comment>
+  </data>
+  <data name="NoLampsYet" xml:space="preserve">
+    <value>No lamps yet, so only the light of the room comes in.</value>
+    <comment>Shown for a shelf in a cabinet without lamps, and over the empty list of lamps.</comment>
+  </data>
+  <data name="LampNumber" xml:space="preserve">
+    <value>Lamp {0}</value>
+    <comment>{0} is the number of the lamp.</comment>
+  </data>
+  <data name="OnEachShelf" xml:space="preserve">
+    <value>One over each shelf</value>
+    <comment>Button that puts a lamp over every shelf in place of the lamps there are.</comment>
+  </data>
+  <data name="InCorners" xml:space="preserve">
+    <value>Two in the front corners</value>
+    <comment>Button that puts a tall lamp in each front corner in place of the lamps there are.</comment>
+  </data>
+  <data name="QuickLamps" xml:space="preserve">
+    <value>Set up the lamps for me</value>
+    <comment>Heading over the two buttons One over each shelf and Two in the front corners.</comment>
+  </data>
+  <data name="AddLamp" xml:space="preserve">
+    <value>Add a lamp</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="LampKind" xml:space="preserve">
+    <value>Lamp</value>
+    <comment>Label of the choice of lamp.</comment>
+  </data>
+  <data name="Ordinary" xml:space="preserve">
+    <value>Ordinary</value>
+    <comment>Heading in the choice of lamp, over lamps without a model.</comment>
+  </data>
+  <data name="Bar" xml:space="preserve">
+    <value>Bar</value>
+    <comment>A long, thin grow light.</comment>
+  </data>
+  <data name="Strip" xml:space="preserve">
+    <value>LED strip</value>
+    <comment>A thin strip of small lights with glue on the back.</comment>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panel</value>
+    <comment>A flat, square grow light.</comment>
+  </data>
+  <data name="Bulb" xml:space="preserve">
+    <value>Bulb</value>
+    <comment>A lamp in the shape of a bulb.</comment>
+  </data>
+  <data name="LampLength" xml:space="preserve">
+    <value>Length</value>
+    <comment>Label of the box for how long the lamp is.</comment>
+  </data>
+  <data name="Watts" xml:space="preserve">
+    <value>Watts</value>
+    <comment>Label of the box for the watts of a lamp or a fan.</comment>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Place</value>
+    <comment>Label of the choice of where a lamp or a fan sits.</comment>
+  </data>
+  <data name="UnderTop" xml:space="preserve">
+    <value>Under the top</value>
+    <comment>A place for a lamp, at the top of the cabinet.</comment>
+  </data>
+  <data name="UnderShelf" xml:space="preserve">
+    <value>Under shelf {0}</value>
+    <comment>A place for a lamp. {0} is the number of the shelf.</comment>
+  </data>
+  <data name="FrontLeft" xml:space="preserve">
+    <value>Front left corner</value>
+    <comment>A place for a lamp that stands up.</comment>
+  </data>
+  <data name="FrontRight" xml:space="preserve">
+    <value>Front right corner</value>
+    <comment>A place for a lamp that stands up.</comment>
+  </data>
+  <data name="BackLeft" xml:space="preserve">
+    <value>Back left corner</value>
+    <comment>A place for a lamp that stands up.</comment>
+  </data>
+  <data name="BackRight" xml:space="preserve">
+    <value>Back right corner</value>
+    <comment>A place for a lamp that stands up.</comment>
+  </data>
+  <data name="OwnPlace" xml:space="preserve">
+    <value>Its own place</value>
+    <comment>A lamp that sits somewhere else than the places in the list.</comment>
+  </data>
+  <data name="HoursOn" xml:space="preserve">
+    <value>Lamps on each day</value>
+    <comment>Label of the slider for how many hours all the lamps are on.</comment>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} hours</value>
+    <comment>{0} is a whole number from 6 to 16.</comment>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>The exact place</value>
+    <comment>Opens the boxes for where a lamp sits.</comment>
+  </data>
+  <data name="FromLeft" xml:space="preserve">
+    <value>From the left</value>
+    <comment>Label of a box for a length: how far the lamp is from the left side.</comment>
+  </data>
+  <data name="FromFront" xml:space="preserve">
+    <value>From the front</value>
+    <comment>Label of a box for a length: how far the lamp is from the front.</comment>
+  </data>
+  <data name="FromFloor" xml:space="preserve">
+    <value>From the bottom</value>
+    <comment>Label of a box for a length: how high the lower end of the lamp is.</comment>
+  </data>
+  <data name="HangsDown" xml:space="preserve">
+    <value>Hangs down</value>
+    <comment>Label of a box for a length: how far the lamp hangs under the shelf over it.</comment>
+  </data>
+  <data name="Output" xml:space="preserve">
+    <value>Light for plants (PPF)</value>
+    <comment>Label of the box for the light a lamp gives in all, in µmol each second. Some makers write it on the lamp or the box.</comment>
+  </data>
+  <data name="OutputHow" xml:space="preserve">
+    <value>Leave it empty if the maker doesn't say. Then the light is guessed from the watts.</value>
+    <comment>Under the box for PPF.</comment>
+  </data>
+  <data name="TurnLamp" xml:space="preserve">
+    <value>Turn the lamp</value>
+    <comment>Button that turns the lamp a quarter.</comment>
+  </data>
+  <data name="FanNumber" xml:space="preserve">
+    <value>Fan {0}</value>
+    <comment>{0} is the number of the fan.</comment>
+  </data>
+  <data name="AddFan" xml:space="preserve">
+    <value>Add a fan</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="FanAtBottom" xml:space="preserve">
+    <value>At the bottom, blows up</value>
+    <comment>A place for a fan.</comment>
+  </data>
+  <data name="FanAtTop" xml:space="preserve">
+    <value>At the top, blows down</value>
+    <comment>A place for a fan.</comment>
+  </data>
+  <data name="FanAtBack" xml:space="preserve">
+    <value>On the back, blows forward</value>
+    <comment>A place for a fan.</comment>
+  </data>
+  <data name="FanSize" xml:space="preserve">
+    <value>Size</value>
+    <comment>Label of the choice of how wide the fan is.</comment>
+  </data>
+  <data name="NoFansYet" xml:space="preserve">
+    <value>No fans yet.</value>
+    <comment>Over the empty list of fans.</comment>
+  </data>
+  <data name="AirHow" xml:space="preserve">
+    <value>A small fan that runs all the time keeps the air moving between the leaves. That helps against leaf diseases.</value>
+    <comment>Over the list of fans.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>Button that takes a shelf, a lamp or a fan away. Undo puts it back.</comment>
+  </data>
+  <data name="RemoveThis" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>Read out by screen readers. {0} is the name of the part, like shelf 2, with a small first letter.</comment>
+  </data>
+  <data name="Lower" xml:space="preserve">
+    <value>Lower</value>
+    <comment>Read out by screen readers for the minus button beside the height of a shelf.</comment>
+  </data>
+  <data name="Higher" xml:space="preserve">
+    <value>Higher</value>
+    <comment>Read out by screen readers for the plus button beside the height of a shelf.</comment>
+  </data>
+  <data name="PowerTitle" xml:space="preserve">
+    <value>Power</value>
+    <comment>Heading.</comment>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>{0} kWh a month</value>
+    <comment>{0} is a number. What the lamps and the fans use together.</comment>
+  </data>
+  <data name="Price" xml:space="preserve">
+    <value>Your price for a kWh</value>
+    <comment>Label of a box for a price, in any money.</comment>
+  </data>
+  <data name="Cost" xml:space="preserve">
+    <value>About {0} a month</value>
+    <comment>{0} is a price in the money the person typed, without its name.</comment>
+  </data>
+  <data name="CheckNone" xml:space="preserve">
+    <value>Nothing to look at.</value>
+    <comment>Shown when the check finds nothing.</comment>
+  </data>
+  <data name="CheckHow" xml:space="preserve">
+    <value>This is what the drawing can tell. It can't see the sockets, the floor or how strong the cabinet is.</value>
+    <comment>Under the list of what is worth looking at.</comment>
+  </data>
+  <data name="LevelStop" xml:space="preserve">
+    <value>Important</value>
+    <comment>How much a line in the check matters: the most.</comment>
+  </data>
+  <data name="LevelLook" xml:space="preserve">
+    <value>Look at this</value>
+    <comment>How much a line in the check matters: in the middle.</comment>
+  </data>
+  <data name="LevelTip" xml:space="preserve">
+    <value>Good to know</value>
+    <comment>How much a line in the check matters: the least.</comment>
+  </data>
+  <data name="CabinetFixToWall" xml:space="preserve">
+    <value>The cabinet must be fixed to the wall</value>
+    <comment>Heading of a line in the check, for a tall cabinet that isn't deep.</comment>
+  </data>
+  <data name="CabinetFixToWallWhy" xml:space="preserve">
+    <value>It is tall compared to how deep it is, so it can tip over when a door is opened or someone pulls at a shelf. Use the fittings that came with it, or two brackets at the top.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="CabinetCords" xml:space="preserve">
+    <value>Keep plugs and water apart</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="CabinetCordsWhy" xml:space="preserve">
+    <value>Water runs down along a cord. Let each cord hang in a bow under the plug before it goes up, and keep plugs and power strips outside the cabinet. Use lamps that are made for damp places.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="CabinetDampWood" xml:space="preserve">
+    <value>Wood needs protection from damp</value>
+    <comment>Heading of a line in the check, for a cabinet or a shelf of wood.</comment>
+  </data>
+  <data name="CabinetDampWoodWhy" xml:space="preserve">
+    <value>Wood swells when the air is damp for a long time. Oil or varnish it inside before the plants move in, put saucers under the pots, and wipe up water.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="CabinetNotMeasured" xml:space="preserve">
+    <value>The size inside is a guess</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="CabinetNotMeasuredWhy" xml:space="preserve">
+    <value>Measure inside before you buy lamps and shelves. Then write it under Cabinet.</value>
+    <comment>The reason and what to do. Cabinet is the name of the tab.</comment>
+  </data>
+  <data name="ShelfOverlaps" xml:space="preserve">
+    <value>Two shelves are in the same place</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="ShelfOverlapsWhy" xml:space="preserve">
+    <value>Move one of them up or down.</value>
+    <comment>What to do.</comment>
+  </data>
+  <data name="ShelfOutside" xml:space="preserve">
+    <value>A shelf is higher than the cabinet</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="ShelfOutsideWhy" xml:space="preserve">
+    <value>Move it down.</value>
+    <comment>What to do.</comment>
+  </data>
+  <data name="LightNone" xml:space="preserve">
+    <value>There are no lamps</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="LightNoneWhy" xml:space="preserve">
+    <value>Then the plants only have the light of the room. A cabinet that isn't right at a window needs lamps.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="LightOutputUnknown" xml:space="preserve">
+    <value>A lamp has no watts</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="LightOutputUnknownWhy" xml:space="preserve">
+    <value>Its light can't be counted before you write its watts.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="LightOutputGuessed" xml:space="preserve">
+    <value>The light is guessed from the watts</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="LightOutputGuessedWhy" xml:space="preserve">
+    <value>Two lamps with the same watts can give very different light. Measure at the leaves when you have the lamp, or write its PPF if the maker says it.</value>
+    <comment>The reason and what to do. PPF is the light a lamp gives in all.</comment>
+  </data>
+  <data name="LightTooLong" xml:space="preserve">
+    <value>A lamp is too long for its place</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="LightTooLongWhy" xml:space="preserve">
+    <value>It is {0}, and there is room for {1}. Choose a shorter one or another place.</value>
+    <comment>{0} and {1} are lengths with their unit.</comment>
+  </data>
+  <data name="LightLongDay" xml:space="preserve">
+    <value>The lamps are on for a long time</value>
+    <comment>Heading of a line in the check.</comment>
+  </data>
+  <data name="LightLongDayWhy" xml:space="preserve">
+    <value>Most plants need darkness too. Keep it at 16 hours or less.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="AirNoFan" xml:space="preserve">
+    <value>Nothing moves the air</value>
+    <comment>Heading of a line in the check, for a cabinet with doors and no fan.</comment>
+  </data>
+  <data name="AirNoFanWhy" xml:space="preserve">
+    <value>Behind closed doors the air stands still, and damp stays on the leaves. Add a small fan, or leave a door open now and then.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="AirShelfShutsOff" xml:space="preserve">
+    <value>A shelf closes off the air</value>
+    <comment>Heading of a line in the check, for a shelf that fills the cabinet from front to back.</comment>
+  </data>
+  <data name="AirShelfShutsOffWhy" xml:space="preserve">
+    <value>It goes from the back to the front without a gap, so the air can't move past it. Leave a few centimeters at the back, or use a wire shelf.</value>
+    <comment>The reason and what to do.</comment>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Keep and share</value>
+    <comment>Heading over the buttons Copy link and Save picture.</comment>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name of the cabinet</value>
+    <comment>Label of a box. The name is written on the saved picture.</comment>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy link</value>
+    <comment>Button. The link opens the same cabinet.</comment>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save picture</value>
+    <comment>Button. It saves the drawing with its sizes and light as a picture.</comment>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>The link is copied. Anyone who opens it gets the cabinet as their own to change.</value>
+    <comment>Shown after Copy link.</comment>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>The link couldn't be copied. It is in the address bar.</value>
+    <comment>Shown when Copy link fails.</comment>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>The picture is saved.</value>
+    <comment>Shown after Save picture.</comment>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>The picture couldn't be saved.</value>
+    <comment>Shown when Save picture fails.</comment>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>The cabinet stays in this browser until you draw another. Copy the link to keep it for good.</value>
+    <comment>Under the buttons.</comment>
+  </data>
+  <data name="FromLink" xml:space="preserve">
+    <value>This cabinet is from a link. Your own is still here.</value>
+    <comment>Shown when someone who has drawn a cabinet opens a link with another.</comment>
+  </data>
+  <data name="OpenOwn" xml:space="preserve">
+    <value>Open my own</value>
+    <comment>Button beside the line about a cabinet from a link.</comment>
+  </data>
+  <data name="Newer" xml:space="preserve">
+    <value>This cabinet was drawn in a newer version of Stikling, so some of it may be missing here.</value>
+    <comment>Shown when a link holds something this version doesn't know.</comment>
+  </data>
+  <data name="BadLink" xml:space="preserve">
+    <value>The link couldn't be read, so this is a new cabinet.</value>
+    <comment>Shown when a link is broken.</comment>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>plant-cabinet.png</value>
+    <comment>Name of the saved picture. Keep .png, and use no spaces.</comment>
+  </data>
+  <data name="Rough" xml:space="preserve">
+    <value>The light is a rough guess for the lamps alone.</value>
+    <comment>Under the drawing in the saved picture.</comment>
+  </data>
+  <data name="HowTitle" xml:space="preserve">
+    <value>How it is worked out</value>
+    <comment>Opens the explanation.</comment>
+  </data>
+  <data name="How1" xml:space="preserve">
+    <value>The light on each shelf is a rough guess of what the lamps give in a day, without daylight. A real lamp can give a third more or less, so measure at the leaves if you can. It is counted 15 cm over the shelf, or halfway up where there is less room.</value>
+    <comment>Part of the explanation.</comment>
+  </data>
+  <data name="How2" xml:space="preserve">
+    <value>Walls throw some light back, and shelves of glass, acrylic and wire let most of it through. What each kind of light suits is from {0}.</value>
+    <comment>Part of the explanation. {0} is a link to Iowa State University.</comment>
+  </data>
+  <data name="How3" xml:space="preserve">
+    <value>The models are named so you can find your own. Stikling isn't connected to the makers.</value>
+    <comment>Part of the explanation.</comment>
+  </data>
+  <data name="LightMapLink" xml:space="preserve">
+    <value>See one lamp up close in Light map</value>
+    <comment>Link to the Light map page.</comment>
+  </data>
+  <data name="FromStikling" xml:space="preserve">
+    <value>The planner is a part of {0}, a free app for keeping track of house plants and cuttings.</value>
+    <comment>On the plain page outside the app. {0} is a link with the name Stikling.</comment>
+  </data>
+  <data name="LinkFromMap" xml:space="preserve">
+    <value>Draw the whole cabinet</value>
+    <comment>Link on the Light map page to the plant cabinet planner.</comment>
+  </data>
+  <data name="StaticTitle" xml:space="preserve">
+    <value>Plant cabinet planner: shelves, lamps and light</value>
+    <comment>Title of the page in search results.</comment>
+  </data>
+  <data name="StaticDescription" xml:space="preserve">
+    <value>Draw a greenhouse cabinet with your own sizes, or start from an IKEA cabinet. Place shelves, grow lights and fans, and see how much light each shelf gets. Free, without an account.</value>
+    <comment>Description of the page in search results. At most about 160 letters are shown.</comment>
+  </data>
+</root>

@@ -8,15 +8,16 @@ const n = value => Math.round(value * 100) / 100;
 
 /**
  * Gives the markup and the box it fills. suits is what shelfSuits says about each level. words.light gives the lines
- * to write over a shelf, words.length a measurement with its unit, and words.name what a part is called.
+ * to write over a shelf, words.length a measurement with its unit, and words.name what a part is called. least is the
+ * smallest letters that can be read, in centimetres of the drawing.
  */
-export function drawFront(design, { suits = [], selected = null, words }) {
+export function drawFront(design, { suits = [], selected = null, words, least = 3.2 }) {
     const { inside: { w, h }, outside, legs, material } = design.cabinet;
     // The legs are a part of the height, and the walls share what is left around the inside
     const wall = Math.max(1, (outside.w - w) / 2), W = w + 2 * wall;
     const H = Math.max(outside.h, h + legs + 2), body = H - legs, thick = Math.max(1, (body - h) / 2);
     const floor = body - thick, X = wall;
-    const size = Math.max(3.2, Math.min(5, W / 17)), gap = size * 2.4;
+    const size = Math.max(least, Math.min(5, W / 17)), gap = size * 2.4;
     const text = (x, y, value, kind = "", turned = false) => `<text class="cp-text ${kind}" font-size="${n(kind === "cp-strong" ? size * 1.08 : size)}" `
         + `transform="translate(${n(x)} ${n(y)})${turned ? " rotate(-90)" : ""}" dy=".34em">${escape(value)}</text>`;
     const rect = (x, y, wide, high, kind, more = "") => `<rect x="${n(x)}" y="${n(y)}" width="${n(wide)}" height="${n(high)}" class="${kind}" ${more}/>`;

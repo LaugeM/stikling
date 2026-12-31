@@ -117,7 +117,8 @@
        Plants and Propagations lists show one in a pane and keep the width they have (page-full). */
     @media (min-width: 96rem) {
         :root:has(.profile-three):not(:has(.page-full)),
-        :root:has(.profile-two):not(:has(.page-full)) {
+        :root:has(.profile-two):not(:has(.page-full)),
+        :root:has(.cabinet-planner) {
             --pa-column: 96rem;
         }
     }
@@ -2894,7 +2895,7 @@ a.tag-label:hover {
 }
 
 /* A tool uses the room on a wide screen */
-.static-page:has(.light-map) {
+.static-page:has(.light-map, .cabinet-planner) {
     max-width: 76rem;
 }
 

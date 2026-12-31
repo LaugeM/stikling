@@ -51,3 +51,27 @@ export async function fromLink(hash) {
         return null;
     }
 }
+
+// --- The cabinet this browser keeps ---
+
+// The last cabinet someone drew, and the one before when it was from a link. It is only the link of each, so what is
+// kept is read as carefully as a link from a stranger.
+const KEY = "stikling-cabinet";
+
+/** The links that are kept, or none when the browser keeps nothing. */
+export function kept() {
+    try {
+        const { own, before } = JSON.parse(localStorage.getItem(KEY)) ?? {};
+        return { own: typeof own === "string" ? own : null, before: typeof before === "string" ? before : null };
+    } catch {
+        return { own: null, before: null };
+    }
+}
+
+export function keep(links) {
+    try {
+        localStorage.setItem(KEY, JSON.stringify(links));
+    } catch {
+        // A browser that keeps nothing still has the link in the address
+    }
+}

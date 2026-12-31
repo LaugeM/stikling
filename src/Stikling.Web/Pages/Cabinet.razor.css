@@ -1,0 +1,801 @@
+/* The plant cabinet planner. What cabinet-view.js and view-front.js write has no scope of its own, so it is reached
+   with ::deep. The colors of the light are the ones on the light map. */
+.cabinet-planner {
+    --light-0: #87938a;
+    --light-1: #b1b797;
+    --light-2: #ddcd80;
+    --light-3: #f7e07a;
+    --light-4: #fff7cf;
+    --cp-ink: #1d2520;
+    --cp-soft: #5b655e;
+    --cp-hatch: #8d7659;
+    --cp-paper: #fffef8;
+    --cp-room: #ffffff;
+    --cp-pick: #b85c38;
+    --cp-top: var(--pa-header-height);
+    --cp-stage: 21rem;
+    container-type: inline-size;
+}
+
+:root[data-bs-theme="dark"] .cabinet-planner {
+    --light-0: #2b342e;
+    --light-1: #59634a;
+    --light-2: #a09450;
+    --light-3: #dfc45a;
+    --light-4: #ffefa6;
+    --cp-ink: #e6ebe5;
+    --cp-soft: #a9b5ab;
+    --cp-hatch: #a58c6a;
+    --cp-paper: #1f2621;
+    --cp-room: #171d19;
+    --cp-pick: #e79a74;
+}
+
+/* The plain page has no header that stays at the top */
+.static-page .cabinet-planner {
+    --cp-top: 0px;
+}
+
+.cp-lead {
+    max-width: 65ch;
+    margin-bottom: 1rem;
+}
+
+.cp-notice {
+    max-width: 65ch;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+}
+
+.cp-notice .btn {
+    vertical-align: baseline;
+}
+
+.cabinet-planner h2 {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.cabinet-planner ::deep .cp-quiet {
+    max-width: 65ch;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep svg:not(.cp-front) {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The drawing. On a phone it stays in view while everything under it is changed. */
+.cp-main {
+    display: grid;
+    gap: 0.75rem 2.5rem;
+}
+
+.cp-main > * {
+    min-width: 0;
+}
+
+.cp-view {
+    background: var(--pa-bg);
+}
+
+.cp-bar,
+.cp-turns {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.cp-bar .segmented {
+    flex: 1;
+    max-width: 22rem;
+    margin-right: auto;
+}
+
+.cp-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--pa-text);
+}
+
+.cp-icon:disabled {
+    border-color: transparent;
+    opacity: 0.35;
+}
+
+.cp-stage {
+    position: relative;
+    margin-block: 0.375rem;
+}
+
+.cp-model,
+.cp-front {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.cp-front {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cp-model[hidden],
+.cp-front[hidden],
+.cp-loading[hidden] {
+    display: none;
+}
+
+/* The row keeps its room, so the page stays where it is when the look changes */
+.cp-flat .cp-turns {
+    visibility: hidden;
+}
+
+.cp-model {
+    cursor: grab;
+}
+
+.cp-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--pa-muted);
+}
+
+.cp-turns {
+    justify-content: center;
+}
+
+.cp-toggle {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--pa-border);
+    color: var(--pa-text);
+    font-size: 0.875rem;
+}
+
+.cp-toggle[hidden] {
+    display: none;
+}
+
+.cp-toggle[aria-pressed="true"] {
+    border-color: var(--pa-green);
+    color: var(--pa-green-dark);
+    background: var(--pa-green-soft);
+    font-weight: 600;
+}
+
+/* The tabs */
+.cp-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--pa-border);
+    background: var(--pa-bg);
+}
+
+.cp-tabs button {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    margin-bottom: -1px;
+    padding: 0 0.375rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--pa-muted);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+}
+
+.cp-tabs button[aria-selected="true"] {
+    border-color: var(--pa-green);
+    color: var(--pa-text);
+    font-weight: 600;
+}
+
+.cp-tabs span:not(:empty) {
+    display: inline-block;
+    min-width: 1.375rem;
+    margin-left: 0.3125rem;
+    padding-inline: 0.3125rem;
+    border-radius: 999px;
+    background: var(--pa-border);
+    color: var(--pa-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.375rem;
+    text-align: center;
+}
+
+.cp-panel {
+    padding-block: 1rem;
+}
+
+.cp-panel[hidden] {
+    display: none;
+}
+
+/* Boxes and choices */
+.cabinet-planner ::deep .cp-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.625rem;
+}
+
+.cabinet-planner ::deep .cp-field {
+    flex: 1 1 8.5rem;
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep .cp-field :is(.form-select, .form-control) {
+    min-height: 2.75rem;
+    margin-top: 0.1875rem;
+}
+
+.cabinet-planner ::deep .cp-number {
+    flex: 1 1 6.5rem;
+    max-width: 11rem;
+}
+
+.cabinet-planner ::deep .cp-grow {
+    flex: 2 1 13rem;
+}
+
+.cabinet-planner ::deep .btn:not(.link-action) {
+    min-height: 2.75rem;
+}
+
+.cp-field.cp-unit {
+    flex: 0 1 7rem;
+}
+
+.cp-field.cp-price {
+    display: block;
+    max-width: 13rem;
+    margin-block: 0.75rem 0.5rem;
+}
+
+.cp-group {
+    margin: 1.125rem 0;
+}
+
+.cp-group legend,
+#cp-quick {
+    float: none;
+    width: auto;
+    margin: 0 0 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.cp-group[hidden] {
+    display: none;
+}
+
+.cp-three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.625rem;
+}
+
+.cp-tick {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+}
+
+.cp-tick .form-check-input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+}
+
+.cp-ticks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    column-gap: 0.625rem;
+}
+
+.cp-finishes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.375rem 0.625rem;
+}
+
+.cp-finishes label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+.cp-finishes :is(i, input[type="color"]) {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--pa-muted);
+    border-radius: 0;
+    background: none;
+}
+
+.cp-finishes input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.cp-finishes input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 0;
+}
+
+.cp-finishes label:is(:has(input:checked), .cp-chosen) {
+    border-color: var(--pa-green);
+    background: var(--pa-green-soft);
+    font-weight: 600;
+}
+
+.cp-finishes label:has(:focus-visible) {
+    outline: 2px solid var(--pa-green);
+    outline-offset: 2px;
+}
+
+.cp-over {
+    margin-top: 0.75rem;
+    padding-inline: 0;
+}
+
+/* The lists of shelves, lamps and fans */
+.cp-list,
+.cp-checks {
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cabinet-planner ::deep .cp-row {
+    border-top: 1px solid var(--pa-border);
+    scroll-margin-top: var(--cp-under, 1rem);
+}
+
+.cabinet-planner ::deep .cp-row:last-child {
+    border-bottom: 1px solid var(--pa-border);
+}
+
+.cabinet-planner ::deep .cp-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    color: var(--pa-text);
+    text-align: left;
+}
+
+.cabinet-planner ::deep .cp-head > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.cabinet-planner ::deep .cp-head b {
+    display: block;
+    font-family: var(--pa-font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.cabinet-planner ::deep .cp-head span span {
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep .cp-head svg {
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep .cp-open > .cp-head svg {
+    rotate: 180deg;
+}
+
+.cabinet-planner ::deep .cp-swatch {
+    flex: none;
+    width: 1.625rem;
+    height: 2.125rem;
+    border: 1px solid var(--cp-ink);
+}
+
+.cabinet-planner ::deep .cp-inner {
+    padding-bottom: 1rem;
+}
+
+.cabinet-planner ::deep .cp-inner > * + * {
+    margin-top: 0.75rem;
+}
+
+.cabinet-planner ::deep .cp-inner > .cp-light {
+    max-width: 65ch;
+    margin: 0;
+    font-weight: 600;
+}
+
+.cabinet-planner ::deep .cp-inner > .cp-light + .cp-quiet {
+    margin-top: 0.125rem;
+}
+
+.cabinet-planner ::deep .cp-height label {
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep .cp-height > div {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.cabinet-planner ::deep .cp-height .btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+}
+
+.cabinet-planner ::deep input[type="range"] {
+    flex: 1;
+    min-width: 4rem;
+    height: 2.75rem;
+    margin: 0;
+    accent-color: var(--pa-green);
+}
+
+.cabinet-planner ::deep output {
+    flex: none;
+    min-width: 4.25rem;
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cabinet-planner ::deep .cp-remove {
+    padding-inline: 0;
+    color: var(--pa-alert);
+}
+
+.cabinet-planner ::deep .cp-exact summary {
+    min-height: 2.75rem;
+    padding-block: 0.625rem;
+}
+
+.cabinet-planner ::deep .cp-exact .cp-fields + .cp-fields {
+    margin-top: 0.625rem;
+}
+
+.cp-hours {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 0.75rem;
+}
+
+.cp-hours span {
+    grid-column: 1 / -1;
+    font-weight: 600;
+}
+
+.cp-hours[hidden] {
+    display: none;
+}
+
+.cp-to-map {
+    margin: 1rem 0 0;
+}
+
+.cp-to-map a {
+    display: inline-block;
+    padding-block: 0.625rem;
+}
+
+.cp-power {
+    margin: 0;
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+/* The check */
+.cabinet-planner ::deep .cp-check {
+    max-width: 65ch;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+.cabinet-planner ::deep .cp-check:first-child {
+    border-top: 0;
+}
+
+.cabinet-planner ::deep .cp-check h3 {
+    margin: 0 0 0.125rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.cabinet-planner ::deep .cp-check p {
+    margin: 0;
+}
+
+.cabinet-planner ::deep .cp-check .cp-which {
+    font-weight: 600;
+}
+
+.cabinet-planner ::deep .cp-level {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--pa-muted);
+}
+
+.cabinet-planner ::deep .cp-stop .cp-level {
+    color: var(--pa-alert);
+}
+
+.cp-share {
+    margin-top: 1.5rem;
+}
+
+.cp-share .cp-fields {
+    max-width: 44rem;
+}
+
+.cp-note:empty {
+    display: none;
+}
+
+.cp-note,
+.cp-share .cp-quiet {
+    margin-top: 0.625rem;
+}
+
+.cp-how {
+    max-width: 65ch;
+    margin-top: 1.25rem;
+}
+
+.cp-how summary {
+    min-height: 2.75rem;
+    padding-block: 0.625rem;
+    font-weight: 600;
+}
+
+.cp-from {
+    max-width: 65ch;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+/* Only seen when the script never came, say in an old browser */
+.cp-failed {
+    display: none;
+    animation: cp-late 0s 6s both;
+}
+
+.cabinet-planner:not(.cp-ready) .cp-failed {
+    display: block;
+}
+
+@keyframes cp-late {
+    from {
+        visibility: hidden;
+    }
+
+    to {
+        visibility: visible;
+    }
+}
+
+/* The drawing with sizes: thin lines, hatched wood and flat light */
+.cabinet-planner ::deep .cp-text {
+    font-family: var(--pa-font-display);
+    font-weight: 500;
+    fill: var(--cp-ink);
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.cabinet-planner ::deep .cp-strong {
+    font-weight: 700;
+}
+
+.cabinet-planner ::deep .cp-soft {
+    fill: var(--cp-soft);
+}
+
+.cabinet-planner ::deep :is(.cp-thin, .cp-tick) {
+    fill: none;
+    stroke: var(--cp-soft);
+    stroke-width: 0.25;
+}
+
+.cabinet-planner ::deep .cp-tick {
+    stroke: var(--cp-ink);
+    stroke-width: 0.6;
+}
+
+.cabinet-planner ::deep .cp-hatch {
+    fill: none;
+    stroke: var(--cp-hatch);
+    stroke-width: 0.28;
+}
+
+.cabinet-planner ::deep .cp-board {
+    fill: var(--cp-paper);
+    stroke: var(--cp-ink);
+    stroke-width: 0.4;
+}
+
+.cabinet-planner ::deep .cp-board.cp-wood,
+.cabinet-planner ::deep .cp-shelf.cp-wood {
+    fill: url(#cp-grain);
+}
+
+.cabinet-planner ::deep .cp-room {
+    fill: var(--cp-room);
+    stroke: var(--cp-ink);
+    stroke-width: 0.4;
+}
+
+.cabinet-planner ::deep .cp-reach {
+    fill: transparent;
+}
+
+.cabinet-planner ::deep .cp-shelf {
+    fill: var(--cp-paper);
+    stroke: var(--cp-ink);
+    stroke-width: 0.4;
+}
+
+.cabinet-planner ::deep .cp-handle {
+    fill: var(--cp-paper);
+    stroke: var(--cp-ink);
+    stroke-width: 0.4;
+}
+
+.cabinet-planner ::deep .cp-lamp {
+    fill: var(--light-4);
+    stroke: var(--cp-ink);
+    stroke-width: 0.45;
+}
+
+.cabinet-planner ::deep .cp-fan {
+    fill: var(--cp-paper);
+    stroke: var(--cp-ink);
+    stroke-width: 0.4;
+}
+
+.cabinet-planner ::deep .cp-blade {
+    fill: none;
+    stroke: var(--cp-ink);
+    stroke-width: 0.35;
+}
+
+.cabinet-planner ::deep .cp-light0 { fill: var(--light-0); }
+.cabinet-planner ::deep .cp-light1 { fill: var(--light-1); }
+.cabinet-planner ::deep .cp-light2 { fill: var(--light-2); }
+.cabinet-planner ::deep .cp-light3 { fill: var(--light-3); }
+.cabinet-planner ::deep .cp-light4 { fill: var(--light-4); }
+
+.cabinet-planner ::deep .cp-part {
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+}
+
+.cabinet-planner ::deep .cp-part:is(.cp-picked, :focus-visible) :is(.cp-shelf, .cp-handle, .cp-lamp, .cp-fan) {
+    stroke: var(--cp-pick);
+    stroke-width: 1;
+}
+
+.cabinet-planner ::deep .cp-part:focus-visible .cp-reach {
+    fill: color-mix(in srgb, var(--cp-pick) 18%, transparent);
+}
+
+.cp-stage {
+    height: var(--cp-stage);
+}
+
+/* A phone held upright has room for the drawing, the tabs and a panel at the same time. The drawing with sizes is for
+   reading and pulling in, so there it is larger and scrolls away. */
+@media (min-height: 40rem) {
+    .cabinet-planner {
+        --cp-stage: clamp(15rem, 34svh, 30rem);
+        --cp-tabs: calc(var(--cp-top) + var(--cp-stage) + 6.5rem);
+        --cp-under: calc(var(--cp-tabs) + 3rem);
+    }
+
+    .cabinet-planner.cp-flat {
+        --cp-stage: 58svh;
+        --cp-tabs: var(--cp-top);
+    }
+
+    .cp-view {
+        position: sticky;
+        top: var(--cp-top);
+        z-index: 2;
+        padding-block: 0.125rem;
+    }
+
+    .cp-flat .cp-view {
+        position: static;
+    }
+
+    .cp-tabs {
+        position: sticky;
+        top: var(--cp-tabs);
+        z-index: 1;
+    }
+}
+
+@container (min-width: 46rem) {
+    .cp-main {
+        grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 1fr);
+    }
+
+    .cp-main > .cp-view {
+        position: sticky;
+        align-self: start;
+        top: calc(var(--cp-top) + 0.5rem);
+    }
+
+    .cp-main .cp-stage {
+        height: clamp(20rem, calc(100svh - 13rem), 52rem);
+    }
+
+    .cp-side > .cp-tabs {
+        top: var(--cp-top);
+    }
+
+    .cp-side {
+        --cp-under: calc(var(--cp-top) + 3.5rem);
+    }
+}
+
+@container (min-width: 72rem) {
+    .cp-main {
+        grid-template-columns: minmax(0, 1.6fr) minmax(26rem, 1fr);
+    }
+}

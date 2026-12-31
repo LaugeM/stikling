@@ -59,7 +59,8 @@ export async function picture({ root, canvas, svg, bands, title, line, foot, gap
     return await new Promise((done, failed) => out.toBlob(blob => blob ? done(blob) : failed(new Error("No picture")), "image/png"));
 }
 
-async function overlay(svg, width, height) {
+/** An SVG on the page as an image, with the look the stylesheet gives it. */
+export async function overlay(svg, width, height) {
     const copy = svg.cloneNode(true), real = svg.querySelectorAll("*");
     copy.querySelectorAll("*").forEach((part, i) => {
         const look = getComputedStyle(real[i]);

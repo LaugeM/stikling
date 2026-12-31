@@ -1,0 +1,270 @@
+@page "/cabinet"
+@layout WideLayout
+@using System.Globalization
+@using System.Text.Json
+@using Texts = Stikling.Web.Resources.Cabinet
+@inject CabinetView View
+@implements IAsyncDisposable
+@* The plant cabinet planner: a cabinet with its shelves, lamps and fans, and how much light each shelf gets. The site also
+   serves this page as plain HTML to anyone who opens it without having used Stikling (tools/static-pages/render.cs), so
+   it has to work without .NET. Everything that moves is in wwwroot/js/cabinet/cabinet-view.js, which finds the parts by
+   their data-part. Blazor makes the page once and leaves it alone after that. See docs/dev/cabinet.md. *@
+
+<PageTitle>@Texts.PageTitle · Stikling</PageTitle>
+
+<BackLink TopLevel="true" />
+<div class="cabinet-planner" @ref="root" data-texts="@ScriptTexts" data-language="@CultureInfo.CurrentUICulture.Name">
+    <h1>@Texts.PageTitle</h1>
+    <p class="cp-lead">@Texts.Lead</p>
+    <p class="cp-failed">@Texts.NeedsScript</p>
+
+    <p class="cp-notice" data-part="foreign" hidden>@Texts.FromLink <button type="button" class="btn btn-link link-action" data-part="openOwn">@Texts.OpenOwn</button></p>
+    <p class="cp-notice" data-part="badLink" role="status" hidden>@Texts.BadLink</p>
+    <p class="cp-notice" data-part="newer" hidden>@Texts.Newer</p>
+    <p class="cp-notice" data-part="noModel" role="status" hidden>@Texts.NoModel</p>
+
+    <div class="cp-main">
+        <div class="cp-view">
+            <div class="cp-bar">
+                <div class="btn-group segmented" role="group" aria-label="@Texts.Look">
+                    @foreach (var (value, name) in Looks)
+                    {
+                        <input type="radio" class="btn-check" name="cp-look" id="cp-look-@value" value="@value" checked="@(value == "model")" />
+                        <label class="btn btn-outline-primary" for="cp-look-@value">@name</label>
+                    }
+                </div>
+                <button type="button" class="btn cp-icon" data-part="undo" aria-label="@Texts.Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+                <button type="button" class="btn cp-icon" data-part="redo" aria-label="@Texts.Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 20 9.5 15.5 14M20 9.5H10a5.5 5.5 0 0 0 0 11h3" /></svg></button>
+            </div>
+            <div class="cp-stage" data-part="stage">
+                <div class="cp-model" data-part="model" role="img" aria-label="@Texts.Drawing. @Texts.DrawingHow"></div>
+                <svg class="cp-front" data-part="front" role="group" aria-label="@Texts.Drawing" hidden></svg>
+                <p class="cp-loading" data-part="loading" hidden>@Texts.Loading</p>
+            </div>
+            <div class="cp-turns" data-part="turns">
+                <button type="button" class="btn cp-icon" data-part="turnLeft" aria-label="@Texts.TurnLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.8 8 4-3.6 4-8 4M12 13l-3 3 3 3" /></svg></button>
+                <button type="button" class="btn cp-toggle" data-part="openDoors" aria-pressed="false">@Texts.OpenDoors</button>
+                <button type="button" class="btn cp-toggle" data-part="showLight" aria-pressed="true">@Texts.ShowLight</button>
+                <button type="button" class="btn cp-icon" data-part="turnRight" aria-label="@Texts.TurnRight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12c0-2.2-3.6-4-8-4s-8 1.8-8 4 3.6 4 8 4M12 13l3 3-3 3" /></svg></button>
+            </div>
+            <p class="visually-hidden" aria-live="polite" data-part="live"></p>
+        </div>
+
+        <div class="cp-side">
+            <div class="cp-tabs" role="tablist" aria-label="@Texts.Tabs">
+                @foreach (var (value, name) in Tabs)
+                {
+                    <button type="button" role="tab" id="cp-tab-@value" aria-controls="cp-panel-@value" aria-selected="@(value == "cabinet" ? "true" : "false")" data-tab="@value">@name@if (value == "check")
+                        {<span data-part="checkCount"></span>}</button>
+                }
+            </div>
+
+            <section class="cp-panel" role="tabpanel" id="cp-panel-cabinet" aria-labelledby="cp-tab-cabinet" data-part="panel-cabinet">
+                <div class="cp-fields">
+                    <label class="cp-field cp-grow">@Texts.Which
+                        <select class="form-select" data-part="which">
+                            <option value="">@Texts.OwnCabinet</option>
+                            <optgroup label="@Texts.Models" data-part="cabinetModels" hidden></optgroup>
+                        </select>
+                    </label>
+                    <label class="cp-field cp-unit">@Texts.Unit
+                        <select class="form-select" data-part="unit">
+                            <option value="cm">cm</option>
+                            <option value="in">in</option>
+                        </select>
+                    </label>
+                </div>
+                <fieldset class="cp-group">
+                    <legend>@Texts.Outside</legend>
+                    <div class="cp-three">@Box("outside")</div>
+                </fieldset>
+                <label class="cp-tick"><input class="form-check-input" type="checkbox" data-part="knowInside" />@Texts.KnowInside</label>
+                <fieldset class="cp-group" data-part="insideBoxes" hidden>
+                    <legend>@Texts.Inside</legend>
+                    <div class="cp-three">@Box("inside")</div>
+                </fieldset>
+                <fieldset class="cp-group">
+                    <legend>@Texts.Finish</legend>
+                    <div class="cp-finishes">
+                        @foreach (var (value, name, color) in Finishes)
+                        {
+                            <label><input type="radio" class="visually-hidden" name="cp-finish" value="@value" /><i style="background:@color"></i>@name</label>
+                        }
+                        <label data-part="ownColor"><input type="color" data-part="color" value="#a8703f" />@Texts.OwnColor</label>
+                    </div>
+                </fieldset>
+                <fieldset class="cp-group">
+                    <legend>@Texts.GlassIn</legend>
+                    <div class="cp-ticks">
+                        @foreach (var (value, name) in GlassSides)
+                        {
+                            <label class="cp-tick"><input class="form-check-input" type="checkbox" name="cp-glass" value="@value" />@name</label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="cp-fields">
+                    <label class="cp-field cp-grow">@Texts.Back
+                        <select class="form-select" data-part="back">
+                            @foreach (var (value, name) in Backs)
+                            {
+                                <option value="@value">@name</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="cp-field">@Texts.Doors
+                        <select class="form-select" data-part="doors">
+                            <option value="0">@Texts.NoDoors</option>
+                            @for (var doors = 1; doors <= 4; doors++)
+                            {
+                                <option value="@doors">@doors</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="cp-field cp-number">@Texts.Legs
+                        <input class="form-control" type="number" inputmode="decimal" min="0" step="any" data-part="legs" />
+                    </label>
+                </div>
+                <button type="button" class="btn btn-link cp-over" data-part="startOver">@Texts.StartOver</button>
+            </section>
+
+            <section class="cp-panel" role="tabpanel" id="cp-panel-shelves" aria-labelledby="cp-tab-shelves" data-part="panel-shelves" hidden>
+                <div class="cp-fields">
+                    <button type="button" class="btn btn-outline-primary" data-part="addShelf">@Texts.AddShelf</button>
+                    <button type="button" class="btn btn-outline-primary" data-part="spread">@Texts.Spread</button>
+                </div>
+                <ul class="cp-list" data-part="shelves"></ul>
+            </section>
+
+            <section class="cp-panel" role="tabpanel" id="cp-panel-lamps" aria-labelledby="cp-tab-lamps" data-part="panel-lamps" hidden>
+                <div class="cp-group" role="group" aria-labelledby="cp-quick">
+                    <p id="cp-quick">@Texts.QuickLamps</p>
+                    <div class="cp-fields">
+                        <button type="button" class="btn btn-outline-primary" data-part="onEachShelf">@Texts.OnEachShelf</button>
+                        <button type="button" class="btn btn-outline-primary" data-part="inCorners">@Texts.InCorners</button>
+                    </div>
+                </div>
+                <label class="cp-hours" data-part="hoursRow">
+                    <span>@Texts.HoursOn</span>
+                    <input type="range" min="6" max="16" value="12" data-part="hours" />
+                    <output data-part="hoursOut"></output>
+                </label>
+                <p class="cp-quiet" data-part="noLamps" hidden>@Texts.NoLampsYet</p>
+                <ul class="cp-list" data-part="lamps"></ul>
+                <button type="button" class="btn btn-outline-primary cp-add" data-part="addLamp">@Texts.AddLamp</button>
+                <p class="cp-to-map"><a href="light-map">@Texts.LightMapLink</a></p>
+            </section>
+
+            <section class="cp-panel" role="tabpanel" id="cp-panel-air" aria-labelledby="cp-tab-air" data-part="panel-air" hidden>
+                <p class="cp-quiet">@Texts.AirHow</p>
+                <p class="cp-quiet" data-part="noFans" hidden>@Texts.NoFansYet</p>
+                <ul class="cp-list" data-part="fans"></ul>
+                <button type="button" class="btn btn-outline-primary cp-add" data-part="addFan">@Texts.AddFan</button>
+                <h2>@Texts.PowerTitle</h2>
+                <p class="cp-power" data-part="power"></p>
+                <label class="cp-field cp-price">@Texts.Price
+                    <input class="form-control" type="number" inputmode="decimal" min="0" step="any" data-part="price" />
+                </label>
+                <p class="cp-power" data-part="cost"></p>
+            </section>
+
+            <section class="cp-panel" role="tabpanel" id="cp-panel-check" aria-labelledby="cp-tab-check" data-part="panel-check" hidden>
+                <ul class="cp-checks" data-part="checks"></ul>
+                <p class="cp-quiet">@Texts.CheckHow</p>
+            </section>
+        </div>
+    </div>
+
+    <section class="cp-share">
+        <h2>@Texts.ShareTitle</h2>
+        <div class="cp-fields">
+            <label class="cp-field cp-grow">@Texts.NameLabel
+                <input class="form-control" maxlength="80" autocomplete="off" data-part="name" />
+            </label>
+            <button type="button" class="btn btn-outline-primary" data-part="copy">@Texts.Copy</button>
+            <button type="button" class="btn btn-outline-primary" data-part="save">@Texts.Save</button>
+        </div>
+        <p class="cp-note" role="status" data-part="note"></p>
+        <p class="cp-quiet">@Texts.Kept</p>
+    </section>
+
+    <details class="cp-how">
+        <summary>@Texts.HowTitle</summary>
+        <p>@Texts.How1</p>
+        <p>
+            @SourceBefore<a href="https://yardandgarden.extension.iastate.edu/how-to/growing-indoor-plants-under-supplemental-lights/important-considerations-providing-supplemental-light-indoor-plants" target="_blank" rel="noopener">Iowa State University<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>@SourceAfter
+        </p>
+        <p>@Texts.How3</p>
+    </details>
+
+    @if (Standalone)
+    {
+        <p class="cp-from">@FromBefore<a href=".">Stikling</a>@FromAfter</p>
+    }
+
+    @* The pictures on the buttons the script makes *@
+    <div data-part="icons" hidden>
+        <span data-icon="down"><svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronDown</svg></span>
+        <span data-icon="minus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></span>
+        <span data-icon="plus"><svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg></span>
+    </div>
+</div>
+
+@code {
+    /// <summary>The page is served without the app around it, to someone who may not know Stikling.</summary>
+    [Parameter]
+    public bool Standalone { get; set; }
+
+    private ElementReference root;
+    private bool started;
+
+    private static IEnumerable<(string Value, string Name)> Looks =>
+        [("model", Texts.LookModel), ("sizes", Texts.LookSizes), ("real", Texts.LookReal)];
+
+    private static IEnumerable<(string Value, string Name)> Tabs =>
+        [("cabinet", Texts.TabCabinet), ("shelves", Texts.TabShelves), ("lamps", Texts.TabLamps), ("air", Texts.TabAir), ("check", Texts.TabCheck)];
+
+    // The same as FINISHES in planner.js, which a test holds them to
+    private static IEnumerable<(string Value, string Name, string Color)> Finishes =>
+    [
+        ("teak", Texts.FinishTeak, "#a8703f"), ("oak", Texts.FinishOak, "#c9a26d"), ("pine", Texts.FinishPine, "#dfbf8a"),
+        ("walnut", Texts.FinishWalnut, "#6d4a33"), ("white", Texts.FinishWhite, "#f1f0ec"), ("blackMetal", Texts.FinishBlackMetal, "#2f3234"),
+        ("greyMetal", Texts.FinishGreyMetal, "#8b9093"), ("otherDark", Texts.FinishOtherDark, "#3c3a37")
+    ];
+
+    private static IEnumerable<(string Value, string Name)> GlassSides =>
+        [("front", Texts.GlassFront), ("left", Texts.GlassLeft), ("right", Texts.GlassRight), ("top", Texts.GlassTop)];
+
+    private static IEnumerable<(string Value, string Name)> Backs =>
+    [
+        ("wood", Texts.BackWood), ("white", Texts.BackWhite), ("mirror", Texts.BackMirror), ("metal", Texts.BackMetal),
+        ("glass", Texts.BackGlass), ("other", Texts.BackOther)
+    ];
+
+    private static string SourceBefore => Texts.How2.Split("{0}")[0];
+    private static string SourceAfter => Texts.How2.Split("{0}")[1];
+    private static string FromBefore => Texts.FromStikling.Split("{0}")[0];
+    private static string FromAfter => Texts.FromStikling.Split("{0}")[1];
+
+    private static string ScriptTexts => JsonSerializer.Serialize(CabinetView.ScriptTexts());
+
+    // Width, depth and height, for the outside and the inside
+    private RenderFragment Box(string where) =>
+        @<text>
+            <label class="cp-field">@Texts.Width<input class="form-control" type="number" inputmode="decimal" min="5" max="400" step="any" data-part="@(where)W" /></label>
+            <label class="cp-field">@Texts.Depth<input class="form-control" type="number" inputmode="decimal" min="5" max="400" step="any" data-part="@(where)D" /></label>
+            <label class="cp-field">@Texts.Height<input class="form-control" type="number" inputmode="decimal" min="5" max="400" step="any" data-part="@(where)H" /></label>
+        </text>;
+
+    // The script owns what is inside the page from here on, so nothing here may draw it again
+    protected override bool ShouldRender() => !started;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        started = true;
+        await View.StartAsync(root);
+    }
+
+    public async ValueTask DisposeAsync() => await View.StopAsync();
+}
