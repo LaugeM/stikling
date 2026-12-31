@@ -46,19 +46,24 @@ internal fun ColumnScope.FramePhoto(
     var y by rememberSaveable { mutableDoubleStateOf(initial.y) }
     var zoom by rememberSaveable { mutableDoubleStateOf(initial.zoom) }
     var box by remember { mutableStateOf(IntSize.Zero) }
+    var decodedAspect by remember(photo.id) { mutableStateOf<Double?>(null) }
+    val ratio = aspect ?: decodedAspect
     fun move(next: Crop, pan: Offset = Offset.Zero) {
-        val frame = next.moved(box.width, box.height, aspect, pan.x.toDouble(), pan.y.toDouble())
+        val frame = next.moved(box.width, box.height, ratio, pan.x.toDouble(), pan.y.toDouble())
         x = frame.x
         y = frame.y
         zoom = frame.zoom
     }
+    LaunchedEffect(box, ratio) {
+        if (ratio != null) move(Crop(x, y, zoom))
+    }
     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
         photos.Show(photo.copy(crop = Crop(x, y, zoom)), name, Modifier.aspectRatio(1.5f)
-            .onSizeChanged { box = it }.pointerInput(photo.id, aspect) {
+            .onSizeChanged { box = it }.pointerInput(photo.id, ratio) {
                 detectTransformGestures { _, pan, scale, _ ->
                     move(Crop(x, y, (zoom * scale).coerceIn(1.0, 4.0)), pan)
                 }
-            }, large = true)
+            }, large = true, onAspect = { decodedAspect = it })
     }
     Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp)) {
         FlowRow {

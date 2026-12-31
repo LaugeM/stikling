@@ -352,6 +352,22 @@ class AddPhotosScreenTest {
             waitFor("Centre and reset")
         }
         openFrame()
+        waitForHeading("Camera portrait")
+        compose.onNodeWithContentDescription("Camera portrait").performTouchInput {
+            val radius = Offset(width * .12f, 0f)
+            down(0, center - radius)
+            down(1, center + radius)
+            for (step in 1..10) {
+                val spread = radius * (1f + step / 10f)
+                updatePointerTo(0, center - spread)
+                updatePointerTo(1, center + spread)
+                move()
+            }
+            up(1)
+            up(0)
+        }
+        assertTrue(compose.onNodeWithContentDescription("Zoom").fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo].current > 1f)
         compose.onNodeWithContentDescription("Zoom").performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
         waitForHeading("Camera portrait")
         compose.onNodeWithContentDescription("Camera portrait").performTouchInput {

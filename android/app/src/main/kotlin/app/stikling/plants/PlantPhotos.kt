@@ -30,12 +30,12 @@ internal class PagePhotos(private val media: MediaStore, val space: RecordSpace,
         photo: PlantPicture, name: String, modifier: Modifier, large: Boolean = false, crop: Boolean = true,
         shape: Shape = RoundedCornerShape(8.dp),
         /** Says that it is a reference photo, which must not be read out as a photo of [name]. */
-        reference: String? = null, fitted: (@Composable BoxScope.() -> Unit)? = null, open: (() -> Unit)? = null,
+        reference: String? = null, onAspect: ((Double) -> Unit)? = null, fitted: (@Composable BoxScope.() -> Unit)? = null, open: (() -> Unit)? = null,
     ) {
         val label = stringResource(if (reference == null) R.string.plant_page_photo_open else R.string.plant_page_reference_open)
         LocalPhoto(media, space, photo.copy(description = photo.description ?: reference), name,
             if (open == null) modifier else modifier.clickable(onClickLabel = label, role = Role.Button, onClick = open),
-            large, crop, shape, fetchFull, fitted = fitted)
+            large, crop, shape, fetchFull, onAspect = onAspect, fitted = fitted)
     }
 
     /** "16 June · The whole plant by the window". */

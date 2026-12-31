@@ -297,6 +297,10 @@ class PhotoAlbumTest {
         val aspect = album.details(id(2)).aspect
         assertEquals(.5, aspect)
         // The portrait fills the 300 by 200 preview at 300 by 600.
+        val opened = Crop(x = 0.0).moved(300, 200, aspect)
+        assertEquals(Crop(), opened)
+        assertEquals(.5, opened.copy(zoom = 2.0).moved(300, 200, aspect).x)
+        assertEquals(Crop(), Crop(x = 0.0).moved(300, 200, null))
         val bottom = Crop().moved(300, 200, aspect, dx = 100.0, dy = -900.0)
         assertEquals(.5, bottom.x)
         assertEquals(5.0 / 6, bottom.y, 1e-9)
