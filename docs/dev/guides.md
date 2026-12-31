@@ -223,7 +223,7 @@ It depends on the plant. The leaf has to grow both roots and a new shoot, and on
 - Philodendrons and pothos are grown from a leaf that still has the bud where it meets the stem, at the node. [cornell] (Cornell calls pothos Scindapsus, its old name.) Many growers say monstera needs the node too. *growers*
 - Growers don't all agree about fiddle leaf figs and monsteras. Some have had a whole plant from a leaf they thought had no node, and others put that down to a bit of stem that came off with the leaf. *growers*
 
-For leaves from succulents, see Cacti and succulents. For leaves from begonias, see Begonias.
+For leaves from succulents, see Cacti and succulents. For leaves from begonias, see Begonias. For hoya cuttings, see Hoyas.
 
 The Danish text also says that a knude is called a nodie, since many growers use that word.
 
@@ -863,9 +863,11 @@ The switch starts on: Moss pole.
 
 **Mix and pot**
 
-- An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons. See Mixing soil. [rhs-monstera, rhs-philodendron, rhs-alocasia, iastate-philodendron]
+- An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons. [rhs-monstera, rhs-philodendron, rhs-alocasia, iastate-philodendron]
 - A pot only a few centimetres bigger than the root ball, since a much bigger one stays wet and rots the roots. They do well slightly pot-bound. [rhs-philodendron, rhs-monstera, iastate-aroids]
 - A heavy pot for a big climber or a large alocasia, which get top-heavy. [rhs-monstera, rhs-alocasia]
+
+See Mixing soil.
 
 **Give it something to climb** (switch)
 
@@ -890,10 +892,12 @@ Bushy kinds need no support. [rhs-philodendron] For climbers, all of these are c
 
 **Making new plants**
 
-- Stem cuttings with a node, rooted in water or a mix. See Taking a cutting. [rhs-philodendron, rhs-monstera, iastate-philodendron]
+- Stem cuttings with a node, rooted in water or a mix. [rhs-philodendron, rhs-monstera, iastate-philodendron]
 - Offsets, the small plants at the base of a grown alocasia or a bushy philodendron, cut off with some root and potted on their own. [rhs-alocasia, iastate-philodendron]
 - Pieces of an alocasia's rhizome, in late spring or early summer. [rhs-alocasia]
 - The small corms found around an alocasia's roots when it is repotted. Many growers start them in damp moss or perlite in a closed box somewhere warm. *growers*
+
+For stem cuttings, see Taking a cutting.
 
 **Gloves.** The sap irritates skin, and the plants are poisonous if eaten. Wear gloves when cutting them, and keep them away from children and pets. [rhs-philodendron, rhs-alocasia, iastate-philodendron]
 
@@ -939,6 +943,8 @@ The switch starts on: Leaf cuttings.
 - For: rhizomatous begonias. [rhs-begonias]
 - How: in spring, divide the rhizome so each piece has one or more growing points. [rhs-begonias]
 
+For stem cuttings, see Taking a cutting.
+
 **Rest.** Semi-tuberous begonias rest for about six weeks after flowering, cooler and with less water, then are cut back. Rex and cane begonias only get less water in winter. [rhs-begonias]
 
 **Problems.** Aphids and spider mites, and powdery mildew and grey mould. [rhs-begonias] (Each pest links to its guide.)
@@ -965,7 +971,7 @@ The switch starts on: Soaking.
 
 **The cup.** Keep the cup in the middle filled, with rainwater or distilled water if you can, and empty it and fill it fresh every month or two so it doesn't go stale. Keep the compost damp but not wet. [rhs-bromeliads] Fresh water in the cup also keeps mosquito larvae out. [uf-bromeliads]
 
-**Mix and pot.** A loose mix, like equal parts fine bark, grit and coir, or peat, bark and coarse sand. Most need only a small pot, 7.5 to 12.5 cm. [rhs-bromeliads, uf-bromeliads]
+**Mix and pot.** A loose mix, like equal parts fine bark, grit and coir, or peat, bark and coarse sand. Most need only a small pot, 7.5 to 12.5 cm. [rhs-bromeliads, uf-bromeliads] See Mixing soil.
 
 **Air plants**
 
@@ -1016,9 +1022,11 @@ The switch starts on: Offsets.
 
 **Mix and pot**
 
-- A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel. See Mixing soil. [rhs-cacti, iastate-succulents]
+- A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel. [rhs-cacti, iastate-succulents]
 - A pot with a hole in the bottom, only just big enough. Clay dries faster. [iastate-succulents, rhs-cacti]
 - Hold a spiny plant with a band of folded newspaper or thick gloves. [rhs-cacti, iastate-succulents]
+
+See Mixing soil.
 
 **Winter rest.** Most rest from November to early March. The RHS keeps them at 8 to 10°C at night and gives them only enough water to stop them shrivelling, and a cool, dry, bright rest helps them flower. [rhs-cacti]
 
@@ -1042,6 +1050,8 @@ The switch starts on: Offsets.
 
 *Seed*
 - How: sow in spring on a gritty mix, cover small seeds only with sand, keep it at about 21°C, bright but out of direct sun, under glass or a clear bag. Seedlings can take up to a year to be big enough to pot. [rhs-cacti]
+
+For stem cuttings, see Taking a cutting.
 
 **Problems.** Mealybugs, spider mites and scale. Cold causes dead or discoloured patches. [rhs-cacti] (Each pest links to its guide.)
 
@@ -1163,6 +1173,8 @@ The switch starts on: Water.
 - A snug pot. Hoyas flower better slightly pot-bound, and a big pot stays wet. Move up only one size, when the roots fill the pot. [iastate-hoya, rhs-hoya, psu-hoya]
 - A wire hoop, a trellis or a hanging pot. [rhs-hoya, iastate-hoya]
 
+See Mixing soil.
+
 **Flowers**
 
 - Hoyas flower from short spurs called peduncles, and many flower from the same one again and again. Don't cut them off with the old flowers. [iastate-hoya, rhs-hoya]
@@ -1186,6 +1198,8 @@ Take a piece with one or two nodes and take off the lowest leaves. A single leaf
 
 *A light mix*
 - How: a light propagation mix. [iastate-hoya] Many growers use perlite, which makes the move to a pot easy. *growers*
+
+For stem cuttings, see Taking a cutting.
 
 **Layering.** A low shoot pegged down into a pot of cutting compost beside the plant, and cut free once it has rooted. [rhs-hoya]
 
@@ -1236,6 +1250,8 @@ Ice cubes, sometimes sold with orchids, are not in any of these sources, and man
 - Bark orchid compost. Never multipurpose or loam-based compost, which kills them. [rhs-phal]
 - Repot every one to three years, when the bark breaks down, while the roots have green tips. Cut off dead roots, set the plant at the same height and don't bury the roots growing in the air. [rhs-phal, aos-phal]
 
+See Mixing soil.
+
 **Aerial roots.** Roots growing above the pot are normal. Don't bury or cut them. [rhs-phal]
 
 **After it flowers.** Both are common:
@@ -1277,12 +1293,14 @@ The switch: none.
 
 **Humid air.** A tray of damp gravel with the water below the top of the gravel, plants grouped together, or a bathroom. Sources differ on misting: the RHS mists the leaves regularly, and Maryland's answer says to stop, since wet leaves invite disease. [rhs-calathea, umd-prayer]
 
-**Mix and pot.** A peat-free compost that holds water and drains, or multipurpose compost with about 10% grit. Repot every few years, one or two sizes up. [rhs-calathea] Many growers check the root ball of a new plant for a mesh plug from the nursery. *growers*
+**Mix and pot.** A peat-free compost that holds water and drains, or multipurpose compost with about 10% grit. Repot every few years, one or two sizes up. [rhs-calathea] Many growers check the root ball of a new plant for a mesh plug from the nursery. *growers* See Mixing soil.
 
 **Making new plants**
 
 - Division in spring: cut the root ball into pieces with several leaves each, pot them on their own, and keep them warm, humid and moist until they grow. [rhs-calathea]
 - Branching kinds like Ctenanthe: cut just below where a stem branches and root it in a covered pot. [rhs-calathea]
+
+For stem cuttings, see Taking a cutting.
 
 **Problems.** Spider mites, mealybugs and soft scale, and fungus gnats. [rhs-calathea] (Each pest links to its guide.)
 

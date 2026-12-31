@@ -547,4 +547,7 @@
     <value>Bliver en plante flyttet, mens dens kort er åbent i optællingen, får du den nye liste før du svarer. Hyldebilleder bliver i det rum du valgte. Når du kun retter noten på en måling, beholder den alle sine decimaler. Talfelter tager både komma og punktum, og priser og lysmålinger skal skrives uden tusindtalsseparator.</value>
     <comment>December 2026: stocktake, shelf photo room choices and room readings.</comment>
   </data>
+  <data name="Dec2026GuideLinks" xml:space="preserve">
+    <value>Guiderne om plantegrupper linker nu til &quot;Sådan tager du en stikling&quot; og &quot;Sådan blander du jord&quot;, hvor de handler om nye planter eller jorden.</value>
+  </data>
 </root>

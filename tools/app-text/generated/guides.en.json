@@ -230,6 +230,15 @@
                       "guide": "begonias"
                     }
                   ]
+                },
+                {
+                  "type": "links",
+                  "text": "For hoya cuttings, see",
+                  "rows": [
+                    {
+                      "guide": "hoyas"
+                    }
+                  ]
                 }
               ]
             },
@@ -2644,9 +2653,18 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons. See Mixing soil.",
+                    "An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons.",
                     "A pot only a few centimetres bigger than the root ball, since a much bigger one stays wet and rots the roots. They do well slightly pot-bound.",
                     "A heavy pot for a big climber or a large alocasia, which get top-heavy."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -2739,10 +2757,19 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "Stem cuttings with a node, rooted in water or a mix. See Taking a cutting.",
+                    "Stem cuttings with a node, rooted in water or a mix.",
                     "Offsets, the small plants at the base of a grown alocasia or a bushy philodendron, cut off with some root and potted on their own.",
                     "Pieces of an alocasia's rhizome, in late spring or early summer.",
                     "The small corms found around an alocasia's roots when it is repotted. Many growers start them in damp moss or perlite in a closed box somewhere warm."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "For stem cuttings, see",
+                  "rows": [
+                    {
+                      "guide": "taking-a-cutting"
+                    }
                   ]
                 }
               ]
@@ -2929,6 +2956,15 @@
               ]
             },
             {
+              "type": "links",
+              "text": "For stem cuttings, see",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
+                }
+              ]
+            },
+            {
               "type": "section",
               "title": "Rest",
               "blocks": [
@@ -3024,6 +3060,15 @@
                 {
                   "type": "text",
                   "text": "A loose mix, like equal parts fine bark, grit and coir, or peat, bark and coarse sand. Most need only a small pot, 7.5 to 12.5 cm."
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -3194,9 +3239,18 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel. See Mixing soil.",
+                    "A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel.",
                     "A pot with a hole in the bottom, only just big enough. Clay dries faster.",
                     "Hold a spiny plant with a band of folded newspaper or thick gloves."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -3293,6 +3347,15 @@
                       "text": "Sow in spring on a gritty mix, cover small seeds only with sand, keep it at about 21°C, bright but out of direct sun, under glass or a clear bag. Seedlings can take up to a year to be big enough to pot."
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "type": "links",
+              "text": "For stem cuttings, see",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
                 }
               ]
             },
@@ -3716,6 +3779,15 @@
                     "A snug pot. Hoyas flower better slightly pot-bound, and a big pot stays wet. Move up only one size, when the roots fill the pot.",
                     "A wire hoop, a trellis or a hanging pot."
                   ]
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -3811,6 +3883,15 @@
                       "text": "A light propagation mix. Many growers use perlite, which makes the move to a pot easy."
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "type": "links",
+              "text": "For stem cuttings, see",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
                 }
               ]
             },
@@ -3964,6 +4045,15 @@
                   "items": [
                     "Bark orchid compost. Never multipurpose or loam-based compost, which kills them.",
                     "Repot every one to three years, when the bark breaks down, while the roots have green tips. Cut off dead roots, set the plant at the same height and don't bury the roots growing in the air."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -4126,6 +4216,15 @@
                 {
                   "type": "text",
                   "text": "A peat-free compost that holds water and drains, or multipurpose compost with about 10% grit. Repot every few years, one or two sizes up. Many growers check the root ball of a new plant for a mesh plug from the nursery."
+                },
+                {
+                  "type": "links",
+                  "text": "See",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -4139,6 +4238,15 @@
                   "items": [
                     "Division in spring: cut the root ball into pieces with several leaves each, pot them on their own, and keep them warm, humid and moist until they grow.",
                     "Branching kinds like Ctenanthe: cut just below where a stem branches and root it in a covered pot."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "For stem cuttings, see",
+                  "rows": [
+                    {
+                      "guide": "taking-a-cutting"
+                    }
                   ]
                 }
               ]
