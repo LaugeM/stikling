@@ -150,6 +150,9 @@ open class PlantPageTest {
         assertEquals(floorTags, list.tagChoices(floorTags)) // Same choice, checked in the saved spelling.
         // Show in Plants is a fresh active list, not the narrower saved view from the tab.
         val linked = list.available(PlantQuery(room = alias), linkedPlace = alias)
+        assertEquals("room=$room&spot=$spot", linked.encode())
+        assertEquals(linked, list.available(PlantQuery(), linkedPlace = spot))
+        assertEquals(PlantQuery(room = room), list.available(PlantQuery(), linkedPlace = room))
         assertEquals(setOf(id(1), id(7)), list.ids(linked))
         assertEquals(setOf(id(1), id(7), id(8)), list.ids(PlantQuery(room = room)))
         assertEquals(id(6), page(CollectionRole.Viewer)?.parent?.plant?.id)

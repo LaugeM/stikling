@@ -114,6 +114,69 @@ class RoundSessionTest {
         failed = { failures += it },
     ).also { it.load() }
 
+    private suspend fun roomWithTwins(): RoundRequest.Room {
+        rooms()
+        plant(7, "Small fern", windowsill)
+        store.put("propagations", """{"id":"${id(7)}","nickname":"Sill cutting","placeId":"${id(windowsill)}"}""")
+        return RoundRequest.Room(id(windowsill))
+    }
+
+    @Test
+    fun lookingOverACuttingAndUndoingItLeavesTheSameIdPlantsEntryAndWaitAlone() = runBlocking {
+        val request = roomWithTwins()
+        val round = loaded(request)
+        round.lookedOver()
+        val plantEntry = record("timeline", 9001)
+        val wait = rawKind("putOffs").single()
+        assertEquals(JsonPrimitive(PutOffs.water(id(7), day(-20))), wait["key"])
+        assertEquals(1, round.snapshot.index)
+        assertFalse(round.snapshot.days[1].any)
+        assertEquals(1, loaded(request).snapshot.index)
+
+        round.lookedOver()
+        assertEquals(JsonPrimitive("Propagation"), record("timeline", 9002)["subjectType"])
+        assertEquals(listOf(id(9001), id(9002)), round.snapshot.days.map { it.lookedOverId })
+        assertEquals(plantEntry, record("timeline", 9001))
+        assertEquals(wait, rawKind("putOffs").single())
+
+        round.load(keep = "propagation:${id(7)}")
+        round.lookedOver()
+        assertTrue((record("timeline", 9002)["deletedAt"] as JsonPrimitive).isString)
+        assertEquals(plantEntry, record("timeline", 9001))
+        assertEquals(wait, rawKind("putOffs").single())
+        assertFalse(round.snapshot.days[1].any)
+
+        round.back()
+        round.lookedOver()
+        assertNull(round.snapshot.days[0].lookedOverId)
+        assertEquals(JsonPrimitive(today.toString()), rawKind("putOffs").single()["until"])
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun plantCareAndCuttingPhotosCountOnlyOnTheirOwnCardWhenIdsMatch() = runBlocking {
+        val request = roomWithTwins()
+        val round = loaded(request)
+        round.reading(4)
+        round.water()
+        assertEquals(4, round.snapshot.days[0].reading?.value)
+        assertNotNull(round.snapshot.days[0].wateredId)
+        assertFalse(round.snapshot.days[1].any)
+        assertEquals(listOf(1), round.snapshot.skipped().queue)
+
+        store.put("timeline",
+            """{"id":"${id(70)}","subjectType":"Propagation","subjectId":"${id(7)}","kind":"Photo","occurredAt":"$stamp"}""",
+        )
+        val days = loaded(request).snapshot.days
+        assertFalse(days[0].photo)
+        assertTrue(days[1].photo)
+        val summary = GoingRound.summarise(days)
+        assertEquals(1, summary.photos)
+        assertEquals(1, summary.readings)
+        assertEquals(1, summary.watered)
+        assertTrue(failures.isEmpty())
+    }
+
     @Test
     fun aNewDayKeepsTheSameIdCuttingInTheRoundStartedForItsSpot() = runBlocking {
         rooms()

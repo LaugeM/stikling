@@ -63,7 +63,7 @@ internal fun LabelSelectionHost(view: CollectionView, plants: String?, cuttings:
 
 /** The bar under a list while rows are picked: how many, and the way to their labels. */
 @Composable
-internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: () -> Unit, labels: () -> Unit) {
+internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: () -> Unit, labels: () -> Unit, canSelectAll: Boolean = true) {
     Surface(tonalElevation = 3.dp) {
         // FlowRow, so the buttons drop to their own lines when large text leaves no room beside them
         FlowRow(
@@ -77,7 +77,7 @@ internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: ()
                 pluralStringResource(R.plurals.label_selection_selected, count, count),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(onClick = selectAllShown, Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = selectAllShown, modifier = Modifier.heightIn(min = 48.dp), enabled = canSelectAll) {
                 Text(stringResource(R.string.label_selection_select_all))
             }
             if (count > 0) TextButton(onClick = clear, Modifier.heightIn(min = 48.dp)) {

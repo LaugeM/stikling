@@ -134,14 +134,21 @@ class PlantList internal constructor(
 
     // Keep a saved view's alias as written (the selected chip compares the saved filters).
     // Only the place still explicitly requested by a room link survives a missing target.
-    fun available(query: PlantQuery, linkedPlace: String? = null) = query.copy(
-        room = query.room?.takeIf { it == linkedPlace || places.find(it) != null },
-        spot = query.spot?.takeIf { places.find(it) != null },
-        tags = query.tags.mapNotNull(::cleanTag).filter { DotNetText.ignoreCaseKey(it) in availableTagKeys }
-            .distinctBy(DotNetText::ignoreCaseKey),
-        genus = genera.find { it.sameValue(query.genus) } ?: query.genus,
-        picks = query.picks.filter { pick -> pick.fieldId == null || fields.any { it.id == pick.fieldId } },
-    )
+    fun available(query: PlantQuery, linkedPlace: String? = null): PlantQuery {
+        val place = places.find(linkedPlace)
+        val room = if (linkedPlace == null) query.room?.takeIf { places.find(it) != null }
+            else places.roomOf(linkedPlace)?.id ?: linkedPlace
+        // Like PickPlace on the web, keep the exact place when the room picker alone cannot select it.
+        val spot = if (linkedPlace == null) query.spot?.takeIf { places.find(it) != null }
+            else place?.id?.takeIf { place.roomId != null || rooms.none { it.id == room } }
+        return query.copy(
+            room = room, spot = spot,
+            tags = query.tags.mapNotNull(::cleanTag).filter { DotNetText.ignoreCaseKey(it) in availableTagKeys }
+                .distinctBy(DotNetText::ignoreCaseKey),
+            genus = genera.find { it.sameValue(query.genus) } ?: query.genus,
+            picks = query.picks.filter { pick -> pick.fieldId == null || fields.any { it.id == pick.fieldId } },
+        )
+    }
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
 
     fun filter(query: PlantQuery, month: Int = 0, order: PlantOrder? = null): List<PlantRow> {

@@ -141,7 +141,8 @@ internal class StockSession(
 
     /** Ticks off a line. One that another device has ticked off or removed since is left as it is. */
     suspend fun tick(line: ShoppingLine) = write {
-        listOfNotNull(shelf().pending(line)?.let(actions()::tick))
+        val pending = shelf().pending(line) ?: throw StockGoneException()
+        listOf(actions().tick(pending))
     }
 
     /**

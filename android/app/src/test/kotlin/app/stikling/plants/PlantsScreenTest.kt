@@ -3,7 +3,9 @@ package app.stikling.plants
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -17,6 +19,11 @@ import app.stikling.account.Login
 import app.stikling.testStatus
 import app.stikling.core.sync.CollectionRole
 import app.stikling.CollectionView
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.KeepPage
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
 import app.stikling.pressBackInSheet
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
@@ -252,6 +259,71 @@ class PlantsScreenTest {
         ui.onNodeWithText("Red shelf").assertIsSelected()
         ui.onNodeWithText("All").performClick()
         ui.onNodeWithText("Red shelf").assertIsNotSelected()
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheGuardedNoteAndChecksTheOriginalPicksOnRetry() {
+        val application = app
+        val space = MainSpaces.collection
+        seed(space, "Aloe")
+        val forms = UnsavedForms({})
+        val view = mutableStateOf(CollectionView(space))
+        val failOnce = java.util.concurrent.atomic.AtomicBoolean(true)
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.More) {
+                        rememberSaveableStateHolder().KeepPage("room") {
+                            PlantsScreen(application, view.value, load = { source, current, language, logs ->
+                                if (current.revision == 1L && failOnce.getAndSet(false)) error("Refresh failed")
+                                loadList(source, current, language, logs)
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        ui.onNodeWithText("Add a note").performClick()
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("Fresh leaves")
+        ui.runOnIdle {
+            forms.ask({ form, _ -> form.place == FormPlace.More }) { error("The draft was discarded") }
+            assertEquals(1, forms.asked.size)
+            forms.stay()
+            view.value = CollectionView(space, 1)
+        }
+        await("Try again")
+        ui.onNodeWithText("Save").assertDoesNotExist()
+        ui.runOnIdle { assertEquals(true, forms.wouldDrop { form, _ -> form.place == FormPlace.More }) }
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(2)}","nickname":"Changed mint"}""", space))) }
+        ui.onNodeWithText("Try again").performClick()
+        await("Fresh leaves")
+        ui.onNodeWithText("Actions for selected plants (2)").assertExists()
+        runBlocking {
+            val store = app.records.open()
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val gate = launch(Dispatchers.IO) { store.withPullLock { entered.complete(Unit); release.await() } }
+            entered.await()
+            try {
+                ui.onNodeWithText("Save").performClick()
+                ui.runOnIdle {
+                    assertEquals(true, forms.isSaving)
+                    forms.ask({ _, _ -> true }) { error("Left during the write") }
+                    assertEquals(0, forms.asked.size)
+                }
+                ui.onNode(hasSetTextAction() and hasText("Fresh leaves")).assertDoesNotExist()
+            } finally { release.complete(Unit); gate.join() }
+        }
+        await("Apply change")
+        runBlocking { assertEquals(0, app.records.open().list(space, "timeline").size) }
+        ui.onNodeWithText("Go back").performClick()
+        await("Fresh leaves")
+        ui.runOnIdle { assertEquals(false, forms.isSaving) }
     }
 
     @Test

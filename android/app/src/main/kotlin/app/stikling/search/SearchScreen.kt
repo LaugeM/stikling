@@ -1,5 +1,6 @@
 package app.stikling.search
 
+import app.stikling.SearchReadingPestsPage
 import app.stikling.displayFormats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -185,7 +186,7 @@ internal fun SearchScreen(
         val showPhotos = account?.canLog == true || !photos.waiting.isNullOrEmpty() || photos.missing.isNotEmpty()
         val searchablePages = remember(account, onPage, onPhotos, showPhotos, openProblem) {
             if (onPage == null) emptyList() else searchPages(account, onPage, onPhotos.takeIf { showPhotos },
-                openProblem?.let { open -> { open("") } })
+                openProblem?.let { { onPage(SearchReadingPestsPage) } })
         }
         val locale = LocalConfiguration.current.locales[0]
         val pageNames = remember(searchablePages, locale) { searchablePages.map { resources.getString(it.title) } }

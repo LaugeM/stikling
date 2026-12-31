@@ -12,6 +12,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
+import app.stikling.FormSheet
+import app.stikling.plantform.GuardForm
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PlantStatus
@@ -43,7 +45,7 @@ private enum class Action(val label: Int, val logKind: String? = null) {
 @Composable
 internal fun PlantBatchSheet(
     app: StiklingApplication, view: CollectionView, list: PlantList, selection: PlantSelection,
-    close: () -> Unit, saved: (BatchResult) -> Unit,
+    close: () -> Unit, retryLoad: (() -> Unit)?, saved: (BatchResult) -> Unit,
 ) {
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active ?: return
@@ -62,6 +64,8 @@ internal fun PlantBatchSheet(
     var running by remember { mutableStateOf(false) }
     var submitted by rememberSaveable(view.space.id) { mutableStateOf<String?>(null) }
     val busy = running || submitted != null
+    val formId = rememberSaveable { "plant-batch|" + Uuid.random() }
+    val guard = BatchGuard(formId, view.space.id, busy, retryLoad, close)
     var checkFailed by remember { mutableStateOf(false) }
     if (!running && !checkFailed) submitted?.let { id ->
         LaunchedEffect(id) {
@@ -80,7 +84,7 @@ internal fun PlantBatchSheet(
         dismissButton = { TextButton(close) { Text(stringResource(R.string.list_back)) } })
     var retry by remember { mutableStateOf<Pair<PlantBatch, Map<String, String>>?>(null) }
     fun write(batch: PlantBatch, expected: Map<String, String> = versions) {
-        if (running || submitted != null) return
+        if (running || submitted != null || retryLoad != null) return
         running = true
         val firstId = when (batch) {
             is PlantBatch.Care, is PlantBatch.Note, PlantBatch.Checked -> Uuid.random().toString()
@@ -114,7 +118,7 @@ internal fun PlantBatchSheet(
             } finally { running = false }
         }
     }
-    retry?.let { (batch, current) ->
+    if (retryLoad == null) retry?.let { (batch, current) ->
         AlertDialog(onDismissRequest = { retry = null }, text = { Text(stringResource(R.string.list_newer)) },
             confirmButton = { TextButton({ retry = null; write(batch, current) }) { Text(stringResource(R.string.list_confirm)) } },
             dismissButton = { TextButton({ retry = null }) { Text(stringResource(R.string.list_back)) } })
@@ -122,6 +126,7 @@ internal fun PlantBatchSheet(
     val chosen = action
     when {
         chosen == null -> {
+            if (guard.paused(changed = false)) return
             val title = if (selection.quick && rows.size == 1) {
                 val name = SubjectNames(app.resources).plant(rows.single().plant).text
                 stringResource(R.string.list_quick, name)
@@ -150,6 +155,7 @@ internal fun PlantBatchSheet(
                 catch (_: Exception) { failed = true }
             }
             val (watering, choices) = options ?: run {
+                if (guard.paused(changed = null)) return
                 ListSheet(stringResource(chosen.label), close) {
                     if (failed) ProblemLine(stringResource(R.string.plants_failed)) else CircularProgressIndicator()
                 }
@@ -159,16 +165,33 @@ internal fun PlantBatchSheet(
             var form by rememberSaveable(stateSaver = jsonSaver<CareForm>()) {
                 mutableStateOf(CareForm(kind.name, kind, danish = language == "da"))
             }
+            if (guard.paused(changed = form != CareForm(kind.name, kind, danish = language == "da"))) return
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
                 { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true)
         }
-        else -> BatchFields(chosen, list, rows, selection.companions, busy, problem, close) { write(it) }
+        else -> BatchFields(chosen, list, rows, selection.companions, guard, problem, close) { write(it) }
+    }
+}
+
+/** Keep the draft in its caller while a write or a failed refresh replaces the editable controls. */
+private class BatchGuard(
+    val id: String, val space: String, val busy: Boolean, val retryLoad: (() -> Unit)?, val close: () -> Unit,
+) {
+    @Composable
+    fun paused(changed: Boolean?): Boolean {
+        GuardForm(id, space, makes = null, unsaved = changed, photos = false, leave = close, saving = busy)
+        if (!busy && retryLoad == null) return false
+        FormSheet(close, changed = changed == true, saving = busy) {
+            if (busy) CircularProgressIndicator(Modifier.padding(24.dp))
+            else Retry(R.string.plants_failed, checkNotNull(retryLoad))
+        }
+        return true
     }
 }
 
 @Composable
 private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, companions: Map<String, String>,
-                        busy: Boolean, problem: SaveProblem?,
+                        guard: BatchGuard, problem: SaveProblem?,
                         close: () -> Unit, save: (PlantBatch) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var newPlace by rememberSaveable { mutableStateOf("") }
@@ -191,8 +214,10 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
         Action.Move -> if (newPlace.isNotBlank()) PlantBatch.Move(newPlace, typed = true) else PlantBatch.Move(text).takeIf { list.places.find(text) != null }
         Action.Care -> error("care form")
     }
-    Sheet(stringResource(action.label), stringResource(R.string.list_apply), batch != null, busy, problem, close,
-        { batch?.let(save) }, changed = pickedTags.isNotEmpty() || text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null, holds = true) {
+    val changed = pickedTags.isNotEmpty() || text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null || fieldId != null
+    if (guard.paused(changed)) return
+    Sheet(stringResource(action.label), stringResource(R.string.list_apply), batch != null, guard.busy, problem, close,
+        { batch?.let(save) }, changed = changed, holds = true) {
         when (action) {
             Action.Status -> {
                 Choices(R.string.list_col_status) {

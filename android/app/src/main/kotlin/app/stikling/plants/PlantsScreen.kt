@@ -73,15 +73,16 @@ internal fun PlantsScreen(
     /** A room opens a fresh Plants page on the calling stack, not over the filters the Plants tab remembers. */
     initialPlace: String? = null,
     backToPlace: (() -> Unit)? = null,
+    load: suspend (StiklingApplication, CollectionView, String, Boolean) -> ListSnapshot = ::loadList,
 ) {
     val initial = InitialGoodMonth.current
     var query by rememberSaveable(view.space.id, initialPlace, stateSaver = querySaver) {
-        mutableStateOf(if (initialPlace != null) PlantQuery(room = initialPlace) else PlantQuery(goodFor = initial))
+        mutableStateOf(PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
     }
-    // A view the user opens, or a different room they choose, replaces the link's explicit filter.
+    // A view the user opens, or a different room or spot they choose, replaces the link's explicit filter.
     var linkedPlace by rememberSaveable(view.space.id, initialPlace) { mutableStateOf(initialPlace) }
     fun changeFilters(next: PlantQuery) {
-        if (next.room != query.room) linkedPlace = null
+        if (next.room != query.room || next.spot != query.spot) linkedPlace = null
         query = next
     }
     var display by rememberDisplay(app, view.space.id)
@@ -112,7 +113,7 @@ internal fun PlantsScreen(
     }
 
     // A changed space discards the old load and its images; a revision reloads in place without flashing Loading.
-    key(view.space, language, attempt) {
+    key(view.space, language) {
         var snapshot by remember { mutableStateOf<ListSnapshot?>(null) }
         var failed by remember { mutableStateOf(false) }
         // Picked for labels. The key above drops them with the collection, and they survive a turn of the phone
@@ -149,9 +150,11 @@ internal fun PlantsScreen(
                 pickLost = false
             }
         }
-        LaunchedEffect(view.revision, logs) {
+        LaunchedEffect(view.revision, logs, attempt) {
             try {
-                snapshot = withContext(Dispatchers.Default) { loadList(app, view, language, logs) }
+                val loaded = withContext(Dispatchers.Default) { load(app, view, language, logs) }
+                query = loaded.plants.available(query, linkedPlace)
+                snapshot = loaded
                 failed = false
             } catch (e: CancellationException) {
                 throw e
@@ -161,15 +164,15 @@ internal fun PlantsScreen(
         }
         val loaded = snapshot
         val list = loaded?.plants
+        fun retryLoad() { attempt++ }
         when {
             // The list stays read behind an open page, so it is there on the way back
             pages.isNotEmpty() -> Unit
             picks.labels.value != null -> LabelSelectionHost(view, null, null, fromPlants = picks.labels) { picks.labels.value = null }
-            failed -> Retry(R.string.plants_failed) { attempt++ }
+            failed -> if (list == null || batch.versions.isEmpty()) Retry(R.string.plants_failed, ::retryLoad)
             loaded == null || list == null -> Loading(Modifier.padding(32.dp))
             else -> {
                 LaunchedEffect(list) {
-                    query = list.available(query, linkedPlace = linkedPlace)
                     // Never silently apply a change to only the survivors of a selection.
                     val live = list.rows.mapTo(mutableSetOf()) { it.plant.id }
                     if (picked.keys.any { it !in live }) {
@@ -436,18 +439,6 @@ internal fun PlantsScreen(
                         },
                     )
                 }
-                if (batch.versions.isNotEmpty()) key(batch) {
-                    PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) }) { result ->
-                        if (!batch.quick) {
-                            picked = emptyMap()
-                            potsWhenPicked = emptyMap()
-                            pickLost = false
-                            selecting = false
-                        }
-                        updated = result.changed
-                        batch = PlantSelection(result.cameInside, inside = true)
-                    }
-                }
                 shareSelection?.let { selection ->
                     PlantListShareSheet(
                         plants = remember(list, visible, selection) { plantsToShare(list.rows, visible, selection) },
@@ -457,6 +448,20 @@ internal fun PlantsScreen(
                         onDismiss = { shareSelection = null },
                     )
                 }
+            }
+        }
+        // A failed refresh must leave the open draft and its original selection mounted.
+        if (list != null && batch.versions.isNotEmpty()) key(batch) {
+            PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) },
+                retryLoad = if (failed) ::retryLoad else null) { result ->
+                if (!batch.quick) {
+                    picked = emptyMap()
+                    potsWhenPicked = emptyMap()
+                    pickLost = false
+                    selecting = false
+                }
+                updated = result.changed
+                batch = PlantSelection(result.cameInside, inside = true)
             }
         }
     }

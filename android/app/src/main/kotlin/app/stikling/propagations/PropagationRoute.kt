@@ -284,7 +284,7 @@ internal fun PropagationRoute(
                                 }
                                 // Keep the previous rows while the next search is being grouped on Dispatchers.Default.
                                 val request = Triple(list, progress, search)
-                                Load(request, { BatchRows(list.filter(request.second, request.third), language) }) { shown ->
+                                Load(request, { request to BatchRows(list.filter(request.second, request.third), language) }) { (loadedRequest, shown) ->
                                     BatchList(shown, list::slowerThanUsual, search, progress, selected, state, text, photos,
                                         Modifier.fillMaxWidth().weight(1f), add,
                                         onShare = { shareName = it },
@@ -310,6 +310,7 @@ internal fun PropagationRoute(
                                         })
                                     if (selecting) LabelSelectionBar(
                                         count = picked.size,
+                                        canSelectAll = loadedRequest == request,
                                         selectAllShown = { picked = (picked + shown.rows.map { it.id }).distinct() },
                                         clear = { picked = emptyList() },
                                         labels = {

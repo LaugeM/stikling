@@ -92,14 +92,16 @@ class StockSessionTest {
         run { setLevel(id(1), ShelfLevel.Low); add(id(1), "Synthetic labels") }
         val loose = list().toBuy.single { it.item != null }
         val stock = list().toBuy.single { it.supply != null }
-        run { tick(loose); tick(loose) }
+        run { tick(loose) }
+        assertTrue(refused { tick(loose) } is StockGoneException)
         assertEquals(listOf("LECA"), list().toBuy.map { it.name })
         assertEquals(listOf("Synthetic labels"), list().boughtToday.map { it.name })
         assertEquals(1, live("supplyEntries").size)
         run { undo(list().boughtToday.single()); remove(loose); remove(loose) }
         assertTrue(live("shoppingItems").isEmpty())
         assertEquals(listOf("LECA"), list().toBuy.map { it.name })
-        run { tick(stock); tick(stock) }
+        run { tick(stock) }
+        assertTrue(refused { tick(stock) } is StockGoneException)
         assertEquals(listOf("LECA"), list().boughtToday.map { it.name })
         assertEquals(1, live("supplyEntries").count { it.text("kind") == "Bought" })
     }
@@ -358,12 +360,13 @@ class StockSessionTest {
         assertEquals(listOf("Sticky traps"), list().boughtToday.map { it.name })
         // Ticked off here and on another device: once is enough
         val before = store.saves.get()
-        run { tick(line) }
+        assertTrue(refused { tick(line) } is StockGoneException)
         assertEquals(before, store.saves.get())
 
         run { undo(list().boughtToday.single()) }
         assertNull(rows("shoppingItems").single().text("boughtAt"))
         run { remove(list().toBuy.single()) }
+        assertTrue(refused { tick(line) } is StockGoneException)
         assertTrue(list().toBuy.isEmpty())
     }
 

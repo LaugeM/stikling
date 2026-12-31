@@ -2,6 +2,7 @@ package app.stikling.round
 
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
+import app.stikling.core.care.TimelineEvent
 import app.stikling.core.model.Feed
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
@@ -173,8 +174,8 @@ internal class RoundSession(
     private val space = active.space
     private val loader = TodayLoader(store, active.person, kept)
 
-    // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait
-    private val lookedOverWaits = mutableMapOf<String, String>()
+    // Only the plant and entry that started a wait in this visit can take it back.
+    private val lookedOverWaits = mutableMapOf<Pair<String, String>, String>()
     private var endHandled = false
 
     // Read every time, as the phone can change zone while the round is open
@@ -309,9 +310,13 @@ internal class RoundSession(
         val (card, day) = current() ?: return
         val looked = day.lookedOverId
         if (looked != null) {
-            act(committed = { lookedOverWaits.remove(looked) }) {
-                val entry = loader.timeline(space, zone).find { it.id == looked }
-                val wait = lookedOverWaits[looked] ?: entry?.let { waitStartedBy(card, it) }
+            val owner = (card.subject as? Plant)?.let { it.id to looked }
+            act(committed = { owner?.let { lookedOverWaits.remove(it) } }) {
+                val entry = loader.timeline(space, zone).find {
+                    it.id == looked && it.subjectType == card.subjectType && it.subjectId == card.subject.id &&
+                        it.event == TimelineEvent.LookedOver
+                } ?: throw RecordGoneException()
+                val wait = owner?.let { lookedOverWaits[it] ?: waitStartedBy(card, entry) }
                 val stored = store.find(RecordKey(space, RecordKinds.timeline.name, looked)) ?: throw RecordGoneException()
                 // Taking the entry back also ends the wait it started.
                 RoundWrites.delete(stored, context()) + listOfNotNull(wait?.let { putOff(it, today()) })
@@ -319,7 +324,7 @@ internal class RoundSession(
             return
         }
         var started: Pair<String, String>? = null
-        act(step = 1, committed = { started?.let { (id, key) -> lookedOverWaits[id] = key } }) {
+        act(step = 1, committed = { started?.let { (id, key) -> lookedOverWaits[card.subject.id to id] = key } }) {
             val plant = card.subject as? Plant
             val guess = card.guess
             val wait = if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
@@ -509,7 +514,7 @@ internal class RoundSession(
     private suspend fun refreshDays(): Boolean {
         val s = snapshot
         if (s.today != today()) return false
-        val ids = s.cards.map { it.subject.id }.toSet()
+        val ids = s.cards.mapNotNull { (it.subject as? Plant)?.id }.toSet()
         val logs = loader.careLogs(space, zone).filter { it.plantId in ids }
         val entries = readTimeline(s.cards, s.today)
         if (s.today != today()) return false
@@ -570,9 +575,9 @@ internal class RoundSession(
 
     /** Today's entries on the history of the cards, as the web's `Entries.GetSinceAsync(StartOfToday)`. */
     private suspend fun readTimeline(cards: List<RoundCard>, day: LocalDate): List<TimelineEntry> {
-        val ids = cards.map { it.subject.id }.toSet()
+        val subjects = cards.map { it.subjectType to it.subject.id }.toSet()
         val start = day.atStartOfDayIn(zone)
-        return loader.timeline(space, zone).filter { it.subjectId in ids && it.occurredAt >= start }
+        return loader.timeline(space, zone).filter { it.occurredAt >= start && (it.subjectType to it.subjectId) in subjects }
     }
 }
 

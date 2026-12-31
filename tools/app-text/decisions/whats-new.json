@@ -121,6 +121,7 @@
     },
     "Dec2026BreedingTabs": {
       "web": "4728a5aa7ea3",
+      "page": "propagations",
       "en": "The batches of an experiment say what sets them apart, like Corm · Living room.",
       "da": "Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\"."
     },
@@ -603,6 +604,7 @@
     ]
   },
   "pages the app doesn't have": {
+    "propagations": "The experiments are on the Propagations tab, which a reading link cannot open.",
     "scan": "The app can't scan a label yet.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
     "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."
