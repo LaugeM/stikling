@@ -657,8 +657,9 @@
               "id": "watering-reminder-work",
               "question": "How does the watering reminder work?",
               "answer": [
-                "Turn it on under <b>Watering reminder</b> in Settings. It learns how often each plant gets water from what you have logged, and asks you to check the plant on Today when it is probably dry. It never tells you to water, and it never uses a care guide or a fixed number of days. It says nothing about a plant until it has seen a few waterings, so the first weeks are quiet. Log waterings as you do them and it gets better. It leans later when unsure, since a plant that is checked a day too late is better off than one watered too soon.",
-                "If you log meter readings, it learns how long the plant takes to dry down to the level you water at, and that works as soon as one watering has been followed by a dry reading. This is for plants you water from the top. Semi-hydro (LECA and PON), corm risers, self-watering pots and plants with an outer pot you keep water in count how long the reservoir lasts instead. A plant in water is topped up, which counts the same way. When the way a plant gets water changes, like moving from soil to LECA, it starts learning again, since the old waterings say nothing about the new way. A gap across a trip or quiet time you have added under <b>Away and quiet time</b> isn't learned from either, unless a watering was logged during it."
+                "Turn it on under <b>Watering reminder</b> in Settings. It learns how often each plant gets water from what you have logged, and asks you to check the plant on Today when it is probably dry. It never tells you to water, and it never uses a care guide or a fixed number of days. It says nothing about a plant until it has seen a few waterings, so the first weeks are quiet. Log waterings as you do them and it gets better. It leans later when unsure, since a plant that is checked a day too late is better off than one watered too soon. When a plant watered from the top is due a check, Today has a <b>How to tell if it needs water</b> note under Water with a few ways to check, and a line for each way of watering when you have set how those plants are watered on their edit form.",
+                "If you log meter readings, it learns how long the plant takes to dry down to the level you water at, and that works as soon as one watering has been followed by a dry reading. This is for plants you water from the top. Semi-hydro (LECA and PON), corm risers, self-watering pots and plants with an outer pot you keep water in count how long the reservoir lasts instead. A plant in water is topped up, which counts the same way. When the way a plant gets water changes, like moving from soil to LECA, it starts learning again, since the old waterings say nothing about the new way. A gap across a trip or quiet time you have added under <b>Away and quiet time</b> isn't learned from either, unless a watering was logged during it.",
+                "With the reminder on, once a plant has a few waterings in both the brighter and the darker half of the year, its page also says how long it has gone between them in each half, like 9 to 12 days and 15 to 24 days. That only says what has happened, and the reminder doesn't go by it. A plant under a grow light doesn't get this line, since the time of year says little about it, and a gap with a rest in it isn't counted."
               ],
               "related": [
                 "care-intervals"
@@ -1002,7 +1003,8 @@
               "id": "catalogue",
               "question": "Can I print a list of my plants?",
               "answer": [
-                "Open <b>Print a catalogue</b> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <b>Print or save as PDF</b>."
+                "Open <b>Print a catalogue</b> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include.",
+                "Prices are off by default. Select <b>Price</b> to add up the prices in each group and in the whole catalogue. If some prices are missing, the total shows how many plants have a price. Tap <b>Print or save as PDF</b>."
               ]
             },
             {
@@ -1282,7 +1284,8 @@
               "id": "mark-up-photos",
               "question": "Can I point something out on a photo?",
               "answer": [
-                "Open the photo and tap <b>Mark up photo</b>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <b>Save</b>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was."
+                "Open the photo and tap <b>Mark up photo</b>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <b>Save</b>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was.",
+                "Tap <b>Hide marks</b> to see the photo without the marks. Tap <b>Show marks</b> to bring them back."
               ]
             },
             {
@@ -1604,7 +1607,8 @@
               "id": "keep-or-pass",
               "question": "How do I decide which seedlings to keep?",
               "answer": [
-                "Open the menu on the seedling or the sowing and choose <b>Keep or pass</b>, which is under <b>Health</b> on a plant. Pick Keep, Pass or Undecided, write a short reason like \"dark new leaves\", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable."
+                "Open the menu on the seedling or the sowing and choose <b>Keep or pass</b>, which is under <b>Health</b> on a plant. Pick Keep, Pass or Undecided, write a short reason like \"dark new leaves\", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable.",
+                "Open the cross to see how many seedlings you chose to keep and how many you passed on."
               ]
             },
             {

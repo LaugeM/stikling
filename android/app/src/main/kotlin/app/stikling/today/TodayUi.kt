@@ -173,6 +173,8 @@ data class SectionUi(
     /** A button under the heading that starts a round, like "Start the round". */
     val action: SectionAction? = null,
     val goodMonths: Map<GoodMonthKind, String> = emptyMap(),
+    /** The expandable advice below Water, never mixed into reminders or action counts. */
+    val soilChecks: List<String> = emptyList(),
 )
 
 /** One plant due inside a care interval group on Today. */

@@ -10,6 +10,8 @@ import app.stikling.careintervals.CareIntervalTexts
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
+import app.stikling.core.today.soilCheckMethods
+import app.stikling.core.care.SitterMethod
 import app.stikling.core.care.GrowingSeason
 import app.stikling.core.care.WateringForm
 import app.stikling.core.care.WateringGuess
@@ -168,7 +170,7 @@ internal class TodayUiBuilder(
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
             buttons = todayButtonsBoard(data, sections, resources, { plantRow(it, day) }) { format(it, R.string.today_format_date) },
-            todo = if (away == null) todo(data, sections, fahrenheit, role) else emptyList(),
+            todo = if (away == null) todo(data, sections, fahrenheit, role, inches) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active, role) else null,
             onePlant = away == null,
             showWeek = reminders && role != CollectionRole.Viewer && (sections.wateringOn || data.careIntervals.isNotEmpty()),
@@ -309,7 +311,7 @@ internal class TodayUiBuilder(
         )
     }
 
-    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean, role: CollectionRole): List<SectionUi> {
+    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean, role: CollectionRole, inches: Boolean): List<SectionUi> {
         val day = sections.day
         val result = mutableListOf<SectionUi>()
         fun add(key: String, heading: String, rows: List<RowUi>, lead: String? = null) {
@@ -480,7 +482,7 @@ internal class TodayUiBuilder(
         )
 
         if (!sections.holding) {
-            water(sections)?.let { result += it }
+            water(sections, inches)?.let { result += it }
             care(sections)?.let { result += it }
 
             add(
@@ -547,7 +549,7 @@ internal class TodayUiBuilder(
         return result
     }
 
-    private fun water(sections: TodaySections): SectionUi? {
+    private fun water(sections: TodaySections, inches: Boolean): SectionUi? {
         val day = sections.day
         val foot = sections.nextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
         if (sections.waterNow.isEmpty() && sections.waterComing.isEmpty() && foot == null) return null
@@ -557,6 +559,19 @@ internal class TodayUiBuilder(
             comingHeading = text(R.string.today_coming_up).takeIf { sections.waterComing.isNotEmpty() },
             coming = sections.waterComing.map { waterRow(it, day) },
             foot = foot,
+            soilChecks = sections.soilCheckMethods()?.let { methods ->
+                buildList {
+                    for (method in methods) add(text(when (method) {
+                        SitterMethod.Bottom -> R.string.today_soil_check_bottom
+                        SitterMethod.Top -> R.string.today_soil_check_top
+                        SitterMethod.Soak -> R.string.today_soil_check_soak
+                    }))
+                    add(text(if (inches) R.string.today_soil_check_finger_inches else R.string.today_soil_check_finger))
+                    add(text(R.string.today_soil_check_skewer))
+                    add(text(R.string.today_soil_check_lift))
+                    add(text(R.string.today_soil_check_meter))
+                }
+            }.orEmpty(),
             // As on the web: Start the round when plants are due, Go round now on the days between round days.
             action = when {
                 sections.waterNow.isNotEmpty() -> SectionAction(text(R.string.round_start), RoundRequest.Due, primary = true)

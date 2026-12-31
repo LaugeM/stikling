@@ -950,7 +950,12 @@ private fun LazyListScope.profile(
         if (cover != null) Hero(row.pictures, cover, names.plant(row.plant).text, text, photos, openPhoto) else NoPhoto()
     }
     if (bar.canLog) item(key = "add-photo") { addPhoto(Modifier.padding(top = 10.dp).fillMaxWidth()) }
-    if (row.active) item(key = "water") { WaterLine(page, today, text, Modifier.padding(top = 10.dp)) }
+    if (row.active) item(key = "water") {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            WaterLine(page, today, text, Modifier)
+            page.wateringSeasons?.let { Text(seasonalWateringText(it, page.form), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
     if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
         WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())
     }

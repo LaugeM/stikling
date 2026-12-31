@@ -657,8 +657,9 @@
               "id": "watering-reminder-work",
               "question": "Hvordan virker vandingspåmindelsen?",
               "answer": [
-                "Slå den til under <b>Vandingspåmindelse</b> i Indstillinger. Den lærer hvor ofte hver plante får vand, ud fra det du har logget, og beder dig tjekke planten i I dag når den sandsynligvis er tør. Den siger aldrig at du skal vande, og den bruger aldrig en plejeguide eller et fast antal dage. Den siger ingenting om en plante før den har set nogle vandinger, så de første uger er der stille. Log vandingerne når du giver dem, så bliver den bedre. Er den i tvivl, foreslår den hellere for sent end for tidligt, for en plante der bliver tjekket en dag for sent, har det bedre end en der bliver vandet for tidligt.",
-                "Logger du fugtmålinger, lærer den hvor lang tid planten er om at tørre ned til det niveau du vander ved, og det virker så snart en vanding er blevet fulgt af en tør måling. Det gælder planter du vander fra oven. Semi-hydro (LECA og PON), knoldstativer, selvvandende potter og planter i en yderpotte med vand i tæller i stedet hvor længe reservoiret holder. En plante i vand bliver fyldt op, og det tæller på samme måde. Når måden en plante får vand på, ændrer sig, fx fra jord til LECA, begynder den at lære forfra, for de gamle vandinger siger ikke noget om den nye måde. Den lærer heller ikke af et hul hen over en rejse eller pause du har tilføjet under <b>Ude og pause</b>, medmindre der blev logget en vanding i perioden."
+                "Slå den til under <b>Vandingspåmindelse</b> i Indstillinger. Den lærer hvor ofte hver plante får vand, ud fra det du har logget, og beder dig tjekke planten i I dag når den sandsynligvis er tør. Den siger aldrig at du skal vande, og den bruger aldrig en plejeguide eller et fast antal dage. Den siger ingenting om en plante før den har set nogle vandinger, så de første uger er der stille. Log vandingerne når du giver dem, så bliver den bedre. Er den i tvivl, foreslår den hellere for sent end for tidligt, for en plante der bliver tjekket en dag for sent, har det bedre end en der bliver vandet for tidligt. Når en plante der vandes fra oven, skal tjekkes, har I dag en note under Vand, <b>Sådan kan du se, om den skal have vand</b>, med nogle måder at tjekke på, og en linje for hver måde at vande på, når du har sat, hvordan planterne vandes, på deres redigeringsside.",
+                "Logger du fugtmålinger, lærer den hvor lang tid planten er om at tørre ned til det niveau du vander ved, og det virker så snart en vanding er blevet fulgt af en tør måling. Det gælder planter du vander fra oven. Semi-hydro (LECA og PON), knoldstativer, selvvandende potter og planter i en yderpotte med vand i tæller i stedet hvor længe reservoiret holder. En plante i vand bliver fyldt op, og det tæller på samme måde. Når måden en plante får vand på, ændrer sig, fx fra jord til LECA, begynder den at lære forfra, for de gamle vandinger siger ikke noget om den nye måde. Den lærer heller ikke af et hul hen over en rejse eller pause du har tilføjet under <b>Ude og pause</b>, medmindre der blev logget en vanding i perioden.",
+                "Med påmindelsen slået til: når en plante har fået nogle vandinger i både sommerhalvåret og vinterhalvåret, står der også på dens side hvor lang tid der er gået mellem dem i hvert halvår, fx 9 til 12 dage og 15 til 24 dage. Det siger kun hvad der er sket, og påmindelsen går ikke efter det. En plante under vækstlys får ikke den linje, for årstiden siger ikke så meget om den, og et hul hvor planten hvilede, tæller ikke med."
               ],
               "related": [
                 "care-intervals"
@@ -1002,7 +1003,8 @@
               "id": "catalogue",
               "question": "Kan jeg printe en liste over mine planter?",
               "answer": [
-                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <b>Print eller gem som PDF</b>."
+                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg hvad der skal med.",
+                "Priserne er slået fra til at begynde med. Vælg <b>Pris</b> for at få en samlet pris for hver gruppe og for hele kataloget. Mangler der priser, står der ved summen hvor mange planter der har en pris. Tryk på <b>Print eller gem som PDF</b>."
               ]
             },
             {
@@ -1282,7 +1284,8 @@
               "id": "mark-up-photos",
               "question": "Kan jeg markere noget på et billede?",
               "answer": [
-                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
+                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret.",
+                "Tryk på <b>Skjul markeringer</b> for at se billedet uden markeringer. Tryk på <b>Vis markeringer</b> for at få dem frem igen."
               ]
             },
             {
@@ -1604,7 +1607,8 @@
               "id": "keep-or-pass",
               "question": "Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?",
               "answer": [
-                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere."
+                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere.",
+                "Åbn krydsningen for at se hvor mange frøplanter du har valgt at beholde, og hvor mange du har fravalgt."
               ]
             },
             {
