@@ -10,14 +10,19 @@ import androidx.compose.ui.test.performClick
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.storage.backup.BackupWriteResult
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -37,6 +42,32 @@ class BackupSettingsTest {
         app.onNodeWithText("Restore a backup").assertIsDisplayed()
         app.onNodeWithText("Back").performClick()
         app.onNodeWithText("Backup").assertIsDisplayed()
+    }
+
+    @Test
+    fun systemBackWhilePackingAFullBackupReturnsToSettingsAndAllowsAnotherBackup() {
+        val application = app.activity.application as StiklingApplication
+        app.openSettings()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Backup").fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText("Backup").performClick()
+        val active = runBlocking { application.sync.active() }
+        fun packing() = application.cacheDir.listFiles().orEmpty().any { it.name.startsWith("backup-") }
+        // Hold the collection lock so packing cannot finish and open the picker before Back.
+        runBlocking {
+            application.sync.commitReceived(active) {
+                app.onNodeWithText("Make a backup").performClick()
+                app.onNodeWithText(application.getString(R.string.backup_packing)).assertIsDisplayed()
+                app.waitUntil(10_000) { packing() }
+                app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+                app.onNodeWithText("Settings").assertIsDisplayed()
+                app.waitUntil(10_000) { !packing() }
+            }
+        }
+        app.onNodeWithText("Backup").performClick()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Make a backup").fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText("Make a backup").assertIsDisplayed()
+        app.onNodeWithText(application.getString(R.string.backup_save_failed)).assertDoesNotExist()
+        assertNull(application.backupDays.read(active.space))
     }
 
     @Test
@@ -176,5 +207,30 @@ class BackupSettingsTest {
         app.onNodeWithText(danish).assertExists()
         showResult(true)
         app.onNodeWithText(danish).assertExists()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class InterruptedExportTest {
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+
+    @get:Rule(order = 0) val interrupted = object : ExternalResource() {
+        override fun before() {
+            File.createTempFile("picked-copy-", ".pending", app.noBackupFilesDir)
+        }
+    }
+    @get:Rule(order = 1) val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun startupWarnsAboutAnIncompleteCopyUntilAcknowledged() {
+        val warning = app.getString(R.string.backup_copy_interrupted)
+        ui.onNodeWithText(warning).assertIsDisplayed()
+        ui.onNodeWithText(app.getString(android.R.string.ok)).performClick()
+        ui.onNodeWithText(warning).assertDoesNotExist()
+        assertFalse(PickedCopies(app.noBackupFilesDir).interrupted)
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText(warning).assertDoesNotExist()
     }
 }

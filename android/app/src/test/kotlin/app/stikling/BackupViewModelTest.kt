@@ -11,9 +11,11 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -166,6 +168,52 @@ class BackupViewModelTest {
                 Export.Plants -> assertTrue(file.readText().contains("Fern"))
                 Export.Propagations -> assertTrue(file.readText().contains("Parent plant"))
                 Export.Photos -> ZipFile(file).use { assertTrue(it.entries().nextElement().name.startsWith("Plants/Fern/")) }
+            }
+        }
+        assertNull(app.backupDays.read(space))
+    }
+
+    @Test
+    fun leavingBeforePackingStartsReturnsToTheBackupChoices() {
+        val worker = StandardTestDispatcher()
+        val model = BackupViewModel(app, runBlocking { app.sync.active() }, worker)
+        model.make()
+        assertEquals(BackupState.Busy(R.string.backup_packing), model.state.value)
+        model.cancel()
+        worker.scheduler.advanceUntilIdle()
+        assertEquals(BackupState.Idle(), model.state.value)
+        assertNull(app.backupDays.read(space))
+    }
+
+    @Test
+    fun theSavedPhotoZipIncludesReferenceOriginalsUnlessTurnedOff() {
+        records(photoBytes = true)
+        val original = "RIFF\u0004\u0000\u0000\u0000WEBPreference".encodeToByteArray()
+        val active = runBlocking {
+            app.records.open().put(
+                "photos",
+                """{"id":"${id(3)}","subjectType":"Plant","subjectId":"${id(1)}","isReference":true,"updatedAt":"2026-11-02T12:00:00Z"}""",
+            )
+            app.media.putPhoto(space, id(3), original, "thumbnail".encodeToByteArray(), queue = false)
+            app.sync.active()
+        }
+        val model = BackupViewModel(app, active)
+        for (include in listOf(true, false)) {
+            val file = File.createTempFile("photos", ".zip").also { it.deleteOnExit() }
+            if (include) model.export(Export.Photos) else model.export(Export.Photos, references = false)
+            assertTrue(model.waitFor { it is BackupState.Destination } is BackupState.Destination)
+            model.picked(Uri.fromFile(file))
+            val done = model.waitFor { it is BackupState.Idle } as BackupState.Idle
+            val count = if (include) 2 else 1
+            assertEquals(BackupOutcome(R.string.backup_archive_saved, added = count), done.outcome)
+            ZipFile(file).use { zip ->
+                val entries = zip.entries().asSequence().toList()
+                assertEquals(count, entries.size)
+                assertEquals(1, entries.count { it.name.substringBeforeLast('/') == "Plants/Fern" })
+                if (include) {
+                    val reference = entries.single { it.name.substringBeforeLast('/') == "Plants/Fern/Reference" }
+                    assertArrayEquals(original, zip.getInputStream(reference).use { it.readBytes() })
+                }
             }
         }
         assertNull(app.backupDays.read(space))
