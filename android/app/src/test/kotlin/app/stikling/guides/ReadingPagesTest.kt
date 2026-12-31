@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.settle
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -261,6 +263,51 @@ class ReadingPagesTest {
         visible(word(R.string.guides_help_other_sites))
         click("Thrips")
         visible(word(R.string.guides_help_written_from))
+    }
+
+    @Test fun followingGuideLinksInBothDirectionsKeepsTheOriginalVisit() = revisitCutting("en")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w393dp-h852dp")
+    fun followingGuideLinksInBothDirectionsKeepsTheOriginalVisitInDanish() = revisitCutting("da")
+
+    private fun revisitCutting(language: String) {
+        val shelf = runBlocking { checkNotNull(application.texts.get(AppText.Guides, language)) }
+        val cutting = checkNotNull(shelf.guide("taking-a-cutting"))
+        val hoyas = checkNotNull(shelf.guide("hoyas"))
+        val methods = cutting.blocks.filterIsInstance<GuideBlock.Methods>().single().methods
+        val moss = methods.single { it.id == "sphagnum" }.title
+        val vertical = SemanticsProperties.VerticalScrollAxisRange
+        val page = SemanticsMatcher.keyIsDefined(vertical) and hasAnyDescendant(hasText(cutting.lead))
+        fun position() = ui.onNode(page).fetchSemanticsNode().config[vertical].value()
+        fun chip(title: String) = ui.onNode(hasText(title) and hasClickAction())
+
+        open(R.string.guides_help_guides)
+        click(cutting.title)
+        visible(cutting.lead)
+        click(moss)
+        chip(moss).assertIsSelected()
+        val link = ui.onNode(hasText(hoyas.title) and hasClickAction())
+        link.performScrollTo().assertIsDisplayed()
+        ui.settle()
+        val original = position()
+        assertTrue(original > 0f)
+        link.performClick()
+
+        // Both guides have the same rooting choices, so wait for each guide's own introduction.
+        visible(hoyas.lead)
+        click(cutting.title)
+        visible(cutting.lead)
+        chip(methods.first().title).assertIsSelected()
+
+        systemBack()
+        visible(hoyas.lead)
+        systemBack()
+        visible(cutting.lead)
+        ui.settle()
+        assertEquals(original, position(), 1f)
+        link.assertIsDisplayed()
+        chip(moss).assertIsSelected()
     }
 
     @Test fun aSourceOpensInTheBrowser() {
