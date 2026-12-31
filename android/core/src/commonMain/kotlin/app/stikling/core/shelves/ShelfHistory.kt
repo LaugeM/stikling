@@ -23,13 +23,13 @@ internal suspend fun shelfHistory(
     require(space.owner == RecordOwner.Collection && type in setOf(SubjectType.Plant, SubjectType.Propagation))
     val target = guid(subjectId) ?: return emptyList()
     val ctx = WriteContext(space, MIN_INSTANT, zone, null) { error("A history never makes ids") }
-    val marks = store.forSubject(space, "photoMarks", target).scoped(ctx, "photoMarks").mapNotNull { row ->
+    val marks = store.forSubject(space, "photoMarks", target).scoped(ctx, "photoMarks").readShelfRows { row ->
         if (!row.live(zone) || row.data.idAt("subjectId") != target || row.data.subjectType() != type) null
         else row.shelfMark(ctx)
     }.sortedWith(compareBy(ShelfMarkRow::createdAt, ShelfMarkRow::id)).distinctBy { it.photoId }
     if (marks.isEmpty()) return emptyList()
     val byPhoto = marks.associateBy { it.photoId }
-    val pics = store.findMany(space, "photos", byPhoto.keys).scoped(ctx, "photos").mapNotNull { row ->
+    val pics = store.findMany(space, "photos", byPhoto.keys).scoped(ctx, "photos").readShelfRows { row ->
         if (!row.live(zone) || row.key.id !in byPhoto || row.data.subjectType() != SubjectType.Place) null
         else row.shelfPicture(ctx)
     }
@@ -39,6 +39,16 @@ internal suspend fun shelfHistory(
         HistoryShelfPhoto(photo.id, photo.takenAt, photo.day, byPhoto.getValue(photo.id).point, places.nameOf(photo.placeId))
     }
 }
+
+// Keep storage and collection checks outside the decoder. A damaged link only hides that row.
+private inline fun <T : Any> List<RawRecord>.readShelfRows(decode: (RawRecord) -> T?): List<T> =
+    mapNotNull { row ->
+        try {
+            decode(row)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
 
 /** Merge two already-sorted streams. At a tie, an actual diary entry precedes the shelf photo. */
 sealed interface ShelfHistoryRow<out T> {

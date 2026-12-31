@@ -93,6 +93,31 @@ class ShelfHistoryTest {
         assertEquals(id(6), history.shelfPhotos.single().id)
     }
 
+    @Test fun unreadableMarksAndPhotosLeaveBothProfilesAndTheirOtherPhotosIntact() = runTest {
+        subjects()
+        photo(6)
+        photo(7)
+        photo(8, at = "invalid")
+        for ((index, type) in listOf("Plant", "Propagation").withIndex()) {
+            val first = 20 + index * 3
+            mark(first, 6, type)
+            put("photoMarks", first + 1) {
+                put("subjectType", type)
+                put("subjectId", id(1))
+                put("photoId", id(7))
+                put("x", JsonNull)
+                put("y", .3)
+            }
+            mark(first + 2, 8, type)
+        }
+
+        val plant = assertNotNull(PlantReader(store, a, zone).page(id(1), "en", null, CollectionRole.Viewer, date))
+        assertEquals(listOf(id(6)), plant.diary.flatMap { it.shelfPhotos }.map { it.id })
+        val loader = PropagationLoader(store, a, zone)
+        val history = loader.history(loader.load(date, "en").all.single(), false, null, CollectionRole.Viewer)
+        assertEquals(listOf(id(6)), history.shelfPhotos.map { it.id })
+    }
+
     @Test fun bothRealProfilesKeepEqualIdsSeparateForEveryRoleAndNeverAddAnOwnedPhotoOrNote() = runTest {
         subjects(); photo(6); photo(7); mark(12, 6); mark(13, 7, "Propagation")
         for (role in CollectionRole.entries) {
