@@ -34,6 +34,8 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.wateringReminderOn
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -667,6 +669,37 @@ class PlantsScreenTest {
         ui.onNodeWithText("Leave out Mint").assertDoesNotExist()
         ui.onNodeWithText("Back").performClick()
         await("About this plant")
+    }
+
+    @Test
+    fun plantPageShowsPastSeasonalWateringAndNeverKeepsItForTheNextPlant() {
+        runBlocking {
+            val store = app.records.open()
+            store.wateringReminderOn()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Aloe"}""", """{"id":"${id(2)}","nickname":"Mint"}""")
+            store.put("careLogs", *(18..24).map { day ->
+                """{"id":"${id(100 + day)}","plantId":"${id(1)}","occurredOn":"2025-09-$day","kind":"Watered"}"""
+            }.toTypedArray())
+        }
+        // The back button is also on the loading screen; the actions menu is only on a loaded plant.
+        fun awaitProfile() = ui.waitUntil("Plant profile is ready", 10_000) {
+            ui.onAllNodesWithContentDescription("More about this plant").fetchSemanticsNodes().isNotEmpty()
+        }
+        val line = "It has gone 1 day between waterings in the brighter half of the year, 1 day in the darker half."
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Aloe").performClick()
+        awaitProfile()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("water")
+        ui.onNodeWithText(line).assertIsDisplayed()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(0)
+        ui.onNodeWithContentDescription("Back to plants").performClick()
+        await("Mint")
+        ui.onNodeWithText("Mint").performClick()
+        awaitProfile()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("water")
+        ui.onNodeWithText("Not watered yet").assertIsDisplayed()
+        ui.onNodeWithText(line).assertDoesNotExist()
     }
 
     @Test

@@ -761,19 +761,11 @@
             [
               " Until then the plant's page says how many more it needs.",
               ""
-            ],
-            [
-              " When a plant watered from the top is due a check, Today has a <em>How to tell if it needs water</em> note under Water with a few ways to check, and a line for each way of watering when you have set how those plants are watered on their edit form.",
-              ""
             ]
           ],
           "da": [
             [
               " Indtil da står der på plantens side hvor mange den mangler.",
-              ""
-            ],
-            [
-              " Når en plante der vandes fra oven, skal tjekkes, har I dag en note under Vand, <em>Sådan kan du se, om den skal have vand</em>, med nogle måder at tjekke på, og en linje for hver måde at vande på, når du har sat, hvordan planterne vandes, på deres redigeringsside.",
               ""
             ]
           ]
@@ -800,7 +792,8 @@
               ", og det tæller på samme måde"
             ]
           ]
-        }
+        },
+        "A3"
       ]
     },
     "reminder-know-about-seasons-grow": "same",
@@ -1220,8 +1213,12 @@
       "web": "9c04b3da1759",
       "answer": [
         {
-          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <em>Print or save as PDF</em>.",
-          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <em>Print eller gem som PDF</em>."
+          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include.",
+          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg hvad der skal med."
+        },
+        {
+          "en": "Prices are off by default. Select <em>Price</em> to add up the prices in each group and in the whole catalogue. If some prices are missing, the total shows how many plants have a price. Tap <em>Print or save as PDF</em>.",
+          "da": "Priserne er slået fra til at begynde med. Vælg <em>Pris</em> for at få en samlet pris for hver gruppe og for hele kataloget. Mangler der priser, står der ved summen hvor mange planter der har en pris. Tryk på <em>Print eller gem som PDF</em>."
         }
       ]
     },
@@ -1558,6 +1555,10 @@
         {
           "en": "Open the photo and tap <em>Mark up photo</em>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <em>Save</em>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was.",
           "da": "Åbn billedet og tryk på <em>Tegn på billedet</em>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <em>Gem</em>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
+        },
+        {
+          "en": "Tap <em>Hide marks</em> to see the photo without the marks. Tap <em>Show marks</em> to bring them back.",
+          "da": "Tryk på <em>Skjul markeringer</em> for at se billedet uden markeringer. Tryk på <em>Vis markeringer</em> for at få dem frem igen."
         }
       ]
     },
@@ -1846,6 +1847,10 @@
               "Åbn menuen på frøplanten eller såningen, og vælg <em>Beholde eller fravælge</em>, som ligger under <em>Sundhed</em> på en plante"
             ]
           ]
+        },
+        {
+          "en": "Open the cross to see how many seedlings you chose to keep and how many you passed on.",
+          "da": "Åbn krydsningen for at se hvor mange frøplanter du har valgt at beholde, og hvor mange du har fravalgt."
         }
       ]
     },

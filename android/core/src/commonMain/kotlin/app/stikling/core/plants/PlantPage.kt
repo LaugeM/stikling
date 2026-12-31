@@ -41,6 +41,8 @@ class PlantPage internal constructor(
     val choices: CareChoices,
     val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
     private val isCrossParent: Boolean = false,
+    /** Observed gaps from this plant only, not a change to its watering reminder. */
+    val wateringSeasons: WateringSeasons? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -224,11 +226,14 @@ private suspend fun PlantReader.read(
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
     val ownNames = careNames(reader)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet())
+    val careRows = all.mentioning(space, RecordKinds.careLogs.name, id)
+    val changes = all.forSubject(space, RecordKinds.timeline.name, id)
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, changes)
     return PlantPage(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
+        wateringSeasons = previousWatering(row, places, person, today, careRows, changes),
         diary = diary,
         unreadable = unreadable,
         problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
@@ -309,7 +314,7 @@ suspend fun PlantReader.correction(
 
 private suspend fun PlantReader.diary(
     all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
-    liveCases: Set<String>,
+    liveCases: Set<String>, careRows: List<RawRecord>, changes: List<RawRecord>,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -319,7 +324,7 @@ private suspend fun PlantReader.diary(
     fun allowed(record: RawRecord) = HelperSync.maySend(record.key.kind, record.json, person.orEmpty(), role)
 
     val careWritten = mutableListOf<Pair<Instant, String?>>()
-    for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
+    for (record in careRows) {
         val data = careLogFields(record.data)
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
         val care = readable { readCare(record.key.id, data, allowed(record), zone, ownNames) }
@@ -332,7 +337,7 @@ private suspend fun PlantReader.diary(
     }
     val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish,
         MeasurementForm.kindNames(all.list(space, RecordKinds.ownMeasureKinds.name)))
-    for (record in all.forSubject(space, RecordKinds.timeline.name, id)) {
+    for (record in changes) {
         val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)

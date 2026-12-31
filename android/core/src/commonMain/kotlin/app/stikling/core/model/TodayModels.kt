@@ -81,6 +81,8 @@ data class Plant(
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
+    /** Optional stored WaterMethod. Unknown choices must not hide a plant from its existing reminders. */
+    val waterBy: JsonElement? = null,
 ) : Subject {
     val isDeleted get() = deletedAt != null
     val inCollection get() = status == PlantStatus.Active && pottedWithPlantId == null && !livesElsewhere

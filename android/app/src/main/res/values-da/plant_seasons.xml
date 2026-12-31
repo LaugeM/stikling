@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_seasons_watered">Der er gået %1$s mellem vandingerne i sommerhalvåret og %2$s i vinterhalvåret.</string>
+    <string name="plant_seasons_refilled">Der er gået %1$s mellem påfyldningerne i sommerhalvåret og %2$s i vinterhalvåret.</string>
+    <string name="plant_seasons_topped_up">Der er gået %1$s mellem opfyldningerne i sommerhalvåret og %2$s i vinterhalvåret.</string>
+    <string name="plant_seasons_range">%1$d til %2$d dage</string>
+    <plurals name="plant_seasons_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+</resources>
