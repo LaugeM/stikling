@@ -135,7 +135,11 @@ class PersonalLookTest {
                 AlertDialog({}, {}, text = { Sample("dialog") })
             }
         }
-        compose.waitForIdle()
+        // With less motion the activity draws with a recomposer of its own, which the rule doesn't wait for
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            values.size == 2
+        }
         assertEquals(mapOf("page" to 56f, "dialog" to 56f), values)
         assertEquals(app.resources.configuration.fontScale, activity.resources.configuration.fontScale, 0.001f)
         controller.pause().stop().destroy()

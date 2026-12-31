@@ -158,8 +158,8 @@ tasks.withType<Test>().configureEach {
         }
     }
     maxParallelForks = testForks
-    // Gradle gives 512 MB, which the whole suite in one fork no longer fits in.
-    maxHeapSize = "1g"
+    // Gradle gives 512 MB. What the tests leave behind adds up in a fork, and one of them ran out at 1 GB.
+    maxHeapSize = "2g"
     inputs.dir(goldenVectors)
         .withPropertyName("goldenVectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
