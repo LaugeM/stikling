@@ -182,7 +182,7 @@ class EmulatorCheckTests(unittest.TestCase):
     def walk_more(self, forgets):
         """Walks through More on a phone that keeps its place there, or loses it once by jumping to the end."""
         rows = [check.texts(check.LANGUAGES["en"][0])[row] for _, row, _ in check.MORE]
-        opened, tops = [], []
+        opened, tops, tabs = [], [], []
 
         class Phone:
             place, forgotten = 5, not forgets
@@ -211,8 +211,10 @@ class EmulatorCheckTests(unittest.TestCase):
                 return lambda *args, **more: None
 
         walk = check.Walk(Phone(), "look", "en")
-        walk.tab = walk.seen = lambda *args: None
+        walk.tab, walk.seen = tabs.append, lambda *args: None
         walk.pages()
+        # A tab starts More over, so it is only used to begin at the top
+        self.assertEqual(1 + tops.count(walk.text["account"]), tabs.count("more"))
         self.assertEqual(rows, [row for row in opened if row in rows])
         self.assertIn(walk.text["sitter_sheet_away_sitter_sheet"], opened)
         self.assertEqual([walk.text["wp_water_title"], walk.text["plants_back"]],
