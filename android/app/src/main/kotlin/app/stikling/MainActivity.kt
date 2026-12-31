@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -114,6 +115,7 @@ import app.stikling.problems.PestsRow
 import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.ImportLink
 import app.stikling.propagations.PropagationRoute
+import app.stikling.propagations.rememberPropagationVisit
 import app.stikling.reminders.ReminderNotification
 import app.stikling.round.OnePlantRoute
 import app.stikling.round.OnePlantUi
@@ -200,6 +202,11 @@ class MainActivity : StiklingActivity() {
                 active = null,
                 localLoaded = status.active == null && status.localLoaded,
             )
+            // If sync arrives first, the initial view can still be the startup placeholder.
+            // A later change of view while sync stays put is a switch away from that collection.
+            val initialSpace = remember(status.active?.space) { view.space }
+            val collectionPending = sync.active == null && !sync.localLoaded &&
+                (status.active == null || view.space == initialSpace)
             val active = sync.active
             val scope = active?.space?.id
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
@@ -373,6 +380,7 @@ class MainActivity : StiklingActivity() {
                         sync,
                         app.sync::refresh,
                         collection = view,
+                        collectionPending = collectionPending,
                         plants = { addPlant, onAdded ->
                             plants.KeepPage(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
@@ -553,6 +561,7 @@ internal fun StiklingApp(
     takeApproval: (String) -> List<String>? = { null },
     waitingPhotos: Int = 0,
     loadTourExample: (suspend (ActiveRecords) -> OpenedTour)? = null,
+    collectionPending: Boolean = sync.active == null && !sync.localLoaded,
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -562,6 +571,20 @@ internal fun StiklingApp(
     var addPlant by rememberSaveable { mutableStateOf(false) }
     var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    // A cold start can draw the tab before the saved collection is known. Keep its visit
+    // above the loading screen, just as we keep the current tab and the search here.
+    var lastPropagationOwner by rememberSaveable { mutableStateOf<String?>(null) }
+    val propagationOwner = if (collectionPending) lastPropagationOwner
+        else "${collection.space.owner.name}|${collection.space.id}|${sync.signedIn}"
+    val propagation = key(propagationOwner) { rememberPropagationVisit() }
+    val switchedCollection = lastPropagationOwner != null && propagationOwner != lastPropagationOwner
+    SideEffect {
+        if (switchedCollection) {
+            unsaved.forget(FormPlace.Propagate)
+            startPropagation = false
+        }
+        lastPropagationOwner = propagationOwner
+    }
     val tour = rememberTour(sync.active, sync.localLoaded, loadTourExample)
     val tabMore = rememberMoreStack()
     // Opening a page from the magnifier covers its results, not the tab and forms underneath it.
@@ -667,7 +690,10 @@ internal fun StiklingApp(
                 openSearchPage(checkNotNull(page))
                 return@ask
             }
-            if (startsOver && !resume) covered.removeState(tab.name)
+            if (startsOver && !resume) {
+                covered.removeState(tab.name)
+                if (tab == Tab.Propagate) propagation.startOver()
+            }
             if (allPlants) {
                 forgetPlants()
                 goodMonth = month
@@ -873,7 +899,7 @@ internal fun StiklingApp(
                         }
                     }
                     // Leave the saved Propagate visit in the holder until its profile can be drawn.
-                    shownTab == Tab.Propagate && !sync.localLoaded && sync.active == null -> CollectionUnavailable(sync)
+                    shownTab == Tab.Propagate && sync.active == null -> CollectionUnavailable(sync)
                     else -> (if (pageFromSearch) searchState else covered).KeepPage(shownTab.name) {
                         CompositionLocalProvider(LocalFormPlace provides if (pageFromSearch) FormPlace.Search else current.forms) {
                         // Keep the menu while a page covers it. Entering More from another tab
@@ -973,7 +999,10 @@ internal fun StiklingApp(
                                 plants(addPlant) { addPlant = false }
                                 if (goodMonth != null) LaunchedEffect(goodMonth) { goodMonth = null }
                             }
-                            shownTab == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add, openImport ->
+                            shownTab == Tab.Propagate -> PropagationRoute(
+                                collection, tabVisit = propagation, startNew = startPropagation && !switchedCollection,
+                                onStarted = { startPropagation = false },
+                            ) { add, openImport ->
                                 EmptyPage(Tab.Propagate, add, openImport)
                             }
                             shownTab != Tab.More -> EmptyPage(shownTab)

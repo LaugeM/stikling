@@ -79,6 +79,22 @@ import kotlinx.datetime.toLocalDateTime
 internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate) =
     "propagation-actions|${space.owner.name}|${space.id}|$place"
 
+internal class PropagationVisit(val selection: MutableState<String?>, private val page: MutableState<String>) {
+    val id get() = page.value
+
+    fun startOver() {
+        selection.value = null
+        page.value = Uuid.random().toString()
+    }
+}
+
+@Composable
+internal fun rememberPropagationVisit(start: String? = null): PropagationVisit {
+    val selection = rememberSaveable { mutableStateOf(start) }
+    val page = rememberSaveable { mutableStateOf(Uuid.random().toString()) }
+    return remember(selection, page) { PropagationVisit(selection, page) }
+}
+
 @Composable
 internal fun PropagationRoute(
     view: CollectionView,
@@ -95,13 +111,15 @@ internal fun PropagationRoute(
     startNew: Boolean = false, onStarted: () -> Unit = {},
     /** Follow a diary link on the same navigation stack. */
     openMention: ((String) -> Unit)? = null,
+    tabVisit: PropagationVisit? = null,
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
     empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     // Discard the selection, search, loaded records and decoded images together on a switch.
-    key(view.space.id) {
-        var selected by rememberSaveable { mutableStateOf(start) }
+    key(view.space.id, tabVisit?.id) {
+        val profile = tabVisit ?: rememberPropagationVisit(start)
+        var selected by profile.selection
         var search by rememberSaveable { mutableStateOf("") }
         var progress by rememberSaveable { mutableStateOf(Progress.Active) }
         // A chain of split origins, oldest first. A single ID saved by an earlier version still fits.
@@ -117,7 +135,7 @@ internal fun PropagationRoute(
             splitFrom = null
         }
         val scope = rememberCoroutineScope()
-        val visit = rememberSaveable { Uuid.random().toString() }
+        val visit = profile.id
         val guard = LocalUnsavedForms.current
         val formId = "propagation-sheet|$visit"
         val leave = {
