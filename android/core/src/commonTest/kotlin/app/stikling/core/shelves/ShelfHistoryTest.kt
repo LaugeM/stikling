@@ -19,7 +19,7 @@ class ShelfHistoryTest {
     private val a = RecordSpace(RecordOwner.Collection, "a")
     private val b = RecordSpace(RecordOwner.Collection, "b")
     private val date = LocalDate(2026, 12, 12)
-    private val zone = TimeZone.of("Europe/Copenhagen")
+    private val zone = TimeZone.of("+01:00")
     private val late = "2026-12-11T23:15:00Z"
     private val early = "2026-12-11T20:00:00Z"
     private fun id(n: Int) = "00000000-0000-4000-8000-" + n.toString().padStart(12, '0')
