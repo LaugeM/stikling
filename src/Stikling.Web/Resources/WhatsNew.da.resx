@@ -553,4 +553,7 @@
   <data name="Dec2026LightMap" xml:space="preserve">
     <value>Et lyskort viser hvor langt lyset fra din vækstlampe når på en hylde, og hvor højt den skal hænge. Det virker også for en lampe i siden af et skab, og du kan sende kortet til en der ikke bruger Stikling.</value>
   </data>
+  <data name="Dec2026Cabinet" xml:space="preserve">
+    <value>Tegn et planteskab med dine egne mål, sæt hylder, lamper og blæsere i, og se hvor meget lys hver hylde får. Du kan sende skabet som et link til en der ikke bruger Stikling.</value>
+  </data>
 </root>

@@ -243,6 +243,9 @@
   <data name="Suited" xml:space="preserve">
     <value>Passer til: {0}</value>
   </data>
+  <data name="NeedsDaylight" xml:space="preserve">
+    <value>Kun nok hvis planten også får dagslys.</value>
+  </data>
   <data name="MoreLight" xml:space="preserve">
     <value>Stiklinger skal have cirka {0} gange så meget lys.</value>
   </data>

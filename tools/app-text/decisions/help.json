@@ -1366,6 +1366,10 @@
     },
     "light-guess": "same",
     "grow-lights": "same",
+    "plant-cabinet": {
+      "web": "983ddeec22ba",
+      "leave": "The app doesn't have this yet."
+    },
     "light-map": {
       "web": "7ee7b53d95a4",
       "leave": "The app doesn't have this yet."

@@ -56,6 +56,7 @@ public static class MenuSections
         ["moving-house"] = MenuSection.Rooms,
         ["shelf"] = MenuSection.Rooms,
         ["light-map"] = MenuSection.Rooms,
+        ["cabinet"] = MenuSection.Rooms,
 
         ["water"] = MenuSection.Water,
         ["round"] = MenuSection.Water,

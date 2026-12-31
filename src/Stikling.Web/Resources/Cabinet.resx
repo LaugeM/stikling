@@ -320,6 +320,10 @@
     <value>Suits: {0}</value>
     <comment>{0} is a list of plants with a small first letter, like green house plants.</comment>
   </data>
+  <data name="NeedsDaylight" xml:space="preserve">
+    <value>Only enough if the plant gets daylight too.</value>
+    <comment>For a shelf with too little light, in place of what it suits.</comment>
+  </data>
   <data name="MoreLight" xml:space="preserve">
     <value>Cuttings need about {0} times as much light.</value>
     <comment>After what a shelf suits, when it has less light than cuttings like. {0} is a number like 1.5 or 3.</comment>

@@ -1,6 +1,6 @@
 # The plant cabinet planner
 
-A free page at `/cabinet` where people design a greenhouse cabinet: the cabinet, its shelves, lamps, fans and plants, and whether each plant fits and gets enough light. Only the foundation is built so far. There is no page, nothing is stored and nothing in the app uses it yet.
+A free tool at `/cabinet` where people design a greenhouse cabinet with its shelves, lamps and fans, and see how much light each shelf gets. It is a page in the app, and the site also serves it as a plain page that works without the app. The rules also know plants, and whether each one fits and gets enough light, but the page has no plants yet.
 
 ## Where the code is
 
@@ -11,10 +11,38 @@ Everything is in `src/Stikling.Web/wwwroot/js/cabinet/`, as plain JavaScript wit
 - `light.js`: how much light reaches a leaf.
 - `checks.js`: what is worth looking at in a design, as codes and numbers without text.
 - `edit.js`: every change to a design, undo and redo.
+- `planner.js`: what the choices on the page do to a design, like a lamp in a corner or the shelves spread evenly, and how much light and room each shelf has.
+- `share.js`: the link, and the last cabinet someone drew.
+
+These need a browser:
+
+- `cabinet-view.js`: the page. `mount` starts it in the element `Cabinet.razor` made.
+- `view-front.js`: the drawing with sizes, as SVG.
+- `view-3d.js`: the drawing in 3D, both with outlines and lifelike. It is fetched when the page first needs it, with three.js from `wwwroot/lib/three`.
+- `cabinet-picture.js`: the picture people can save. It is only fetched when someone saves one.
+- `cabinet-page.js`: starts the planner on the plain page.
 
 The light map (`lightmap*.js` and `contours.js`) uses the same light in a tool of its own, see [light-map.md](light-map.md).
 
 This is an exception to the rule that rules go in `Stikling.Core`. The planner has to work on a page that is opened from a link without loading the app, the light has to follow a finger while a lamp is dragged, and a drawing in 3D has to read the same design. The tests are `tests/js/cabinet-*.test.mjs`.
+
+## The page
+
+`Pages/Cabinet.razor` makes the page with all its text and is drawn once. After that the script owns it, and finds the parts by `data-part`. The text the script writes comes from `Cabinet.resx` as JSON in `data-texts`, together with the words for light from `LightMap.resx`, so both tools say the same about the same light.
+
+One design has three looks: Model, Sizes and Lifelike. Everything can be changed under the drawing without pulling at anything. In Sizes, shelves and lamps can be pulled too. Without WebGL the page shows Sizes and says why.
+
+While something moves, the light is worked out in fewer points and the lists wait. They are made again when the finger is lifted, so a button isn't replaced while someone presses it.
+
+### The link and the last cabinet
+
+The design is packed into what comes after `#`, which browsers don't send to the site. The address changes once someone has changed something. A link can come from anyone, so it is limited in size, also after it is unpacked, and goes through `tidyDesign`.
+
+The last cabinet is kept as a link in localStorage under `stikling-cabinet`, for the browser and not for a collection. It isn't in backups and isn't synced. `own` is the last cabinet the person changed. When they change a cabinet they opened from someone else's link, their own moves to `before`, so it can still be opened.
+
+### The plain page
+
+It works as [the light map's](light-map.md#the-plain-page), with `cabinet-page.js`.
 
 ## A design
 
@@ -71,7 +99,7 @@ Ordinary values without a source for the exact thing have `guess: true` in `cata
 
 ### Reasons for the lines without a number
 
-The text for these isn't written yet. Use these sources for the reason each line gives, and promise nothing they don't say:
+The text of a line is in `Cabinet.resx` under its code, so `cabinet.fixToWall` is `CabinetFixToWall` and `CabinetFixToWallWhy`. A line without text isn't shown. These are the sources for the reasons. Promise nothing they don't say:
 
 - **Fix it to the wall:** all furniture with doors and shelves should be fastened to the wall ([Anchor It](https://www.anchorit.gov/)). The line shows for a cabinet that is over 60 cm high and more than twice as high as it is deep. Those two limits are a guess.
 - **Moving air:** good air around the plants helps against leaf diseases ([Clemson](https://hgic.clemson.edu/factsheet/houseplant-diseases-disorders/), [Penn State](https://extension.psu.edu/pest-and-disease-problems-of-indoor-plants)). No source was found for how large a fan a cabinet needs, so the planner doesn't say.

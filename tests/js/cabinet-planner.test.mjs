@@ -7,11 +7,12 @@ const { ceilingOver, lampLine, shelfOf, tidyDesign } = await import(at("model"))
 const { readCatalogue } = await import(at("catalogue"));
 const { check } = await import(at("checks"));
 const { lightField } = await import(at("light"));
-const { fromLink, toLink } = await import(at("share"));
+const { fromLink, keep, kept, toLink } = await import(at("share"));
 const { drawFront } = await import(at("view-front"));
 const {
-    BACKS, CORNERS, FAN_SPOTS, FINISHES, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, fanSpot, finishOf, firstDesign, lampOnEachShelf,
-    lampsInCorners, levels, moveShelf, putFan, putLamp, resize, resizeInside, shelfRange, shelfSuits, spotOf, spreadShelves
+    BACKS, CORNERS, FAN_SPOTS, FINISHES, LAMPS, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, chooseLamp, fanSpot, finishOf, firstDesign,
+    lampOf, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
+    shelfSuits, spotOf, spreadShelves
 } = await import(at("planner"));
 const catalogue = readCatalogue(JSON.parse(readFileSync(new URL("../../src/Stikling.Web/wwwroot/data/cabinets.json", import.meta.url), "utf8")));
 const codes = design => check(design).map(line => line.code);
@@ -98,6 +99,45 @@ test("a lamp under a shelf gives the shelf below it light, and the bands follow 
     assert.equal(shelfSuits(lightField(dark), dark, null).most, 0);
 });
 
+test("another lamp stays in the same place and fits there", () => {
+    const start = addLamp({ ...firstDesign(), lights: [] }, "front-left").design, { id } = start.lights[0], { lamps: lights } = catalogue;
+    for (const choice of [...Object.keys(LAMPS), ...lights.keys()]) {
+        const design = chooseLamp(start, id, choice, lights), [light] = design.lights;
+        assert.equal(spotOf(design, light), "front-left", choice);
+        assert.equal(lampOf(light, lights), choice);
+        assert.ok(light.watts > 0, choice);
+        assert.deepEqual(tidyDesign(design), design, choice);
+    }
+    assert.equal(chooseLamp(start, id, "nothing", lights), start);
+    assert.equal(chooseLamp(start, "l99", "bar", lights), start);
+});
+
+test("a longer lamp has more watts, and is no longer the model it was", () => {
+    const start = addLamp({ ...firstDesign(), lights: [] }, "top").design, { id } = start.lights[0];
+    const model = chooseLamp(start, id, [...catalogue.lamps.keys()][0], catalogue.lamps), [before] = model.lights;
+    const longer = setLampLength(model, id, before.length * 2), [light] = longer.lights;
+    assert.equal(light.length, before.length * 2);
+    assert.equal(light.watts, Math.round(before.watts * 2));
+    assert.deepEqual([light.model, light.ppf], [null, null]);
+    assert.equal(spotOf(longer, light), "top");
+});
+
+test("a lamp over a shelf takes some of the room for plants", () => {
+    const bare = { ...firstDesign(), lights: [] }, lit = lampOnEachShelf(bare), [lowest] = bare.shelves;
+    assert.ok(plantRoom(lit, null) < plantRoom(bare, null));
+    assert.ok(plantRoom(lit, lowest.id) < plantRoom(bare, lowest.id));
+    assert.equal(plantRoom(lampsInCorners(bare), null), plantRoom(bare, null));
+});
+
+test("the light is drawn finer than it is worked out, without new extremes", () => {
+    const design = firstDesign(), field = lightField(design), rough = shelfSuits(field, design, null, { finer: 1 }), fine = shelfSuits(field, design, null);
+    assert.equal(fine.bands.length, rough.bands.length * 16);
+    assert.ok(Math.max(...fine.bands) <= Math.max(...rough.bands) && Math.min(...fine.bands) >= Math.min(...rough.bands));
+    assert.ok(Math.abs(fine.mean - rough.mean) < rough.mean * 0.05);
+    const single = shelfSuits(field, design, null, { columns: 1, rows: 1 });
+    assert.ok(single.bands.every(band => band === single.bands[0]));
+});
+
 test("the choices are kinds the rest knows", () => {
     for (const { id, material, color } of FINISHES)
         assert.equal(finishOf(tidyDesign({ cabinet: { material, color } }).cabinet), id);
@@ -131,4 +171,34 @@ test("the measured drawing has every part, and nobody else's markup", () => {
         assert.ok(markup.includes(`data-id="${part.id}"`));
     assert.ok(!markup.includes("<b>") && !markup.includes("<i>") && !/NaN|undefined/.test(markup));
     assert.ok(box.every(Number.isFinite));
+});
+
+test("the letters on the measured drawing are as large as asked", () => {
+    const words = { length: String, number: String, name: () => "Part", light: () => ["Low light"] };
+    const small = drawFront(firstDesign(), { words }), large = drawFront(firstDesign(), { words, least: 8 });
+    assert.ok(large.markup.includes("8") && large.box[2] > small.box[2], "larger letters get more room around the cabinet");
+});
+
+test("the browser keeps the last cabinet, and goes on when it can't", () => {
+    const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage"), set = value => Object.defineProperty(globalThis, "localStorage", { value, configurable: true });
+    try {
+        const store = new Map();
+        set({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
+        assert.deepEqual(kept(), { own: null, before: null });
+        keep({ own: "cabinet=a", before: null });
+        assert.deepEqual(kept(), { own: "cabinet=a", before: null });
+        for (const bad of ["{", "null", "7", '{"own":{"a":1},"before":3}']) {
+            store.set("stikling-cabinet", bad);
+            assert.deepEqual(kept(), { own: null, before: null }, bad);
+        }
+        const refuse = () => { throw new Error("Not allowed"); };
+        set({ getItem: refuse, setItem: refuse });
+        keep({ own: "cabinet=a", before: null });
+        assert.deepEqual(kept(), { own: null, before: null });
+    } finally {
+        if (had)
+            Object.defineProperty(globalThis, "localStorage", had);
+        else
+            delete globalThis.localStorage;
+    }
 });

@@ -703,4 +703,8 @@
     <value>A light map shows how far the light from your grow light reaches on a shelf, and how high to hang it. It works for a lamp at the side of a cabinet too, and you can send the map to someone who doesn't use Stikling.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Cabinet" xml:space="preserve">
+    <value>Draw a plant cabinet with your own sizes, set in shelves, lamps and fans, and see how much light each shelf gets. You can send the cabinet as a link to someone who doesn't use Stikling.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

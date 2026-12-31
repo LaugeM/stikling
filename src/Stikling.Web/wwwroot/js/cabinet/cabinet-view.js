@@ -195,7 +195,7 @@ export function mount(root, unit = null) {
     function lightLines(level) {
         if (!design().lights.length)
             return `<p class="cp-quiet">${escape(text.noLampsYet)}</p>`;
-        const says = [level.most ? fill(text.suited, small(text[`suits${level.most}`])) : `${text.suits0}.`], more = DAY_STARTS[1] / level.mean;
+        const says = [level.most ? fill(text.suited, small(text[`suits${level.most}`])) : text.needsDaylight], more = DAY_STARTS[1] / level.mean;
         // Cuttings are what most people have a cabinet for, so it says how far there is to them
         if (level.most < 2 && more > 1.1)
             says.push(more > 9.5 ? text.moreFar : fill(text.moreLight, numbers.format(Math.max(1.5, Math.round(more * 2) / 2))));

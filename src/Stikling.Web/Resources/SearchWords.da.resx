@@ -99,6 +99,9 @@
   <data name="LightMap" xml:space="preserve">
     <value>lyskort, vækstlys, vækstlampe, plantelampe, plantelys, lampens højde, hvor højt skal lampen hænge, lys på hylden, PPFD, DLI, lux</value>
   </data>
+  <data name="Cabinet" xml:space="preserve">
+    <value>planteskab, drivhusskab, glasskab, vitrineskab, vitrine, indendørs drivhus, hylder, vækstlys, blæser, tegn et skab</value>
+  </data>
   <data name="MovingHouse" xml:space="preserve">
     <value>flytning, flytte, flyttet, nyt hjem, ny bolig, nye rum</value>
   </data>

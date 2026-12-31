@@ -32,6 +32,8 @@ public static class StaticPageText
         ["helpDescription"] = Strings.FrontPage.StaticHelpDescription,
         ["light-mapTitle"] = Strings.LightMap.StaticTitle,
         ["light-mapDescription"] = Strings.LightMap.StaticDescription,
+        ["cabinetTitle"] = Strings.Cabinet.StaticTitle,
+        ["cabinetDescription"] = Strings.Cabinet.StaticDescription,
         ["privacyTitle"] = Strings.FrontPage.StaticPrivacyTitle,
         ["privacyDescription"] = Strings.FrontPage.StaticPrivacyDescription
     };

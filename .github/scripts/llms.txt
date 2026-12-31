@@ -23,6 +23,7 @@ Stikling is Danish for a cutting. A cutting, or anything else grown into a new p
 - [Stikling](https://stikling.app/): the app and what it does
 - [Help](https://stikling.app/help): short answers about how the app works
 - [Light map](https://stikling.app/light-map): a free tool that shows how far the light from a grow light reaches over a shelf, and how high to hang it, without opening the app
+- [Plant cabinet planner](https://stikling.app/cabinet): a free tool to draw a greenhouse cabinet with shelves, grow lights and fans, and see how much light each shelf gets, without opening the app
 - [Guides](https://stikling.app/guides/): guides to propagating, growing media, pests and plant groups
 - [Privacy](https://stikling.app/privacy): what happens to what people put into the app
 - [Deleting your data](https://stikling.app/deletion): how to delete what Stikling keeps, with or without an account
