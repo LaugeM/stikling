@@ -23,6 +23,7 @@ import java.io.OutputStream
 import java.nio.file.Files
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,6 +88,7 @@ internal sealed interface BackupState {
 internal class BackupViewModel(
     private val app: StiklingApplication,
     private val active: ActiveRecords,
+    private val worker: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     val choices = BackupChoices(app, active.space.id)
     private val mutable = MutableStateFlow<BackupState>(BackupState.Idle())
@@ -209,10 +211,10 @@ internal class BackupViewModel(
     }
 
     private fun run(message: Int, error: Int, action: suspend (File) -> BackupOutcome) {
-        if (work?.isCompleted == false) return
+        if (mutable.value !is BackupState.Idle || work?.isCompleted == false) return
         mutable.value = BackupState.Busy(message)
-        work = viewModelScope.launch(Dispatchers.IO) {
-            var result: BackupOutcome? = null
+        var result: BackupOutcome? = null
+        work = viewModelScope.launch(worker) {
             try {
                 val folder = Files.createTempDirectory(app.cacheDir.toPath(), WORK_FOLDER).toFile()
                 try {
@@ -240,10 +242,10 @@ internal class BackupViewModel(
                 result = BackupOutcome(
                     if (mutable.value == BackupState.Busy(R.string.backup_restoring)) R.string.backup_restore_failed else error,
                 )
-            } finally {
-                mutable.value = BackupState.Idle(result)
             }
         }
+        // Back can cancel the job before the dispatcher starts it, so even its finally would never run.
+        work?.invokeOnCompletion { mutable.value = BackupState.Idle(result) }
     }
 }
 
