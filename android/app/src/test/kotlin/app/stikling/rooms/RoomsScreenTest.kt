@@ -262,9 +262,9 @@ class RoomsScreenTest {
         val opened = mutableListOf<String>()
         openAbout(store("places" to livingRoom, "plants" to fern), { opened.add(it) })
 
-        app.onNodeWithText("Readings").performClick()
-        app.onNodeWithText("Grow lights").performClick()
-        app.onNodeWithText("Shelf photos").performClick()
+        app.onNodeWithText("Readings").performScrollTo().assertIsDisplayed().performClick()
+        app.onNodeWithText("Grow lights").performScrollTo().assertIsDisplayed().performClick()
+        app.onNodeWithText("Shelf photos").performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(
             listOf(

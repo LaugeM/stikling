@@ -175,6 +175,7 @@ class PropagationRouteTest {
         ui.onNodeWithText("First cutting").performClick()
         waitFor("Note")
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
         val returnedList = ui.onNode(hasScrollToIndexAction())
         returnedList.performScrollToIndex(0)
         ui.onNodeWithText("Select").performClick()

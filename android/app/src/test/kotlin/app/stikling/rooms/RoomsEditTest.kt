@@ -523,6 +523,7 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         backAsksAndKeepsThenLeaves("Some")
     }
@@ -675,6 +676,7 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         // The new note is on the page behind the sheet when the change has arrived
         sync(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow","notes":"Windy""""))
@@ -718,6 +720,7 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
         app.onNodeWithText("Save").performScrollTo().performClick()

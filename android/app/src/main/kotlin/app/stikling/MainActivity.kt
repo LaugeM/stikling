@@ -873,7 +873,7 @@ internal fun StiklingApp(
                         }
                     }
                     // Leave the saved Propagate visit in the holder until its profile can be drawn.
-                    shownTab == Tab.Propagate && sync.active == null -> CollectionUnavailable(sync)
+                    shownTab == Tab.Propagate && !sync.localLoaded && sync.active == null -> CollectionUnavailable(sync)
                     else -> (if (pageFromSearch) searchState else covered).KeepPage(shownTab.name) {
                         CompositionLocalProvider(LocalFormPlace provides if (pageFromSearch) FormPlace.Search else current.forms) {
                         // Keep the menu while a page covers it. Entering More from another tab

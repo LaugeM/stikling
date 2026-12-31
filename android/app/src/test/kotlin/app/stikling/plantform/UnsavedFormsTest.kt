@@ -76,9 +76,13 @@ class UnsavedFormsTest {
     private val one = "1 form you have open isn't saved yet."
     private val two = "2 forms you have open aren't saved yet."
 
-    private fun await(what: SemanticsMatcher) = ui.waitUntil("Shows ${what.description}", 20_000) {
-        shadowOf(Looper.getMainLooper()).idle()
-        ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+    private fun await(what: SemanticsMatcher) = try {
+        ui.waitUntil("Shows ${what.description}", 20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+        }
+    } catch (timeout: ComposeTimeoutException) {
+        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onRoot().printToString(), timeout)
     }
     private fun await(text: String) = await(hasText(text))
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
