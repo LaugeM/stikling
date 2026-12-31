@@ -52,6 +52,10 @@
         </div>
 
         <div class="cp-side">
+            <section class="cp-answer" data-part="answer" aria-label="@Texts.Answer" hidden>
+                <ul data-part="levels"></ul>
+                <button type="button" class="btn btn-link link-action" data-part="fixLight" hidden>@Texts.FixLight</button>
+            </section>
             <div class="cp-tabs" role="tablist" aria-label="@Texts.Tabs">
                 @foreach (var (value, name) in Tabs)
                 {

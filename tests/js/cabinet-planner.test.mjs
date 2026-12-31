@@ -21,9 +21,12 @@ const codes = design => check(design).map(line => line.code);
 test("the first cabinet is tidy, complete and without plants", () => {
     const design = firstDesign();
     assert.deepEqual(tidyDesign(design), design);
-    assert.deepEqual([design.shelves.length, design.lights.length, design.fans.length, design.plants.length], [3, 2, 1, 0]);
+    assert.deepEqual([design.shelves.length, design.lights.length, design.fans.length, design.plants.length], [3, 4, 1, 0]);
     assert.equal(finishOf(design.cabinet), "teak");
     assert.ok(!codes(design).some(code => /outside|overlaps|tooLong/.test(code)));
+    // Something that gives every shelf too little light is a poor example
+    const field = lightField(design);
+    assert.ok(levels(design).every(id => shelfSuits(field, design, id).most > 0));
 });
 
 test("an empty cabinet gets the advice that isn't about a plant", () => {
@@ -36,7 +39,7 @@ test("an empty cabinet gets the advice that isn't about a plant", () => {
 
 test("every cabinet in the catalogue can be chosen, with the lamps and the fan kept inside it", () => {
     for (const model of catalogue.cabinets.values()) {
-        const design = chooseCabinet(firstDesign(), model), { w, h } = design.cabinet.inside;
+        const design = chooseCabinet(lampsInCorners(firstDesign()), model), { w, h } = design.cabinet.inside;
         assert.equal(design.cabinet.model, model.id);
         assert.equal(design.lights.length, 2);
         for (const light of design.lights) {
@@ -56,7 +59,7 @@ test("a new outside keeps the walls as thick as they were, and is a cabinet of y
 });
 
 test("lamps and fans keep their places when the size changes", () => {
-    const corners = resize(firstDesign(), { w: 120, h: 110 }), { w } = corners.cabinet.inside;
+    const corners = resize(lampsInCorners(firstDesign()), { w: 120, h: 110 }), { w } = corners.cabinet.inside;
     assert.deepEqual(corners.lights.map(light => [spotOf(corners, light), light.length]), [["front-left", 90], ["front-right", 90]]);
     assert.ok(Math.abs(corners.lights[0].x + corners.lights[1].x - w) < 0.01, "both are as close to their side");
     assert.equal(corners.fans[0].x, w / 2);
@@ -64,10 +67,10 @@ test("lamps and fans keep their places when the size changes", () => {
     assert.ok(over.lights.every(light => light.length === 30 && light.x === over.cabinet.inside.w / 2));
     assert.ok(resize(over, { w: 130 }).lights.every(light => light.length === 120));
     // One that was moved by hand stays there
-    const moved = update(firstDesign(), "light", "l1", { x: 12 });
+    const moved = update(lampsInCorners(firstDesign()), "light", "l1", { x: 12 });
     assert.equal(resize(moved, { w: 120 }).lights[0].x, 12);
     // A model has the length it has
-    const model = chooseLamp(firstDesign(), "l1", [...catalogue.lamps.values()].find(lamp => lamp.length > 50).id, catalogue.lamps);
+    const model = chooseLamp(lampsInCorners(firstDesign()), "l1", [...catalogue.lamps.values()].find(lamp => lamp.length > 50).id, catalogue.lamps);
     assert.equal(resize(model, { h: 60 }).lights[0].length, model.lights[0].length);
 });
 

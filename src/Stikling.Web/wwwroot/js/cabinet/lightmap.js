@@ -48,8 +48,8 @@ export function lampsFrom(models = []) {
 }
 
 export const START = {
-    lamp: "bar-60", watts: 20, across: false, side: false, around: "open", W: 80, D: 40, height: 18, hours: 12,
-    places: null, many: 2, pin: null, lux: null, gives: null
+    lamp: "bar-60", watts: 20, across: false, side: false, around: "open", W: 60, D: 30, height: 18, hours: 12,
+    places: null, many: 1, pin: null, lux: null, gives: null
 };
 
 /** A map from a link or from before, with anything missing or impossible replaced. */

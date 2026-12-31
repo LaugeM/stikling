@@ -43,7 +43,7 @@
                 <select class="form-select" data-part="many">
                     @for (var many = 1; many <= 4; many++)
                     {
-                        <option selected="@(many == 2)">@many</option>
+                        <option selected="@(many == 1)">@many</option>
                     }
                 </select>
             </label>
@@ -73,20 +73,29 @@
     </div>
 
     <div class="lm-main">
+        <h2 class="lm-say" data-part="say"></h2>
         <div class="lm-map">
             <div class="lm-stage" data-part="stage">
                 <canvas data-part="paint"></canvas>
                 <svg data-part="draw" role="group" aria-label="@Texts.Drawing"></svg>
                 <div class="lm-size" data-part="size">
                     <h2>@Texts.FromAbove</h2>
-                    <input class="form-control" type="number" inputmode="decimal" step="any" value="80" data-part="width" aria-label="@Texts.ShelfWidth" />
+                    <input class="form-control" type="number" inputmode="decimal" step="any" value="60" data-part="width" aria-label="@Texts.ShelfWidth" />
                     <span aria-hidden="true">×</span>
-                    <input class="form-control" type="number" inputmode="decimal" step="any" value="40" data-part="depth" aria-label="@Texts.ShelfDepth" />
+                    <input class="form-control" type="number" inputmode="decimal" step="any" value="30" data-part="depth" aria-label="@Texts.ShelfDepth" />
                     <select class="form-select" data-part="unit" aria-label="@Texts.Unit">
                         <option value="cm">cm</option>
                         <option value="in">in</option>
                     </select>
                 </div>
+            </div>
+            @* Under the drawing, since the cross on it is a part of the reading *@
+            <div class="lm-measured" data-part="measured" hidden>
+                <p>@Texts.ReadingHow</p>
+                <label class="lm-field">@Texts.Lux
+                    <input class="form-control lm-lux" type="number" inputmode="numeric" min="1" max="200000" step="any" data-part="lux" />
+                </label>
+                <p class="lm-corrected" data-part="corrected"></p>
             </div>
         </div>
 
@@ -112,7 +121,6 @@
         </div>
 
         <div class="lm-result">
-            <h2 class="lm-say" data-part="say"></h2>
             <p class="lm-quiet" data-part="advice"></p>
             <p class="visually-hidden" aria-live="polite" data-part="live"></p>
             <table class="lm-bands">
@@ -148,13 +156,6 @@
             <h2>@Texts.ReadingTitle</h2>
             <p>@Texts.ReadingIntro</p>
             <button type="button" class="btn btn-outline-primary" data-part="measure">@Texts.HaveMeasured</button>
-            <div data-part="measured" hidden>
-                <p class="mt-3">@Texts.ReadingHow</p>
-                <label class="lm-field">@Texts.Lux
-                    <input class="form-control lm-lux" type="number" inputmode="numeric" min="1" max="200000" step="any" data-part="lux" />
-                </label>
-            </div>
-            <p class="lm-corrected" data-part="corrected"></p>
         </section>
         <section>
             <h2>@Texts.PowerTitle</h2>

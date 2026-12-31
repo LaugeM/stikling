@@ -73,7 +73,7 @@
     <value>Et hvidt skab</value>
   </data>
   <data name="FromAbove" xml:space="preserve">
-    <value>Hylden set ovenfra</value>
+    <value>Hylden ovenfra, bredde × dybde</value>
   </data>
   <data name="ShelfWidth" xml:space="preserve">
     <value>Hyldens bredde</value>
@@ -232,16 +232,16 @@
     <value>Af hylden</value>
   </data>
   <data name="BestDistance" xml:space="preserve">
-    <value>Bedste afstand</value>
+    <value>Flyt lampen til</value>
   </data>
   <data name="BestHours" xml:space="preserve">
-    <value>Bedste tid</value>
+    <value>Tænd i</value>
   </data>
   <data name="OutOfReach" xml:space="preserve">
     <value>Nås ikke</value>
   </data>
   <data name="OutOfReachLabel" xml:space="preserve">
-    <value>Lampen kan ikke give {0}</value>
+    <value>{1}. Lampen kan ikke give {0}</value>
   </data>
   <data name="BestDistanceLabel" xml:space="preserve">
     <value>{1}, for {0} på det meste af hylden</value>
@@ -262,13 +262,13 @@
     <value>Fjern målingen</value>
   </data>
   <data name="ReadingHow" xml:space="preserve">
-    <value>Flyt krydset på kortet hen hvor du målte ved bladene, og skriv tallet.</value>
+    <value>Flyt krydset på kortet hen hvor du målte ved bladene, og skriv tallet. En app til telefonen der måler lys, giver et groft tal.</value>
   </data>
   <data name="Lux" xml:space="preserve">
     <value>Lux ved krydset</value>
   </data>
   <data name="MovePin" xml:space="preserve">
-    <value>Der hvor du målte. Flyt det med piletasterne</value>
+    <value>Målt her. Flyt krydset med piletasterne</value>
   </data>
   <data name="MeasuredHere" xml:space="preserve">
     <value>Målt her</value>

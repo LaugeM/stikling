@@ -23,7 +23,7 @@ The limits are 3, 6, 11 and 17 mol a day (`DAY_STARTS` in `light.js`), from [Iow
 - **Over the shelf** the leaves face up.
 - **At the side** the leaves have turned halfway to the lamp, as leaves do over time. A lamp on a wall shines straight out from it. One within 6 cm of a corner shines at the middle of the shelf. A wide lamp in a corner stands across it, with both ends on the shelf.
 - **Walls** throw light back once, as if a weaker lamp stood behind them. The front of a cabinet is always counted as glass.
-- **A reading** in lux makes the whole map stronger or weaker so it fits at the cross. The cross is only there after "I have measured", so it isn't in the way before it does something. How much stronger the lamp is than the sums is kept as `gives` when the reading is typed or the cross is moved, so moving the lamp afterwards changes the light at the cross. A reading far from what the lamp could give is not used, and the page says so.
+- **A reading** in lux makes the whole map stronger or weaker so it fits at the cross. The cross is only there after "I have measured", so it isn't in the way before it does something. The box for the reading is under the drawing, next to what the reading changed. How much stronger the lamp is than the sums is kept as `gives` when the reading is typed or the cross is moved, so moving the lamp afterwards changes the light at the cross. A reading far from what the lamp could give is not used, and the page says so.
 
 ### How close it is
 

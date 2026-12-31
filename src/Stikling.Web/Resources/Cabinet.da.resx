@@ -237,8 +237,23 @@
   <data name="ThreeParts" xml:space="preserve">
     <value>{0} til venstre, {1} i midten og {2} til højre</value>
   </data>
-  <data name="Between" xml:space="preserve">
-    <value>{0} til {1}</value>
+  <data name="Mostly" xml:space="preserve">
+    <value>Mest {0}</value>
+  </data>
+  <data name="InPlaces" xml:space="preserve">
+    <value>{0} nogle steder</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>{0} fri</value>
+  </data>
+  <data name="Answer" xml:space="preserve">
+    <value>Lyset på hver hylde</value>
+  </data>
+  <data name="FixLight" xml:space="preserve">
+    <value>Sæt en lampe over hver hylde</value>
+  </data>
+  <data name="NoLight" xml:space="preserve">
+    <value>Ingen lamper</value>
   </data>
   <data name="Suited" xml:space="preserve">
     <value>Passer til: {0}</value>

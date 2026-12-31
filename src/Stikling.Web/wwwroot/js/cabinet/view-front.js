@@ -59,16 +59,18 @@ export function drawFront(design, { suits = [], selected = null, words, least = 
     // Room for a finger, which follows the letters since they are as large as the screen needs
     const reach = Math.max(3, size * 1.1);
     for (const shelf of design.shelves) {
-        const y = floor - shelf.z;
-        g += part(shelf.id, "shelf", rect(X, y - reach, w, shelf.thick + reach * 2, "cp-reach") + rect(X, y, w, shelf.thick, `cp-shelf cp-${shelf.kind === "wood" ? "wood" : "clear"}`)
+        const y = floor - shelf.z, lamp = design.lights.some(light => light.mount === "under" && light.shelf === shelf.id);
+        // A lamp right under a shelf has the room below it, and the shelf gets more above instead
+        const above = lamp ? reach * 1.7 : reach, below = lamp ? 0.3 : reach;
+        g += part(shelf.id, "shelf", rect(X, y - above, w, above + shelf.thick + below, "cp-reach") + rect(X, y, w, shelf.thick, `cp-shelf cp-${shelf.kind === "wood" ? "wood" : "clear"}`)
             + (handles ? rect(X + w / 2 - 7, y + shelf.thick / 2 - 1.5, 14, 3, "cp-handle", `rx="1.5"`) : ""));
     }
     for (const light of design.lights) {
         const { from, to } = lampLine(design, light), upright = light.along === "z", wide = Math.max(1.6, Math.min(4, light.width));
         const x0 = upright ? from[0] - wide / 2 : Math.min(from[0], to[0]), x1 = upright ? from[0] + wide / 2 : Math.max(from[0], to[0]);
         const top = upright ? to[2] : from[2] + 1.6, low = from[2];
-        const across = Math.max(1.6, x1 - x0);
-        g += part(light.id, "light", rect(X + x0 - 1.5, floor - top - 1.5, across + 3, top - low + 3, "cp-reach") + rect(X + x0, floor - top, across, top - low, "cp-lamp"));
+        const across = Math.max(1.6, x1 - x0), hangs = light.mount === "under", above = hangs ? 0 : 1.5, below = hangs ? reach * 1.4 : 1.5;
+        g += part(light.id, "light", rect(X + x0 - 1.5, floor - top - above, across + 3, top - low + above + below, "cp-reach") + rect(X + x0, floor - top, across, top - low, "cp-lamp"));
     }
     for (const fan of design.fans) {
         const x = X + fan.x, y = floor - fan.z, r = fan.size / 2;

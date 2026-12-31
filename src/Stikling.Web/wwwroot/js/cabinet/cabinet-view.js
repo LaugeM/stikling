@@ -9,7 +9,7 @@ import { DAY_STARTS, lightField } from "./light.js";
 import { clamp, isNewer, tidyDesign } from "./model.js";
 import {
     BACKS, CORNERS, FAN_SPOTS, FINISHES, LAMPS, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, chooseLamp, fanSpot, finishOf, firstDesign,
-    lampOf, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
+    lampOf, hasLampOnEach, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
     shelfSuits, spotOf, spreadShelves
 } from "./planner.js";
 import { fromLink, keep, kept, placeOf, toLink } from "./share.js";
@@ -75,10 +75,12 @@ export function mount(root, unit = null) {
     function spreadOf({ parts: [left, middle, right] }) {
         return large(left === middle && middle === right ? fill(text.allOver, band(left)) : fill(text.threeParts, band(left), band(middle), band(right)));
     }
-    // The same in a few words, for the drawing and the head of a row
-    function shortOf({ parts, most }) {
-        const low = Math.min(...parts), high = Math.max(...parts);
-        return low === high ? large(band(most)) : fill(text.between, text[`band${low}`], band(high));
+    // What most of it gets, for the drawing and the list of shelves
+    const mostOf = ({ parts, most }) => parts.every(part => part === most) ? large(band(most)) : fill(text.mostly, band(most));
+    // And what the rest gets, for the head of a row
+    function shortOf(level) {
+        const { parts, most } = level, other = parts.reduce((far, part) => Math.abs(part - most) > Math.abs(far - most) ? part : far, most);
+        return other === most ? mostOf(level) : `${mostOf(level)}, ${fill(text.inPlaces, text[`band${other}`])}`;
     }
 
     // --- The drawing ---
@@ -90,7 +92,7 @@ export function mount(root, unit = null) {
 
     const words = {
         number: size, length, name: nameOf,
-        light: level => [...(design().lights.length ? [shortOf(level)] : []), length(level.free)]
+        light: level => [...(design().lights.length ? [mostOf(level)] : []), fill(text.clear, length(level.free))]
     };
 
     const colors = () => {
@@ -134,7 +136,8 @@ export function mount(root, unit = null) {
         for (const part of svg.querySelectorAll("[data-id]")) {
             part.setAttribute("tabindex", "0");
             part.setAttribute("role", "button");
-            part.setAttribute("aria-label", nameOf(part.dataset.id));
+            const level = suits.find(({ id }) => id === part.dataset.id);
+            part.setAttribute("aria-label", level && design().lights.length ? `${nameOf(level.id)}, ${small(mostOf(level))}` : nameOf(part.dataset.id));
             part.setAttribute("aria-pressed", part.dataset.id === selected);
         }
         if (active)
@@ -253,20 +256,23 @@ export function mount(root, unit = null) {
     // The lines of the check, with the same line for several parts shown once
     function checkRows() {
         const groups = new Map();
+        let important = 0;
         for (const line of check(design(), field)) {
             const key = camel(line.code);
             // A line about something this page doesn't show yet, like a plant in a link, has no text
             if (text[key] === undefined)
                 continue;
+            important += line.level === "stop" && !groups.has(key) ? 1 : 0;
             const group = groups.get(key) ?? { ...line, names: [] }, id = line.about.shelf ?? line.about.light;
             groups.set(key, { ...group, names: id ? [...group.names, nameOf(id)] : group.names });
         }
-        $("checkCount").textContent = groups.size || "";
+        // Only what can go wrong is counted. The rest is good to know and is always there.
+        $("checkCount").innerHTML = important ? `${important}<span class="visually-hidden"> ${escape(small(text.levelStop))}</span>` : "";
         return [...groups].map(([key, { level, names, values }]) => {
             const why = key === "lightTooLong" ? fill(text[`${key}Why`], length(values.length), length(values.room)) : text[`${key}Why`];
             // All of them, so there is no need to say which
             const many = key.startsWith("shelf") || key.startsWith("airShelf") ? design().shelves.length : design().lights.length;
-            return `<li class="cp-check cp-${level}"><span class="cp-level">${escape(text[`level${upper(level)}`])}</span><h3>${escape(text[key])}</h3>`
+            return `<li class="cp-check cp-${level}"><span class="cp-level">${escape(text[`level${upper(level)}`])}</span><h2>${escape(text[key])}</h2>`
                 + `${names.length && names.length < Math.max(2, many) ? `<p class="cp-which">${escape([...new Set(names)].join(", "))}</p>` : ""}<p>${escape(why)}</p></li>`;
         }).join("");
     }
@@ -279,7 +285,25 @@ export function mount(root, unit = null) {
             list.querySelector(`${row ? `[data-row="${row}"] ` : ""}[data-act="${at.dataset.act}"]`)?.focus({ preventScroll: true });
     }
 
+    // What each shelf gets, which is what most people want to know. It is read out when it has changed.
+    let told = null;
+    function levelRows() {
+        const lamps = design().lights.length > 0, name = level => level.id === null ? text.floor : nameOf(level.id);
+        $("answer").hidden = !lamps;
+        $("fixLight").hidden = hasLampOnEach(design()) || !suits.some(level => level.most === 0);
+        const list = $("levels"), at = list.contains(document.activeElement) ? document.activeElement.dataset.level : null;
+        list.innerHTML = lamps ? suits.map(level => `<li><button type="button" class="btn" data-level="${escape(level.id ?? "")}">${swatch(level)}`
+            + `<span><b>${escape(name(level))}</b><span>${escape(mostOf(level))}</span></span></button></li>`).join("") : "";
+        if (at !== null)
+            list.querySelector(`[data-level="${at}"]`)?.focus({ preventScroll: true });
+        const now = lamps ? suits.map(level => `${name(level)}: ${small(mostOf(level))}`).join(". ") : text.noLight;
+        if (told !== null && told !== now)
+            say([waiting, now].filter(Boolean).join(". "));
+        told = now;
+    }
+
     function lists() {
+        levelRows();
         put($("shelves"), shelfRows());
         put($("lamps"), lampRows());
         put($("fans"), fanRows());
@@ -371,9 +395,11 @@ export function mount(root, unit = null) {
         show(moving);
     }
 
+    let waiting = "";
     function say(words) {
         clearTimeout(reader);
-        reader = setTimeout(() => $("live").textContent = words, 500);
+        waiting = words;
+        reader = setTimeout(() => { $("live").textContent = words; waiting = ""; }, 500);
     }
 
     function openTab(name, focus = false) {
@@ -529,7 +555,16 @@ export function mount(root, unit = null) {
         const taken = design().lights.map(lamp => spotOf(design(), lamp)), free = ["top", ...levels(design()).filter(id => id !== null), ...CORNERS].find(spot => !taken.includes(spot));
         added(addLamp(design(), free ?? "top"));
     });
-    on($("onEachShelf"), "click", () => { selected = null; change(lampOnEachShelf(design())); });
+    for (const name of ["onEachShelf", "fixLight"])
+        on($(name), "click", () => { selected = null; change(lampOnEachShelf(design())); });
+    on($("levels"), "click", event => {
+        const button = event.target.closest("[data-level]");
+        if (button === null)
+            return;
+        openTab("shelves");
+        if (button.dataset.level !== "" && button.dataset.level !== selected)
+            pick(button.dataset.level);
+    });
     on($("inCorners"), "click", () => { selected = null; change(lampsInCorners(design())); });
     on($("hours"), "input", event => {
         const hours = event.target.valueAsNumber;

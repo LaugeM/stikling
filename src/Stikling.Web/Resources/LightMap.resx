@@ -93,7 +93,7 @@
     <comment>What stands around the shelf.</comment>
   </data>
   <data name="FromAbove" xml:space="preserve">
-    <value>The shelf from above</value>
+    <value>The shelf from above, width × depth</value>
     <comment>Heading over the lower drawing.</comment>
   </data>
   <data name="ShelfWidth" xml:space="preserve">
@@ -304,11 +304,11 @@
     <comment>Heading of a column with the share of the shelf in each band.</comment>
   </data>
   <data name="BestDistance" xml:space="preserve">
-    <value>Best distance</value>
+    <value>Move lamp to</value>
     <comment>Heading of a column of buttons that move the lamp.</comment>
   </data>
   <data name="BestHours" xml:space="preserve">
-    <value>Best hours</value>
+    <value>Turn on for</value>
     <comment>Heading of the same column when the lamp stands at the side.</comment>
   </data>
   <data name="OutOfReach" xml:space="preserve">
@@ -316,7 +316,7 @@
     <comment>In place of a button, when the lamp can't give most of the shelf this light.</comment>
   </data>
   <data name="OutOfReachLabel" xml:space="preserve">
-    <value>The lamp can't give {0}</value>
+    <value>{1}. The lamp can't give {0}</value>
     <comment>Read out by screen readers. {0} is like bright light.</comment>
   </data>
   <data name="BestDistanceLabel" xml:space="preserve">
@@ -343,14 +343,14 @@
     <comment>The same button when there is a reading.</comment>
   </data>
   <data name="ReadingHow" xml:space="preserve">
-    <value>Move the cross on the map to where you measured at the leaves, and write the number.</value>
+    <value>Move the cross on the map to where you measured at the leaves, and write the number. A light meter app on your phone gives a rough one.</value>
   </data>
   <data name="Lux" xml:space="preserve">
     <value>Lux at the cross</value>
     <comment>Label of the box for the reading.</comment>
   </data>
   <data name="MovePin" xml:space="preserve">
-    <value>Where you measured. Move it with the arrow keys</value>
+    <value>Measured here. Move the cross with the arrow keys</value>
     <comment>Read out by screen readers for the cross on the map.</comment>
   </data>
   <data name="MeasuredHere" xml:space="preserve">

@@ -39,10 +39,18 @@
     text-wrap: balance;
 }
 
+/* Always room for two lines, so the drawing under it stays still while a lamp is pulled */
 .light-map h2.lm-say {
-    margin-top: 0.75rem;
+    display: flex;
+    align-items: end;
+    min-height: 2.5em;
+    margin: 0;
     font-size: 1.375rem;
     line-height: 1.25;
+}
+
+.lm-measured {
+    margin-block: 0.75rem;
 }
 
 .lm-quiet {
@@ -572,11 +580,16 @@
 
     /* The sliders stand beside the drawing, so the light is in view while they move */
     .lm-main {
-        grid-template: "map slides" auto "map result" 1fr / minmax(0, 1.2fr) minmax(0, 1fr);
+        grid-template: "map say" auto "map slides" auto "map result" 1fr / minmax(0, 1.2fr) minmax(0, 1fr);
     }
 
     .lm-map {
         grid-area: map;
+    }
+
+    .light-map h2.lm-say {
+        grid-area: say;
+        align-items: start;
     }
 
     .lm-stage {

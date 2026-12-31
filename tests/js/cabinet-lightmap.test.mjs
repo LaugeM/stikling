@@ -16,7 +16,7 @@ const lightOf = (map, x, y, z = 0) => lightOver(map, lampOf(map, lamps), 1, 1, (
 
 test("the map gives the same light as the cabinet planner", () => {
     for (const lamp of ["bar-60", "panel-30", "bulb"]) for (const side of [false, true]) {
-        const map = mapOf({ lamp, watts: PLAIN[lamp].watts, side, height: side ? 22 : 18, places: side ? [[0, 0], [80, 12]] : [[25, 12], [55, 28]] });
+        const map = mapOf({ lamp, W: 80, D: 40, watts: PLAIN[lamp].watts, side, height: side ? 22 : 18, places: side ? [[0, 0], [80, 12]] : [[25, 12], [55, 28]] });
         const { kind, length, width, watts, beam } = lampOf(map, lamps);
         const design = tidyDesign({
             cabinet: { outside: { w: 82, d: 42, h: 142 }, inside: { w: 80, d: 40, h: 140 } },

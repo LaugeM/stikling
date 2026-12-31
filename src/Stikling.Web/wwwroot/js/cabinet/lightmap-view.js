@@ -272,7 +272,7 @@ export function mount(root, unit = null) {
             button.disabled = to === null;
             button.dataset.to = to ?? "";
             button.textContent = to === null ? text.outOfReach : map.side ? fill(text.hours, to) : length(to);
-            button.setAttribute("aria-label", fill(to === null ? text.outOfReachLabel : map.side ? text.bestHoursLabel : text.bestDistanceLabel, text[`light${band}`], to === null ? "" : button.textContent));
+            button.setAttribute("aria-label", fill(to === null ? text.outOfReachLabel : map.side ? text.bestHoursLabel : text.bestDistanceLabel, text[`light${band}`], button.textContent));
             button.setAttribute("aria-pressed", to !== null && to === Math.round(map[name]));
         }
     }
@@ -390,8 +390,10 @@ export function mount(root, unit = null) {
             picked = null;
         fields();
         show();
-        if (measuring)
+        if (measuring) {
             $("lux").focus({ preventScroll: true });
+            $("measured").scrollIntoView({ block: "center" });
+        }
     });
     on($("lux"), "input", event => {
         const lux = event.target.valueAsNumber;

@@ -26,7 +26,7 @@ const LENGTHS = [120, 90, 60, 30];
 export const finishOf = cabinet => FINISHES.find(({ material, color }) =>
     material === cabinet.material && (cabinet.color === null || color === cabinet.color))?.id ?? null;
 
-/** A wooden cabinet with a glass door, glass shelves and a lamp in each front corner, for something to begin with. */
+/** A wooden cabinet with glass doors, glass shelves and a lamp over each, for something to begin with that gives plants light enough. */
 export function firstDesign() {
     const design = tidyDesign({
         cabinet: {
@@ -35,7 +35,7 @@ export function firstDesign() {
         },
         shelves: [36, 72, 108].map(z => ({ kind: "glass", z, thick: SHELF_KINDS.glass, gapBack: 2 }))
     });
-    return addFan(lampsInCorners(design)).design;
+    return addFan(lampOnEachShelf(design)).design;
 }
 
 /** Your own cabinet, or one from the catalogue. What is in the design moves along, and shelves that come with it replace the old. */
@@ -46,7 +46,7 @@ export function chooseCabinet(design, model) {
     if (!shelves.length)
         return changeSize(design, cabinet);
     // A lamp over each shelf means the new ones too, and a lamp under a shelf that is gone goes with it
-    const each = design.lights.length > 0 && levels(design).every(id => design.lights.some(light => light.mount === "under" && light.shelf === shelfOver(design, id)));
+    const each = hasLampOnEach(design);
     const next = changeSize({ ...design, shelves, lights: each ? [] : design.lights.filter(({ mount, shelf }) => mount !== "under" || shelf === null || shelves.some(({ id }) => id === shelf)) }, cabinet);
     return each ? lampOnEachShelf({ ...next, lights: design.lights }) : next;
 }
@@ -180,6 +180,8 @@ export function setLampLength(design, id, length) {
     const watts = light.watts === null ? null : Math.max(1, Math.round(light.watts * length / light.length));
     return putLamp(update(design, "light", id, { length, watts, ppf: null, model: null }), id, spotOf(design, light));
 }
+
+export const hasLampOnEach = design => levels(design).every(id => design.lights.some(light => light.mount === "under" && light.shelf === shelfOver(design, id)));
 
 /** A lamp over every shelf and over the bottom, in place of the lamps there are. */
 export const lampOnEachShelf = design => ["top", ...design.shelves.map(shelf => shelf.id)]

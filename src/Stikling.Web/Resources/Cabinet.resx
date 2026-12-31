@@ -312,9 +312,29 @@
     <value>{0} at the left, {1} in the middle and {2} at the right</value>
     <comment>How the light is spread over a shelf. Each is a kind of light, like medium light. The first letter is made large.</comment>
   </data>
-  <data name="Between" xml:space="preserve">
-    <value>{0} to {1}</value>
-    <comment>On the drawing, over a shelf. {0} and {1} are the darkest and the brightest light on it, like Low to Bright light.</comment>
+  <data name="Mostly" xml:space="preserve">
+    <value>Mostly {0}</value>
+    <comment>What most of a shelf gets. {0} is like medium light.</comment>
+  </data>
+  <data name="InPlaces" xml:space="preserve">
+    <value>{0} in places</value>
+    <comment>What the rest of the shelf gets, after a comma. {0} is like low.</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>{0} clear</value>
+    <comment>The free height over a shelf. {0} is a length like 34 cm.</comment>
+  </data>
+  <data name="Answer" xml:space="preserve">
+    <value>Light on each shelf</value>
+    <comment>Read out by screen readers. Name of the list with each shelf and its light.</comment>
+  </data>
+  <data name="FixLight" xml:space="preserve">
+    <value>Put a lamp over each shelf</value>
+    <comment>Button under the list when a shelf gets too little light.</comment>
+  </data>
+  <data name="NoLight" xml:space="preserve">
+    <value>No lamps</value>
+    <comment>Read out by screen readers when the last lamp is removed.</comment>
   </data>
   <data name="Suited" xml:space="preserve">
     <value>Suits: {0}</value>
