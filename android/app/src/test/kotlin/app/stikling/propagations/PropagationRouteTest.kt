@@ -98,6 +98,125 @@ class PropagationRouteTest {
     }
 
     @Test
+    fun anEmptyPropagationListLinksToItsLocalGuideAndReturnsToTheSameTab() {
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor(ui.activity.getString(R.string.batch_form_start))
+        val link = ui.activity.getString(R.string.prop_empty_cutting_guide)
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("empty-help")
+        ui.onNodeWithText(link).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText("A cutting is a piece of stem", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("empty-help")
+        ui.onNodeWithText(ui.activity.getString(R.string.prop_empty_help_link)).assertExists()
+    }
+
+    @Test
+    fun sharingAnExperimentOffersTheWholeResultAndFinishedBatchesKeepTheirAge() {
+        val first = RawRecord.read(main, "propagations",
+            """{"id":"$id","nickname":"Fern","experiment":"Tray","startedOn":"2026-03-01","medium":"Water","stage":"Failed"}""")
+        val second = RawRecord.read(main, "propagations",
+            """{"id":"$photo","nickname":"Mint","experiment":"tray","startedOn":"2026-03-02","medium":"Soil"}""")
+        runBlocking { app.records.open().saveLocal(listOf(first, second)) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Search propagations")
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("experiment:tray")
+        ui.onNodeWithContentDescription("Share tray as a picture").assertDoesNotExist()
+        list.performScrollToIndex(0)
+        ui.onNodeWithText("All").performClick()
+        waitFor("Tray (2 batches)")
+        list.performScrollToKey(id)
+        val days = ChronoUnit.DAYS.between(LocalDate.parse("2026-03-01"), LocalDate.now())
+        ui.onNodeWithText("$days days").assertExists()
+        list.performScrollToKey("experiment:Tray")
+        ui.onNodeWithContentDescription("Share Tray as a picture").performClick()
+        waitFor("Save")
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithContentDescription("How many rooted so far", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithContentDescription("Water, 0 of 1", substring = true).assertExists()
+        ui.onNodeWithContentDescription("Soil, 0 of 1", substring = true).assertExists()
+    }
+
+    @Test
+    fun onlyTheLatestSearchCanPublishItsExperimentRows() {
+        val rows = (1..1000).map { n ->
+            val key = "fe200000-0000-4000-8000-" + n.toString().padStart(12, '0')
+            val name = if (n == 1000) "Fern" else "Mint"
+            RawRecord.read(main, "propagations",
+                """{"id":"$key","nickname":"$name","experiment":"Tray","startedOn":"2026-03-01"}""")
+        }
+        runBlocking { app.records.open().saveLocal(rows) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Search propagations")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Mint")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Fern")
+        waitFor("Tray (1 batch)")
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("experiment:Tray")
+        waitFor("Fern")
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+    }
+
+    @Test
+    fun theExperimentComparesFilteredBatchesButSelectStillPicksIndividualLabels() {
+        val otherId = "fe200000-0000-4000-8000-000000000002"
+        val first = RawRecord.read(main, "propagations", """{"id":"$id","nickname":"First cutting","experiment":"Tray","startedOn":"2026-03-01","medium":"Water"}""")
+        val second = RawRecord.read(main, "propagations", """{"id":"$otherId","nickname":"Second cutting","experiment":"tray","startedOn":"2026-03-02","medium":"Perlite"}""")
+        runBlocking { app.records.open().saveLocal(listOf(first, second)) }
+        ui.onNodeWithText("Propagate").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodes(hasText("Select") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("experiment:Tray")
+        ui.onNodeWithText("Tray (2 batches)").assertExists()
+        list.performScrollToKey(id)
+        ui.onNodeWithText("First cutting").performClick()
+        waitFor("Note")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        list.performScrollToIndex(0)
+        ui.onNodeWithText("Select").performClick()
+        list.performScrollToKey(otherId)
+        ui.onNodeWithText("Second cutting").performClick()
+        ui.onNodeWithText("Tray (2 batches)").assertDoesNotExist()
+    }
+
+    @Test
+    fun resultsAndLabelReaderReturnToTheFilteredPropagationList() {
+        seedBook()
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNode(hasSetTextAction()).performTextInput("Basil")
+        fun openAndBack(entry: Int, expected: Int) {
+            val label = ui.activity.getString(entry)
+            ui.onNode(hasScrollToIndexAction()).performScrollToKey("breeding")
+            ui.onNodeWithText(label).performClick()
+            waitFor(ui.activity.getString(expected))
+            ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor("Basil")
+            ui.onNode(hasSetTextAction()).assertTextContains("Basil")
+        }
+        openAndBack(R.string.more_propagation_results, R.string.plant_stats_stats_how_title)
+        openAndBack(R.string.scan_title, R.string.scan_intro)
+    }
+
+    @Test
+    fun everydayNamesFollowTheLanguageChosenInTheSettings() {
+        val settings = RawRecord.read(MainSpaces.person, "settings",
+            """{"id":"abcdef00-1234-4567-89ab-000000000005","everydayNames":"Danish","updatedAt":"2026-12-25T01:00:00Z"}""")
+        val dracaena = RawRecord.read(main, "propagations",
+            """{"id":"$id","genus":"Dracaena","species":"trifasciata","type":"Cutting","startedOn":"2026-03-01"}""")
+        runBlocking { app.records.open().saveLocal(listOf(settings)) }
+        runBlocking { app.records.open().saveLocal(listOf(dracaena)) }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Svigermors tunge")
+        ui.onNode(hasSetTextAction()).performTextInput("Svigermors")
+        ui.onNodeWithText("Dracaena trifasciata").assertExists()
+        ui.onNodeWithText("Svigermors tunge").assertExists()
+    }
+
+    @Test
     fun theCrossesAreOneRowWithCountsThatOpensTheBook() {
         seedBook(
             "crosses" to """{"id":"fe000000-0000-4000-8000-000000000001","podParentName":"Alfa","pollenParentName":"Beta","pollinatedOn":"2026-01-03"}""",
@@ -319,7 +438,7 @@ class PropagationRouteTest {
         val days = ChronoUnit.DAYS.between(LocalDate.parse("2026-03-01"), LocalDate.now())
         ui.onNodeWithText("$days days").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("Mint")
-        ui.onNodeWithText("No propagations match.").assertExists()
+        waitFor("No propagations match.")
         ui.onNodeWithText("Clear search").performClick()
         ui.onNodeWithText("Finished").performClick()
         ui.onNode(hasSetTextAction()).performTextInput("Mint")

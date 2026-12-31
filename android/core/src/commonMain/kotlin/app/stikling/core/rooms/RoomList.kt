@@ -1,8 +1,12 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.lights.RoomCondition
+import app.stikling.core.lights.RoomMeasure
+import app.stikling.core.lights.roomConditions
 import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
+import app.stikling.core.model.Subject
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
@@ -82,10 +86,15 @@ data class Room(
 }
 
 /** A plant on a room's page, with the spot it stands in when the page is of the room. */
-data class RoomPagePlant(val plant: Plant, val spotName: String?)
+data class RoomPagePlant(val plant: Plant, val spotName: String?, val spotId: String?)
 
 /** A propagation on a room's page, with the spot it stands in when the page is of the room. */
-data class RoomPagePropagation(val propagation: Propagation, val spotName: String?)
+data class RoomPagePropagation(val propagation: Propagation, val spotName: String?, val spotId: String?)
+
+/** RoomPage.razor shows the first six cards in each place, plants before cuttings. */
+data class RoomPageGroup(val spot: RoomSpot?, val cards: List<Subject>) {
+    fun shown(expanded: Boolean) = if (expanded) cards else cards.take(6)
+}
 
 /** Everything the page of a room or spot shows. */
 data class RoomPageView(
@@ -105,7 +114,22 @@ data class RoomPageView(
     val roomDetails: PlaceDetails? = null,
     /** The place as it is stored, which a form keeps while it is open. */
     val record: RawRecord? = null,
-)
+    /** Null until About asks for the latest readings. An empty map means none was measured. */
+    val conditions: Map<RoomMeasure, RoomCondition>? = null,
+) {
+    val hasRound: Boolean get() = place.leftOn == null && room?.leftOn == null &&
+        (plants.isNotEmpty() || propagations.isNotEmpty())
+
+    /** Group once by resolved ids: two spots can acquire the same name on different devices. */
+    val groups: List<RoomPageGroup> by lazy {
+        if (spots.isEmpty() && plants.isEmpty() && propagations.isEmpty()) return@lazy emptyList()
+        val byPlant = plants.groupBy({ it.spotId }, { it.plant })
+        val byCutting = propagations.groupBy({ it.spotId }, { it.propagation })
+        (listOf(null) + spots).map { spot ->
+            RoomPageGroup(spot, byPlant[spot?.id].orEmpty() + byCutting[spot?.id].orEmpty())
+        }
+    }
+}
 
 /** Read-only projection, shared by the editor's shortcut on Today and the count shown on Rooms. */
 fun countStillToPlace(places: Places, plants: List<Plant>, cuttings: List<Propagation>): Int =
@@ -144,7 +168,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
      * place it went into. [opened] is the place as a form about it read it, for one that is deleted
      * while the form is open.
      */
-    suspend fun page(id: String, language: String, opened: RawRecord? = null): RoomPageView? {
+    suspend fun page(id: String, language: String, opened: RawRecord? = null, withReadings: Boolean = false): RoomPageView? {
         val reader = RecordReader(zone)
         var stored = store.list(space, RecordKinds.places.name)
         var places = Places(reader.decodeAll(stored, keepMerges = true))
@@ -161,15 +185,18 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
 
         // Plants no longer in the collection and finished propagations aren't listed, the same as
         // in the Plants and Propagations lists
-        fun spotNameOf(placeId: String?): String? {
+        fun spotOf(placeId: String?): Place? {
             if (room != null) return null
             val at = places.find(placeId) ?: return null
-            return if (at.id != place.id) at.name else null
+            return at.takeUnless { it.id == place.id }
         }
 
         val plants = reader.read<Plant>(RecordKinds.plants)
             .filter { !it.isDeleted && it.inCollection && places.isIn(it.placeId, place.id) }
-            .map { RoomPagePlant(it, spotNameOf(it.placeId)) }
+            .map { plant ->
+                val spot = spotOf(plant.placeId)
+                RoomPagePlant(plant, spot?.name, spot?.id)
+            }
             .sortedWith(
                 compareBy<RoomPagePlant> { it.spotName != null }
                     .thenBy { it.spotName?.sortName(language) }
@@ -177,7 +204,10 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
             )
         val propagations = reader.read<Propagation>(RecordKinds.propagations)
             .filter { !it.isDeleted && it.isActive && places.isIn(it.placeId, place.id) }
-            .map { RoomPagePropagation(it, spotNameOf(it.placeId)) }
+            .map { cutting ->
+                val spot = spotOf(cutting.placeId)
+                RoomPagePropagation(cutting, spot?.name, spot?.id)
+            }
             .sortedWith(
                 compareBy<RoomPagePropagation> { it.spotName != null }
                     .thenBy { it.spotName?.sortName(language) }
@@ -196,6 +226,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
         return RoomPageView(
             place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations,
             detailsOf(place.id), room?.let { detailsOf(it.id) }, stored.firstOrNull { it.key.id == place.id },
+            if (withReadings) roomConditions(places, place, store.list(space, RecordKinds.placeReadings.name), zone) else null,
         )
     }
 

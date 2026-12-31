@@ -66,6 +66,9 @@ android {
         compose = true
     }
 
+    // The five already-prepared photos from the web example, available without a connection.
+    sourceSets.getByName("main").assets.srcDir("../../src/Stikling.Web/wwwroot/example")
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

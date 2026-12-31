@@ -4,6 +4,7 @@ import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Feed
 import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
@@ -64,7 +65,7 @@ internal enum class RoundPhase {
 internal data class RoundSnapshot(
     val phase: RoundPhase = RoundPhase.Loading,
     val roomName: String? = null,
-    val mapBackName: String? = null,
+    val backPlaceName: String? = null,
     val cards: List<RoundCard> = emptyList(),
     val days: List<RoundDay> = emptyList(),
     /** Care logs of the plants on the cards, read again after every write. */
@@ -99,10 +100,17 @@ internal data class RoundSnapshot(
         failure = null,
     )
 
-    /** Stays on the plant or cutting [id] when it is in the queue, as it was before the cards were read again. */
-    fun stayOn(id: String?): RoundSnapshot {
-        val at = queue.indexOfFirst { cards[it].subject.id == id }
-        return if (id == null || at < 0) this else copy(pos = at)
+    /** Only for the open visit: unlike a bare id, this distinguishes a plant from a cutting with the same id. */
+    val cardKey: String? get() = index?.let { cards[it].subject.visitKey }
+
+    fun stayOn(key: String?): RoundSnapshot {
+        if (key == null) return this
+        // Older activity bundles have only the id. Never guess which of two cards they meant.
+        val at = queue.indices.singleOrNull { pos ->
+            val subject = cards[queue[pos]].subject
+            subject.visitKey == key || subject.id == key
+        }
+        return if (at == null) this else copy(pos = at)
     }
 
     /**
@@ -123,6 +131,12 @@ internal data class RoundSnapshot(
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
+
+private val Subject.visitKey: String
+    get() = when (this) {
+        is Plant -> "plant:$id"
+        is Propagation -> "propagation:$id"
+    }
 
 internal data class RoundProgress(val day: String?, val skipped: Boolean, val order: List<String>?)
 
@@ -188,7 +202,7 @@ internal class RoundSession(
                 val loaded = loader.load(space, day, zone)
                 val room = request as? RoundRequest.Room
                 if (room != null && loaded.places.find(room.placeId) == null) {
-                    update { it.copy(phase = RoundPhase.RoomGone, today = day, mapBackName = null) }
+                    update { it.copy(phase = RoundPhase.RoomGone, today = day, backPlaceName = null) }
                     return@withContext
                 }
                 val on = loaded.settings.wateringReminder
@@ -213,7 +227,7 @@ internal class RoundSession(
                     it.copy(
                         phase = if (cards.isEmpty()) RoundPhase.Empty else RoundPhase.Round,
                         roomName = room?.let { r -> loaded.places.nameOf(r.placeId) },
-                        mapBackName = room?.mapBackName(loaded.places),
+                        backPlaceName = room?.backPlaceName(loaded.places),
                         cards = cards,
                         days = days,
                         careLogs = loaded.careLogs,
@@ -345,7 +359,7 @@ internal class RoundSession(
     }
 
     private suspend fun reloadDay(s: RoundSnapshot) = load(
-        keep = s.index?.let { s.cards[it].subject.id },
+        keep = s.cardKey,
         visit = RoundProgress(s.today.toString(), false, null),
     )
 

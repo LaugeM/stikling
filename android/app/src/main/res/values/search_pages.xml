@@ -3,4 +3,6 @@
     <string name="search_pages">Pages</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_recent_clear">Clear</string>
+    <string name="search_all_pages">Everything in the app</string>
+    <string name="search_help_button">Search Help</string>
 </resources>

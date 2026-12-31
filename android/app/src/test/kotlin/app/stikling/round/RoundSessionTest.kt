@@ -115,6 +115,55 @@ class RoundSessionTest {
     ).also { it.load() }
 
     @Test
+    fun aNewDayKeepsTheSameIdCuttingInTheRoundStartedForItsSpot() = runBlocking {
+        rooms()
+        val twin = id(7)
+        store.put("plants", """{"id":"$twin","nickname":"Small fern","placeId":"${id(windowsill)}"}""")
+        store.put("propagations", """{"id":"$twin","nickname":"Sill cutting","placeId":"${id(windowsill)}"}""")
+        var instant = TodayRecords.now
+        val movingClock = object : Clock { override fun now() = instant }
+        val request = RoundRequest.Room(id(windowsill), origin = RoomRoundOrigin.RoomPage)
+        val round = RoundSession(store, request, movingClock, { zone }, "en")
+        fun card() = round.snapshot.run { cards[checkNotNull(index)].subject.nickname }
+        round.load()
+        assertEquals("Small fern", card())
+        round.skip()
+        assertEquals("Sill cutting", card())
+        instant += 24.hours
+        round.refreshIfNewDay()
+        assertEquals(day(1), round.snapshot.today)
+        assertEquals("Sill cutting", card())
+        assertEquals("Kitchen / Windowsill", round.snapshot.backPlaceName)
+        assertTrue(rawKind("timeline").isEmpty())
+    }
+
+    @Test
+    fun roomRoundRestoresTheKindAndReadsAnOldIdOnlyWhenUnambiguous() = runBlocking {
+        rooms()
+        val twin = id(7)
+        val solo = id(8)
+        store.put("plants",
+            """{"id":"${id(9)}","nickname":"A first","placeId":"${id(windowsill)}"}""",
+            """{"id":"$twin","nickname":"Small fern","placeId":"${id(windowsill)}"}""",
+        )
+        store.put("propagations",
+            """{"id":"$twin","nickname":"B cutting","placeId":"${id(windowsill)}"}""",
+            """{"id":"$solo","nickname":"C cutting","placeId":"${id(windowsill)}"}""",
+        )
+        val request = RoundRequest.Room(id(windowsill), origin = RoomRoundOrigin.RoomPage)
+        suspend fun restoredCard(key: String): String? {
+            val next = session(request)
+            next.load(keep = key, visit = RoundProgress(today.toString(), false, null))
+            return next.snapshot.run { cards[checkNotNull(index)].subject.nickname }
+        }
+        assertEquals("B cutting", restoredCard("propagation:$twin"))
+        assertEquals("Small fern", restoredCard("plant:$twin"))
+        assertEquals("C cutting", restoredCard(solo)) // unique pre-typed activity bundle
+        assertEquals("A first", restoredCard(twin)) // ambiguous old id: initial position
+        assertEquals("A first", restoredCard("plant:$solo")) // gone plant, never its surviving cutting
+    }
+
+    @Test
     fun aPullThatChangesALaterCardKeepsTheRoundWhereItIsAndTheTapIsNotApplied() = runBlocking {
         fourInTheKitchen()
         val (over, pull) = pulling("""{"id":"${id(4)}","nickname":"Dill","placeId":"${id(kitchen)}","updatedAt":"${clock.now()}"}""")

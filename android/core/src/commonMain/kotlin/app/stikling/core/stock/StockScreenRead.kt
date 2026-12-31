@@ -19,10 +19,13 @@ data class ShelfRow(val raw: RawRecord, val name: String, val form: SupplyForm, 
     val hasMarks: Boolean = false)
 data class ShoppingLine(val name: String, val supply: ShelfRow?, val item: RawRecord?, val entry: RawRecord?) {
     /** The record the line stands for: a purchase, a loose line, or a supply that is low or out. */
-    val id get() = requireNotNull(entry ?: item ?: supply?.raw).key.id
+    val recordKey get() = requireNotNull(entry ?: item ?: supply?.raw).key
     val potId get() = item?.data?.idAt("potId")
 }
 data class ShelfView(val supplies: List<ShelfRow>, val toBuy: List<ShoppingLine>, val boughtToday: List<ShoppingLine>) {
+    /** Re-read the selected line before acting on it: it may have changed since the page opened. */
+    fun pending(line: ShoppingLine) = toBuy.firstOrNull { it.recordKey == line.recordKey }
+
     val runningLow get() = supplies.count { it.level != ShelfLevel.Have }
     val groups get() = StockKind.entries.mapNotNull { kind ->
         supplies.filter { (it.form.kind ?: StockKind.Other) == kind }.takeIf { it.isNotEmpty() }?.let { kind to it }

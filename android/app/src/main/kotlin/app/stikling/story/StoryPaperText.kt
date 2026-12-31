@@ -19,10 +19,10 @@ internal fun ordinal(n: Int, da: Boolean): String = if (da) "$n." else n.toStrin
     else -> "th"
 }
 
-private val how = mapOf("Purchased" to R.string.st_history_origin_purchased, "Gift" to R.string.st_history_origin_gift,
+private val originLabels = mapOf("Purchased" to R.string.st_history_origin_purchased, "Gift" to R.string.st_history_origin_gift,
     "Swap" to R.string.st_history_origin_swap,"Propagated" to R.string.st_history_origin_propagated,
     "GrownFromSeed" to R.string.st_history_origin_grown_from_seed, "Unknown" to R.string.st_history_origin_unknown)
-private val raised = mapOf("NurseryGrown" to R.string.st_history_raised_nursery_grown,
+private val raisedLabels = mapOf("NurseryGrown" to R.string.st_history_raised_nursery_grown,
     "TissueCulture" to R.string.st_history_raised_tissue_culture, "Seed" to R.string.st_history_raised_seed,
     "Cutting" to R.string.st_history_raised_cutting, "WildCollected" to R.string.st_history_raised_wild_collected)
 private val typeArticle = mapOf("Cutting" to R.string.plant_story_type_a_cutting, "Corm" to R.string.plant_story_type_a_corm,
@@ -53,16 +53,7 @@ internal fun StoryPaper.lines(r: Resources, dates: StoryDates): List<PaperLine> 
     words(this@lines.words)
     origin?.let { o ->
         heading(R.string.st_history_came_from)
-        if (o.showsHow) words(listOfNotNull(r.getString(how[o.how] ?: R.string.st_history_origin_unknown),
-            raised[o.raised]?.let { r.getString(it) },o.acquired?.let { dates.loose(it) },o.source).joinToString(" · "))
-        val type = o.cuttingType?.let { r.getString(typeArticle[it] ?: R.string.plant_story_type_an_other) }
-        when {
-            type != null && o.parent != null -> words(r.getString(R.string.plant_story_grown_from_type_of,type,o.parent))
-            type != null -> words(r.getString(R.string.plant_story_grown_from_type,type))
-            o.parent != null -> words(r.getString(R.string.plant_story_grown_from_plant,o.parent))
-        }
-        o.generation?.let { g -> words(r.getString(R.string.plant_story_generation_from,
-            r.getString(R.string.plant_story_fact_generation, ordinal(g.number,dates.language.startsWith("da"))), g.oldest)) }
+        o.lines(r, dates).forEach(::words)
     }
     about?.let { heading(R.string.st_history_about_it); words(it) }
     if (photos.isNotEmpty()) {
@@ -91,4 +82,18 @@ internal fun StoryPaper.lines(r: Resources, dates: StoryDates): List<PaperLine> 
         if (g.further > 0) words(r.getQuantityString(R.plurals.plant_story_grown_in_turn,g.further,g.further))
     }
     children.forEach { val status = it.statusLabel(r); words(listOfNotNull(it.name,status).joinToString(" · ")) }
+}
+
+/** Identical wording in the plant story and the opt-in origin lines of its description. */
+internal fun StoryOrigin.lines(r: Resources, dates: StoryDates): List<String> = buildList {
+    if (showsHow) add(listOfNotNull(r.getString(originLabels[how] ?: R.string.st_history_origin_unknown),
+        raisedLabels[raised]?.let { r.getString(it) },acquired?.let { dates.loose(it) },source).joinToString(" · "))
+    val type = cuttingType?.let { r.getString(typeArticle[it] ?: R.string.plant_story_type_an_other) }
+    when {
+        type != null && parent != null -> add(r.getString(R.string.plant_story_grown_from_type_of,type,parent))
+        type != null -> add(r.getString(R.string.plant_story_grown_from_type,type))
+        parent != null -> add(r.getString(R.string.plant_story_grown_from_plant,parent))
+    }
+    generation?.let { g -> add(r.getString(R.string.plant_story_generation_from,
+        r.getString(R.string.plant_story_fact_generation, ordinal(g.number,dates.language.startsWith("da"))), g.oldest)) }
 }

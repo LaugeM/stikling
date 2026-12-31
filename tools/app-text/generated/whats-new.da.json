@@ -60,14 +60,21 @@
           "page": "stocktake"
         },
         {
-          "text": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen."
+          "text": "Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\".",
+          "page": "crosses"
+        },
+        {
+          "text": "På et rums side er planterne nu samlet under den plads de står på, og noten, lyset og resten er foldet sammen under \"Om rummet\". Omdøber du et rum til et navn du allerede bruger, spørger Stikling nu før de bliver slået sammen."
+        },
+        {
+          "text": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen. Hvis der ikke er nogen resultater, kan du søge videre i Hjælp med de samme ord."
         },
         {
           "text": "Skriv dine frostdatoer i Indstillinger, så viser \"I dag\" hvilke planter der skal ind før frosten og hvilke der kan komme ud igen til foråret.",
           "page": "settings?section=where"
         },
         {
-          "text": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, så siger I dag hvad denne måned er god til.",
+          "text": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, og se på plantelisten hvad denne måned er god til.",
           "page": "settings?section=today"
         },
         {
@@ -83,11 +90,17 @@
           "page": "rooms"
         },
         {
+          "text": "Planter kan have en laveste temperatur, og Kold nat på plantelisten viser hvilke der ikke tåler en kold nat."
+        },
+        {
           "text": "Sæt hvor du er i Indstillinger, så får du dagens dagslystimer i noten om korte dage.",
           "page": "settings?section=where"
         },
         {
           "text": "Behold eller fravælg hver frøplante eller stikling, med en begrundelse og en bedømmelse fra 1 til 5, og se hvor mange af et kryds der er beholdt."
+        },
+        {
+          "text": "Gemte visninger på plantelisten: gem en søgning med dens filtre, sortering og kolonner under et navn, og åbn den igen med ét tryk."
         },
         {
           "text": "Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen."
@@ -119,6 +132,9 @@
       "month": "2026-11",
       "lines": [
         {
+          "text": "Med \"Beskriv min plante\" under \"Mere\" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum."
+        },
+        {
           "text": "Du kan skrive hvad et billede viser. Skærmlæsere læser det op, i appen og på sider du deler."
         },
         {
@@ -131,6 +147,9 @@
         },
         {
           "text": "Fra en krydsning kan du se alle de andre gange du har krydset de samme to forældre, og hvordan det gik."
+        },
+        {
+          "text": "En plante der har givet stiklinger, viser hvornår den sidste blev taget, og hvor mange der er taget det seneste år."
         },
         {
           "text": "Tekststørrelse, højere kontrast, mindre bevægelse og store knapper i Indstillinger, og skærmen slukker ikke længere mens du går runden.",
@@ -182,7 +201,7 @@
           "page": "settings/tidy-up"
         },
         {
-          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset.",
+          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys.",
           "page": "rooms"
         },
         {
@@ -222,7 +241,11 @@
           "text": "Du kan gøde en stikling med en af dine gemte gødninger når du vander eller skifter vandet, fx en rodstimulator."
         },
         {
-          "text": "Gem målinger af lys, temperatur og luftfugtighed for et rum eller en plads.",
+          "text": "Gem målinger af lys, temperatur og luftfugtighed for et rum eller en plads. Under Om ser du den seneste af hver slags. Mangler pladsen en måling, viser den rummets.",
+          "page": "rooms"
+        },
+        {
+          "text": "Hvert rum og hver plads har sin egen side med en note, de planter og stiklinger der står der, og et link til hyldebillederne.",
           "page": "rooms"
         },
         {
@@ -302,6 +325,12 @@
           "text": "Skriv en plantes historie ud: én side med billeder, noter, hvor den kom fra og hvad der er kommet fra den, til at give med planten eller til at gemme. Det ligger under Mere på plantens side, og du vælger selv hvad der skal med."
         },
         {
+          "text": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
+        },
+        {
+          "text": "Et eksperiment kan deles som billede: hvert vækstmedie med hvor mange der slog rødder, og hvor lang tid det tog."
+        },
+        {
           "text": "Planter i LECA eller PON kan have en fyldlinje og en note om hvor fyldt reservoiret er når du ser til."
         },
         {
@@ -353,6 +382,9 @@
         },
         {
           "text": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
+        },
+        {
+          "text": "Se dig omkring i fem trin med et paletblad som eksempel. Start fra I dag eller Indstillinger."
         }
       ]
     },

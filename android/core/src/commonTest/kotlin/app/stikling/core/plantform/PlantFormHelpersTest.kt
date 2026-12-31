@@ -202,6 +202,83 @@ class PlantFormHelpersTest {
         .single { it.key.kind == "plants" }.data
 
     @Test
+    fun onlyExistingPlacesOfferTheirLightAndTypingTheirNameWorksLikePickingThem() {
+        val room = "abcdef00-1234-4567-89ab-000000000050"
+        val spot = "abcdef00-1234-4567-89ab-000000000051"
+        fun place(id: String, fields: String) = raw("places", wireJson.parseToJsonElement("""{"id":"$id",$fields}""").jsonObject)
+        val kitchen = place(room, """"name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing" """)
+        fun records(answer: String) = all(kitchen, place(spot, """"name":"Sill","roomId":"$room"$answer"""))
+        val here = records(""","sunHours":"None" """)
+        val draft = here.new(plantId, null, ctx.now).write("genus", "Hoya")
+        assertNull(here.lightOffer(draft))
+        assertNull(here.lightOffer(draft.typeRoom("Hall")))
+        assertNull(here.lightOffer(draft.typeSpot(room, "New shelf")))
+        val roomOffer = assertNotNull(here.lightOffer(draft.pickPlace(room)))
+        assertEquals(roomOffer, here.lightOffer(draft.typeRoom(" kitchen ")))
+        assertEquals(roomOffer, here.lightOffer(draft.typeSpot(room, "")))
+        val offer = assertNotNull(here.lightOffer(draft.pickPlace(spot)))
+        assertEquals("Kitchen / Sill", offer.name)
+        assertEquals(spot, offer.id)
+        assertEquals("DirectSun", offer.guess?.name) // Incomplete spot answers: its room's guess, not a combination
+        assertEquals(offer, here.lightOffer(draft.typeSpot(room, " sill ")))
+        assertEquals(offer, here.lightOffer(draft.typeRoom(" Kitchen / SILL ")))
+        val own = records(""","sunHours":"None","fromWindow":"OverTwoMetres","inTheWay":"Lots" """)
+        assertEquals("Low", own.lightOffer(draft.pickPlace(spot))?.guess?.name)
+        val unanswered = all(place(room, """"name":"Kitchen" """))
+        assertNull(assertNotNull(unanswered.lightOffer(draft.pickPlace(room))).guess)
+    }
+
+    @Test
+    fun aLocalRefreshCanRemoveTheOfferOrGiveItAnotherIdWithoutThePersonPickingAnotherRoom() {
+        val kitchen = "abcdef00-1234-4567-89ab-000000000050"
+        val hall = "abcdef00-1234-4567-89ab-000000000051"
+        fun room(id: String, name: String, extra: String = "") = raw("places", wireJson.parseToJsonElement(
+            """{"id":"$id","name":"$name"$extra}"""
+        ).jsonObject)
+        val other = room(hall, "Hall")
+        val current = all(room(kitchen, "Kitchen"), other)
+        val picked = current.new(plantId, null, ctx.now).write("genus", "Hoya").pickPlace(kitchen)
+        val opened = assertNotNull(current.lightOffer(picked))
+        val deleted = ""","deletedAt":"2026-10-25T10:00:00Z" """
+        assertNull(all(room(kitchen, "Kitchen", deleted), other).lightOffer(picked))
+        val afterMerge = all(room(kitchen, "Kitchen", """$deleted,"mergedIntoId":"$hall" """), other)
+        assertEquals(hall, afterMerge.lightOffer(picked)?.id)
+        assertEquals(kitchen, opened.id)
+        assertEquals("Kitchen", opened.name)
+        assertEquals(kitchen, picked.placeId)
+    }
+
+    @Test
+    fun ignoringUsingOrOverridingTheOfferKeepsOnlyTheExplicitPlantChoiceAfterRestoringTheDraft() {
+        val room = "abcdef00-1234-4567-89ab-000000000050"
+        val kitchen = raw("places", wireJson.parseToJsonElement(
+            """{"id":"$room","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing","future":"keep"}"""
+        ).jsonObject)
+        val here = all(kitchen)
+        val blank = here.new(plantId, null, ctx.now).write("genus", "Hoya").pickPlace(room)
+        val own = blank.pick("light", "Low")
+        val accepted = own.pick("light", assertNotNull(here.lightOffer(own)?.guess).name)
+        for ((draft, wanted) in listOf(blank to null, own to "Low", accepted to "DirectSun", accepted.pick("light", "Medium") to "Medium")) {
+            val restored = Json.decodeFromString(PlantFormDraft.serializer(), Json.encodeToString(PlantFormDraft.serializer(), draft))
+            assertEquals("DirectSun", here.lightOffer(restored)?.guess?.name)
+            for (danish in listOf(false, true)) {
+                val writes = assertIs<PlantFormOutcome.Save>(
+                    PlantFormSave.plan(restored, here, emptyList(), CollectionRole.Editor, ctx, danish) { "" }
+                ).records
+                val plant = writes.single { it.key.kind == "plants" }.data
+                assertEquals(wanted, plant.str("light"))
+                assertEquals("Hoya", plant.str("genus"))
+                assertEquals(room, plant.str("placeId"))
+                assertTrue(writes.none { it.key.kind == "places" })
+            }
+            for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+                assertFailsWith<IllegalArgumentException> { plan(restored, here, role) }
+            }
+        }
+        assertFalse(here.isStored(plantId))
+    }
+
+    @Test
     fun ownNumberSavesOnlyAReadableValueOrAnExplicitClearInEitherLanguage() {
         val fid = "abcdef00-1234-4567-89ab-000000000070"
         val definition = raw("ownFields", buildJsonObject { put("id", fid); put("name", "Synthetic"); put("kind", "Number") })

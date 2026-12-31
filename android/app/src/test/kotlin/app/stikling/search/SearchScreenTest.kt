@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -40,7 +41,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.StiklingApp
+import app.stikling.SyncStatus
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
+import app.stikling.today.TodayUi
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -188,6 +195,99 @@ class SearchScreenTest {
     }
 
     @Test
+    fun aPageFromTheMagnifierReturnsToTheSameResultsThenToTheCoveredTab() {
+        seedCollection()
+        ui.onNodeWithText("Plants").performClick()
+        await("Monstera Thai")
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Everything in the app")
+        ui.onNode(hasSetTextAction()).performTextInput("sprog")
+        await("PAGES · 1")
+        ui.onNodeWithText("Settings").performClick()
+        await(app.getString(R.string.appearance))
+        ui.activityRule.scenario.recreate()
+        await(app.getString(R.string.appearance))
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("PAGES · 1")
+        ui.onNode(hasSetTextAction() and hasText("sprog")).assertIsNotFocused()
+        ui.onNodeWithContentDescription("Close search").performClick()
+        await("Monstera Thai")
+        // A fresh visit is empty and offers the last search, not its results.
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("RECENT SEARCHES")
+        ui.onNodeWithText("sprog").assertIsDisplayed()
+        ui.onNodeWithText("PAGES · 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePanelShowsOnlyTheCurrentPersonsRecordsRecentsAndPermittedPages() {
+        fun account(person: String, collection: String, role: CollectionRole) =
+            ActiveRecords(Login(person), person, collection, role)
+        val a = account("person-a", "garden", CollectionRole.Editor)
+        val b = account("person-b", "garden", CollectionRole.Helper)
+        val c = account("person-b", "house", CollectionRole.Viewer)
+        val prefs = RecentSearchPreferences(app)
+        prefs.write(a.person.id, listOf("private-a"))
+        prefs.write(b.person.id, listOf("private-b"))
+        val application = app
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                RawRecord.read(a.space, "plants", """{"id":"${id(2)}","nickname":"Garden alpha"}"""),
+                RawRecord.read(b.space, "plants", """{"id":"${id(2)}","nickname":"Garden beta"}"""),
+                RawRecord.read(c.space, "plants", """{"id":"${id(2)}","nickname":"Garden gamma"}"""),
+            ))
+        }
+        var active by mutableStateOf(a)
+        var view by mutableStateOf(CollectionView(a.space))
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    StiklingApp(application.account, TodayUi.Loading,
+                        SyncStatus(signedIn = true, localLoaded = true, active = active), {}, view,
+                        plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {})
+                }
+            }
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("private-a")
+        ui.onNode(hasSetTextAction()).performTextReplacement("mærker")
+        await("Tags")
+        ui.runOnIdle { active = a.copy(role = CollectionRole.Viewer) }
+        await("Nothing has 'mærker' in it.")
+        ui.onNodeWithText("Tags").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Garden")
+        await("Garden alpha")
+
+        // While the new account is known but its collection view is not yet there, the old index
+        // is not available even for a frame. Neither person gets a new recent search from switching.
+        ui.runOnIdle { active = b }
+        awaitDescription(app.getString(R.string.loading))
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        ui.onNodeWithText("Garden alpha").assertDoesNotExist()
+        ui.runOnIdle { view = CollectionView(b.space) }
+        await("private-b")
+        ui.onNodeWithText("private-a").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Garden")
+        await("Garden beta")
+        ui.onNodeWithText("Garden alpha").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("ugeplan")
+        await("The week ahead")
+        ui.onNode(hasSetTextAction()).performImeAction()
+
+        ui.runOnIdle { active = c; view = CollectionView(c.space) }
+        await("RECENT SEARCHES")
+        ui.onNodeWithText("ugeplan").performClick()
+        await("Nothing has 'ugeplan' in it.")
+        ui.onNodeWithText("The week ahead").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Garden")
+        await("Garden gamma")
+        ui.onNodeWithText("Garden beta").assertDoesNotExist()
+        assertEquals(listOf("private-a"), prefs.read(a.person.id))
+        assertEquals(listOf("ugeplan", "private-b"), prefs.read(b.person.id))
+    }
+
+    @Test
     fun keepsTypedTextAndResultsWhenPhoneIsTurned() {
         seedCollection()
         ui.onNodeWithContentDescription("Search").performClick()
@@ -307,6 +407,17 @@ class SearchScreenTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("ukendt")
         await("Ingen resultater for 'ukendt'.")
         ui.onNodeWithText("Tjek stavningen, eller prøv med færre ord.").assertIsDisplayed()
+        // Punctuation is text here, not part of a URL or a route.
+        val typed = "  qzævx & 17/%  "
+        ui.onNode(hasSetTextAction()).performTextReplacement(typed)
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Søg i Hjælp"))
+        ui.onNodeWithText("Søg i Hjælp").performClick()
+        await(app.getString(R.string.guides_help_search_nothing, typed.trim()))
+        ui.onNode(hasSetTextAction() and hasText(typed.trim())).assertExists()
+        ui.onNodeWithText(app.getString(R.string.search_back)).performScrollTo().performClick()
+        await("Ingen resultater for '${typed.trim()}'.")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasSetTextAction())
+        ui.onNode(hasSetTextAction() and hasText(typed)).assertExists()
         assertTrue(ui.activity.resources.configuration.fontScale == 2f)
     }
 

@@ -14,6 +14,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.Places
@@ -144,6 +145,47 @@ data class RoomReadingsPage(
     }
 }
 
+private val newestReading = compareByDescending<RoomMeterRow> { it.day }
+    .thenByDescending { it.time }.thenByDescending { it.created }
+
+private fun RawRecord.meterRow(zone: TimeZone): RoomMeterRow? {
+    if (!live(zone)) return null
+    val o = data
+    val where = o.idAt("placeId") ?: EMPTY
+    val values = RoomReadingValues(intValue(o, "lux"), storedDecimal(o.webField("temperatureC")), intValue(o, "humidityPercent"))
+    val day = o.text("day")?.let { LocalDate.parse(it).also { x -> require(x.year in 1..9999) } } ?: firstDay
+    require(o.webField("placeId") != JsonNull && o.webField("day") != JsonNull)
+    val time = o.text("time")?.let { requireNotNull(meterTime(it)) }
+    return RoomMeterRow(key.id, where, day, time, o.instant("createdAt", zone), values, o.text("window"), o.text("notes"))
+        .takeIf { values.hasValue }
+}
+
+data class RoomCondition(val row: RoomMeterRow, val fromRoom: Boolean)
+
+/** PlaceReadingService.Conditions: each measure prefers its own place, even over a newer reading in the parent. */
+internal fun roomConditions(
+    places: Places, place: Place, raw: List<RawRecord>, zone: TimeZone,
+): Map<RoomMeasure, RoomCondition> {
+    val parent = places.find(place.roomId)?.id?.takeUnless { it == place.id }
+    val chosen = mutableMapOf<RoomMeasure, RoomCondition>()
+    for (record in raw) {
+        val at = places.find(guid(record.data.webField("placeId").string))?.id ?: continue
+        if (at != place.id && at != parent) continue
+        // Like the room's other read-only projections, one unreadable record doesn't hide the rest of the page.
+        val row = try { record.meterRow(zone) } catch (_: IllegalArgumentException) { null } ?: continue
+        val candidate = RoomCondition(row, fromRoom = at != place.id)
+        fun pick(measure: RoomMeasure) {
+            val old = chosen[measure]
+            if (old == null || (old.fromRoom && !candidate.fromRoom) ||
+                (old.fromRoom == candidate.fromRoom && newestReading.compare(row, old.row) < 0)) chosen[measure] = candidate
+        }
+        if (row.values.lux != null) pick(RoomMeasure.Light)
+        if (row.values.temperatureC != null) pick(RoomMeasure.Temperature)
+        if (row.values.humidity != null) pick(RoomMeasure.Humidity)
+    }
+    return chosen
+}
+
 /** A missing place is different from a live place without readings. No measurements from a parent room are mixed in. */
 class RoomReadingsLoader(private val store: RecordStore, private val ctx: WriteContext, private val person: RecordSpace) {
     suspend fun load(id: String, role: CollectionRole, danish: Boolean): RoomReadingsPage? {
@@ -161,17 +203,8 @@ class RoomReadingsLoader(private val store: RecordStore, private val ctx: WriteC
         })
 
         internal fun page(places: Places, target: Place, raw: List<RawRecord>, ctx: WriteContext, units: PlantFormUnits, role: CollectionRole): RoomReadingsPage {
-            val readings = raw.scoped(ctx, "placeReadings").mapNotNull { r ->
-                if (!r.live(ctx)) return@mapNotNull null
-                val o = r.data
-                val where = o.idAt("placeId") ?: EMPTY
-                val values = RoomReadingValues(intValue(o,"lux"), storedDecimal(o.webField("temperatureC")), intValue(o,"humidityPercent"))
-                val day = o.text("day")?.let { LocalDate.parse(it).also { x -> require(x.year in 1..9999) } } ?: firstDay
-                require(o.webField("placeId") != JsonNull && o.webField("day") != JsonNull)
-                val time = o.text("time")?.let { requireNotNull(meterTime(it)) }
-                val row = RoomMeterRow(r.key.id, where, day, time, o.instant("createdAt",ctx), values, o.text("window"), o.text("notes"))
-                row.takeIf { values.hasValue && places.find(where)?.id == target.id }
-            }.sortedWith(compareByDescending<RoomMeterRow> { it.day }.thenByDescending { it.time }.thenByDescending { it.created })
+            val readings = raw.scoped(ctx, "placeReadings").mapNotNull { it.meterRow(ctx.zone) }
+                .filter { places.find(it.placeId)?.id == target.id }.sortedWith(newestReading)
             val windows = readings.mapNotNull { it.detailWindow }.distinctBy(DotNetText::ignoreCaseKey)
             return RoomReadingsPage(target.id, target.name, readings, windows, units, role == CollectionRole.Editor)
         }

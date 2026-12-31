@@ -107,11 +107,13 @@ internal class SearchSession(
             _state.value = _state.value.copy(results = SearchResults.Empty, searching = false)
             return
         }
-        _state.value = _state.value.copy(searching = true)
+        // A hit for the previous text must not open while the new query is still running.
+        _state.value = _state.value.copy(results = SearchResults.Empty, searching = true)
         searchJob = scope.launch {
             val found = withContext(work) { runFind(loaded, query) }
             ensureActive()
-            if (generation != searchGeneration || activeLoad != loadGeneration) return@launch
+            // A query can start on the old index while this same collection is being reloaded.
+            if (generation != searchGeneration || activeLoad != loadGeneration || catalog !== loaded) return@launch
             _state.value = _state.value.copy(results = found, searching = false)
         }
     }

@@ -3,8 +3,10 @@ package app.stikling.core.rooms
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.placeFields
+import app.stikling.core.storage.webField
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -50,6 +52,11 @@ data class PlaceDetails(
         private fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
     }
 }
+
+/** The three original answers, including a spelling from a newer app, for a light-check form to edit. */
+fun lightCheckFields(data: JsonObject) = JsonObject(
+    listOf("sunHours", "fromWindow", "inTheWay").associateWith { data.webField(it) ?: JsonNull }
+)
 
 /** A note with only white space is no note, and the rest is trimmed. */
 internal fun placeNote(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }

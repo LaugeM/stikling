@@ -87,6 +87,24 @@ class StockSessionTest {
         checkNotNull(runCatching { run(session, change) }.exceptionOrNull())
 
     @Test
+    fun tickingOrRemovingALooseLineNeverActsOnAStockItemWithTheSameId() {
+        leca()
+        run { setLevel(id(1), ShelfLevel.Low); add(id(1), "Synthetic labels") }
+        val loose = list().toBuy.single { it.item != null }
+        val stock = list().toBuy.single { it.supply != null }
+        run { tick(loose); tick(loose) }
+        assertEquals(listOf("LECA"), list().toBuy.map { it.name })
+        assertEquals(listOf("Synthetic labels"), list().boughtToday.map { it.name })
+        assertEquals(1, live("supplyEntries").size)
+        run { undo(list().boughtToday.single()); remove(loose); remove(loose) }
+        assertTrue(live("shoppingItems").isEmpty())
+        assertEquals(listOf("LECA"), list().toBuy.map { it.name })
+        run { tick(stock); tick(stock) }
+        assertEquals(listOf("LECA"), list().boughtToday.map { it.name })
+        assertEquals(1, live("supplyEntries").count { it.text("kind") == "Bought" })
+    }
+
+    @Test
     fun aNewSupplyIsSavedOnceWithItsLevel() {
         val sheet = SupplySheet.new().let { it.copy(fields = it.fields.copy(name = " LECA ", keeps = "6"), level = ShelfLevel.Low) }
         run { save(sheet) }

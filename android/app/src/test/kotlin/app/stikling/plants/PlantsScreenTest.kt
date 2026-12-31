@@ -11,7 +11,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.ActiveRecords
+import app.stikling.R
+import app.stikling.account.Login
+import app.stikling.testStatus
+import app.stikling.core.sync.CollectionRole
 import app.stikling.CollectionView
+import app.stikling.pressBackInSheet
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -22,6 +28,9 @@ import app.stikling.core.sync.PhotoSize
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +63,85 @@ class PlantsScreenTest {
             record("careLogs", """{"id":"${id(3)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"2026-03-01"}""", space),
             record("photos", """{"id":"${id(4)}","subjectId":"${id(1)}","description":"New leaf"}""", space),
         ))
+    }
+
+    @Test
+    fun aWebViewOpensTheFilteredTableAndCanBeUndoneAfterDeletion() {
+        seed(MainSpaces.collection, "Aloe")
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("savedViews",
+                """{"id":"${id(20)}","name":"My shelf","filters":"room=${id(5)}","layout":"Table","columns":"Name,Room","future":42}""",
+                MainSpaces.collection)))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("My shelf")
+        ui.onNodeWithText("My shelf").performClick()
+        await("Columns")
+        ui.onNodeWithContentDescription("Name: Mint").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Name: Aloe").assertExists()
+        ui.onNodeWithText("Views").performClick()
+        await("Delete My shelf")
+        ui.onNodeWithText("Delete My shelf").performClick()
+        await("Undo")
+        ui.onNodeWithText("Undo").performClick()
+        await("Delete My shelf")
+        runBlocking {
+            val restored = app.records.open().list(MainSpaces.collection, "savedViews").single()
+            assertEquals("42", restored.data["future"].toString())
+            assertEquals("null", restored.data["deletedAt"].toString())
+        }
+    }
+
+    @Test
+    fun floweringIsReadableOnTheListGridAndStatusColumn() {
+        val space = MainSpaces.collection
+        seed(space, "Aloe")
+        val today = java.time.LocalDate.now().toString()
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("floweringMarks", """{"id":"${id(19)}","plantId":"${id(1)}","stage":"InFlower","on":"$today"}""", space),
+                record("savedViews", """{"id":"${id(20)}","name":"Plant table","layout":"Table","columns":"Name,Status"}""", space),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("In flower")
+        ui.onNodeWithText("Grid view").performClick()
+        await("In flower")
+        ui.onNodeWithText("Plant table").performClick()
+        ui.waitUntil("Shows the status badge in the table", 10_000) {
+            ui.onAllNodesWithContentDescription("In flower", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun aSyncAfterPickingTheHostDoesNotSilentlySellItsChangedPotMate() {
+        val space = MainSpaces.collection
+        fun mate(name: String) = record("plants", """{"id":"${id(2)}","nickname":"$name","pottedWithPlantId":"${id(1)}"}""", space)
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Aloe"}""", space), mate("Mint"))) }
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        await("Actions for selected plants (1)")
+        runBlocking { app.records.open().saveLocal(listOf(mate("Mint from the other device"),
+            record("plants", """{"id":"${id(3)}","nickname":"New arrival"}""", space))) }
+        app.collectionView.value = CollectionView(space, app.collectionView.value.revision + 1)
+        await("New arrival") // The pull has redrawn the list before the status sheet opens.
+        ui.onNodeWithText("Actions for selected plants (1)").performClick()
+        await("Change status")
+        ui.onNodeWithText("Change status").performClick()
+        ui.onNodeWithText("Sold").performClick()
+        ui.onNodeWithText("Save").performClick()
+        await("Apply change")
+        runBlocking { assertEquals(0, app.records.open().list(space, "timeline").size) }
+        ui.onNodeWithText("Apply change").performClick()
+        ui.waitUntil("Both plants left and the other device's edit survived", 10_000) {
+            runBlocking {
+                val rows = app.records.open().list(space, "plants")
+                rows.count { "\"Sold\"" in it.json } == 2 && rows.any { it.key.id == id(2) && "Mint from the other device" in it.json }
+            }
+        }
     }
 
     @Test
@@ -102,6 +190,239 @@ class PlantsScreenTest {
         await("What will be shared")
         ui.onNodeWithText("Aloe\n\nKept in Stikling, stikling.app").assertExists()
         ui.onNodeWithText("By the window", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theListShowsTheWebDeathLabelAndCauseOnlyOnADeadPlantCard() {
+        val space = MainSpaces.collection
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Aloe","status":"Died","leftBecause":"0","causeOfDeath":"Lost in move"}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Mint","leftBecause":"Pests","causeOfDeath":"Stale cause"}""", space))) }
+        ui.onNodeWithText("Plants").performClick()
+        await("Mint")
+        ui.onNodeWithText("Stale cause").assertDoesNotExist()
+        ui.onNodeWithText("Gone").performClick()
+        await("Lost in move")
+        ui.onNodeWithText("Lost track of").assertExists()
+        ui.onNodeWithText("Grid view").performClick()
+        await("List view")
+        ui.onNodeWithText("Lost in move").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPickedTagWithACommaAndATypedTagSurviveARecreation() {
+        val space = MainSpaces.collection
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Aloe","tags":["Red, white"]}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Mint"}""", space))) }
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        ui.onNodeWithText("Add tags").performClick()
+        ui.onNodeWithText("Tags").performClick()
+        ui.onNodeWithText("Red, white").performClick()
+        ui.pressBackInSheet()
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("Kitchen")
+        ui.activityRule.scenario.recreate()
+        await("Kitchen")
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntil("Both names stay separate, including the comma inside the first", 10_000) {
+            runBlocking { app.records.open().list(space, "plants").all {
+                it.data["tags"].toString() == """["Red, white","Kitchen"]"""
+            } }
+        }
+    }
+
+    @Test
+    fun aViewWithoutDisplayChoicesStaysPickedWhenChangingFromGridToList() {
+        val space = MainSpaces.collection
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Aloe","tags":["red"]}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Mint"}""", space),
+            record("savedViews", """{"id":"${id(20)}","name":"Red shelf","filters":"tag=red"}""", space))) }
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Grid view").performClick()
+        ui.onNodeWithText("Red shelf").performClick()
+        ui.onNodeWithText("Red shelf").assertIsSelected()
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+        ui.onNodeWithText("List view").performClick()
+        ui.onNodeWithText("Red shelf").assertIsSelected()
+        ui.onNodeWithText("All").performClick()
+        ui.onNodeWithText("Red shelf").assertIsNotSelected()
+    }
+
+    @Test
+    fun restartingBeforeTheNoteTransactionKeepsTheDraftAndDoesNotSaveItTwice() {
+        val space = MainSpaces.collection
+        seed(space, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        ui.onNodeWithText("Add a note").performClick()
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("Two new leaves")
+        runBlocking {
+            val store = app.records.open()
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val gate = launch(Dispatchers.IO) { store.withPullLock { entered.complete(Unit); release.await() } }
+            entered.await()
+            try {
+                ui.onNodeWithText("Save").performClick()
+                ui.activityRule.scenario.recreate()
+            } finally { release.complete(Unit); gate.join() }
+        }
+        await("Two new leaves")
+        ui.waitUntil("The saved attempt was checked before offering another save", 10_000) {
+            ui.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        runBlocking { assertEquals(0, app.records.open().list(space, "timeline").size) }
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntil("Exactly one note for each selected plant", 10_000) {
+            runBlocking { app.records.open().list(space, "timeline").count { "Two new leaves" in it.json } == 2 }
+        }
+    }
+
+    @Test
+    fun leavingAPlantOffTheLabelPreviewSurvivesRecreationWithoutChangingTheListPicks() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Labels").performClick()
+        await("Leave out Mint")
+        ui.onNodeWithText("Leave out Mint").performScrollTo().performClick()
+        ui.activityRule.scenario.recreate()
+        await("Leave out Aloe")
+        ui.onNodeWithText("Leave out Mint").assertDoesNotExist()
+        ui.onNodeWithText("Back").performScrollTo().performClick()
+        await("Actions for selected plants (2)")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aLocalRoleChangeClearsBulkSelectionButKeepsTheHelpersCardAction() {
+        val application = app
+        val editor = ActiveRecords(Login(id(7)), id(7), id(8), CollectionRole.Editor)
+        val state = application.testStatus()
+        seed(editor.space, "Aloe")
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { PlantsScreen(application, CollectionView(editor.space)) } }
+        }
+        state.value = state.value.copy(active = editor)
+        val select = application.getString(R.string.label_selection_select)
+        val quick = application.getString(R.string.list_quick, "Aloe")
+        await(select)
+        ui.onNodeWithText(select).performClick()
+        ui.onNodeWithText(application.getString(R.string.label_selection_select_all)).performClick()
+        await(application.getString(R.string.list_actions, 2))
+        state.value = state.value.copy(active = editor.copy(role = CollectionRole.Helper))
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(quick).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(select).assertDoesNotExist()
+        ui.onNodeWithContentDescription(quick).performClick()
+        await(application.getString(R.string.list_note))
+        ui.onNodeWithText(application.getString(R.string.list_tagsadd)).assertDoesNotExist()
+        ui.pressBackInSheet()
+        state.value = state.value.copy(active = editor.copy(role = CollectionRole.Viewer))
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(quick).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Aloe").assertExists()
+        ui.onNodeWithText(select).assertDoesNotExist()
+        runBlocking { assertEquals(0, application.records.open().list(editor.space, "timeline").size) }
+    }
+
+    @Test
+    fun wateringFromACardOnlyLogsThatPlant() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithContentDescription("Log care or a note for Mint").performClick()
+        await("Water")
+        ui.onNodeWithText("Water").performClick()
+        await("Log it")
+        ui.onNodeWithText("Log it").performClick()
+        ui.waitUntil("Added one watering for Mint", 10_000) {
+            runBlocking {
+                val logs = app.records.open().list(MainSpaces.collection, "careLogs")
+                logs.size == 2 && logs.any { id(2) in it.json && "Watered" in it.json }
+            }
+        }
+    }
+
+    @Test
+    fun aColdNightOffersOnlyPlantsAboveTheThreshold() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Aloe","lowestTemperature":10}""", MainSpaces.collection),
+                record("plants", """{"id":"${id(2)}","nickname":"Mint","lowestTemperature":5}""", MainSpaces.collection),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Cold night")
+        ui.onNodeWithText("Cold night").performClick()
+        await("Aloe, minimum 10°C")
+        ui.onNodeWithText("Mint, minimum 5°C").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Aloe, minimum 10°C").performClick()
+        ui.onNodeWithText("Move selected plants (1)").performClick()
+        await("New room or room / spot")
+    }
+
+    @Test
+    fun aRemovedPlantDoesNotSilentlyTurnTwoSelectionsIntoOne() {
+        val space = MainSpaces.collection
+        seed(space, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        await("Actions for selected plants (2)")
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(2)}","deletedAt":"2026-03-04T12:30:00Z"}""", space))) }
+        app.collectionView.value = CollectionView(space, app.collectionView.value.revision + 1)
+        await("The selection is no longer available. Select the plants again.")
+        ui.onNodeWithText("Actions for selected plants (1)").assertDoesNotExist()
+        runBlocking { assertEquals(0, app.records.open().list(space, "timeline").size) }
+    }
+
+    @Test
+    fun aColdNightPickThatStopsMatchingDoesNotMoveOnlyTheOtherPlant() {
+        val space = MainSpaces.collection
+        fun mint(degrees: Int) = record("plants", """{"id":"${id(2)}","nickname":"Mint","lowestTemperature":$degrees}""", space)
+        runBlocking { app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Aloe","lowestTemperature":10}""", space), mint(9))) }
+        ui.onNodeWithText("Plants").performClick()
+        await("Cold night")
+        ui.onNodeWithText("Cold night").performClick()
+        await("Aloe, minimum 10°C")
+        ui.onNodeWithContentDescription("Aloe, minimum 10°C").performClick()
+        ui.onNodeWithContentDescription("Mint, minimum 9°C").performClick()
+        await("Move selected plants (2)")
+        runBlocking { app.records.open().saveLocal(listOf(mint(4))) }
+        app.collectionView.value = CollectionView(space, app.collectionView.value.revision + 1)
+        await("The selection is no longer available. Select the plants again.")
+        ui.onNodeWithText("Move selected plants (1)").assertDoesNotExist()
+    }
+
+    @Test
+    fun aNoteForTheSelectionReachesBothPlants() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        await("Add a note")
+        ui.onNodeWithText("Add a note").performClick()
+        await("Save")
+        ui.onAllNodes(hasSetTextAction()).onLast().performTextInput("Fresh leaves")
+        ui.onNodeWithText("Save").performClick()
+        ui.waitUntil("Both notes are saved", 10_000) {
+            runBlocking { app.records.open().list(MainSpaces.collection, "timeline").count { "Fresh leaves" in it.json } == 2 }
+        }
     }
 
     @Test

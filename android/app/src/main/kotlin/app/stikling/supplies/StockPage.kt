@@ -1,11 +1,12 @@
 package app.stikling.supplies
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,15 +32,19 @@ import app.stikling.core.stock.ShelfLevel
 import app.stikling.core.stock.ShelfRow
 import app.stikling.core.stock.StockPageData
 import app.stikling.plants.Meta
-import app.stikling.rooms.Hint
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import app.stikling.rooms.LinkButton
-import app.stikling.rooms.MainButton
 import app.stikling.rooms.SectionLabel
 import app.stikling.takesFocus
 
 /** What there is of each supply, in groups by what it is for: `Stock.razor`. [show] is a supply to scroll to and mark. */
 @Composable
-internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: StockText, back: () -> Unit, show: String?, openPots: (() -> Unit)? = null, openShopping: () -> Unit) {
+internal fun StockPage(
+    model: SuppliesViewModel, data: StockPageData, text: StockText, back: () -> Unit, show: String?,
+    backLabel: Int = R.string.supplies_supplies_back_to_supplies, openPots: (() -> Unit)? = null, openShopping: () -> Unit,
+) {
     var sheet by rememberSaveable(stateSaver = stockSheetSaver) { mutableStateOf(null) }
     fun open(next: StockSheet) {
         model.clearProblem()
@@ -62,12 +67,12 @@ internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: Stoc
             at += 1 + rows.size
         }
     }
-    PageGrid(R.string.supplies_stock_shopping_stock_link, back, scroll) {
+    PageGrid(R.string.supplies_stock_shopping_stock_link, back, scroll, backLabel) {
         wide {
             Column {
-                Hint(stringResource(R.string.supplies_stock_stock_intro))
+                Muted(stringResource(R.string.supplies_stock_stock_intro))
                 FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    if (data.mayEdit) MainButton(stringResource(R.string.supplies_stock_stock_add_button), { open(SupplySheet.new()) })
+                    if (data.mayEdit) PrimaryButton(stringResource(R.string.supplies_stock_stock_add_button), true, { open(SupplySheet.new()) })
                     LinkButton(stringResource(R.string.supplies_stock_shopping_page_title), openShopping)
                 }
             }
@@ -96,11 +101,9 @@ private fun SupplyCard(
     val colors = MaterialTheme.colorScheme
     val today = model.today()
     val id = row.raw.key.id
-    Surface(
-        Modifier.fillMaxWidth().then(if (marked) Modifier.takesFocus(true) else Modifier), shape = MaterialTheme.shapes.medium,
-        border = if (marked) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val focus = if (marked) Modifier.takesFocus(true).border(2.dp, colors.primary, MaterialTheme.shapes.medium) else Modifier
+    Box(focus) {
+        Panel {
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(row.name, style = MaterialTheme.typography.titleMedium)
@@ -113,7 +116,7 @@ private fun SupplyCard(
                 }
                 row.form.notes?.takeIf { it.isNotBlank() }?.let { Meta(it) }
             }
-            if (!data.mayEdit) return@Column
+            if (!data.mayEdit) return@Panel
             FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 for (level in ShelfLevel.entries.filter { it != row.level }) {
                     val label = stringResource(R.string.supplies_stock_stock_level_aria, row.name) + ": " + text.level(level)

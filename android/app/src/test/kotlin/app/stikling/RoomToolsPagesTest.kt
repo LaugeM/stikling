@@ -8,9 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -115,6 +119,82 @@ class RoomToolsPagesTest {
         shown("Grow lights")
         app.onNodeWithText("Add a room").assertDoesNotExist()
         assertEquals(0, left)
+    }
+
+    @Test
+    fun roomInMoreOpensThePlantAndCuttingSeparatelyAndRemembersShowAllOnBackAndRestart() {
+        fun id(n: Int) = "c0000000-0000-4000-8000-" + n.toString().padStart(12, '0')
+        runBlocking {
+            val six = (1..6).map { n -> RawRecord.read(MainSpaces.collection, "plants",
+                """{"id":"${id(n)}","nickname":"Plant $n","placeId":"$room"}""") }
+            val cutting = RawRecord.read(MainSpaces.collection, "propagations",
+                """{"id":"${id(1)}","nickname":"Green cutting","startedOn":"2026-03-01","placeId":"$room"}""")
+            application.records.open().saveLocal(six + cutting)
+        }
+        fun tapCard(text: String) {
+            app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+            app.onNode(hasText(text) and hasClickAction()).performClick()
+        }
+        fun back() = app.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        val restart = Restart(app)
+        restart.show { RoomsWithPages(CollectionView()) {} }
+        tap("Living room")
+        shown("Plant 1")
+        tapCard("Plant 1")
+        shown("About this plant")
+        back()
+        shown("Plant 1")
+        tapCard("Show all 7")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Green cutting"))
+        app.onNode(hasText("Green cutting") and hasText("Started") and hasClickAction()).performClick()
+        // The name is shared between the row and its page: check the profile's back button too.
+        shown("Rooms")
+        shown("Green cutting")
+        back()
+        shown("Green cutting")
+        restart.now()
+        shown("Green cutting")
+        tapCard("Green cutting")
+        shown("Rooms")
+        shown("Green cutting")
+    }
+
+    @Test
+    fun fromMoreARoundOfASingleSpotReturnsToThatSpotAfterRecreation() {
+        val shelf = "abcdef00-1234-4567-89ab-000000000003"
+        val fern = "abcdef00-1234-4567-89ab-000000000004"
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                RawRecord.read(MainSpaces.collection, "places", """{"id":"$shelf","roomId":"$room","name":"Sill"}"""),
+                RawRecord.read(MainSpaces.collection, "plants", """{"id":"$fern","placeId":"$shelf","nickname":"Small fern"}"""),
+                RawRecord.read(MainSpaces.collection, "propagations", """{"id":"$fern","placeId":"$shelf","nickname":"Sill cutting"}"""),
+                RawRecord.read(MainSpaces.collection, "plants", """{"id":"abcdef00-1234-4567-89ab-000000000005","placeId":"$room","nickname":"Fern on the floor"}"""),
+            ))
+        }
+        // A round card combines its name and care into one screen-reader description.
+        fun shownCard(name: String) = app.waitUntil(20_000) {
+            app.onAllNodes(hasContentDescription(name, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Keep the activity shell: this exercises the actual round launcher, not a callback spy.
+        shown("More")
+        app.onNodeWithText("More").performClick()
+        tap("Rooms")
+        app.reachItem("spot:$shelf", 10_000)
+        tap("Sill")
+        tap("Go round")
+        shown("1 of 2")
+        shownCard("Small fern")
+        app.onNode(hasContentDescription("Fern on the floor", substring = true)).assertDoesNotExist()
+        tap("Skip")
+        shown("2 of 2")
+        shownCard("Sill cutting")
+        app.activityRule.scenario.recreate()
+        shown("2 of 2")
+        shownCard("Sill cutting")
+        app.onNodeWithContentDescription("Back to Living room / Sill").performClick()
+        shown("About the spot")
+        shown("Small fern")
+        app.onNodeWithText("Fern on the floor").assertDoesNotExist()
     }
 
     private fun tap(text: String) {

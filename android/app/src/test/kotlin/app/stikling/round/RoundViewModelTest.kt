@@ -96,6 +96,33 @@ class RoundViewModelTest {
     }
 
     @Test
+    fun aFreshRoomRoundModelRestoresTheCuttingNotThePlantThatSharesItsId() {
+        val spot = id(51)
+        val twin = id(7)
+        runBlocking {
+            app.records.open().apply {
+                put("places", """{"id":"${id(50)}","name":"Room"}""", """{"id":"$spot","roomId":"${id(50)}","name":"Shelf"}""")
+                put("plants", """{"id":"$twin","placeId":"$spot","nickname":"Small fern"}""")
+                put("propagations", """{"id":"$twin","placeId":"$spot","nickname":"Sill cutting"}""")
+            }
+        }
+        val request = RoundRequest.Room(spot, origin = RoomRoundOrigin.RoomPage)
+        val visit = RoundVisit(MainSpaces.collection.id, request)
+        val first = RoundViewModel(app, request, clock)
+        visit.model = first
+        fun shown(model: RoundViewModel) = model.waitFor { it is RoundUi.Going && !it.busy } as RoundUi.Going
+        assertEquals("Small fern", shown(first).card.name)
+        first.skip()
+        assertTrue(first.waitFor { it is RoundUi.Going && it.canGoBack && !it.busy } is RoundUi.Going)
+        assertEquals("Sill cutting", shown(first).card.name)
+        val restored = checkNotNull(RoundVisit.restore(visit.save()))
+        val next = RoundViewModel(app, checkNotNull(restored.request(ActiveRecords())), clock, earlier = restored.saved)
+        assertEquals("Sill cutting", shown(next).card.name)
+        assertEquals("2 of 2", shown(next).position)
+        assertEquals("Room / Shelf", shown(next).backPlaceName)
+    }
+
+    @Test
     fun onlyTheSameCollectionWithLogAccessCanRestoreAnOpenVisit() {
         val owner = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
         val visit = RoundVisit(owner.space.id, RoundRequest.Due)

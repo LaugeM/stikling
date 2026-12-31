@@ -1,5 +1,7 @@
 package app.stikling
 
+import app.stikling.core.tour.TourStop
+import app.stikling.tour.tourMark
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,10 +176,12 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 OutlineButton(onClick = { model.export(Export.Photos, gone, references) }) {
                     Text(stringResource(R.string.backup_download))
                 }
-                SettingsTitle(R.string.backup_spreadsheets)
-                Text(stringResource(R.string.backup_csv_intro))
-                OutlineButton(onClick = { model.export(Export.Plants) }) { Text(stringResource(R.string.backup_plants_csv)) }
-                OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
+                Column(Modifier.tourMark(TourStop.Data), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SettingsTitle(R.string.backup_spreadsheets)
+                    Text(stringResource(R.string.backup_csv_intro))
+                    OutlineButton(onClick = { model.export(Export.Plants) }) { Text(stringResource(R.string.backup_plants_csv)) }
+                    OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
+                }
             }
             is BackupState.Confirm -> RestoreConfirmation(
                 current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
@@ -194,8 +198,10 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
 @Composable
 internal fun Outcome(outcome: BackupOutcome) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (outcome.added > 0) Text(stringResource(outcome.message, outcome.added, outcome.skipped))
-        else Text(stringResource(outcome.message))
+        if (outcome.message != R.string.backup_archive_saved) Text(stringResource(outcome.message))
+        if (outcome.added > 0 || outcome.skipped > 0) {
+            Text(stringResource(R.string.backup_archive_saved, outcome.added, outcome.skipped))
+        }
         if (outcome.photos > 0) {
             Text(pluralStringResource(R.plurals.backup_photos_left_out, outcome.photos, outcome.photos))
         }

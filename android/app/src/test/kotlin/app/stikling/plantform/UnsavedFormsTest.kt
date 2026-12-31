@@ -520,6 +520,31 @@ class UnsavedFormsTest {
     }
 
     @Test
+    fun aMoreResultKeepsTheUsualChoiceForACoveredDraft() {
+        typeAWish()
+        fun trySettings() {
+            tapIcon("Search")
+            await(hasSetTextAction())
+            ui.onNode(hasSetTextAction()).performTextInput("sprog")
+            await("PAGES · 1")
+            tap("Settings")
+            await(question)
+        }
+        trySettings()
+        tap("Keep editing")
+        tapIcon("Close search")
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+
+        trySettings()
+        tap("Leave")
+        await("Appearance")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("PAGES · 1")
+        ui.onNode(hasSetTextAction()).assertTextContains("sprog")
+    }
+
+    @Test
     fun aWishAndItsPhotoAreKeptUnderTheSearch() {
         typeAWish()
         choosePhoto()

@@ -1,5 +1,7 @@
 package app.stikling.watering
 
+import app.stikling.core.tour.TourStop
+import app.stikling.tour.tourMark
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -88,7 +90,7 @@ internal fun WaterScreen(
                 contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item("intro", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.widthIn(max = 768.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.tourMark(TourStop.Watering).widthIn(max = 768.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         BackButton(backLabel, back, enabled)
                         Title(stringResource(if (visit.stage == WaterStage.Start) R.string.wp_round_start else R.string.wp_water_title))
                         if (book.data.unreadable > 0) Muted(pluralStringResource(R.plurals.today_unreadable, book.data.unreadable, book.data.unreadable))

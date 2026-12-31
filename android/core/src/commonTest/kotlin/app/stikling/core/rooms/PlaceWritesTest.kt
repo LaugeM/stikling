@@ -1,5 +1,9 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.goldenVectors
@@ -41,6 +45,92 @@ class PlaceWritesTest {
 
     private fun writes(places: List<RawRecord>, role: CollectionRole = CollectionRole.Editor) =
         PlaceWrites(places, role, context())
+
+    @Test
+    fun thePlantLightSheetDoesNotFollowAStaleIdWhenSavingAfterAPull() {
+        val kitchen = place(1, "Kitchen")
+        val hall = place(2, "Hall", ""","future":"keep" """)
+        val opened = lightCheckFields(kitchen.data)
+        val typed = PlaceDetails(sunHours = SunHours.OverFour, fromWindow = WindowDistance.AtWindow, inTheWay = Shade.Nothing)
+        fun save(current: List<RawRecord>) = writes(current).setLightCheck(kitchen.key.id, opened, typed, EditAnswers(), opened.keys)
+
+        val kept = save(listOf(kitchen, hall)).single()
+        assertEquals(kitchen.key, kept.key)
+        assertEquals(typed, PlaceDetails.of(kept.data))
+
+        val gone = place(1, "Kitchen", ""","deletedAt":"2026-10-25T10:00:00Z" """)
+        val merged = place(1, "Kitchen", ""","deletedAt":"2026-10-25T10:00:00Z","mergedIntoId":"${id(2)}" """)
+        for (unavailable in listOf(gone, merged)) {
+            val refusal = assertFailsWith<PlaceRefused> { save(listOf(unavailable, hall)) }
+            assertEquals(PlaceRefusal.Gone, refusal.reason)
+        }
+    }
+
+    @Test
+    fun clearingATypedAnswerAfterAPullAsksBeforeReplacingTheNewerValue() {
+        val opened = lightCheckFields(place(1, "Kitchen").data)
+        val current = place(1, "Kitchen", ""","SunHours":"UnderTwo","fromWindow":"AtWindow","inTheWay":"FutureShade","notes":"Windy","future":{"b":2} """)
+        // The person chose OverFour on the initially empty sheet, then explicitly cleared that visible answer.
+        val typed = PlaceDetails()
+        // An untouched empty answer still follows the newer room; only Clear is an edit here.
+        assertTrue(writes(listOf(current)).setLightCheck(id(1), opened, typed, EditAnswers(), emptySet()).isEmpty())
+        fun save(answers: EditAnswers) = writes(listOf(current)).setLightCheck(id(1), opened, typed, answers, edited = setOf("sunHours"))
+        val asks = assertFailsWith<AskFirst> { save(EditAnswers()) }.question as EditQuestion.Newer
+        val sun = asks.conflicts.single()
+        assertEquals("sunHours", sun.unit.name)
+        assertEquals(JsonNull, sun.mine.getValue("sunHours"))
+        assertEquals(JsonPrimitive("UnderTwo"), sun.newer.getValue("sunHours"))
+        assertTrue(sun.wasTyped)
+        assertTrue(save(EditAnswers().pick(sun, EditChoice.Newer)).isEmpty())
+        val saved = save(EditAnswers().pick(sun, EditChoice.Mine)).single().data
+        assertEquals(JsonNull, saved.webField("sunHours"))
+        for (f in listOf("fromWindow", "inTheWay", "notes", "future")) assertEquals(current.data[f], saved[f], f)
+    }
+
+    @Test
+    fun aChipPickedAfterClearAndAQuestionIsStillAnEditWhenItMatchesTheOpeningAnswer() {
+        val opened = lightCheckFields(place(1, "Kitchen", ""","sunHours":"None" """).data)
+        val newer = place(1, "Kitchen", ""","sunHours":"UnderTwo","fromWindow":"AtWindow","inTheWay":"FutureShade","notes":"Windy","other":{"n":3} """)
+        fun save(row: RawRecord, wanted: SunHours?, fields: Set<String>, picks: EditAnswers) =
+            writes(listOf(row)).setLightCheck(id(1), opened, PlaceDetails(sunHours = wanted), picks, fields)
+        val sun = setOf("sunHours")
+        val cleared = (assertFailsWith<AskFirst> { save(newer, null, sun, EditAnswers()) }.question as EditQuestion.Newer).conflicts.single()
+        assertEquals(JsonNull, cleared.mine["sunHours"])
+        // These are the fields sent after the person changed the empty answer back to the None chip.
+        val reselected = setOf("sunHours")
+        val again = (assertFailsWith<AskFirst> { save(newer, SunHours.None, reselected, EditAnswers()) }.question as EditQuestion.Newer).conflicts.single()
+        assertTrue(again.wasTyped)
+        assertEquals(JsonPrimitive("None"), again.mine["sunHours"])
+        assertEquals(JsonPrimitive("UnderTwo"), again.newer["sunHours"])
+        assertTrue(save(newer, SunHours.None, reselected, EditAnswers().pick(again, EditChoice.Newer)).isEmpty())
+        val oldChoice = EditAnswers().pick(again, EditChoice.Mine)
+        val latest = place(1, "Kitchen", ""","sunHours":"TwoToFour","fromWindow":"AtWindow","inTheWay":"FutureShade","notes":"Windy","other":{"n":3} """)
+        val last = (assertFailsWith<AskFirst> { save(latest, SunHours.None, reselected, oldChoice) }.question as EditQuestion.Newer).conflicts.single()
+        assertEquals(JsonPrimitive("TwoToFour"), last.newer["sunHours"])
+        val kept = save(latest, SunHours.None, reselected, oldChoice.pick(last, EditChoice.Mine)).single().data
+        assertEquals(JsonPrimitive("None"), kept["sunHours"])
+        for (f in listOf("fromWindow", "inTheWay", "notes", "other")) assertEquals(latest.data[f], kept[f], f)
+    }
+
+    @Test
+    fun thePlantLightSheetAsksAboutItsConflictingAnswerAndPreservesTheOtherNewerFields() {
+        val opened = lightCheckFields(place(1, "Kitchen", ""","InTheWay":"FutureShade" """).data)
+        val current = place(1, "Kitchen", ""","SunHours":"UnderTwo","fromWindow":"OverTwoMetres","inTheWay":"FutureShade","future":{"b":2} """)
+        val typed = PlaceDetails(sunHours = SunHours.OverFour)
+        fun save(answers: EditAnswers) = writes(listOf(current)).setLightCheck(id(1), opened, typed, answers, setOf("sunHours"))
+        val ask = assertFailsWith<AskFirst> { save(EditAnswers()) }.question as EditQuestion.Newer
+        val conflict = ask.conflicts.single()
+        assertEquals("sunHours", conflict.unit.name)
+        assertTrue(save(EditAnswers().pick(conflict, EditChoice.Newer)).isEmpty())
+        val kept = save(EditAnswers().pick(conflict, EditChoice.Mine)).single().data
+        assertEquals(JsonPrimitive("OverFour"), kept.webField("sunHours"))
+        for (field in listOf("fromWindow", "inTheWay", "future")) assertEquals(current.data[field], kept[field], field)
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            assertEquals(PlaceRefusal.Role, assertFailsWith<PlaceRefused> {
+                writes(listOf(current), role).setLightCheck(id(1), opened, typed, EditAnswers(), setOf("sunHours"))
+            }.reason)
+        }
+    }
 
     @Test
     fun aRoomCannotBeRemovedWhenAnImportedPlantPointsToItsSpot() {

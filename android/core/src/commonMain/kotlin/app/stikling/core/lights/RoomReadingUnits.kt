@@ -105,11 +105,17 @@ private fun PlantFormUnits.number(text: String, group: Boolean = false): String 
     return sign + formatted + (if (fraction.isEmpty()) "" else (if (danish) "," else ".") + fraction)
 }
 
-fun RoomReadingValues.labels(units: PlantFormUnits): List<String> = with(units) { buildList {
-    lux?.let {
-        add(if (!inches) number(it.toString(), true) + " lux"
-        else number(convert(it.toString(), 1000, 0, 10764, if (it < 108) 1 else 0), it >= 108) + " fc")
+enum class RoomMeasure { Light, Temperature, Humidity }
+
+fun RoomReadingValues.label(measure: RoomMeasure, units: PlantFormUnits): String? = with(units) {
+    when (measure) {
+        RoomMeasure.Light -> lux?.let {
+            if (!inches) number(it.toString(), true) + " lux"
+            else number(convert(it.toString(), 1000, 0, 10764, if (it < 108) 1 else 0), it >= 108) + " fc"
+        }
+        RoomMeasure.Temperature -> temperatureC?.let { number(boxTemperature(it)) + if (fahrenheit) " °F" else " °C" }
+        RoomMeasure.Humidity -> humidity?.let { "$it%" }
     }
-    temperatureC?.let { add(number(boxTemperature(it)) + if (fahrenheit) " °F" else " °C") }
-    humidity?.let { add("$it%") }
-} }
+}
+
+fun RoomReadingValues.labels(units: PlantFormUnits): List<String> = RoomMeasure.entries.mapNotNull { label(it, units) }

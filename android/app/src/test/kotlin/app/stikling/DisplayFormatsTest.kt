@@ -3,11 +3,19 @@ package app.stikling
 import app.stikling.core.settings.ClockStyle
 import app.stikling.core.settings.DateStyle
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DisplayFormatsTest {
+    @Test
+    fun timeLabelsDoNotRoundToTheReminderMenusQuarterHours() {
+        val afternoon = LocalTime.of(13, 5)
+        assertEquals("13:05", DisplayFormats().time.format(afternoon))
+        assertEquals("1:05 PM", DisplayFormats(clock = ClockStyle.TwelveHour).time.format(afternoon))
+    }
+
     @Test
     fun keepsPartialDatesAndWeekdays() {
         val us = DisplayFormats(DateStyle.MonthFirst, ClockStyle.TwelveHour)

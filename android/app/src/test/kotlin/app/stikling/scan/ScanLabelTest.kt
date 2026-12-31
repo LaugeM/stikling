@@ -111,6 +111,43 @@ class ScanLabelTest {
         assertEquals(ui.onRoot().printToString(), "propagation:${id(1)}", page)
     }
 
+    @Test
+    fun aFoundLabelOpensOnceAndComingBackLeavesTheScannerIdle() {
+        val application = app
+        shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false)
+        runBlocking {
+            application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "propagations",
+                """{"id":"${id(1)}"}""")))
+        }
+        val opened = mutableListOf<String>()
+        val bytes = picture()
+        val restart = Restart(ui)
+        restart.show { ScanLabel(application, CollectionView(), {}) { opened += it } }
+        val started = shadowOf(ui.activity)
+        while (started.nextStartedActivityForResult != null) Unit
+        ui.onNodeWithText("Choose a photo of the label").performScrollTo().performClick()
+        val uri = Uri.parse("content://gallery.test/label")
+        shadowOf(application.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
+        ui.activityRule.scenario.onActivity {
+            val request = checkNotNull(started.nextStartedActivityForResult)
+            assertTrue(it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri)))
+        }
+        ui.waitUntil(10_000) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            ui.onRoot().fetchSemanticsNode() // lets the page draw again while waiting
+            opened.isNotEmpty()
+        }
+        assertEquals(listOf("propagation:${id(1)}"), opened)
+
+        // Back from the opened page: the scanner is made again from what was saved with it.
+        restart.turn()
+        ui.waitForIdle()
+        ui.onNodeWithText("Scan a label").assertExists()
+        ui.onNodeWithText("Reading the label…").assertDoesNotExist()
+        ui.onNodeWithText("Choose a photo of the label").assertIsEnabled()
+        assertEquals(listOf("propagation:${id(1)}"), opened)
+    }
+
     private fun picture(): ByteArray {
         val matrix = LabelMatrix.make(LabelRoutes.forId(id(1)))
         val width = (matrix.size + 8) * 6

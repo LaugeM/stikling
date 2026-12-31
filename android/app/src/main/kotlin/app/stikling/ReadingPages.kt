@@ -16,6 +16,7 @@ import app.stikling.guides.HelpActions
 import app.stikling.guides.HelpScreen
 import app.stikling.guides.HelpTopicScreen
 import app.stikling.guides.WhatsNewScreen
+import app.stikling.problems.ProblemsRoute
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -23,13 +24,14 @@ internal class ReadingContext(
     val previous: MoreDestination?,
     val back: () -> Unit,
     val open: (MoreDestination) -> Unit,
+    @StringRes private val rootBackLabel: Int = R.string.more,
     /** Opens a page that is in the More menu too, or null when this person can't use it. */
     val openEntry: (MoreEntry) -> (() -> Unit)?,
 ) {
     val backLabel @StringRes get() = when (previous) {
-        null -> R.string.more
+        null -> rootBackLabel
         GuidesPage -> R.string.guides_help_guides
-        HelpPage -> R.string.guides_help_help
+        HelpPage, is HelpQueryPage -> R.string.guides_help_help
         WhatsNewPage -> R.string.guides_help_whats_new
         else -> R.string.back
     }
@@ -62,6 +64,20 @@ internal data class GuidePage(val id: String) : MoreDestination.ReadingPage {
 internal data object HelpPage : MoreDestination.ReadingPage {
     @Composable override fun Content(context: ReadingContext) =
         HelpScreen(stringResource(context.backLabel), context.back, context.help)
+}
+
+/** Search Help directly with the words from the empty global search. */
+@Serializable
+internal data class HelpQueryPage(val query: String) : MoreDestination.ReadingPage {
+    @Composable override fun Content(context: ReadingContext) =
+        HelpScreen(stringResource(context.backLabel), context.back, context.help, initialQuery = query)
+}
+
+/** A Help or What's new link over Search: the usual pests screen, with Back to the same reading visit. */
+@Serializable
+internal data object SearchReadingPestsPage : MoreDestination.CollectionPage {
+    @Composable override fun Content(context: MorePageContext) =
+        ProblemsRoute("", context.active, context.collection, context.back)
 }
 
 /** The questions of a topic, with the answer to [entry] open. */

@@ -3,6 +3,7 @@ package app.stikling.rooms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +35,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.displayFormats
+import app.stikling.core.lights.RoomCondition
+import app.stikling.core.lights.RoomMeasure
+import app.stikling.core.lights.label
+import app.stikling.readings.guessText
+import app.stikling.settings.LocalUnits
+import java.util.Locale
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalTime
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.rooms.LightChecks
 import app.stikling.core.rooms.PlaceDetails
@@ -166,12 +177,67 @@ internal fun AboutContent(
     Column(Modifier.fillMaxWidth()) {
         NoteSection(view, note, editable = actions != null, busy = busy)
         message?.let { Message(it, error = true) }
+        view.conditions?.let { LatestConditions(view.place.name, it) }
         WindowsSection(view, actions, busy)
         LightSection(view, actions, busy)
         if (openPage != null) {
             ToolRows(view, openPage)
         }
         Switches(view, actions, busy)
+    }
+}
+
+/** One tile per measure, or just the web's hint when nothing at all was read. */
+@Composable
+private fun LatestConditions(place: String, conditions: Map<RoomMeasure, RoomCondition>) {
+    SectionLabel(stringResource(R.string.rooms_light_and_climate))
+    if (conditions.isEmpty()) {
+        Hint(stringResource(R.string.room_readings_readings_hint, place))
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 354.dp * LocalDensity.current.fontScale) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (measure in RoomMeasure.entries) ConditionTile(measure, conditions[measure], Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (measure in RoomMeasure.entries) ConditionTile(measure, conditions[measure], Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConditionTile(measure: RoomMeasure, condition: RoomCondition?, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        modifier.background(colors.surface, shape).border(1.dp, colors.outlineVariant, shape)
+            .semantics(mergeDescendants = true) { }.padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(stringResource(when (measure) {
+            RoomMeasure.Light -> R.string.r7_readinglight
+            RoomMeasure.Temperature -> R.string.r7_readingtemperature
+            RoomMeasure.Humidity -> R.string.r7_readinghumidity
+        }), style = MaterialTheme.typography.labelLarge)
+        if (condition == null) {
+            Hint(stringResource(R.string.rooms_no_reading))
+        } else {
+            val language = stringResource(R.string.today_language)
+            val units = LocalUnits.current.copy(danish = language == "da")
+            val row = condition.row
+            Text(row.values.label(measure, units).orEmpty(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            val formats = displayFormats
+            val pattern = stringResource(R.string.week_screen_short_day)
+            val formatter = remember(language, formats, pattern) { formats.date(pattern, Locale.forLanguageTag(language)) }
+            val day = formatter.format(row.day.toJavaLocalDate())
+            val time = if (measure == RoomMeasure.Light) row.time?.let { formats.time.format(it.toJavaLocalTime()) } else null
+            Hint(listOfNotNull(day, time).joinToString(" · "))
+            if (measure == RoomMeasure.Light) row.lightGuess?.let { Hint(stringResource(it.guessText())) }
+            if (condition.fromRoom) Hint(stringResource(R.string.rooms_reading_from_room))
+        }
     }
 }
 

@@ -491,13 +491,13 @@ private fun SellerDetail(
 
             if (detail.plants.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_plants)) }
-                items(detail.plants, key = { it.id }) { thing ->
+                items(detail.plants, key = { "plant:${it.id}" }) { thing ->
                     ThingRow(thing, text, { openPlant(thing.id) })
                 }
             }
             if (detail.batches.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_propagations)) }
-                items(detail.batches, key = { it.id }) { thing ->
+                items(detail.batches, key = { "propagation:${it.id}" }) { thing ->
                     ThingRow(thing, text, { openPropagation(thing.id) })
                 }
             }

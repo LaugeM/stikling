@@ -33,9 +33,9 @@ internal class RoundUiBuilder(
 
     fun build(snapshot: RoundSnapshot): RoundUi = when (snapshot.phase) {
         RoundPhase.Loading -> RoundUi.Loading
-        RoundPhase.Failed -> RoundUi.Failed(title(snapshot), snapshot.failure.orEmpty(), snapshot.mapBackName)
+        RoundPhase.Failed -> RoundUi.Failed(title(snapshot), snapshot.failure.orEmpty(), snapshot.backPlaceName)
         RoundPhase.RoomGone -> RoundUi.Empty(text(R.string.round_going_round), text(R.string.round_room_gone))
-        RoundPhase.Empty -> RoundUi.Empty(title(snapshot), nothing(snapshot), snapshot.mapBackName)
+        RoundPhase.Empty -> RoundUi.Empty(title(snapshot), nothing(snapshot), snapshot.backPlaceName)
         RoundPhase.Round -> if (snapshot.done) done(snapshot) else going(snapshot)
     }
 
@@ -73,7 +73,7 @@ internal class RoundUiBuilder(
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed) },
             onePlant = snapshot.queue.isEmpty(),
-            mapBackName = snapshot.mapBackName,
+            backPlaceName = snapshot.backPlaceName,
         )
     }
 
@@ -90,7 +90,7 @@ internal class RoundUiBuilder(
             canGoBack = snapshot.pos > 0,
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.pos == 0 },
             onePlant = snapshot.pos == 0,
-            mapBackName = snapshot.mapBackName,
+            backPlaceName = snapshot.backPlaceName,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today)
                 .copy(photoId = snapshot.covers[card.subject.id], photoToday = snapshot.days[index].photo,

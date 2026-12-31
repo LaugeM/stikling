@@ -17,12 +17,15 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.plants.OpenPages
 import app.stikling.plants.LocalOpenCross
 import app.stikling.pots.PotHelperApplication
 import app.stikling.pots.PotRoleApplication
 import app.stikling.pots.PotViewerApplication
+import app.stikling.collectionSpace
+import app.stikling.today.TodayViewer
 import app.stikling.RoomsWithPages
 import app.stikling.reminders.reminderScope
 import kotlinx.coroutines.Job
@@ -280,6 +283,130 @@ class StoryNavigationTest {
     @Test @Config(application = PotHelperApplication::class)
     fun helperCanStillReadTheStoryOfSomeoneElsesPlant() =
         openStatusMenu(CollectionRole.Helper, ""","livesElsewhere":true""", hasStory = true)
+
+    /** The phone profile, tree and cutting each have one lazy list. Reach a row even if it is not composed yet. */
+    private fun reveal(label: String, clickable: Boolean = false) {
+        val match = if (clickable) hasText(label) and hasClickAction() else hasText(label)
+        ui.waitUntil("Shows $label", 15_000) {
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(match) }.isSuccess
+        }
+        if (clickable) ui.onNode(match).performClick() else ui.onNode(match).assertExists()
+    }
+
+    @Test @Config(application = PotViewerApplication::class)
+    fun viewerSeesFamilyAndLastCuttingButTheDefaultDescriptionDoesNotCopyPrivateFields() {
+        val active = seed(CollectionRole.Viewer, childFields = ""","origin":"Purchased","source":"Private nursery","tags":["Trade"]""",
+            motherFields = ""","livesElsewhere":true""")
+        runBlocking {
+            app.records.open().saveLocal(listOf(RawRecord.read(active.space, "propagations",
+                """{"id":"${id(102)}","parentPlantId":"${id(101)}","experiment":"Tray","nickname":"Twin cutting","startedOn":"2020-01-02","initialCount":1}""")))
+        }
+        app.collectionView.value = CollectionView(active.space, app.collectionView.value.revision + 1)
+        ui.onNodeWithText("Plants").performClick()
+        reveal(child, clickable = true)
+        reveal("About this plant", clickable = true)
+        reveal(mother)
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText("Last taken ", substring = true))
+        ui.onNode(hasText("Last taken ", substring = true)).assertExists()
+        list.performScrollToIndex(0)
+        val menu = hasContentDescription(app.getString(R.string.plant_form_actions))
+        waitFor(menu)
+        ui.onNode(menu).performClick()
+        ui.onAllNodesWithText("Delete").assertCountEquals(0)
+        click(app.getString(R.string.plant_describe_menu))
+        val expected = "$child\nGrows in: Soil"
+        waitFor(hasText(expected))
+        for (res in listOf(R.string.plant_describe_part_room, R.string.plant_describe_part_came_from,
+            R.string.plant_describe_part_price, R.string.plant_describe_part_tags)) {
+            ui.onNode(hasText(app.getString(res)) and hasClickAction()).assertIsOff()
+        }
+        click(app.getString(R.string.plant_describe_copy))
+        val clip = ui.activity.getSystemService(android.content.ClipboardManager::class.java)!!.primaryClip
+        assertEquals(expected, clip?.getItemAt(0)?.text?.toString())
+    }
+
+    @Test @Config(application = PotViewerApplication::class)
+    fun viewerFollowsEitherKindWithTheSameIdFromThePlantDiaryAndBack() {
+        val active = seed(CollectionRole.Viewer, childFields = ""","fromPropagationId":"${id(102)}"""", motherFields = ""","livesElsewhere":true""")
+        fun record(kind: String, n: Int, fields: String) = RawRecord.read(active.space, kind, """{"id":"${id(n)}",$fields}""")
+        fun entry(n: Int, source: Int, kind: String, note: String, fields: String = "", entryKind: String = "Note") = record("timeline", n,
+            """"subjectId":"${id(source)}","subjectType":"$kind","kind":"$entryKind","occurredAt":"2026-03-01T10:00:00Z","text":"$note"$fields""")
+        fun revision() {
+            app.collectionView.value = CollectionView(active.space, app.collectionView.value.revision + 1)
+        }
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("propagations", 102, """"nickname":"Twin cutting","startedOn":"2026-01-02","initialCount":1"""),
+                entry(151, 101, "Plant", "Mother record", ""","relatedType":"Plant","relatedId":"${id(102)}"""", "Created"),
+                entry(152, 101, "Plant", "Cutting record", ""","relatedType":"Propagation","relatedId":"${id(102)}"""", "Propagated"),
+                entry(153, 102, "Plant", "Mother note"),
+                entry(154, 102, "Propagation", "Beside @Spire", ""","mentions":[{"kind":"Plant","id":"${id(101)}","name":"Spire"}]"""),
+            ))
+        }
+        revision()
+        ui.onNodeWithText("Plants").performClick()
+        reveal(child, clickable = true)
+        click("family tree")
+        waitFor(hasText("$child's family"))
+        click(mother)
+        waitFor(hasText("$mother's family"))
+        back()
+        waitFor(hasText("$child's family"))
+        back()
+        reveal("About this plant", clickable = true)
+        reveal(mother, clickable = true)
+        reveal("Mother note")
+        back()
+        reveal("Open plant", clickable = true)
+        reveal("Mother note")
+        back()
+        reveal("Open propagation", clickable = true)
+        reveal("Beside @Spire")
+        ui.onNodeWithText("Mother note").assertDoesNotExist()
+        back()
+        reveal("Beside @Spire", clickable = true) // Mentioned in, on the original plant.
+        reveal("Beside @Spire")
+        back()
+        // The parent plant still exists. Its id cannot rescue a missing cutting or redirect the old entry to it.
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("propagations", 102, """"deletedAt":"2026-04-02T10:00:00Z"""")))
+        }
+        revision()
+        reveal("Open propagation", clickable = true)
+        waitFor(hasText(app.getString(R.string.prop_det_not_found)))
+        ui.onNodeWithText("Mother note").assertDoesNotExist()
+        back()
+        reveal("Mother record")
+        ui.onAllNodes(hasContentDescription("More about this entry", substring = true)).assertCountEquals(0)
+    }
+
+    @Test @Config(application = TodayViewer::class)
+    fun switchingCollectionsInsideTheTreeDropsTheOldProfileAndItsNotes() {
+        val first = seed(CollectionRole.Viewer)
+        val phone = app as TodayViewer
+        val second = collectionSpace(phone.person.id, phone.other)
+        fun note(space: RecordSpace, words: String) = RawRecord.read(space, "timeline",
+            """{"id":"${id(151)}","subjectId":"${id(101)}","subjectType":"Plant","kind":"Note","occurredAt":"2026-03-01T10:00:00Z","text":"$words"}""")
+        runBlocking {
+            app.records.open().saveLocal(listOf(note(first.space, "North note"), note(second, "South note"),
+                RawRecord.read(second, "plants", """{"id":"${id(101)}","nickname":"South fern"}""")))
+        }
+        app.collectionView.value = CollectionView(first.space, app.collectionView.value.revision + 1)
+        ui.onNodeWithText("Plants").performClick()
+        reveal(child, clickable = true)
+        reveal("North note")
+        reveal("family tree", clickable = true)
+        waitFor(hasText("$child's family"))
+        ui.activityRule.scenario.onActivity { phone.sync.choose(first, phone.other) }
+        reveal("South fern", clickable = true)
+        reveal("South note")
+        ui.onNodeWithText("North note").assertDoesNotExist()
+        ui.onNodeWithText("$child's family").assertDoesNotExist()
+        back()
+        reveal("South fern")
+        ui.onNodeWithText(child).assertDoesNotExist()
+    }
 
     @Test @Config(application = PotViewerApplication::class)
     fun motherLivingElsewhereStillOpensThePlantHeaderAndItsFamilyTree() {

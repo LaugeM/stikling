@@ -5,6 +5,9 @@ import app.stikling.core.model.*
 import kotlin.time.Instant
 import kotlinx.datetime.*
 
+/** A recent entry and its actual subject; a plant and a propagation may use the same id. */
+data class RecentEntry(val entry: TimelineEntry, val subject: Subject)
+
 data class PropagationCheck(val propagation: Propagation, val lastSeen: LocalDate, val daysSince: Int, val showOn: LocalDate)
 data class AttentionItem(val subject: Subject, val name: String, val attention: Attention, val from: LooseDate?)
 data class MonthResult(val pottedUp: Int, val total: Int)
@@ -56,11 +59,28 @@ object TodayBoard {
     fun recentActivity(
         entries: List<TimelineEntry>, subjectIds: Set<String>, since: Instant, count: Int = 8,
         referencePhotoIds: Set<String> = emptySet(),
-    ) = entries.filter {
-        !it.isDeleted && it.subjectId in subjectIds && it.occurredAt >= since &&
+    ) = entries.recent(since, count, referencePhotoIds) { it.subjectId in subjectIds }
+
+    /** Lately on Today. An orphan of any other kind cannot use up one of the eight places. */
+    fun lately(data: TodayData, day: LocalDate, zone: TimeZone): List<RecentEntry> {
+        val plants = data.plants.asSequence().filterNot { it.isDeleted }.associateBy { it.id }
+        val cuttings = data.propagations.asSequence().filterNot { it.isDeleted }.associateBy { it.id }
+        fun subject(entry: TimelineEntry): Subject? = when (entry.subjectType) {
+            SubjectType.Plant -> plants[entry.subjectId]
+            SubjectType.Propagation -> cuttings[entry.subjectId]
+            else -> null
+        }
+        return data.entries.recent(latelySince(day, zone), 8, data.referencePhotoIds) { subject(it) != null }
+            .map { RecentEntry(it, checkNotNull(subject(it))) }
+    }
+
+    private fun List<TimelineEntry>.recent(
+        since: Instant, count: Int, referencePhotoIds: Set<String>, present: (TimelineEntry) -> Boolean,
+    ) = asSequence().filter {
+        !it.isDeleted && it.occurredAt >= since && present(it) &&
             it.event != TimelineEvent.LookedOver && it.event != TimelineEvent.MovedHouse &&
             !(it.photoIds.isNotEmpty() && it.photoIds.all(referencePhotoIds::contains) && it.text.isNullOrBlank())
-    }.sortedWith(newestFirst).take(count.coerceAtLeast(0))
+    }.sortedWith(newestFirst).take(count.coerceAtLeast(0)).toList()
 
     fun daysSinceBackup(lastBackup: LocalDate?, day: LocalDate) = lastBackup?.daysUntil(day)?.coerceAtLeast(0)
 }

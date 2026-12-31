@@ -26,7 +26,6 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.RecordsPage
 import app.stikling.StiklingApplication
-import app.stikling.core.money.MoneyLink
 import app.stikling.core.storage.RecordStore
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardFormPlace
@@ -86,8 +85,7 @@ private fun visibleNumbersDays(context: Context, readDay: () -> NumbersDay, user
 
 @Composable
 internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (NumbersPage) -> Unit, more: () -> Unit,
-    addPlant: () -> Unit, addBatch: () -> Unit, onSeedLot: ((String) -> Unit)? = null,
-    onPollen: ((String) -> Unit)? = null, initialYear: Int? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
+    addPlant: () -> Unit, addBatch: () -> Unit, initialYear: Int? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val owner = sync.active?.takeIf { it.space == view.space }
@@ -99,7 +97,7 @@ internal fun NumbersRoute(view: CollectionView, first: NumbersPage, exit: (Numbe
             SideEffect { saveController.publish(null) }
             Loading(Modifier.padding(24.dp))
         } else NumbersForOwner(view, app, owner, first, exit, more, addPlant, addBatch,
-            onSeedLot = onSeedLot, onPollen = onPollen, saveController = saveController, initialYear = initialYear, namedParent = namedParent)
+            saveController = saveController, initialYear = initialYear, namedParent = namedParent)
     }
 }
 
@@ -109,7 +107,6 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
     currentOwner: () -> ActiveRecords? = { app.sync.state.value.active },
     open: suspend () -> RecordStore = { app.records.open() },
     readDay: () -> NumbersDay = { currentNumbersDay(app.todayClock) },
-    onSeedLot: ((String) -> Unit)? = null, onPollen: ((String) -> Unit)? = null,
     saveController: YearSaveController? = null, initialYear: Int? = null, namedParent: (NumbersPage) -> Int? = ::defaultPageParent) {
     RecordsPage(owner) { key(first.name) {
         var page by rememberSaveable { mutableStateOf(first) }
@@ -127,7 +124,7 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
             SideEffect { saveController?.unavailable?.invoke() }
         if (detail.isNotEmpty()) OpenPages(app, view, detail,
             if (page == NumbersPage.Money) R.string.money_title else R.string.plant_stats_stats_year_link) { detail = it }
-        else if (supply != null) SuppliesScreen(view, { supply = null }, initialPage = supply)
+        else if (supply != null) SuppliesScreen(view, { supply = null }, initialPage = supply, rootBackLabel = R.string.money_title)
         else holder.SaveableStateProvider(page.name) {
             var year by rememberSaveable(initialYear) { mutableStateOf(initialYear) }
             val language = stringResource(R.string.today_language)
@@ -179,17 +176,12 @@ internal fun NumbersForOwner(view: CollectionView, app: StiklingApplication, own
                     OutlineButton(stringResource(R.string.plants_retry), { retry++ })
                 }
                 read is NumbersData.Money -> MoneyBody(read.page, year, { year = it }, language, dates, up, { line ->
-                    when (line.link) {
-                        MoneyLink.Plant, MoneyLink.Propagation, MoneyLink.Order -> {
-                            val id = line.linkId
-                            if (id != null && detail.isEmpty()) detail = listOf(line.link.name.lowercase() + ":" + id)
-                        }
-                        MoneyLink.Supply -> supply = "stock"
-                        MoneyLink.ShoppingList -> supply = "shopping"
-                        MoneyLink.SeedLot -> line.linkId?.let { onSeedLot?.invoke(it) }
-                        MoneyLink.Pollen -> line.linkId?.let { onPollen?.invoke(it) }
+                    val target = line.nativeMoneyPage(owner.canEdit)
+                    if (target != null && detail.isEmpty()) {
+                        if (target.startsWith("supplies:")) supply = target.substringAfter(':')
+                        else detail = listOf(target)
                     }
-                }, { target -> (target == MoneyLink.SeedLot && onSeedLot != null) || (target == MoneyLink.Pollen && onPollen != null) }, backLabel = backLabel)
+                }, canEdit = owner.canEdit, backLabel = backLabel)
                 read is NumbersData.Results -> ResultsBody(read.page, today, language, dates, up,
                     { page = NumbersPage.Year }, addBatch.takeIf { owner.canEdit }, checkDay = { userChecks.tryEmit(Unit) }, backLabel = backLabel)
                 read is NumbersData.Year -> YearBody(read.page, today, language, dates, { year = it }, up,

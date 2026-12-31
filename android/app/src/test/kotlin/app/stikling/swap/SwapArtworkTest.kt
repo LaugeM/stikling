@@ -91,6 +91,35 @@ class SwapArtworkTest {
         try { assertEquals(1, absent.missing) } finally { absent.bitmap.recycle() }
     }
 
+    @Test fun resultDistinguishesZeroDaysFromNoRootedBatchAndOnlyRequestsSelectedPhotos(): Unit = runBlocking {
+        val spec = SwapArtwork(SwapPictureFormat.Story, "Tray", "How many rooted", listOf(
+            SwapTile("Water", "1 of 1, 0 days", true, null, days = 0),
+            SwapTile("Soil", "0 of 1", true, "missing"),
+            SwapTile("Perlite", "1 of 1, 21 days", true, null, days = 21),
+        ), experiment = true)
+        val requested = mutableListOf<String>()
+        val picture = drawSwapArtwork(spec, 1080, { requested.add(it); null })
+        try {
+            assertEquals(listOf("missing"), requested)
+            assertEquals(1, picture.missing)
+            // Exclude the photo column. There must be a short pill, no bar for Soil, and a full bar.
+            val ink = Color.rgb(47, 125, 79)
+            val runs = mutableListOf<Int>()
+            var current = 0
+            val pixels = IntArray(760)
+            for (y in 200 until 1536) {
+                picture.bitmap.getPixels(pixels, 0, pixels.size, 250, y, pixels.size, 1)
+                val green = pixels.count { it == ink }
+                if (green > 0) current = maxOf(current, green) else if (current > 0) {
+                    runs.add(current); current = 0
+                }
+            }
+            assertEquals(2, runs.size)
+            assertTrue(runs[0] in 10..12)
+            assertTrue(runs[1] > 600)
+        } finally { picture.bitmap.recycle() }
+    }
+
     @Test fun onlyExportedPicturesAreFilesAndShareGrantsOnlyThoseUris(): Unit = runBlocking {
         forgetFileProviderFolders()
         val owner = ActiveRecords()

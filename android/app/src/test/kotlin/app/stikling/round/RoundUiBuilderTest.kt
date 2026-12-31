@@ -242,7 +242,7 @@ class RoundUiBuilderTest {
     }
 
     @Test
-    fun mapBackNameFollowsTheOriginalRoomOrSpotThroughTheLiveRoundAndRestoreInBothLanguages() = runBlocking {
+    fun backPlaceNameFollowsTheOriginalRoomOrSpotThroughTheLiveRoundAndRestoreInBothLanguages() = runBlocking {
         seed()
         store.put("places", """{"id":"${id(51)}","name":"Windowsill","roomId":"${id(50)}"}""")
         store.put("plants", """{"id":"${id(5)}","nickname":"Pothos","placeId":"${id(51)}"}""")
@@ -250,20 +250,28 @@ class RoundUiBuilderTest {
         for (language in listOf("en", "da")) {
             RuntimeEnvironment.setQualifiers(language)
             for ((start, name) in listOf(null to "Kitchen", id(51) to "Kitchen / Windowsill")) {
-                val opened = RoundRequest.Room(id(50), start = start, fromMap = true)
+                val opened = RoundRequest.Room(id(50), start = start, origin = RoomRoundOrigin.Map)
                 val restored = checkNotNull(RoundRequest.restore(opened.save()))
                 val (session, builder) = round(restored, language)
                 val going = builder.build(session.snapshot) as RoundUi.Going
-                assertEquals(name, going.mapBackName)
+                assertEquals(name, going.backPlaceName)
                 assertEquals(2, going.total)
                 if (start != null) assertEquals(id(5), going.card.key)
                 session.skip()
-                assertEquals(name, builder.build(session.snapshot).mapBackName)
+                assertEquals(name, builder.build(session.snapshot).backPlaceName)
                 session.skip()
-                assertEquals(name, (builder.build(session.snapshot) as RoundUi.Done).mapBackName)
+                assertEquals(name, (builder.build(session.snapshot) as RoundUi.Done).backPlaceName)
             }
+            val spot = RoundRequest.Room(id(51), origin = RoomRoundOrigin.RoomPage)
+            val (spotSession, spotBuilder) = round(checkNotNull(RoundRequest.restore(spot.save())), language)
+            val single = spotBuilder.build(spotSession.snapshot) as RoundUi.Going
+            assertEquals(1, single.total)
+            assertEquals(id(5), single.card.key)
+            assertEquals("Kitchen / Windowsill", single.backPlaceName)
+            spotSession.skip()
+            assertEquals("Kitchen / Windowsill", (spotBuilder.build(spotSession.snapshot) as RoundUi.Done).backPlaceName)
             val (daily, builder) = round(RoundRequest.Room(id(50), daily = true), language)
-            assertNull(builder.build(daily.snapshot).mapBackName)
+            assertNull(builder.build(daily.snapshot).backPlaceName)
         }
     }
 
@@ -273,8 +281,8 @@ class RoundUiBuilderTest {
         store.put("places", """{"id":"${id(60)}","name":"Attic"}""",
             """{"id":"${id(61)}","name":"Shelf","roomId":"${id(60)}"}""")
         for ((start, name) in listOf(null to "Attic", id(61) to "Attic / Shelf")) {
-            val (session, builder) = round(RoundRequest.Room(id(60), start = start, fromMap = true))
-            assertEquals(name, (builder.build(session.snapshot) as RoundUi.Empty).mapBackName)
+            val (session, builder) = round(RoundRequest.Room(id(60), start = start, origin = RoomRoundOrigin.Map))
+            assertEquals(name, (builder.build(session.snapshot) as RoundUi.Empty).backPlaceName)
         }
     }
 

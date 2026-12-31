@@ -5,6 +5,7 @@ import app.stikling.displayFormats
 import android.content.res.Resources
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.core.tour.ColeusFamily
 import app.stikling.careintervals.CareIntervalTexts
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
@@ -15,6 +16,7 @@ import app.stikling.core.care.WateringGuess
 import app.stikling.core.care.WateringMode
 import app.stikling.core.model.FloweringStage
 import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.HistoryLine
 import app.stikling.core.model.LooseDate
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestScope
@@ -52,6 +54,8 @@ import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayReminders
 import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringDue
+import app.stikling.plants.DiaryText
+import app.stikling.propagations.PropagationText
 import app.stikling.round.RoundRequest
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -69,6 +73,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Turns what `:core` worked out for one day into what the Today tab shows, with every text
@@ -85,6 +91,7 @@ internal class TodayUiBuilder(
     private val locale = if (language == "da") Locale.forLanguageTag("da-DK") else Locale.ENGLISH
     private val names = SubjectNames(resources)
     private val formatters = mutableMapOf<Int, DateTimeFormatter>()
+    private val lineJson = Json { }
 
     /** The long date in the heading, like "Thursday 17 December". */
     fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
@@ -100,10 +107,15 @@ internal class TodayUiBuilder(
         val data = TodayLoader(store, owner.person, kept).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
         val sections = TodaySections.forDay(data, today, zone, now, language).shown()
-        val fahrenheit = store.personalUnits(owner.person, zone).fahrenheit
+        val units = store.personalUnits(owner.person, zone)
+        val fahrenheit = units.fahrenheit
         // As AwaySession has it: signed out there is only the owner
         val role = if (owner.canEdit) CollectionRole.Editor else owner.role ?: CollectionRole.Viewer
-        val ui = build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone)
+        // A refresh may precede the Activity applying newly read personal settings. Keep the dates on
+        // this page (including Lately and the photo memories) on the same local snapshot.
+        val page = if (formats.dates == data.settings.dateStyle) this
+            else TodayUiBuilder(resources, language, DisplayFormats(data.settings.dateStyle, formats.clock))
+        val ui = page.build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone, units.inches)
         if (ui !is TodayUi.Ready) return ui
         return ui.withPhotos(store, owner.space, data.plants + data.propagations, zone).copy(
             lookBack = if (includeLookBack) readLookBack(store, owner, data, sections, resources, language, zone) else null,
@@ -113,7 +125,7 @@ internal class TodayUiBuilder(
     fun build(
         data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false, fahrenheit: Boolean = false,
         role: CollectionRole = CollectionRole.Editor, personId: String? = null,
-        zone: TimeZone = TimeZone.currentSystemDefault(),
+        zone: TimeZone = TimeZone.currentSystemDefault(), inches: Boolean = false,
     ): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
@@ -136,6 +148,12 @@ internal class TodayUiBuilder(
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
+            example = if (role == CollectionRole.Editor && !sections.isEasyDay &&
+                (plants.any { it.id == ColeusFamily.mother || it.id == ColeusFamily.young } ||
+                    propagations.any { it.id == ColeusFamily.current || it.id == ColeusFamily.first })) {
+                val name = plants.firstOrNull { it.id == ColeusFamily.mother }?.nickname?.takeIf { it.isNotBlank() }
+                text(R.string.tour_example_is, name ?: text(R.string.tour_mother_nickname))
+            } else null,
             // Same rule as MovingService.CountStillToPlace. Reuse today's local snapshot, including resolved merged spots.
             stillToPlace = if (role == CollectionRole.Editor && reminders && !sections.holding)
                 app.stikling.core.rooms.countStillToPlace(data.places, plants, propagations)
@@ -157,6 +175,8 @@ internal class TodayUiBuilder(
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
             showLookBack = !sections.isEasyDay,
             comingBack = if (sections.isEasyDay) emptyList() else comingBack(data, day, role, personId, zone),
+            lately = if (sections.isEasyDay) emptyList() else lately(data, day, inches, zone),
+            showWaitingPhotos = reminders && role != CollectionRole.Viewer,
         )
     }
 
@@ -177,6 +197,37 @@ internal class TodayUiBuilder(
             comesBackOn = checkNotNull(entry.comesBackOn),
             canChange = PropagationCareWrites.mayRemove(entry.createdBy, role, personId),
         )
+    }
+
+    /** The last 30 days' notes and photos, newest first, as the web's Lately list shows them. */
+    private fun lately(data: TodayData, day: LocalDate, inches: Boolean, zone: TimeZone): List<LatelyUi> {
+        val entries = TodayBoard.lately(data, day, zone)
+        if (entries.isEmpty()) return emptyList()
+        val diary = DiaryText(resources, language, inches)
+        val propagationText = PropagationText(resources, inches)
+        return entries.map { (entry, subject) ->
+            val name = if (subject is Plant) names.plant(subject) else names.propagation(subject as Propagation)
+            val lines = entry.lines.orEmpty().map { lineJson.encodeToJsonElement(HistoryLine.serializer(), it) as JsonObject }
+            val written = if (subject is Plant) diary.lines(entry.text, lines, entry.kind, entry.event)
+            else propagationText.lines(entry.text, lines, entry.kind, entry.event)
+            val summary = written?.replace(LINE_ENDINGS, SEPARATOR)?.takeIf { it.isNotBlank() }
+                ?: plural(R.plurals.today_photo_added, entry.photoIds.size)
+            val occurred = entry.occurredAt.toLocalDateTime(zone).date
+            val shown = when (occurred.daysUntil(day)) {
+                0 -> text(R.string.today_days_ago_today)
+                1 -> text(R.string.today_days_ago_yesterday)
+                else -> format(occurred, R.string.today_format_date)
+            }
+            LatelyUi(
+                id = entry.id,
+                name = name.text,
+                italicName = name.italic,
+                summary = summary,
+                day = shown,
+                page = (if (subject is Plant) "plant:" else "propagation:") + entry.subjectId,
+                description = listOf(name.text, summary, shown).joinToString(", "),
+            )
+        }
     }
 
     private fun easyEnd(sections: TodaySections): String {
@@ -417,8 +468,8 @@ internal class TodayUiBuilder(
         if (sections.goodMonthsNow.isNotEmpty()) {
             result += SectionUi(
                 "goodMonths", text(R.string.today_good_month_for),
-                lead = sections.goodMonthsNow.joinToString(SEPARATOR) {
-                    text(R.string.today_good_month_for_kind, goodMonth(it.kind), plantCount(it.plants))
+                goodMonths = sections.goodMonthsNow.associate {
+                    it.kind to text(R.string.today_good_month_for_kind, goodMonth(it.kind), plantCount(it.plants))
                 },
             )
         }
@@ -829,6 +880,8 @@ internal class TodayUiBuilder(
     private fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(SEPARATOR)
 
     private companion object {
+        // The same newline sequences as String.ReplaceLineEndings in Home.Summary.
+        val LINE_ENDINGS = Regex("\r\n|[\r\n\u000C\u0085\u2028\u2029]")
         const val SEPARATOR = " · "
     }
 }

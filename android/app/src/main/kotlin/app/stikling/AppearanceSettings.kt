@@ -90,6 +90,7 @@ internal fun AppearanceSettings(
     collections: @Composable () -> Unit = {},
     /** Null until the person's own settings can be changed. [notifications] says why. */
     personal: PersonalSettings? = null,
+    about: @Composable () -> Unit = {},
     notifications: @Composable () -> Unit = {},
 ) {
     val checked = available && systemColours
@@ -111,6 +112,7 @@ internal fun AppearanceSettings(
         } else if (personal?.ui?.unreadable == true) UnreadableSettings()
         notifications()
         if (personal != null && page != null) PestSettings(personal, page)
+        about()
     }
 }
 

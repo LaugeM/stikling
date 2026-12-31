@@ -82,6 +82,52 @@ class SearchSessionTest {
     }
 
     @Test
+    fun noOldRowCanBeOpenedWhileTheNewQueryFindsNothing() = runTest {
+        val worker = StandardTestDispatcher(testScheduler)
+        val loaded = catalog(spaceA, 1 to "Aloe")
+        val session = SearchSession(this, work = worker)
+        session.load(spaceA, "aloe") { loaded }
+        advanceUntilIdle()
+        assertEquals(listOf("Aloe"), session.state.value.results.plants.map { it.title })
+
+        session.search("zznohit")
+        assertTrue(session.state.value.searching)
+        assertTrue(session.state.value.results.isEmpty)
+        advanceUntilIdle()
+        assertFalse(session.state.value.searching)
+        assertTrue(session.state.value.results.isEmpty)
+    }
+
+    @Test
+    fun aQueryAlreadyRunningWhenTheIndexIsReplacedCannotBringTheOldHitsBack() = runTest {
+        val worker = StandardTestDispatcher(testScheduler)
+        val old = catalog(spaceA, 1 to "Aloe old")
+        val newer = catalog(spaceA, 1 to "Aloe new")
+        val releaseLoad = CompletableDeferred<Unit>()
+        val startedOldFind = CompletableDeferred<Unit>()
+        val releaseOldFind = CompletableDeferred<Unit>()
+        val session = SearchSession(this, work = worker) { catalog, query ->
+            if (catalog === old && query == "aloe") {
+                startedOldFind.complete(Unit)
+                releaseOldFind.await()
+            }
+            catalog.index.find(query)
+        }
+        session.load(spaceA, "") { old }
+        advanceUntilIdle()
+        session.load(spaceA, "") { releaseLoad.await(); newer }
+        session.search("aloe")
+        startedOldFind.await()
+
+        releaseLoad.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("Aloe new"), session.state.value.results.plants.map { it.title })
+        releaseOldFind.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("Aloe new"), session.state.value.results.plants.map { it.title })
+    }
+
+    @Test
     fun reportsDatabaseFailureAndRunsTheTypedQueryOnRetry() = runTest {
         val worker = StandardTestDispatcher(testScheduler)
         val loaded = catalog(spaceA, 1 to "Fern")

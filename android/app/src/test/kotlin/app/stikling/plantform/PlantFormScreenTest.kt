@@ -11,16 +11,21 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.settle
+import app.stikling.pressBackInSheet
 import app.stikling.reachItem
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.storage.MainSpaces
 import app.stikling.identify.cameraFile
 import app.stikling.photos.KeptPhoto
@@ -84,6 +89,16 @@ class PlantFormScreenTest {
         awaitDescription(text)
         ui.onNodeWithContentDescription(text).performScrollTo().performClick()
     }
+
+    /** Opens the folded part the light field is in. */
+    private fun openLight(title: String = "Light where it stands") {
+        ui.onNode(hasText(title) and SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+            .performScrollTo().performClick()
+    }
+
+    /** The sheet scrolls; the plant form's own save button is outside its scrolling area. */
+    private fun lightSave(label: String = "Save") = hasText(label) and hasClickAction() and
+        hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
 
     private fun openNew() {
         tap("Plants")
@@ -230,6 +245,364 @@ class PlantFormScreenTest {
         assertEquals("Fred", plant.text("nickname"))
         assertEquals("Old note", plant.text("notes"))
         assertEquals("7", plant.text("madeUp"))
+    }
+
+    private fun sunnyKitchen() = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}""")
+        ))
+    }
+
+    @Test
+    fun fromAddPlantAcceptingTheOfferChangesOnlyTheDraftUntilThePlantIsSaved() {
+        sunnyKitchen()
+        openNew()
+        type("Genus", "Hoya")
+        ui.onNodeWithText("Kitchen").performScrollTo().performClick()
+        openLight()
+        await("The light check for Kitchen says direct sun.")
+        awaitDescription("Light where it stands: Not set")
+        ui.onNode(hasText("Use this") and hasClickAction()).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        awaitDescription("Light where it stands: Some direct sun")
+        assertTrue(plants().isEmpty())
+
+        RuntimeEnvironment.setQualifiers("+w907dp-h412dp-land")
+        ui.activityRule.scenario.recreate()
+        awaitDescription("Light where it stands: Some direct sun")
+        box("Genus").assertTextContains("Hoya")
+        tap("Save")
+        await("About this plant")
+        val kept = plants().single()
+        assertEquals(id(5), kept.text("placeId"))
+        assertEquals("DirectSun", kept.text("light"))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun aTypedRoomOffersTheCheckButMyOwnLightWinsWhenIDoNotUseIt() {
+        sunnyKitchen()
+        tap("Planter")
+        await("Tilføj plante")
+        tap("Tilføj plante")
+        await(hasSetTextAction() and hasText("Slægt"))
+        type("Slægt", "Hoya")
+        ui.onNodeWithText("+ Nyt rum").performScrollTo().performClick()
+        type("Nyt rum", " kitchen ")
+        openLight("Lys hvor den står")
+        await("Lystjekket for Kitchen siger: direkte sol.")
+        val line = "Lystjekket for Kitchen siger: direkte sol."
+        ui.onNodeWithText(line).performScrollTo()
+        val measured = mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(measured)
+        val text = measured.single()
+        assertTrue(text.lineCount > 0 && !text.didOverflowHeight)
+        for (i in 0 until text.lineCount) {
+            assertFalse(text.isLineEllipsized(i))
+            assertTrue(text.getLineRight(i) - text.getLineLeft(i) <= text.size.width + 1)
+        }
+        tapDescription("Lys hvor den står: Ikke angivet")
+        ui.onNodeWithText("Lidt lys").performClick()
+        RuntimeEnvironment.setQualifiers("+w720dp-h360dp-land")
+        ui.activityRule.scenario.recreate()
+        awaitDescription("Lys hvor den står: Lidt lys")
+        ui.onNode(hasText("Brug det") and hasClickAction()).performScrollTo().assertIsEnabled()
+        assertTrue(plants().isEmpty())
+        tap("Gem")
+        ui.waitUntil(10_000) { plants().size == 1 }
+        assertEquals("Low", plants().single().text("light"))
+        assertEquals(id(5), plants().single().text("placeId"))
+        assertEquals(1, stored("places").size)
+    }
+
+    @Test
+    fun onlyEditableCollectionsCanUseOrAnswerTheOfferOnARestoredRoute() {
+        for ((i, role) in listOf(null, CollectionRole.Editor, CollectionRole.Helper, CollectionRole.Viewer).withIndex()) {
+            val active = if (role == null) ActiveRecords() else ActiveRecords(Login(null), id(98), id(99), role)
+            runBlocking {
+                app.records.open().saveLocal(listOf(
+                    record("plants", fern, active.space),
+                    record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}""", active.space),
+                    record("places", """{"id":"${id(6)}","name":"Hall"}""", active.space),
+                ))
+            }
+            ui.activityRule.scenario.onActivity { activity ->
+                activity.setContent {
+                    StiklingTheme {
+                        key(i) {
+                            PlantFormRoute(app, PlantFormSubject(id(1), isNew = false), id(70 + i), active, 0,
+                                R.string.plants_back, leave = {}, saved = {})
+                        }
+                    }
+                }
+            }
+            await(hasSetTextAction() and hasText("Genus"))
+            openLight()
+            await("The light check for Kitchen says direct sun.")
+            val button = ui.onNodeWithText("Use this")
+            if (active.canEdit) button.assertIsEnabled() else button.assertIsNotEnabled()
+            ui.onNodeWithText("Hall").performScrollTo().performClick()
+            val link = ui.onNodeWithText("Not sure? Answer three questions about the spot")
+            if (active.canEdit) link.assertIsEnabled() else link.assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aStoppedNewPlantFormKeepsTheSheetAndANewerRoomAnswerIsNeverSilentlyReplaced() {
+        seed()
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("settings", """{"id":"${id(80)}","lengths":"Inches","updatedAt":"2026-12-01T00:00:00Z"}""", MainSpaces.person)
+            ))
+        }
+        val restart = Restart(ui)
+        restart.show(app, listOf("new:|${id(70)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Hoya")
+        ui.onNodeWithText("Kitchen").performScrollTo().performClick()
+        openLight()
+        tapDescription("Light where it stands: Not set")
+        ui.onNodeWithText("Low light").performClick()
+        ui.onNodeWithText("Not sure? Answer three questions about the spot").performScrollTo().performClick()
+        ui.onNodeWithText("3 to 6 ft").assertExists()
+        ui.onNodeWithText("1 to 2 m").assertDoesNotExist()
+        ui.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        ui.onNodeWithText("At the window").performScrollTo().performClick()
+        restart.now()
+        await(hasText("Three questions about Kitchen", substring = true))
+        ui.onNodeWithText("Over 4 hours").assertIsSelected()
+        ui.onNodeWithText("At the window").assertIsSelected()
+        ui.onNodeWithText("Nothing").performScrollTo().performClick()
+
+        val newer = record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"UnderTwo","future":"keep"}""")
+        runBlocking { app.records.open().saveLocal(listOf(newer)) }
+        fun saveAnswers() = ui.onNode(lightSave()).performScrollTo().performClick()
+        whileSavesWait {
+            saveAnswers()
+            ui.onNodeWithText("Over 4 hours").assertIsNotEnabled()
+            ui.onNodeWithText("Save").assertIsNotEnabled()
+        }
+        await("There is a newer version")
+        assertEquals(newer.data, stored("places").single())
+        ui.onNode(hasText("The newer one") and hasClickAction()).performScrollTo().performClick()
+        saveAnswers()
+        await("The light check for Kitchen says bright indirect light.")
+        val kept = stored("places").single()
+        assertEquals("UnderTwo", kept.text("sunHours"))
+        assertEquals("AtWindow", kept.text("fromWindow"))
+        assertEquals("Nothing", kept.text("inTheWay"))
+        assertEquals("keep", kept.text("future"))
+        assertTrue(plants().isEmpty())
+        awaitDescription("Light where it stands: Low light")
+        box("Genus").assertTextContains("Hoya")
+    }
+
+    @Test
+    fun clearingATypedAnswerInThePlantFormNeverSilentlyKeepsTheNewerRoomAnswer() = plantClearAfterPull(reselect = false)
+
+    @Test
+    fun choosingTheOriginalChipAfterAPlantFormConflictKeepsTheChipAndThePlantDraft() = plantClearAfterPull(reselect = true)
+
+    private fun plantClearAfterPull(reselect: Boolean) {
+        val initial = if (reselect) ""","sunHours":"None" """ else ""
+        val kitchen = record("places", """{"id":"${id(5)}","name":"Kitchen"$initial}""")
+        runBlocking { app.records.open().saveLocal(listOf(kitchen)) }
+        openNew()
+        type("Genus", "Hoya")
+        ui.onNodeWithText("Kitchen").performScrollTo().performClick()
+        openLight()
+        ui.onNodeWithText("Not sure? Answer three questions about the spot").performScrollTo().performClick()
+        ui.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        val newer = record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"UnderTwo","fromWindow":"AtWindow","inTheWay":"FutureShade","notes":"Windy","future":{"b":2}}""")
+        runBlocking {
+            val store = app.records.open()
+            store.withPullLock { store.saveLocal(listOf(newer)) }
+        }
+        app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) }
+        ui.onNodeWithText("Clear the answers").performScrollTo().performClick()
+        ui.onNode(lightSave()).performScrollTo().performClick()
+        await("There is a newer version")
+        assertEquals(newer.data, stored("places").single())
+        if (reselect) {
+            ui.onNode(lightSave("None")).performScrollTo().performClick()
+            ui.onNode(lightSave()).performScrollTo().performClick()
+            await(hasText("What you typed") and hasText("None") and hasClickAction())
+            assertEquals(newer.data, stored("places").single())
+            ui.onNode(hasText("The newer one") and hasClickAction()).performScrollTo().performClick()
+            ui.onNode(lightSave("None") and !hasText("What you typed")).performScrollTo().performClick()
+            ui.waitUntil(10_000) { ui.onAllNodesWithText("There is a newer version").fetchSemanticsNodes().isEmpty() }
+            ui.onNode(lightSave()).performScrollTo().performClick()
+            await("There is a newer version")
+            assertEquals(newer.data, stored("places").single())
+        }
+        ui.onNode(hasText("What you typed") and hasClickAction()).performScrollTo().performClick()
+        ui.onNode(lightSave()).performScrollTo().performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Three questions about Kitchen", substring = true).fetchSemanticsNodes().isEmpty() }
+        val kept = stored("places").single()
+        assertEquals(if (reselect) JsonPrimitive("None") else kotlinx.serialization.json.JsonNull, kept["sunHours"])
+        for (f in listOf("notes", "fromWindow", "inTheWay", "future")) assertEquals(newer.data[f], kept[f])
+        box("Genus").assertTextContains("Hoya")
+        assertTrue(plants().isEmpty())
+    }
+
+    @Test
+    fun deletingTheSelectedRoomKeepsAllThreeAnswersUntilICanSaveToTheSameRoomAgain() =
+        lightSheetAfterPull(merged = false)
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun mergingTheSelectedRoomDoesNotMoveTheSheetOrMyAnswersToTheOtherRoom() =
+        lightSheetAfterPull(merged = true)
+
+    private fun lightSheetAfterPull(merged: Boolean) {
+        val res = ui.activity.resources
+        val kitchen = """{"id":"${id(5)}","name":"Kitchen"}"""
+        val hall = record("places", """{"id":"${id(6)}","name":"Hall","future":"keep"}""")
+        runBlocking { app.records.open().saveLocal(listOf(record("places", kitchen), hall)) }
+        val genus = res.getString(R.string.plant_form_genus)
+        val add = res.getString(R.string.plant_form_add)
+        tap(res.getString(R.string.plants))
+        await(add)
+        tap(add)
+        await(hasSetTextAction() and hasText(genus))
+        type(genus, "Hoya")
+        ui.onNodeWithText("Kitchen").performScrollTo().performClick()
+        openLight(res.getString(R.string.plant_form_light_stands))
+        ui.onNodeWithText(res.getString(R.string.plant_form_light_check_not_sure)).performScrollTo().performClick()
+        val answers = listOf(R.string.rooms_sun_over_four, R.string.rooms_distance_at_window, R.string.rooms_shade_nothing)
+        for (answer in answers) ui.onNodeWithText(res.getString(answer)).performScrollTo().performClick()
+
+        // Publish the same local revision the screen receives after a pull, without an account or a connection.
+        fun receive(json: String) {
+            runBlocking {
+                val store = app.records.open()
+                store.withPullLock { store.saveLocal(listOf(record("places", json))) }
+            }
+            app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) }
+        }
+        // Ordinary deletions can arrive stripped of the name; merge links keep it.
+        val link = if (merged) ""","name":"Kitchen","mergedIntoId":"${id(6)}" """ else ""
+        val stamp = "2026-12-20T12:00:00Z"
+        receive("""{"id":"${id(5)}","updatedAt":"$stamp","deletedAt":"$stamp"$link}""")
+        val afterPull = stored("places").associateBy { it.text("id") }
+        assertEquals(hall.data, afterPull.getValue(id(6)))
+        val save = lightSave(res.getString(R.string.rooms_save))
+        fun stillHere() {
+            await(res.getString(R.string.plant_form_err_place))
+            await(res.getString(R.string.rooms_light_intro, "Kitchen"))
+            ui.onNodeWithText(res.getString(R.string.rooms_light_intro, "Hall")).assertDoesNotExist()
+            for (answer in answers) ui.onNodeWithText(res.getString(answer)).assertIsSelected()
+            ui.onNode(save).assertIsNotEnabled()
+            assertEquals(afterPull, stored("places").associateBy { it.text("id") })
+            assertTrue(plants().isEmpty())
+        }
+        stillHere()
+        RuntimeEnvironment.setQualifiers("+w720dp-h360dp-land")
+        ui.activityRule.scenario.recreate()
+        stillHere()
+        ui.pressBackInSheet()
+        await(res.getString(R.string.plant_form_leave_title))
+        tap(res.getString(R.string.plant_form_leave_no))
+        stillHere()
+
+        if (merged) {
+            ui.onNodeWithText(res.getString(R.string.rooms_cancel)).performScrollTo().performClick()
+            await(res.getString(R.string.plant_form_leave_title))
+            tap(res.getString(R.string.plant_form_leave_yes))
+            await(hasSetTextAction() and hasText(genus))
+            ui.onNodeWithText(res.getString(R.string.rooms_light_intro, "Kitchen")).assertDoesNotExist()
+            assertEquals(afterPull, stored("places").associateBy { it.text("id") })
+        } else {
+            // The very same id is back. Saving now takes the three answers the person kept, only on Kitchen.
+            receive("""{"id":"${id(5)}","name":"Kitchen","updatedAt":"2026-12-21T12:00:00Z"}""")
+            await(save and isEnabled())
+            ui.onNode(save).performScrollTo().performClick()
+            await(res.getString(R.string.plant_form_light_check_says, "Kitchen", res.getString(R.string.rooms_level_direct_sun)))
+            val kept = stored("places").associateBy { it.text("id") }
+            assertEquals(hall.data, kept.getValue(id(6)))
+            val light = kept.getValue(id(5))
+            assertEquals("OverFour", light.text("sunHours"))
+            assertEquals("AtWindow", light.text("fromWindow"))
+            assertEquals("Nothing", light.text("inTheWay"))
+        }
+        box(genus).assertTextContains("Hoya")
+        assertTrue(plants().isEmpty())
+    }
+
+    @Test
+    fun theLightCheckOfThePlaceIsOfferedAndUseThisOnlyFillsTheField() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", fern),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        await("The light check for Kitchen says direct sun.")
+        ui.onNode(hasText("Use this") and hasClickAction()).performScrollTo().performClick()
+        awaitDescription("Light where it stands: Some direct sun")
+        // The offer fills the draft only, and nothing is saved by it
+        assertNull(plants().single().text("light"))
+        assertEquals("Fern", plants().single().text("nickname"))
+    }
+
+    @Test
+    fun aSpotWithoutItsOwnAnswersUsesItsRooms() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis","placeId":"${id(6)}"}"""),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+                record("places", """{"id":"${id(6)}","name":"Windowsill","roomId":"${id(5)}"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        await("The light check for Kitchen / Windowsill says direct sun.")
+    }
+
+    @Test
+    fun noPlaceOffersNoLightCheck() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis"}"""),
+                record("places", """{"id":"${id(5)}","name":"Kitchen","sunHours":"OverFour","fromWindow":"AtWindow","inTheWay":"Nothing"}"""),
+            ))
+        }
+        openEdit()
+        openLight()
+        ui.onNodeWithText("The light check for", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Use this").assertDoesNotExist()
+        ui.onNodeWithText("Not sure? Answer three questions about the spot").assertDoesNotExist()
+    }
+
+    @Test
+    fun answeringTheLightCheckSavesOnThePlaceAndKeepsWhatIsTyped() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", fern),
+                record("places", """{"id":"${id(5)}","name":"Kitchen"}"""),
+            ))
+        }
+        openEdit()
+        type("Nickname", "Fred")
+        openLight()
+        ui.onNode(hasText("Not sure? Answer three questions about the spot") and hasClickAction()).performScrollTo().performClick()
+        await(hasText("Three questions about Kitchen", substring = true))
+        ui.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        ui.onNodeWithText("At the window").performScrollTo().performClick()
+        ui.onNodeWithText("Nothing").performScrollTo().performClick()
+        // The sheet's own Save, not the form's under it
+        ui.onNode(lightSave()).performScrollTo().performClick()
+
+        await("The light check for Kitchen says direct sun.")
+        val kitchen = stored("places").single { it.text("id") == id(5) }
+        assertEquals("OverFour", kitchen.text("sunHours"))
+        assertEquals("AtWindow", kitchen.text("fromWindow"))
+        assertEquals("Nothing", kitchen.text("inTheWay"))
+        // What was typed on the form is untouched, and the plant is not saved
+        box("Nickname").assertTextContains("Fred")
+        assertEquals("Fern", plants().single().text("nickname"))
     }
 
     @Test

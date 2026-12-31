@@ -201,6 +201,24 @@ class PlaceWrites(
         return result()
     }
 
+    /** Only the questions the person edited are compared. An explicit answer can equal its first-seen value. */
+    fun setLightCheck(
+        id: String, opened: JsonObject, typed: PlaceDetails, answers: EditAnswers, edited: Set<String>,
+    ): List<RawRecord> {
+        allowed()
+        val place = findExact(id)
+        val newer = lightCheckFields(working.getValue(place.id).data)
+        val original = lightCheckFields(opened)
+        val mine = original.toMutableMap()
+        if ("sunHours" in edited) mine["sunHours"] = name(typed.sunHours)
+        if ("fromWindow" in edited) mine["fromWindow"] = name(typed.fromWindow)
+        if ("inTheWay" in edited) mine["inTheWay"] = name(typed.inTheWay)
+        val kept = EditShape(explicitUnits = edited).merge(original, JsonObject(mine), newer, answers)
+        val changes = kept.filter { (field, value) -> newer[field] != value }
+        if (changes.isNotEmpty()) save(place.id, *changes.toList().toTypedArray())
+        return result()
+    }
+
     fun setLightCheck(id: String, sun: SunHours?, distance: WindowDistance?, shade: Shade?): List<RawRecord> =
         setLightCheck(id) { it.copy(sunHours = sun, fromWindow = distance, inTheWay = shade) }
 
@@ -241,8 +259,7 @@ class PlaceWrites(
     fun remove(id: String, plants: List<RawRecord>, propagations: List<RawRecord>): List<RawRecord> {
         allowed()
         // The confirmation names one room or spot, not one it was later merged into.
-        val place = find(id).takeIf { it.id.equals(id, ignoreCase = true) }
-            ?: throw PlaceRefused(PlaceRefusal.Gone)
+        val place = findExact(id)
         allReadable()
         val held = (plants + propagations).any { record ->
             val data = record.data
@@ -265,6 +282,10 @@ class PlaceWrites(
     }
 
     private fun find(id: String) = places.find(id) ?: throw PlaceRefused(PlaceRefusal.Gone)
+
+    /** Typed answers and removal confirmations belong to the id the person saw, never to a later merge target. */
+    private fun findExact(id: String) = find(id).takeIf { it.id.equals(id, ignoreCase = true) }
+        ?: throw PlaceRefused(PlaceRefusal.Gone)
 
     private fun validName(name: String?, isSpot: Boolean): String {
         val clean = formPlace(name) ?: throw PlaceRefused(PlaceRefusal.NeedsName, isSpot)

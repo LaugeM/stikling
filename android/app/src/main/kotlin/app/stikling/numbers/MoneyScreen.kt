@@ -15,16 +15,26 @@ import app.stikling.problems.Panel
 
 /** From More, omit [onSupplies]; a host offering the existing Supplies shortcut supplies that callback. */
 @Composable
-internal fun NumbersMoneyScreen(view: CollectionView, onBack: () -> Unit, onSupplies: (() -> Unit)? = null,
-    onSeedLot: ((String) -> Unit)? = null, onPollen: ((String) -> Unit)? = null) {
-    NumbersRoute(view, NumbersPage.Money, { onSupplies?.invoke() }, onBack, {}, {}, onSeedLot, onPollen,
+internal fun NumbersMoneyScreen(view: CollectionView, onBack: () -> Unit, onSupplies: (() -> Unit)? = null) {
+    NumbersRoute(view, NumbersPage.Money, { onSupplies?.invoke() }, onBack, {}, {},
         namedParent = { if (onSupplies == null) null else R.string.supplies_supplies_back_to_supplies })
+}
+
+/** Existing native record routes matching Money.razor. The pollen form, unlike a seed lot, needs an editor. */
+internal fun MoneyLine.nativeMoneyPage(canEdit: Boolean): String? = when (link) {
+    MoneyLink.Plant -> linkId?.let { "plant:$it" }
+    MoneyLink.Propagation -> linkId?.let { "propagation:$it" }
+    MoneyLink.Order -> linkId?.let { "order:$it" }
+    MoneyLink.Supply -> "supplies:stock"
+    MoneyLink.ShoppingList -> "supplies:shopping"
+    MoneyLink.SeedLot -> linkId?.let { "breeding:$href" }
+    MoneyLink.Pollen -> linkId?.takeIf { canEdit }?.let { "breeding:$href" }
 }
 
 @Composable
 internal fun MoneyBody(page: MoneyPage, selected: Int?, pick: (Int) -> Unit, language: String,
     dates: DiaryText, back: () -> Unit, link: (MoneyLine) -> Unit,
-    crossDestinationAvailable: (MoneyLink) -> Boolean = { false }, backLabel: Int = R.string.supplies_supplies_back_to_supplies) {
+    canEdit: Boolean = false, backLabel: Int = R.string.supplies_supplies_back_to_supplies) {
     NumbersBody(backLabel, back, stringResource(R.string.money_title)) {
         val year = page.yearOnLoad(selected)
         Muted(stringResource(R.string.money_intro))
@@ -46,11 +56,7 @@ internal fun MoneyBody(page: MoneyPage, selected: Int?, pick: (Int) -> Unit, lan
                 lines.forEach { line ->
                     val text = listOf(line.name ?: stringResource(R.string.money_order_fallback),
                         dates.date(line.date, page.today), showMoney(line.amount, language)).joinToString(" · ")
-                    val canOpen = when (line.link) {
-                        MoneyLink.SeedLot, MoneyLink.Pollen -> line.linkId != null && crossDestinationAvailable(line.link)
-                        MoneyLink.Plant, MoneyLink.Propagation, MoneyLink.Order -> line.linkId != null
-                        MoneyLink.Supply, MoneyLink.ShoppingList -> true
-                    }
+                    val canOpen = line.nativeMoneyPage(canEdit) != null
                     Panel {
                         if (canOpen) OutlineButton(text, { link(line) }) else Text(text)
                     }

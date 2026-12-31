@@ -1,5 +1,6 @@
 package app.stikling.core.timeline
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.Plant
@@ -186,11 +187,25 @@ class ComingBackTest {
     }
 
     @Test
+    fun aReturningNoteNamesAndOpensItsOwnKindEvenWhenTheIdsMatch() {
+        val plant = Plant(id(1), nickname = "A fern")
+        val cutting = Propagation(id(1), nickname = "B cutting")
+        val note = TimelineEntry(id(21), plant.id, SubjectType.Plant, TimelineKind.Note, comesBackOn = today)
+        val other = note.copy(id = id(22), subjectType = SubjectType.Propagation)
+        val pot = note.copy(id = id(23), subjectType = SubjectType.Pot)
+        val data = TodayData(plants = listOf(plant), propagations = listOf(cutting), comingBack = listOf(other, pot, note))
+
+        assertEquals(listOf(ComingNote(note, plant), ComingNote(other, cutting)), data.notesComingBack(today, "en"))
+        assertEquals(listOf(ComingNote(other, cutting)), data.copy(plants = emptyList()).notesComingBack(today, "da"))
+        assertEquals(listOf(ComingNote(note, plant)), data.copy(propagations = emptyList()).notesComingBack(today, "da"))
+    }
+
+    @Test
     fun todayHasTheWaitingNotesWhoseDayHasComeOldestDayFirst() {
         fun entry(number: Int, on: LocalDate?, subject: Int = 1, done: LocalDate? = null,
-            kind: TimelineKind = TimelineKind.Note, deleted: Boolean = false,
+            kind: TimelineKind = TimelineKind.Note, deleted: Boolean = false, type: SubjectType = SubjectType.Plant,
         ) = TimelineEntry(
-            id = id(number), subjectId = id(subject), kind = kind, comesBackOn = on, cameBackDoneOn = done,
+            id = id(number), subjectId = id(subject), subjectType = type, kind = kind, comesBackOn = on, cameBackDoneOn = done,
             deletedAt = if (deleted) Instant.parse("2026-01-01T00:00:00Z") else null,
         )
         val data = TodayData(
@@ -204,9 +219,9 @@ class ComingBackTest {
             ),
             comingBack = listOf(
                 entry(10, today), entry(11, today, subject = 2), entry(12, LocalDate(2026, 12, 1)),
-                entry(13, today, subject = 4), entry(14, LocalDate(2026, 12, 18)), entry(15, today, done = today),
+                entry(13, today, subject = 4, type = SubjectType.Propagation), entry(14, LocalDate(2026, 12, 18)), entry(15, today, done = today),
                 entry(16, today, kind = TimelineKind.Photo), entry(17, today, deleted = true),
-                entry(18, today, subject = 3), entry(19, today, subject = 5), entry(20, null),
+                entry(18, today, subject = 3), entry(19, today, subject = 5, type = SubjectType.Propagation), entry(20, null),
             ),
         )
         assertEquals(listOf(12, 11, 13, 10).map(::id), data.notesComingBack(today, "en").map { it.entry.id })

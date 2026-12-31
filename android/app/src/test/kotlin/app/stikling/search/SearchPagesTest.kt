@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +21,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
+import app.stikling.HelpPage
 import app.stikling.ActiveRecords
 import app.stikling.core.search.matchPages
 import app.stikling.core.search.RecentSearches
@@ -120,12 +125,49 @@ class SearchPagesTest {
     }
 
     @Test
+    fun theEmptyDirectoryOpensItsPagesAndBroadMatchesStartWithSix() {
+        val viewer = account("viewer", CollectionRole.Viewer)
+        val opened = mutableListOf<MoreDestination>()
+        showSearch(viewer, onPage = { opened += it })
+        await("Everything in the app")
+        val list = ui.onNode(hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Help") and hasClickAction())
+        ui.onNode(hasText("Help") and hasClickAction()).performClick()
+        assertEquals(listOf(HelpPage), opened)
+        assertEquals(emptyList<String>(), RecentSearchPreferences(app).read("viewer"))
+
+        list.performScrollToNode(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).performTextInput("s")
+        val pages = searchPages(viewer, {})
+        val matches = matchPages("s", pages.map { app.getString(it.title) }) { index ->
+            pages[index].words().takeUnless { it == 0 }?.let { app.getString(it) }.orEmpty()
+        }
+        assertTrue(matches.size > 6)
+        await("PAGES · ${matches.size}")
+        val sixth = hasClickAction() and hasText(app.getString(pages[matches[5]].title))
+        val seventh = hasClickAction() and hasText(app.getString(pages[matches[6]].title))
+        list.performScrollToNode(sixth)
+        val all = "Show all ${matches.size}"
+        list.performScrollToNode(hasText(all))
+        ui.onNode(seventh).assertDoesNotExist()
+        ui.onNodeWithText(all).performClick()
+        list.performScrollToNode(seventh)
+        ui.onNode(seventh).assertIsDisplayed()
+        list.performScrollToNode(hasText("Show fewer"))
+        ui.onNodeWithText("Show fewer").performClick()
+        list.performScrollToNode(hasText(all))
+        ui.onNodeWithText(all).assertIsDisplayed()
+    }
+
+    @Test
     fun thePagesFollowWhatTheAccountMayOpen() {
         val editor = account("p1")
         val viewer = account("p1", CollectionRole.Viewer)
         val helper = account("p1", CollectionRole.Helper)
 
         val editorTitles = searchPages(editor, {}).map { it.title }
+        // The owner has the Editor role, and the signed-out local collection has the same full search.
+        assertEquals(editorTitles, searchPages(ActiveRecords(), {}).map { it.title })
         assertEquals(editorTitles.size, editorTitles.distinct().size)
         val overlayTitles = searchPages(editor, {}, onPhotos = {}, onProblems = {}).map { it.title }
         assertTrue(R.string.photos_title in overlayTitles)
@@ -153,6 +195,11 @@ class SearchPagesTest {
             assertTrue(R.string.guides_help_guides in titles)
             assertTrue(R.string.guides_help_help in titles)
             assertTrue(R.string.guides_help_whats_new in titles)
+            // The two direct pages and the original overview are readable, but only with a collection.
+            for (page in listOf(R.string.more_all_supplies, R.string.supplies_stock_shopping_page_title,
+                R.string.supplies_stock_shopping_stock_link)) {
+                assertEquals(active != null, page in titles)
+            }
         }
     }
 

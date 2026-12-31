@@ -15,4 +15,13 @@
     <string name="rooms_gone">This room or spot is gone.</string>
     <string name="rooms_failed">Rooms couldn\'t be read. What you have saved is still on this device.</string>
     <string name="rooms_try_again">Try again</string>
+    <string name="rooms_go_round">Go round</string>
+    <string name="rooms_in_room">In the room</string>
+    <string name="rooms_spot_empty">Nothing here yet</string>
+    <string name="rooms_show_all">Show all %1$d</string>
+    <string name="rooms_show_in_plants">Show in Plants</string>
+    <string name="rooms_show_in_plants_detail">The Plants list, narrowed to this place</string>
+    <string name="rooms_light_and_climate">Light and climate</string>
+    <string name="rooms_no_reading">No reading</string>
+    <string name="rooms_reading_from_room">The room\'s</string>
 </resources>

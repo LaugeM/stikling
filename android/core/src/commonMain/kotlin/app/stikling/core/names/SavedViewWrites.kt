@@ -9,12 +9,15 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.today.*
 import kotlinx.serialization.json.*
+import kotlinx.serialization.Serializable
 
 enum class ViewStatus { Active, Gone, All }
 enum class ViewLikes { HighHumidity, StaysMoist, DriesOut, RestsInWinter, RestsInSummer, DarkerThanItLikes }
+@Serializable
 data class ViewPick(val fieldId: String?, val value: String?)
+@Serializable
 data class ViewFilters(
-    val search: String? = null, val status: ViewStatus = ViewStatus.Active, val goneAs: PlantStatus? = null,
+    val status: ViewStatus = ViewStatus.Active, val search: String? = null, val goneAs: PlantStatus? = null,
     val room: String? = null, val spot: String? = null, val genus: String? = null, val noGenus: Boolean = false,
     val likes: ViewLikes? = null, val tags: List<String?> = emptyList(), val picks: List<ViewPick> = emptyList(),
     val quarantine: Boolean = false, val dormant: Boolean = false, val problem: Boolean = false,

@@ -1,5 +1,7 @@
 package app.stikling.propagations
 
+import app.stikling.core.tour.TourStop
+import app.stikling.tour.tourMark
 import app.stikling.mentions.*
 
 import androidx.compose.foundation.border
@@ -223,7 +225,7 @@ private fun Dock(batch: Batch, actions: ProfileActions) {
             Button(
                 shape = ControlShape,
                 onClick = { actions.open(SheetKind.Stage) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+                modifier = Modifier.tourMark(TourStop.Cutting).heightIn(min = 48.dp).semantics { contentDescription = spoken },
             ) { Text(next) }
         }
     }

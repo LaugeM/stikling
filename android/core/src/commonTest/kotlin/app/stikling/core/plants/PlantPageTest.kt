@@ -6,6 +6,8 @@ import app.stikling.core.model.TimelineEvent
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.timeline.MentionReader
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.HarvestUnit
@@ -51,6 +53,31 @@ open class PlantPageTest {
     }
 
     @Test
+    fun lastTakenIsCountedFromThisParentAndNotItsSeedsOrTheSameSplitTwice() = runTest {
+        val today = LocalDate(2026, 12, 17)
+        put("plants", 1, """"nickname":"Mother"""")
+        fun batch(n: Int, date: String, extra: String, parent: Int = 1) =
+            put("propagations", n, """"parentPlantId":"${id(parent)}","startedOn":"$date",$extra""")
+        batch(2, "2026-12-17", """"type":"Seed","initialCount":30""")
+        batch(3, "2025-12-17", """"initialCount":10""")
+        batch(4, "2025-12-18", """"type":"Division","initialCount":5,"splitOffCount":2""")
+        batch(5, "2026-12-15", """"initialCount":2,"stage":"Done"""")
+        batch(6, "2026-12-16", """"initialCount":9,"deletedAt":"2026-12-17T00:00:00Z"""")
+        batch(7, "2026-12-17", """"initialCount":12""", parent = 99)
+        assertEquals(PlantPage.LastTaken(LocalDate(2026, 12, 15), 5), page(CollectionRole.Viewer)!!.lastTaken(today))
+    }
+
+    @Test
+    fun aPlantWithOnlySeedsHasNoLastTakenFactAndAnOldCuttingHasNoYearCount() = runTest {
+        val today = LocalDate(2026, 12, 17)
+        put("plants", 1, """"nickname":"Mother"""")
+        put("propagations", 2, """"parentPlantId":"${id(1)}","type":"Seed","startedOn":"2026-12-17"""")
+        assertNull(page()!!.lastTaken(today))
+        put("propagations", 3, """"parentPlantId":"${id(1)}","startedOn":"2020-05-01"""")
+        assertEquals(PlantPage.LastTaken(LocalDate(2020, 5, 1), 0), page()!!.lastTaken(today))
+    }
+
+    @Test
     fun aRepotMarkerOpensTheCareRowThatTheRealPlantDiaryKeeps() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         care(2, "2026-12-10", """"kind":"Repotted"""")
@@ -87,8 +114,57 @@ open class PlantPageTest {
         put("plants", 2, """"nickname":"Mother","livesElsewhere":true""")
 
         assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
-        assertTrue(page(CollectionRole.Viewer)!!.hasFamily)
+        assertEquals("Mother", page(CollectionRole.Viewer)!!.parent?.plant?.nickname)
         assertTrue(page(CollectionRole.Editor)!!.hasFamily)
+    }
+
+    @Test
+    fun linkedSpotSavedViewAndProfileUseDifferentScopesAfterAPlaceMerge() = runTest {
+        val room = id(2)
+        val spot = id(3)
+        val alias = id(4)
+        put("places", 2, """"name":"Room"""")
+        put("places", 3, """"name":"Shelf","roomId":"$room"""")
+        put("places", 4, """"mergedIntoId":"$spot","deletedAt":"2026-12-01T10:00:00Z"""")
+        put("plants", 1, """"nickname":"Child","placeId":"$alias","parentPlantId":"${id(6)}"""")
+        put("plants", 6, """"nickname":"Parent","placeId":"$spot","tags":["rIbBoN"],"livesElsewhere":true""")
+        put("plants", 7, """"nickname":"Shelf mate","placeId":"$spot"""")
+        put("plants", 8, """"nickname":"Floor","placeId":"$room","tags":["FloorTag"]""")
+        put("plants", 9, """"placeId":"$alias","status":"Died"""")
+        put("plants", 11, """"tags":["Ghost"],"livesElsewhere":true,"deletedAt":"2026-12-01T10:00:00Z"""")
+        put("savedViews", 10, """"name":"Ribbon shelf","filters":"room=$room&spot=$alias&tag=Ribbon"""")
+        val reader = plantReader()
+        val list = reader.load("en")
+        val saved = PlantViews(reader.store.list(reader.space, "savedViews"), false).views.single()
+        fun PlantList.ids(q: PlantQuery) = filter(q).map { it.plant.id }.toSet()
+
+        // Plants → saved view: the stored alias still matches the selected chip, not a sibling or the away parent.
+        val viewQuery = list.available(saved.filters)
+        assertEquals(emptySet(), list.ids(viewQuery), "An away-only tag must not reveal untagged plants on the shelf")
+        assertEquals(listOf("Ribbon"), viewQuery.tags)
+        assertTrue(saved.matches(viewQuery, PlantDisplay()))
+        assertEquals(listOf("FloorTag"), list.tags) // An unpicked away-only tag is not an ordinary choice.
+        assertEquals(listOf("FloorTag", "Ribbon"), list.tagChoices(viewQuery.tags))
+        val floorTags = list.available(PlantQuery(tags = listOf("floorTAG", "Ghost", "FLOORTAG"))).tags
+        assertEquals(listOf("floorTAG"), floorTags)
+        assertEquals(floorTags, list.tagChoices(floorTags)) // Same choice, checked in the saved spelling.
+        // Show in Plants is a fresh active list, not the narrower saved view from the tab.
+        val linked = list.available(PlantQuery(room = alias), linkedPlace = alias)
+        assertEquals(setOf(id(1), id(7)), list.ids(linked))
+        assertEquals(setOf(id(1), id(7), id(8)), list.ids(PlantQuery(room = room)))
+        assertEquals(id(6), page(CollectionRole.Viewer)?.parent?.plant?.id)
+        assertTrue(id(6) !in list.ids(PlantQuery(status = PlantGroup.All)))
+
+        // A refresh loses the place, not the explicit link. Ordinary saved views still drop a missing filter.
+        rows.remove("places")
+        put("places", 2, """"name":"Room"""")
+        val refreshed = reader.load("en")
+        assertTrue(refreshed.ids(refreshed.available(linked, linkedPlace = alias)).isEmpty())
+        val after = refreshed.available(saved.filters)
+        assertNull(after.spot)
+        assertEquals(listOf("Ribbon"), after.tags)
+        assertTrue(refreshed.ids(after).isEmpty())
+        assertEquals(setOf(id(8)), refreshed.ids(after.copy(tags = emptyList())))
     }
 
     @Test
@@ -97,18 +173,79 @@ open class PlantPageTest {
         put("plants", 2, """"nickname":"Child","parentPlantId":"${id(1)}","livesElsewhere":true""")
 
         assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
-        assertTrue(page(CollectionRole.Helper)!!.hasFamily)
+        assertEquals(listOf("Child"), page(CollectionRole.Helper)!!.youngPlants.map { it.plant.nickname })
         assertTrue(page(CollectionRole.Editor)!!.hasFamily)
     }
 
     @Test
     fun familyLinkIgnoresDeletedRelativesEvenIfTheyLiveElsewhere() = runTest {
-        put("plants", 1, """"nickname":"Fern","parentPlantId":"${id(2)}"""")
+        put("plants", 1, """"nickname":"Fern","parentPlantId":"${id(2)}","fromPropagationId":"${id(4)}"""")
         put("plants", 2, """"nickname":"Deleted mother","livesElsewhere":true,"deletedAt":"2026-12-17T09:00:00Z"""")
         put("plants", 3, """"nickname":"Deleted child","parentPlantId":"${id(1)}","deletedAt":"2026-12-17T09:00:00Z"""")
 
         assertEquals(listOf(id(1)), plantReader().load("en").rows.map { it.plant.id })
-        assertFalse(page()!!.hasFamily)
+        put("plants", 4, """"nickname":"Not the source cutting"""")
+        assertFalse(page(CollectionRole.Viewer)!!.hasFamily)
+        put("propagations", 4, """"deletedAt":"2026-12-17T09:00:00Z"""")
+        assertFalse(page(CollectionRole.Viewer)!!.hasFamily)
+    }
+
+    @Test
+    fun switchingSpaceRereadsFamilyDiaryAndBacklinksEvenWhenAllTheirIdsAreReused() = runTest {
+        val spaces = listOf("north", "south").map { RecordSpace(RecordOwner.Collection, it) }
+        val records = spaces.flatMap { space ->
+            fun record(kind: String, n: Int, fields: String) =
+                storedRecord(space, kind, """{"id":"${id(n)}",$fields}""", respelled)
+            listOf(
+                record("plants", 1, """"nickname":"Focus","parentPlantId":"${id(2)}""""),
+                record("plants", 2, """"nickname":"Mother ${space.id}","livesElsewhere":true"""),
+                record("propagations", 2, """"nickname":"Cutting ${space.id}""""),
+                record("timeline", 3, """"subjectId":"${id(1)}","kind":"Note","text":"Diary ${space.id}","occurredAt":"2026-03-01T10:00:00Z""""),
+                record("timeline", 4, """"subjectId":"${id(2)}","subjectType":"Propagation","kind":"Note","text":"@Focus ${space.id}",
+                    "occurredAt":"2026-03-02T10:00:00Z","mentions":[{"kind":"Plant","id":"${id(1)}","name":"Focus"}]"""),
+            )
+        }
+        val store = object : RecordStore by TodayStore(JsonObject(emptyMap())) {
+            override suspend fun list(space: RecordSpace, kind: String) = records.filter { it.key.space == space && it.key.kind == kind }
+            override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
+                list(space, kind).filter { it.key.id in ids }
+        }
+        for (space in spaces + spaces.first()) {
+            val page = assertNotNull(PlantReader(store, space, TimeZone.UTC)
+                .page(id(1), "en", me, CollectionRole.Viewer, LocalDate(2026, 3, 3)))
+            assertEquals("Mother ${space.id}", page.parent?.plant?.nickname)
+            assertEquals("Diary ${space.id}", (page.diary.single().entries.single() as DiaryNote).text)
+            val tree = assertNotNull(PlantHistoryPages(store, space, TimeZone.UTC).family(id(1), "en"))
+            assertEquals("Mother ${space.id}", tree.ancestors.single().plant.name)
+            val backlink = MentionReader(store, space, TimeZone.UTC, "en") { "Pot" }.profile(id(1), emptyList()).notes.single()
+            assertEquals("Cutting ${space.id}", backlink.source?.name)
+            assertEquals("@Focus ${space.id}", backlink.snippet)
+        }
+    }
+
+    @Test
+    fun viewerReadsTypedHistoryLinksWithoutMixingInTheCuttingWithTheSameId() = runTest {
+        put("plants", 1, """"nickname":"Focal plant"""")
+        put("propagations", 1, """"nickname":"Different cutting"""")
+        val at = "2026-03-01T10:00:00Z"
+        fun link(n: Int, fields: String) = entry(n, at, """"kind":"Created","text":"History $n",$fields""")
+        link(10, """"relatedId":"${id(2)}","relatedType":0""")
+        link(11, """"relatedId":"${id(2)}","relatedType":"pRoPaGaTiOn"""")
+        link(12, """"relatedId":"${id(2)}"""")
+        link(13, """"relatedId":"${id(2)}","relatedType":"Plant","pestCaseId":"${id(5)}"""")
+        link(14, """"relatedId":"${id(2)}","relatedType":"Plant","pestCaseId":"${id(6)}"""")
+        put("pestCases", 5, """"pest":"Thrips"""")
+        put("pestCases", 6, """"pest":"Thrips","deletedAt":"$at"""")
+        put("timeline", 15, """"subjectType":"Propagation","subjectId":"${id(1)}","kind":"Note","occurredAt":"$at","text":"Only on the cutting"""")
+        val entries = page(CollectionRole.Viewer)!!.diary.single().entries.filterIsInstance<DiaryNote>()
+        assertEquals(mapOf(
+            id(10) to DiaryLink(DiaryLinkKind.Plant, id(2)),
+            id(11) to DiaryLink(DiaryLinkKind.Propagation, id(2)),
+            id(12) to DiaryLink(DiaryLinkKind.Propagation, id(2)),
+            id(13) to DiaryLink(DiaryLinkKind.PestCase, id(5)),
+            id(14) to DiaryLink(DiaryLinkKind.Plant, id(2)),
+        ), entries.associate { it.id to it.link })
+        assertTrue(entries.none { it.canChange })
     }
 
     @Test

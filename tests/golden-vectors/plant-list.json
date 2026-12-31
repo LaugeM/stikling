@@ -28,8 +28,17 @@
               "genus": "Hoya",
               "cultivar": "Bella",
               "tags": [
-                "red"
+                "red",
+                "small"
               ],
+              "light": "Low",
+              "likesLight": "BrightIndirect",
+              "goodMonths": {
+                "Cuttings": [
+                  2,
+                  7
+                ]
+              },
               "nameNote": "EPC 123",
               "collectionNumber": "117a",
               "placeId": "abcdef00-1234-4567-89ab-000000000022",
@@ -198,6 +207,36 @@
             "quarantine": false,
             "problem": false,
             "goneAs": null
+          },
+          {
+            "tags": [
+              "RED",
+              "small"
+            ],
+            "lightAt": "Low",
+            "goodFor": "Cuttings",
+            "likes": "DarkerThanItLikes"
+          },
+          {
+            "tags": [
+              "red",
+              "green"
+            ],
+            "lightAt": null,
+            "goodFor": null,
+            "likes": null
+          },
+          {
+            "tags": [],
+            "lightAt": "Medium",
+            "goodFor": null,
+            "likes": null
+          },
+          {
+            "tags": [],
+            "lightAt": null,
+            "goodFor": "Pruning",
+            "likes": null
           }
         ]
       },
@@ -244,6 +283,12 @@
         [
           "abcdef00-1234-4567-89ab-000000000001"
         ],
+        [],
+        [],
+        [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        [],
         [],
         []
       ]

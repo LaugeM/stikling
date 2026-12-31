@@ -191,6 +191,10 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     }
 
     /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */
+    /** Whether following this route would discard a draft, including a covered one. */
+    fun wouldDrop(drops: (UnsavedForm, Boolean) -> Boolean) =
+        forms.values.any { it.needsAnswer && drops(it, it.id in drawn) }
+
     fun ask(drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) = ask(null, drops, go)
 
     /** [approved] is only for the external tap already confirmed above the tabs, never for a later tap. */

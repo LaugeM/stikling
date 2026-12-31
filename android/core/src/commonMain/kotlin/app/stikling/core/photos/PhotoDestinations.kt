@@ -42,6 +42,8 @@ internal expect fun decomposed(text: String): String
 class PhotoDestination internal constructor(val subject: Subject, private val number: String?, val coverId: String?) {
     val id = subject.id
     val type = if (subject is Plant) SubjectType.Plant else SubjectType.Propagation
+    /** Stable key for picking a row: a plant and a propagation may have the same id. */
+    val choiceKey = "${type.name}:$id"
 
     private val names = with(subject) {
         val botanical = listOf(genus, species, cultivar, nameNote).any { !it.isNullOrBlank() }
@@ -66,6 +68,17 @@ class PhotoDestination internal constructor(val subject: Subject, private val nu
  * `PhotoDestinations`. A record that can't be read is left out of the choices, as it is on the lists.
  */
 class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
+    /** Restore the row picked on this screen, but never silently substitute another kind or a hidden row. */
+    fun selected(key: String?, shown: List<PhotoDestination>): PhotoDestination? {
+        if (key == null) return null
+        // A screen saved by an earlier version has only the id. Accept it only if unambiguous in the whole collection.
+        return if (':' in key) shown.firstOrNull { it.choiceKey == key }
+        else all.singleOrNull { it.id == key }?.takeIf { it in shown }
+    }
+
+    /** The subject named by the result of adding photos. */
+    fun find(type: SubjectType, id: String) = all.firstOrNull { it.type == type && it.id == id }
+
     /** Every word has to appear in one of the names or start the number. */
     fun search(text: String): List<PhotoDestination> {
         val words = SearchText.words(text)

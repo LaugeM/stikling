@@ -41,11 +41,25 @@ class PlantPage internal constructor(
     val choices: CareChoices,
     val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
     private val isCrossParent: Boolean = false,
-    private val hasStoredRelatives: Boolean = false,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
-        propagations.isNotEmpty() || isCrossParent || hasStoredRelatives
+        propagations.isNotEmpty() || isCrossParent
+
+    /** Web PlantLineage.LastTaken: count the actual cuttings, not their batches. A split is already counted in its own batch. */
+    fun lastTaken(today: LocalDate): LastTaken? {
+        var latest: LocalDate? = null
+        var inLastYear = 0
+        for (batch in propagations) {
+            if (batch.propagation.type == PropagationType.Seed) continue
+            val day = batch.started ?: continue
+            if (latest == null || day > latest) latest = day
+            if (day.daysUntil(today) < 365) inLastYear += batch.propagation.startedCount
+        }
+        return latest?.let { LastTaken(it, inLastYear) }
+    }
+
+    data class LastTaken(val on: LocalDate, val inLastYear: Int)
 
     // The diary orders entries by their display time. A backdated entry still has its original creation time.
     private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
@@ -95,6 +109,9 @@ sealed interface DiaryEntry {
 
 data class DiaryVersion(val day: LocalDate?, val text: String?)
 
+enum class DiaryLinkKind { Plant, Propagation, PestCase }
+data class DiaryLink(val kind: DiaryLinkKind, val id: String)
+
 /** A note, a photo, or another entry with something of its own, such as a measurement. */
 data class DiaryNote(
     override val id: String,
@@ -114,6 +131,7 @@ data class DiaryNote(
     val cameBack: Boolean = false,
     /** The mentions as they are stored, for a correction to keep with the text. */
     val mentions: List<JsonObject> = emptyList(),
+    val link: DiaryLink? = null,
 ) : DiaryEntry {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && correctableEntry(kind, event)
@@ -186,8 +204,8 @@ private class ListedOnce(private val all: RecordStore) : RecordStore by all {
 private suspend fun PlantReader.read(
     all: RecordStore, id: String, language: String, person: String?, role: CollectionRole, today: LocalDate,
 ): PlantPage? {
-    val rows = load(language).rows
-    val row = rows.firstOrNull { it.plant.id == id } ?: loadOne(id) ?: return null
+    val rows = profileRows(language)
+    val row = rows.firstOrNull { it.plant.id == id } ?: return null
     val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.isDeleted() }
     val fields = stored.first { it.key.id == id }.data
     fun link(name: String) = guid(fields.text(name))
@@ -200,12 +218,13 @@ private suspend fun PlantReader.read(
         waterInOuterPot = (fields.webField("waterInOuterPot") as? JsonPrimitive)?.booleanOrNull == true,
         innerPotId = link("innerPotId"), outerPotId = link("outerPotId"),
     )
-    val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
+    val liveCases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }
+    val cases = liveCases.filter { PestService.covers(it, plant, places) }
     val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
     val ownNames = careNames(reader)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language))
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet())
     return PlantPage(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -221,11 +240,6 @@ private suspend fun PlantReader.read(
         parent = plant("parentPlantId"),
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
         pottedWith = plant("pottedWithPlantId"),
-        // The ordinary plant list excludes other people's plants. Only the presence of the family link
-        // uses the set of non-deleted plants instead, just like PlantLineage on the web.
-        hasStoredRelatives = children.isNotEmpty() || link("parentPlantId")?.let { parentId ->
-            stored.any { it.key.id == parentId }
-        } == true,
         isCrossParent = all.mentioning(space, RecordKinds.crosses.name, id).any { cross ->
             !cross.data.isDeleted() && (guid(cross.data.text("podParentPlantId")) == id ||
                 guid(cross.data.text("pollenParentPlantId")) == id)
@@ -295,6 +309,7 @@ suspend fun PlantReader.correction(
 
 private suspend fun PlantReader.diary(
     all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
+    liveCases: Set<String>,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -325,7 +340,7 @@ private suspend fun PlantReader.diary(
             unreadable++
             continue
         }
-        val entry = readEntry(record.key.id, data, at, pictures, allowed(record), zone, measures[record.key.id].orEmpty()) ?: continue
+        val entry = readEntry(record.key.id, data, at, pictures, allowed(record), zone, measures[record.key.id].orEmpty(), liveCases) ?: continue
         if (entry is DiaryLine && entry.repeats(careWritten, timestamp(data.text("createdAt"), zone))) continue
         add(at.toLocalDateTime(zone).date, entry)
     }
@@ -373,7 +388,7 @@ internal fun storedMentions(data: JsonObject) = (data["mentions"] as? JsonArray)
 /** A [DiaryNote] or a [DiaryLine], or null when nothing is left to show. */
 private fun readEntry(
     id: String, data: JsonObject, at: Instant, pictures: Map<String, PlantPicture>, canChange: Boolean, zone: TimeZone,
-    measures: List<EntryMeasure>,
+    measures: List<EntryMeasure>, liveCases: Set<String> = emptySet(),
 ): Any? {
     val kindName = data.text("kind") ?: "Created"
     val kind = TimelineKind.entries.firstOrNull { it.name.equals(kindName, true) }
@@ -399,7 +414,22 @@ private fun readEntry(
         cameBack = kind == TimelineKind.Note &&
             data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null,
         mentions = storedMentions(data),
+        link = data.diaryLink(liveCases),
     )
+}
+
+/** Timeline.razor gives an existing pest case precedence; it follows a related id even if the source is gone. */
+private fun JsonObject.diaryLink(liveCases: Set<String>): DiaryLink? {
+    guid(text("pestCaseId"))?.takeIf(liveCases::contains)?.let { return DiaryLink(DiaryLinkKind.PestCase, it) }
+    val id = guid(text("relatedId")) ?: return null
+    val kind = when (webChoice("relatedType", SubjectType.entries)) {
+        SubjectType.Plant -> DiaryLinkKind.Plant
+        SubjectType.Propagation -> DiaryLinkKind.Propagation
+        // Older entries can have a related id with no type; the web opens a propagation for these.
+        null -> if (webField("relatedType").let { it == null || it == JsonNull }) DiaryLinkKind.Propagation else return null
+        else -> return null
+    }
+    return DiaryLink(kind, id)
 }
 
 /** Repotting and pruning also write a line in the history. The care entry already says it, with more. */
@@ -408,4 +438,16 @@ private fun DiaryLine.repeats(care: List<Pair<Instant, String?>>, created: Insta
     val first = (line["args"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return false
     val name = first.text("text") ?: first.text("enum")?.substringAfter('.')
     return created != null && care.any { (at, what) -> what == name && (at - created).absoluteValue <= 5.seconds }
+}
+
+/** Mixed selections start with ordinary watering. Show the longest food wait across all selected plants. */
+suspend fun PlantReader.batchCare(rows: List<PlantRow>, places: Places, language: String): Pair<WateringForm, CareChoices> {
+    val reader = RecordReader(zone)
+    val pots = typed(RecordKinds.pots) { reader.decode<Pot>(it) }.associateBy { it.id }
+    val forms = rows.map { WateringForms.of(it.plant, pots) }.distinct()
+    val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }
+        .filter { case -> rows.any { PestService.covers(case, it.plant, places) } }
+    val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
+    return (forms.singleOrNull() ?: WateringForm.TopWatered) to
+        careChoices(reader, language, cases.map { it.id }.toSet(), treatments)
 }

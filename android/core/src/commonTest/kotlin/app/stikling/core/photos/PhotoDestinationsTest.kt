@@ -1,9 +1,11 @@
 package app.stikling.core.photos
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.TodayStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -14,6 +16,27 @@ class PhotoDestinationsTest {
     private suspend fun load(collection: JsonObject): PhotoDestinations {
         val store = TodayStore(collection)
         return PhotoDestinations.load(store, store.space, vectorZone, "en")
+    }
+
+    @Test
+    fun matchingPlantAndCuttingIdsAreDifferentRowsAfterRestoringAndFiltering() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val collection = wireJson.parseToJsonElement(
+            """{"plants":[{"id":"$id","nickname":"Fern"}],"propagations":[{"id":"$id","nickname":"Jar"}]}""",
+        ) as JsonObject
+        val rows = load(collection)
+        val keys = rows.all.associate { it.type to it.choiceKey }
+        assertEquals(2, keys.values.toSet().size)
+        val saved = keys.getValue(SubjectType.Propagation)
+        val restored = load(collection)
+        assertEquals("Jar", restored.selected(saved, restored.all)?.subject?.nickname)
+        assertNull(restored.selected(saved, restored.search("Fern")))
+        assertNull(restored.selected(id, restored.search("Fern"))) // Old ambiguous choice, even with one row visible.
+        assertEquals("Fern", restored.find(SubjectType.Plant, id)?.subject?.nickname)
+        assertEquals("Jar", restored.find(SubjectType.Propagation, id)?.subject?.nickname)
+        val one = load(JsonObject(collection - "propagations"))
+        assertEquals("Fern", one.selected(id, one.all)?.subject?.nickname)
+        assertNull(one.selected(saved, one.all))
     }
 
     @Test

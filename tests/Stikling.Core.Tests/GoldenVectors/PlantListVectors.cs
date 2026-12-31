@@ -19,7 +19,8 @@ public partial class GoldenVectors
             },
             plants = new object[]
             {
-                new { id = Id(1), nickname = "Alice", genus = "Hoya", cultivar = "Bella", tags = new[] { "red" },
+                new { id = Id(1), nickname = "Alice", genus = "Hoya", cultivar = "Bella", tags = new[] { "red", "small" },
+                    light = "Low", likesLight = "BrightIndirect", goodMonths = new Dictionary<string, int[]> { ["Cuttings"] = [2, 7] },
                     nameNote = "EPC 123", collectionNumber = "117a", placeId = Id(22), quarantinedSince = Today },
                 new { id = Id(2), genus = "Monstera", species = "deliciosa", cultivar = "Thai Constellation",
                     favourite = true, placeId = Id(20), dormantSince = Today },
@@ -63,6 +64,16 @@ public partial class GoldenVectors
         Query(search: "117A");
         Query(search: "17a");
         Query(search: "hoya green");
+        void Narrow(string[] tags, LightLevel? lightAt = null, GoodMonthKind? goodFor = null, LikesFilter? likes = null)
+        {
+            queries.Add(new { tags, lightAt, goodFor, likes });
+            var filter = new PlantFilter(Tags: tags, LightAt: lightAt, GoodFor: goodFor, Month: 2, Likes: likes);
+            results.Add(filter.Apply(plants).Select(p => p.Id).ToArray());
+        }
+        Narrow(["RED", "small"], LightLevel.Low, GoodMonthKind.Cuttings, LikesFilter.DarkerThanItLikes);
+        Narrow(["red", "green"]);
+        Narrow([], LightLevel.Medium);
+        Narrow([], goodFor: GoodMonthKind.Pruning);
         var original = new Case("Collection with a merged spot", new { collection, queries }, results);
         var edgePlaces = new object[]
         {
@@ -115,5 +126,34 @@ public partial class GoldenVectors
         Query(status: StatusFilter.Gone, room: Id(20), goneAs: PlantStatus.Sold);
         var locations = new Case("A deleted room, no place and intersecting filters", new { collection = edgeCollection, queries }, results);
         Check("plant-list.json", "PlantFilter in name order, one list of ids per query.", [original, names, locations]);
+    }
+
+    [Fact]
+    public void ColdNightFile()
+    {
+        var collection = new
+        {
+            places = new object[]
+            {
+                new { id = Id(20), name = "Garden", outdoors = true },
+                new { id = Id(21), name = "Shelf", roomId = Id(20) },
+                new { id = Id(22), name = "Hall" }
+            },
+            plants = new object[]
+            {
+                new { id = Id(1), nickname = "Aloe", lowestTemperature = 9, placeId = Id(21) },
+                new { id = Id(2), nickname = "Rose", lowestTemperature = 5, placeId = Id(20) },
+                new { id = Id(3), nickname = "Fig", lowestTemperature = 12, placeId = Id(22) },
+                new { id = Id(4), nickname = "Mint", lowestTemperature = 6.5m },
+                new { id = Id(5), nickname = "Lost", lowestTemperature = 11, status = "Sold" },
+                new { id = Id(6), nickname = "Fern" },
+                new { id = Id(7), nickname = "Basil", lowestTemperature = 10, placeId = Id(20) }
+            }
+        };
+        var plants = Read<Plant[]>(Json(collection.plants));
+        var places = new Places(Read<Place[]>(Json(collection.places)));
+        var groups = ColdNight.Mind(plants, places, 5).Select(g => g.Plants.Select(p => p.Id).ToArray()).ToArray();
+        Check("cold-night.json", "ColdNight.Mind and Unknown at five degrees Celsius.",
+            [new Case("Outdoor spots, rooms and no room", collection, new { groups, unknown = ColdNight.Unknown(plants) })]);
     }
 }

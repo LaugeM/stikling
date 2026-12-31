@@ -75,6 +75,12 @@
     <string name="plant_form_about_help">Til det der altid gælder for planten, som hvordan den vil vandes. Noter med dato hører til i historikken.</string>
     <string name="plant_form_more">Flere detaljer</string>
     <string name="plant_form_light_stands">Lys hvor den står</string>
+    <string name="plant_form_light_check_says">Lystjekket for %1$s siger: %2$s.</string>
+    <string name="plant_form_light_check_use">Brug det</string>
+    <string name="plant_form_light_check_not_sure">I tvivl? Svar på tre spørgsmål om stedet</string>
+    <string name="plant_form_distance_under_three_ft">Under 3 fod</string>
+    <string name="plant_form_distance_three_to_six_ft">3 til 6 fod</string>
+    <string name="plant_form_distance_over_six_ft">Over 6 fod</string>
     <string name="plant_form_likes">Hvad den kan lide</string>
     <string name="plant_form_likes_light">Lys den kan lide</string>
     <string name="plant_form_water">Vand</string>

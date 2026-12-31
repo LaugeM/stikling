@@ -83,12 +83,13 @@ internal fun orderText(): OrderText {
 @Composable
 internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit, backLabel: Int = R.string.back) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var pages by rememberSaveable(active.space.id) { mutableStateOf(emptyList<String>()) }
     var spending by rememberSaveable(active.space.id) { mutableStateOf(false) }
+    var spendingYear by rememberSaveable(active.space.id, active.personId) { mutableStateOf<Int?>(null) }
     val place = rememberLazyGridState()
     GuardFormPlace(FormPlace.More)
     if (pages.isEmpty() && spending) {
-        SpendingScreen(collection, active, open = { pages = listOf(it) }) { spending = false }
+        SpendingScreen(collection, active, spendingYear, { spendingYear = it }, open = { pages = listOf(it) }) { spending = false }
     }
     if (pages.isEmpty() && !spending) {
         val model = ordersModel(app, active, collection.revision)

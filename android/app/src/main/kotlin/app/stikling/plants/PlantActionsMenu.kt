@@ -89,6 +89,9 @@ private fun PlantPrintLabelRow(doing: PlantDoing) {
 internal fun PlantReaderMenuRows(doing: PlantDoing) {
     Item(R.drawable.ic_note, R.string.publish_share, null) { doing.open("share") }
     PlantPrintLabelRow(doing)
+    Item(R.drawable.ic_note, R.string.plant_describe_menu, stringResource(R.string.plant_describe_menu_hint)) {
+        doing.open("describe")
+    }
     doing.links.story?.let { story ->
         Item(R.drawable.ic_note, R.string.plant_story_menu_title, stringResource(R.string.plant_story_menu_hint)) {
             doing.close()

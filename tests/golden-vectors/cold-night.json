@@ -1,0 +1,82 @@
+{
+  "description": "ColdNight.Mind and Unknown at five degrees Celsius.",
+  "cases": [
+    {
+      "name": "Outdoor spots, rooms and no room",
+      "input": {
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "name": "Garden",
+            "outdoors": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000020"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Hall"
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Aloe",
+            "lowestTemperature": 9,
+            "placeId": "abcdef00-1234-4567-89ab-000000000021"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Rose",
+            "lowestTemperature": 5,
+            "placeId": "abcdef00-1234-4567-89ab-000000000020"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Fig",
+            "lowestTemperature": 12,
+            "placeId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Mint",
+            "lowestTemperature": 6.5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Lost",
+            "lowestTemperature": 11,
+            "status": "Sold"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Basil",
+            "lowestTemperature": 10,
+            "placeId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          [
+            "abcdef00-1234-4567-89ab-000000000007",
+            "abcdef00-1234-4567-89ab-000000000001"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000003"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000004"
+          ]
+        ],
+        "unknown": 1
+      }
+    }
+  ]
+}

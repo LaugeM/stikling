@@ -10,6 +10,11 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantDeparture
+import app.stikling.core.plants.PlantDescribeFacts
+import app.stikling.core.plants.PlantReader
+import app.stikling.core.plants.describe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
@@ -98,6 +103,10 @@ internal class PlantPageViewModel(
 
     override val question = FormQuestion()
 
+    override suspend fun describe() = withContext(Dispatchers.IO) {
+        PlantReader(app.records.open(), active.space, observedZone).describe(plantId, language)
+    }
+
     override fun retry() = refresh()
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
@@ -124,6 +133,7 @@ internal class PlantPageViewModel(
 
 /** What the page can ask for. */
 internal interface PlantPageActions {
+    suspend fun describe(): PlantDescribeFacts? = null
     fun retry()
     fun messageSeen()
     fun water(kind: CareKind)

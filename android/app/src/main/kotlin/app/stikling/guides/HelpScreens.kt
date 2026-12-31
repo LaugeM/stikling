@@ -64,8 +64,8 @@ internal class HelpActions(
 private const val FirstHits = 12
 
 @Composable
-internal fun HelpScreen(backLabel: String, back: () -> Unit, actions: HelpActions) {
-    var query by rememberSaveable { mutableStateOf("") }
+internal fun HelpScreen(backLabel: String, back: () -> Unit, actions: HelpActions, initialQuery: String = "") {
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var all by rememberSaveable { mutableStateOf(false) }
     val top = @Composable {
         BackButton(backLabel, back)

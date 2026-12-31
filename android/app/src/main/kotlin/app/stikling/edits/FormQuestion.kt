@@ -66,6 +66,18 @@ internal class FormQuestion {
         answers = answers.pick(conflict, choice)
     }
 
+    /** New input supersedes a version choice for that unit only. The next locked save asks about its current values. */
+    fun reconsider(units: Set<String>) {
+        if (answers.picks.keys.any { it in units }) answers = answers.copy(picks = answers.picks - units)
+        val current = question as? EditQuestion.Newer ?: return
+        val stillShown = current.conflicts.filterNot { it.unit.name in units }
+        if (stillShown.size == current.conflicts.size) return
+        if (stillShown.isEmpty()) hide() else {
+            question = current.copy(conflicts = stillShown)
+            skipped -= units
+        }
+    }
+
     fun bringBack() {
         answers = answers.copy(bringBack = true)
     }

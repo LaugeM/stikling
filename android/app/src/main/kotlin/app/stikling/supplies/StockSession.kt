@@ -141,7 +141,7 @@ internal class StockSession(
 
     /** Ticks off a line. One that another device has ticked off or removed since is left as it is. */
     suspend fun tick(line: ShoppingLine) = write {
-        listOfNotNull(shelf().toBuy.firstOrNull { it.id == line.id }?.let(actions()::tick))
+        listOfNotNull(shelf().pending(line)?.let(actions()::tick))
     }
 
     /**
@@ -159,7 +159,7 @@ internal class StockSession(
     }
 
     suspend fun remove(line: ShoppingLine) = write {
-        shelf().toBuy.firstOrNull { it.id == line.id }?.let(actions()::remove).orEmpty()
+        shelf().pending(line)?.let(actions()::remove).orEmpty()
     }
 
     /** The first new record gets the id [first], when there is one. */

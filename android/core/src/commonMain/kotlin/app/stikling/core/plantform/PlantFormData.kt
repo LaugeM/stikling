@@ -16,6 +16,10 @@ import app.stikling.core.propagations.PotChoice
 import app.stikling.core.propagations.FeedChoice
 import app.stikling.core.propagations.potChoice
 import app.stikling.core.propagations.soilMixRecipe
+import app.stikling.core.rooms.LightChecks
+import app.stikling.core.rooms.LightGuess
+import app.stikling.core.rooms.lightCheckFields
+import app.stikling.core.rooms.PlaceDetails
 import app.stikling.core.rooms.Room
 import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.settings.SettingsReader
@@ -76,6 +80,9 @@ data class PlantFormSettings(
     val potUpWarnCm: String = "5",
 )
 
+/** The place the light questions will edit, its own answers and the guess offered to the plant (possibly its room's). */
+data class PlantLightOffer(val id: String, val name: String, val opened: JsonObject, val guess: LightGuess?)
+
 /**
  * The records the form works with, read together. The form offers what is in them, and a save reads them again under the
  * lock the pulls take. A record that can't be read is left out of what is offered.
@@ -106,6 +113,27 @@ class PlantFormRecords internal constructor(
     private fun readPlaces(rows: List<RawRecord>) = read<Place>(rows, keepMerges = true)
 
     val places by lazy { Places(readPlaces(raw(RecordKinds.places))) }
+
+    /** Like the web's LightCheckOffer and Places.Named: a typed name can already be in use. A lookup never creates a place. */
+    fun lightOffer(draft: PlantFormDraft): PlantLightOffer? {
+        fun namedSpot(room: Place, name: String?) = if (name == null) room else
+            places.spotsIn(room.id).firstOrNull { PlaceFormWrites.sameName(it.name, name) }
+        val place = if (draft.newRoom != null) {
+            val text = formPlace(draft.newRoom) ?: return null
+            val room = places.currentRooms.firstOrNull { PlaceFormWrites.sameName(it.name, text.substringBefore(" / ")) } ?: return null
+            namedSpot(room, text.substringAfter(" / ", "").ifEmpty { null })
+        } else {
+            val picked = places.find(draft.placeId) ?: return null
+            if (draft.newSpot == null) picked else namedSpot(picked, formPlace(draft.newSpot))
+        } ?: return null
+        val room = places.find(place.roomId)
+        if ((room ?: place).leftOn != null) return null
+        fun answers(id: String) = raw(RecordKinds.places).firstOrNull { it.key.id == id }?.data
+        val opened = answers(place.id)?.let(::lightCheckFields) ?: return null
+        return PlantLightOffer(place.id, places.nameOf(place.id) ?: place.name, opened,
+            LightChecks.of(PlaceDetails.of(opened), room?.let { answers(it.id) }?.let(PlaceDetails::of))?.first)
+    }
+
     internal val pots by lazy {
         live(RecordKinds.pots).map { (id, data) ->
             fun flag(name: String) = (data.webField(name) as? JsonPrimitive)?.booleanOrNull == true

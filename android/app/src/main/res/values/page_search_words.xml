@@ -27,6 +27,8 @@
     <string name="search_words_shelf" translatable="false">shelf, shelves, shelving, shelf photo, photo of the shelf hylde, hylder, reol, billede af hylden, hyldebillede</string>
     <string name="search_words_moving_house" translatable="false">moving, moving house, move, new home, relocate plants flytning, flytte, flyttet, nyt hjem, ny bolig, nye rum</string>
     <string name="search_words_supplies" translatable="false">supplies, all supplies, inventory, stock overview, things udstyr, alt udstyr, grej, ting, beholdning, lageroversigt</string>
+    <string name="search_words_shopping_list" translatable="false">shopping list, shopping, buy, to buy, cart indkøbsliste, indkøb, købe, handle, skal købes, mangler</string>
+    <string name="search_words_stock" translatable="false">stock, stock count, quantity, amount left, inventory lager, lagerbeholdning, beholdning, antal, tilbage, brugt op, løbet tør</string>
     <string name="search_words_orders" translatable="false">orders, order, buy online, purchase, pending order bestillinger, bestilling, ordre, køb online, webshop, på vej, pakke, levering</string>
     <string name="search_words_sellers" translatable="false">sellers, shops, stores, nurseries, where to buy sælgere, butikker, planteskoler, havecentre, forhandlere, webshops</string>
     <string name="search_words_money" translatable="false">money, costs, expenses, spending, price, budget penge, udgifter, forbrug, priser, hvad det koster, budget</string>

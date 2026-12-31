@@ -102,14 +102,14 @@ class RoundScreenTest {
         app.onNodeWithText("Watered").assertIsDisplayed()
     }
 
-    private fun checkBackButtons(fromMap: Boolean, name: String?, label: String, description: String) {
-        val state = mutableStateOf<RoundUi>(going("a", 0).copy(mapBackName = name))
+    private fun checkBackButtons(origin: RoomRoundOrigin, name: String?, label: String, description: String) {
+        val state = mutableStateOf<RoundUi>(going("a", 0).copy(backPlaceName = name))
         var closes = 0
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
                     val shown by state
-                    RoundScreen(shown, actions, onClose = { closes++ }, fromMap = fromMap)
+                    RoundScreen(shown, actions, onClose = { closes++ }, origin = origin)
                 }
             }
         }
@@ -124,35 +124,39 @@ class RoundScreenTest {
         assertEquals(2, closes)
         app.runOnIdle {
             state.value = RoundUi.Done(
-                "Done", emptyList(), null, null, null, false, null, mapBackName = name,
+                "Done", emptyList(), null, null, null, false, null, backPlaceName = name,
             )
         }
         app.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         app.onNodeWithText(description).performScrollTo().performClick()
         assertEquals(3, closes)
-        if (fromMap) {
+        if (origin != RoomRoundOrigin.Other) {
             app.onNodeWithText("Today").assertDoesNotExist()
             app.onNodeWithText("I dag").assertDoesNotExist()
         }
     }
 
     @Test fun wholeRoomMapRoundNamesTheRoomOnEveryBackButton() {
-        checkBackButtons(true, "Kitchen", "Kitchen", "Back to Kitchen")
+        checkBackButtons(RoomRoundOrigin.Map, "Kitchen", "Kitchen", "Back to Kitchen")
     }
 
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun spotMapRoundNamesTheOriginalSpotInDanishOnEveryBackButton() {
-        checkBackButtons(true, "Køkken / Vindue", "Køkken / Vindue", "Tilbage til Køkken / Vindue")
+        checkBackButtons(RoomRoundOrigin.Map, "Køkken / Vindue", "Køkken / Vindue", "Tilbage til Køkken / Vindue")
+    }
+
+    @Test fun roundStartedOnASpotNamesThePlaceOnEveryBackButton() {
+        checkBackButtons(RoomRoundOrigin.RoomPage, "Hall / Shelf", "Hall / Shelf", "Back to Hall / Shelf")
     }
 
     @Test fun todaysRoundStillSaysTodayOnEveryBackButton() {
-        checkBackButtons(false, null, "Today", "Back to Today")
+        checkBackButtons(RoomRoundOrigin.Other, null, "Today", "Back to Today")
     }
 
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun todaysRoundStillSaysTodayInDanish() {
-        checkBackButtons(false, null, "I dag", "Tilbage til I dag")
+        checkBackButtons(RoomRoundOrigin.Other, null, "I dag", "Tilbage til I dag")
     }
 }
