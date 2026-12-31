@@ -12,6 +12,7 @@ on:
       - '.github/workflows/android.yml'
       - '.github/scripts/compare-apks.py'
       - 'tools/phone/emulator_check.py'
+      - 'tools/phone/ScreenReader.java'
   push:
     branches: [main]
     paths:
@@ -24,6 +25,7 @@ on:
       - '.github/workflows/android.yml'
       - '.github/scripts/compare-apks.py'
       - 'tools/phone/emulator_check.py'
+      - 'tools/phone/ScreenReader.java'
 
 permissions:
   contents: read
@@ -141,7 +143,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Opens the app on four emulators at once and goes through its pages with example records. It finds
+  # Opens the app on five emulators at once and goes through its pages with example records. It finds
   # crashes and pages that don't open. How the pages look is in the pictures it uploads.
   emulator:
     needs: emulator-apk
@@ -149,8 +151,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - phone: light-dark
-            parts: english-light danish-dark
+          - phone: light
+            parts: english-light
+          - phone: dark
+            parts: danish-dark
           - phone: large-form
             parts: danish-large-text form
           - phone: side-en
@@ -158,7 +162,6 @@ jobs:
           - phone: side-da-large
             parts: danish-large-text-on-its-side
     runs-on: ubuntu-latest
-    # The longest one takes 24 minutes on an ordinary day.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -236,6 +239,10 @@ jobs:
               dependencyResolutionManagement.repositories.askTheCopyFirst()
           }
           EOF
+      # R8 and lint run at the same time and need more than the 3 GB that suit a laptop
+      - name: Give Gradle more memory
+        shell: bash
+        run: echo 'org.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
       - name: Exclude build folders from Windows Defender
         if: runner.os == 'Windows'
         shell: powershell
@@ -247,7 +254,8 @@ jobs:
               Write-Warning $_
             }
           }
-      # Each try gets a process of its own, since a daemon that failed once fails again within a second.
+      # A daemon that failed once fails again within a second, so each new try gets a new one. The one that
+      # succeeds goes on to build the app.
       # The full log says which address failed and how, which Gradle's own error message leaves out.
       - name: Fetch the Gradle plugins
         working-directory: android
@@ -255,10 +263,11 @@ jobs:
         run: |
           log="$RUNNER_TEMP/fetch.log"
           for attempt in 1 2 3 4 5; do
-            if ./gradlew --no-daemon --no-build-cache --refresh-dependencies --info help > "$log" 2>&1; then
+            if ./gradlew --no-build-cache --refresh-dependencies --info help > "$log" 2>&1; then
               echo "Fetched on try $attempt. Files from Google's copy: $(grep -c 'Downloading https://maven-central' "$log")"
               exit 0
             fi
+            ./gradlew --stop > /dev/null 2>&1 || true
             echo "Try $attempt failed:"
             grep -E "status code|Could not|went wrong|not found|timed out" "$log" | sort -u | head -40 || true
             if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
@@ -272,9 +281,9 @@ jobs:
         shell: bash
         run: |
           if [ "${{ runner.os }}" = "Windows" ]; then
-            ./gradlew --no-build-cache :app:assembleRelease -x lintVitalRelease
+            ./gradlew --parallel --no-build-cache :app:assembleRelease -x lintVitalRelease
           else
-            ./gradlew --no-build-cache :app:assembleRelease
+            ./gradlew --parallel --no-build-cache :app:assembleRelease
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
