@@ -58,6 +58,8 @@ class ExampleTourEntryTest {
     private fun count(n: Int, total: Int = 5) = visible(ui.activity.getString(R.string.tour_count, n, total))
     private fun restartTour(total: Int = 5) {
         ui.openSettings(word(R.string.more), word(R.string.settings))
+        visible(word(R.string.tour_detail))
+        ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
         click(R.string.tour_show)
         count(1, total)
     }
@@ -68,6 +70,8 @@ class ExampleTourEntryTest {
     @After fun close() = runBlocking { app.records.close() }
 
     @Test fun skipKeepsRealExampleAndSettingsReplaysFiveStopsWithoutReplacingMine() {
+        visible(word(R.string.tour_show))
+        ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
         click(R.string.tour_show)
         count(1)
         click(R.string.tour_skip, true)
@@ -148,6 +152,11 @@ class ExampleTourEntryTest {
                     {}, CollectionView(active.space), { _, _ -> }, {}, false, false, {}, loadTourExample = { loads++; OpenedTour(TourRoute.Full) })
             }
         }
+        visible(word(R.string.tour_collection_notice))
+        assertEquals(0, loads)
+        ui.openSettings(word(R.string.more), word(R.string.settings))
+        visible(word(R.string.tour_collection_notice))
+        assertEquals(0, loads)
         click(R.string.tour_show)
         count(1)
         restart.now()
@@ -158,8 +167,10 @@ class ExampleTourEntryTest {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             ui.runOnIdle { owner.value = owner.value.copy(role = role) }
             ui.onNodeWithText(word(R.string.tour_show)).assertDoesNotExist()
+            ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
             ui.openSettings(word(R.string.more), word(R.string.settings))
             ui.onNodeWithText(word(R.string.tour_show)).assertDoesNotExist()
+            ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
             // The navigation item, not the heading of the Today page.
             ui.onNode(hasText(word(R.string.today)) and hasClickAction()).performClick()
         }
