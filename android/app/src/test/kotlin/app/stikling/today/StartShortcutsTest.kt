@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.tour.ColeusFamily

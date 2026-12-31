@@ -23,6 +23,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.tour.TourStop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

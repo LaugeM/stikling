@@ -11,6 +11,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole

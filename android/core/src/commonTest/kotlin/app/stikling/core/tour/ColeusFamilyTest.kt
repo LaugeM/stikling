@@ -10,7 +10,7 @@ import kotlinx.serialization.json.*
 
 class ColeusFamilyTest {
     private val now = Instant.parse("2026-03-30T22:30:00Z")
-    private val zone = TimeZone.of("Europe/Copenhagen")
+    private val zone = TimeZone.of("+02:00")
     private val words = ExampleWords("Mor", "Barn", "Første", "Ny", "prøve", "Glas", "a", "b", "c", "d", "e", "f", "g", "h")
     private fun rows() = ColeusFamily.records(MainSpaces.collection, now, zone, null, words) { 400 to 500 }
 

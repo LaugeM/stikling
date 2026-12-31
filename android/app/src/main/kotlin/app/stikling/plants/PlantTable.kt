@@ -67,7 +67,7 @@ internal class TableCells(
         return when (column) {
             "Watered", "Fed", "Repotted" -> diary.ago(LocalDate.parse(raw), today)
             "Moisture" -> order.measuredOn(row)?.let { "$raw (${diary.ago(it, today)})" } ?: raw
-            "Got", "Added" -> diary.acquired(raw, today) ?: raw
+            "Got", "Added" -> diary.acquired(raw) ?: raw
             "Price" -> diary.number(raw)
             "Origin" -> words.origin(raw)
             "Medium" -> row.medium?.let { words.medium(it) }.orEmpty()
@@ -78,7 +78,7 @@ internal class TableCells(
             "Season" -> words.choice("growingSeason", raw)
             "Status" -> words.text(if (row.status == PlantStatus.Active && row.active) R.string.plants_status_active else statusLabel(row.status))
             else -> when (fields[column]?.kind) {
-                FieldKind.Date -> diary.acquired(raw, today) ?: raw
+                FieldKind.Date -> diary.acquired(raw) ?: raw
                 FieldKind.Number -> diary.number(raw)
                 FieldKind.Choice -> raw.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
                 else -> raw
