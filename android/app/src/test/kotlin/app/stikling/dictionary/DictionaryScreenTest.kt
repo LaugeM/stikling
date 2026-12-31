@@ -156,6 +156,8 @@ class DictionaryScreenTest {
         openMore("Plant dictionary")
         search("monstera deliciosa")
         tap("dictionary", "Monstera deliciosa")
+        // The native range loads above the note and can move Edit while the test taps it.
+        waitFor("Grows wild in")
         tap("dictionary-name", "Edit")
         waitFor("Save")
         ui.onNode(hasSetTextAction()).performTextReplacement("My revision")
