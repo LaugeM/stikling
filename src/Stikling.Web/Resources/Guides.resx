@@ -360,6 +360,10 @@
     <value>For leaves from begonias, see</value>
     <comment>Guide, taking a cutting: before a link to the guide Begonias.</comment>
   </data>
+  <data name="Cutting_SeeHoyas" xml:space="preserve">
+    <value>For hoya cuttings, see</value>
+    <comment>Guide, taking a cutting: before a link to the guide Hoyas.</comment>
+  </data>
   <data name="Cutting_InApp" xml:space="preserve">
     <value>Mark the propagation Rooting when the first root shows and Rooted when it is ready, and Pot up when it goes into a pot. The days it took are then counted for you.</value>
     <comment>Guide, taking a cutting: how it works in the app. Uses the names of the stages.</comment>
@@ -875,6 +879,10 @@
   <data name="SeeAlso" xml:space="preserve">
     <value>See</value>
     <comment>Guide, pests: before a link to another guide, as in See Checking for pests.</comment>
+  </data>
+  <data name="SeeAlso_StemCuttings" xml:space="preserve">
+    <value>For stem cuttings, see</value>
+    <comment>Plant group guides: before a link to the guide Taking a cutting.</comment>
   </data>
   <data name="TitleCheck" xml:space="preserve">
     <value>Checking for pests</value>
@@ -1837,7 +1845,7 @@
     <comment>Heading in a plant group guide.</comment>
   </data>
   <data name="Aroids_Mix1" xml:space="preserve">
-    <value>An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons. See Mixing soil.</value>
+    <value>An open mix that drains well. The RHS mixes 2 parts orchid compost with 1 part peat-free ericaceous compost for monsteras and philodendrons, and 3 parts peat-free compost with 1 part grit for alocasias. Iowa State uses an ordinary potting mix for philodendrons.</value>
     <comment>Guide, aroids: Mix1.</comment>
   </data>
   <data name="Aroids_Mix2" xml:space="preserve">
@@ -1917,7 +1925,7 @@
     <comment>Guide, aroids: heading WinterTitle.</comment>
   </data>
   <data name="Aroids_New1" xml:space="preserve">
-    <value>Stem cuttings with a node, rooted in water or a mix. See Taking a cutting.</value>
+    <value>Stem cuttings with a node, rooted in water or a mix.</value>
     <comment>Guide, aroids: New1.</comment>
   </data>
   <data name="Aroids_New2" xml:space="preserve">
@@ -2233,7 +2241,7 @@
     <comment>Guide, cacti-and-succulents: heading ForestTitle.</comment>
   </data>
   <data name="Succ_Mix1" xml:space="preserve">
-    <value>A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel. See Mixing soil.</value>
+    <value>A gritty mix: a ready-made cactus compost, or loam-based compost with up to 30% grit. Iowa State uses 1 part potting soil, bark or coir to 2 parts perlite, sand, pumice or gravel.</value>
     <comment>Guide, cacti-and-succulents: Mix1.</comment>
   </data>
   <data name="Succ_Mix2" xml:space="preserve">

@@ -230,6 +230,15 @@
                       "guide": "begonias"
                     }
                   ]
+                },
+                {
+                  "type": "links",
+                  "text": "Læs om stiklinger af hoya i guiden:",
+                  "rows": [
+                    {
+                      "guide": "hoyas"
+                    }
+                  ]
                 }
               ]
             },
@@ -2644,9 +2653,18 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "En åben jordblanding der dræner godt. RHS blander 2 dele orkidéjord med 1 del tørvefri rhododendronjord til monstera og philodendron, og 3 dele tørvefri jord med 1 del grus til alocasia. Iowa State bruger almindelig pottejord til philodendron. Se \"Sådan blander du jord\".",
+                    "En åben jordblanding der dræner godt. RHS blander 2 dele orkidéjord med 1 del tørvefri rhododendronjord til monstera og philodendron, og 3 dele tørvefri jord med 1 del grus til alocasia. Iowa State bruger almindelig pottejord til philodendron.",
                     "En potte der kun er få centimeter større end rodnettet, for en meget større holder sig våd og får rødderne til at rådne. De trives fint med lidt knap plads i potten.",
                     "En tung potte til en stor klatrer eller en stor alocasia, for de bliver tunge foroven."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -2739,10 +2757,19 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "Stiklinger med en knude. De kan slå rødder i vand eller en jordblanding. Se \"Sådan tager du en stikling\".",
+                    "Stiklinger med en knude. De kan slå rødder i vand eller en jordblanding.",
                     "Aflæggere, de små planter ved foden af en stor alocasia eller en busket philodendron, skåret fra med lidt rod og sat i egen potte.",
                     "Stykker af en alocasias jordstængel, sidst på foråret eller først på sommeren.",
                     "De små knolde man finder omkring en alocasias rødder når den ompottes. Mange gartnere starter dem i fugtigt mos eller perlit i en lukket kasse et lunt sted."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Læs om stængelstiklinger i guiden:",
+                  "rows": [
+                    {
+                      "guide": "taking-a-cutting"
+                    }
                   ]
                 }
               ]
@@ -2929,6 +2956,15 @@
               ]
             },
             {
+              "type": "links",
+              "text": "Læs om stængelstiklinger i guiden:",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
+                }
+              ]
+            },
+            {
               "type": "section",
               "title": "Hvile",
               "blocks": [
@@ -3024,6 +3060,15 @@
                 {
                   "type": "text",
                   "text": "En løs jordblanding, fx lige dele fin bark, grus og kokosfibre, eller tørv, bark og groft sand. De fleste skal kun have en lille potte på 7,5 til 12,5 cm."
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -3194,9 +3239,18 @@
                   "type": "list",
                   "numbered": false,
                   "items": [
-                    "En gruset jordblanding: færdig kaktusjord eller lerholdig jord med op til 30 % grus. Iowa State bruger 1 del pottejord, bark eller kokosfibre til 2 dele perlit, sand, pimpsten eller grus. Se \"Sådan blander du jord\".",
+                    "En gruset jordblanding: færdig kaktusjord eller lerholdig jord med op til 30 % grus. Iowa State bruger 1 del pottejord, bark eller kokosfibre til 2 dele perlit, sand, pimpsten eller grus.",
                     "En potte der lige netop er stor nok, med hul i bunden. En lerpotte tørrer hurtigere ud.",
                     "Hold en tornet plante med en strimmel foldet avispapir eller tykke handsker."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -3293,6 +3347,15 @@
                       "text": "Så om foråret i en gruset jordblanding, og dæk kun små frø med sand. Hold det på omkring 21°C, lyst men uden direkte sol, under glas eller i en klar pose. Der kan gå op til et år før frøplanterne er store nok til at komme i potte."
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "type": "links",
+              "text": "Læs om stængelstiklinger i guiden:",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
                 }
               ]
             },
@@ -3716,6 +3779,15 @@
                     "En potte der sidder tæt om rødderne. Hoyaer blomstrer bedre når rødderne fylder potten lidt, og en stor potte holder sig våd. Gå kun én størrelse op, og først når rødderne fylder potten.",
                     "En trådbøjle, et espalier eller en hængepotte."
                   ]
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -3811,6 +3883,15 @@
                       "text": "En let stiklingejord. Mange gartnere bruger perlit, så det er nemt at flytte den over i en potte."
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "type": "links",
+              "text": "Læs om stængelstiklinger i guiden:",
+              "rows": [
+                {
+                  "guide": "taking-a-cutting"
                 }
               ]
             },
@@ -3964,6 +4045,15 @@
                   "items": [
                     "Orkidéjord af bark. Aldrig universaljord eller lerholdig jord, som slår dem ihjel.",
                     "Ompot med et til tre års mellemrum når barken bliver nedbrudt, og mens rødderne har grønne spidser. Klip døde rødder af, sæt planten i samme højde, og begrav ikke de rødder der vokser i luften."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
                   ]
                 }
               ]
@@ -4126,6 +4216,15 @@
                 {
                   "type": "text",
                   "text": "En tørvefri jord der holder på vand og dræner, eller universaljord med omkring 10 % grus. Ompot hvert par år, en eller to størrelser op. Mange gartnere tjekker om der sidder en netprop fra gartneriet i rodnettet på en ny plante."
+                },
+                {
+                  "type": "links",
+                  "text": "Se guiden:",
+                  "rows": [
+                    {
+                      "guide": "mixing-soil"
+                    }
+                  ]
                 }
               ]
             },
@@ -4139,6 +4238,15 @@
                   "items": [
                     "Deling om foråret: skær rodnettet i stykker med flere blade på hver, sæt dem i hver sin potte, og hold dem lunt, i fugtig luft og fugtig jord, til de vokser.",
                     "Forgrenede slags som Ctenanthe: skær lige under et sted hvor stænglen grener sig, og lad stiklingen slå rødder i en tildækket potte."
+                  ]
+                },
+                {
+                  "type": "links",
+                  "text": "Læs om stængelstiklinger i guiden:",
+                  "rows": [
+                    {
+                      "guide": "taking-a-cutting"
+                    }
                   ]
                 }
               ]

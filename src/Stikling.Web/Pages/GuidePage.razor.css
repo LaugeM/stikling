@@ -9,6 +9,11 @@
     max-width: min(44rem, 72ch);
 }
 
+/* A line after the methods, such as a link to another guide, stands clear of the cards */
+.guide-body > .guide-methods + p {
+    margin-top: 0.75rem;
+}
+
 .guide-lead {
     font-size: 1.0625rem;
 }

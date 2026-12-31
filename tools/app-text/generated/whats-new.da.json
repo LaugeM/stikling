@@ -22,6 +22,10 @@
           "text": "Guiderne, Hjælp og denne side er nu i appen, så du kan læse dem uden forbindelse. Du finder dem under Mere."
         },
         {
+          "text": "Guiderne om plantegrupper linker nu til \"Sådan tager du en stikling\" og \"Sådan blander du jord\", hvor de handler om nye planter eller jorden.",
+          "page": "guides"
+        },
+        {
           "text": "Hvis du kun har angivet måneden eller året for en blomstring, viser påmindelsen ikke længere en bestemt dag."
         },
         {

@@ -273,6 +273,9 @@
   <data name="Cutting_LeafBegonias" xml:space="preserve">
     <value>Læs om blade fra begonier i guiden:</value>
   </data>
+  <data name="Cutting_SeeHoyas" xml:space="preserve">
+    <value>Læs om stiklinger af hoya i guiden:</value>
+  </data>
   <data name="Cutting_InApp" xml:space="preserve">
     <value>Sæt stiklingen til Slår rødder, når den første rod viser sig, til Har slået rødder, når den er klar, og til Potte op, når den kommer i en potte. Så tæller appen dagene for dig.</value>
   </data>
@@ -659,6 +662,9 @@
   </data>
   <data name="SeeAlso" xml:space="preserve">
     <value>Se guiden:</value>
+  </data>
+  <data name="SeeAlso_StemCuttings" xml:space="preserve">
+    <value>Læs om stængelstiklinger i guiden:</value>
   </data>
   <data name="TitleCheck" xml:space="preserve">
     <value>Sådan tjekker du for skadedyr</value>
@@ -1381,7 +1387,7 @@
     <value>Hvad du skal se efter</value>
   </data>
   <data name="Aroids_Mix1" xml:space="preserve">
-    <value>En åben jordblanding der dræner godt. RHS blander 2 dele orkidéjord med 1 del tørvefri rhododendronjord til monstera og philodendron, og 3 dele tørvefri jord med 1 del grus til alocasia. Iowa State bruger almindelig pottejord til philodendron. Se "Sådan blander du jord".</value>
+    <value>En åben jordblanding der dræner godt. RHS blander 2 dele orkidéjord med 1 del tørvefri rhododendronjord til monstera og philodendron, og 3 dele tørvefri jord med 1 del grus til alocasia. Iowa State bruger almindelig pottejord til philodendron.</value>
   </data>
   <data name="Aroids_Mix2" xml:space="preserve">
     <value>En potte der kun er få centimeter større end rodnettet, for en meget større holder sig våd og får rødderne til at rådne. De trives fint med lidt knap plads i potten.</value>
@@ -1441,7 +1447,7 @@
     <value>Vinterhvile for alocasia</value>
   </data>
   <data name="Aroids_New1" xml:space="preserve">
-    <value>Stiklinger med en knude. De kan slå rødder i vand eller en jordblanding. Se "Sådan tager du en stikling".</value>
+    <value>Stiklinger med en knude. De kan slå rødder i vand eller en jordblanding.</value>
   </data>
   <data name="Aroids_New2" xml:space="preserve">
     <value>Aflæggere, de små planter ved foden af en stor alocasia eller en busket philodendron, skåret fra med lidt rod og sat i egen potte.</value>
@@ -1678,7 +1684,7 @@
     <value>Skovkaktusser er anderledes</value>
   </data>
   <data name="Succ_Mix1" xml:space="preserve">
-    <value>En gruset jordblanding: færdig kaktusjord eller lerholdig jord med op til 30 % grus. Iowa State bruger 1 del pottejord, bark eller kokosfibre til 2 dele perlit, sand, pimpsten eller grus. Se "Sådan blander du jord".</value>
+    <value>En gruset jordblanding: færdig kaktusjord eller lerholdig jord med op til 30 % grus. Iowa State bruger 1 del pottejord, bark eller kokosfibre til 2 dele perlit, sand, pimpsten eller grus.</value>
   </data>
   <data name="Succ_Mix2" xml:space="preserve">
     <value>En potte der lige netop er stor nok, med hul i bunden. En lerpotte tørrer hurtigere ud.</value>
