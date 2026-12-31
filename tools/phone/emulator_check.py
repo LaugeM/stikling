@@ -264,6 +264,8 @@ class ScreenReader:
 class Emulator:
     # How long the app gets to react to a tap before the screen is read, so it isn't the old screen
     REACTS = 0.8
+    # A page that hasn't changed for this long has loaded, so what isn't on it has to be further down
+    STILL = 1.5
     reader = None
     acted = 0.0
 
@@ -357,14 +359,16 @@ class Emulator:
         start = time.monotonic()
         end = start + 30
         # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
-        if wait > 0:
-            try:
-                self.wait_for(text, whole, seconds=wait)
-            except CheckFailed:
-                pass
-            screen = self.last
-        else:
+        screen = self.screen()
+        still, seen = time.monotonic(), screen
+        while not matching(screen, text, whole):
+            now = time.monotonic()
+            if now >= start + wait or now >= still + self.STILL:
+                break
+            time.sleep(0.2)
             screen = self.screen()
+            if screen != seen:
+                still, seen = time.monotonic(), screen
         while True:
             found = matching(screen, text, whole)
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
@@ -521,7 +525,7 @@ class Walk:
         for page, row, expected in MORE:
             # Back keeps the place on More, and the rows are in order, so the next one is on the screen or further down
             try:
-                found = self.phone.find(self.text[row], whole=True, wait=1)
+                found = self.phone.find(self.text[row], whole=True, wait=0)
             except CheckFailed:
                 # The place can have been lost, so look again from the top
                 self.open_more_at_top()
