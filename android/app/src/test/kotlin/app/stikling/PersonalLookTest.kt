@@ -11,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.test.assertTextContains
@@ -129,12 +130,17 @@ class PersonalLookTest {
             assertEquals(androidx.compose.ui.graphics.Color.White, androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
             Text(key)
         }
-        activity.setContent {
-            StiklingTheme {
-                Sample("page")
-                AlertDialog({}, {}, text = { Sample("dialog") })
+        // A new view is drawn at once. New content in the old one would wait for a dispatcher that every test in the
+        // process shares, since the activity has a recomposer of its own with less motion, and a test before this one
+        // can have left that dispatcher stuck.
+        activity.setContentView(ComposeView(activity).apply {
+            setContent {
+                StiklingTheme {
+                    Sample("page")
+                    AlertDialog({}, {}, text = { Sample("dialog") })
+                }
             }
-        }
+        })
         compose.waitForIdle()
         assertEquals(mapOf("page" to 56f, "dialog" to 56f), values)
         assertEquals(app.resources.configuration.fontScale, activity.resources.configuration.fontScale, 0.001f)

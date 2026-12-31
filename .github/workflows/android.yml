@@ -33,7 +33,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The app's tests take the longest, so two machines run half of them each. The second half is the
+  # quicker one, so the tests of the other modules run there.
   debug:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - half: 1
+            others: ''
+          - half: 2
+            others: ':core:jvmTest :storage:test :storage-contract:jvmTest'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -48,12 +58,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Run the unit tests
         working-directory: android
-        run: ./gradlew --parallel --build-cache -Pstikling.testForks=2 :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest
+        run: ./gradlew --parallel --build-cache -Pstikling.testForks=2 -Pstikling.testHalf=${{ matrix.half }} ${{ matrix.others }} :app:testDebugUnitTest
       # The log names only the first line of an error. The reports have all of it, also one that another test left behind.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-test-reports
+          name: failed-test-reports-${{ matrix.half }}
           path: |
             android/*/build/test-results
             android/*/build/reports

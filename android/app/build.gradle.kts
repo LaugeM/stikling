@@ -1,3 +1,5 @@
+import java.util.zip.CRC32
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
@@ -141,10 +143,23 @@ val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
     .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
 val testForks = providers.gradleProperty("stikling.testForks").map(String::toInt).getOrElse(1)
 
+// CI runs the tests in two halves at once, with -Pstikling.testHalf=1 and 2. A class is in one of them by its name, so
+// a new one is never left out. Without the property all of them run.
+val testHalf = providers.gradleProperty("stikling.testHalf").map(String::toInt).orNull
+require(testHalf in listOf(null, 1, 2)) { "stikling.testHalf is 1 or 2" }
+
 tasks.withType<Test>().configureEach {
+    if (testHalf != null) {
+        inputs.property("testHalf", testHalf)
+        exclude { file ->
+            // A class inside another goes with it
+            val name = file.path.removeSuffix(".class").substringBefore('$')
+            !file.isDirectory && CRC32().apply { update(name.toByteArray()) }.value % 2 != testHalf - 1L
+        }
+    }
     maxParallelForks = testForks
-    // Gradle gives 512 MB, which the whole suite in one fork no longer fits in.
-    maxHeapSize = "1g"
+    // Gradle gives 512 MB. What the tests leave behind adds up in a fork, and one of them ran out at 1 GB.
+    maxHeapSize = "2g"
     inputs.dir(goldenVectors)
         .withPropertyName("goldenVectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
