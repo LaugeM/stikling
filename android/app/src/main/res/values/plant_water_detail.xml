@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_water_detail">Water</string>
+    <string name="plant_water_gets_tap">Gets tap water</string>
+    <string name="plant_water_gets_demineralised">Gets demineralised water</string>
+    <string name="plant_water_gets_rain">Gets rain water</string>
+</resources>

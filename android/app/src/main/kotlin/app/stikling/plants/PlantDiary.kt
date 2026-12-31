@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.R
+import app.stikling.core.shelves.ShelfHistoryRow
+import app.stikling.core.shelves.mergeShelfHistory
+import app.stikling.shelves.HistoryShelfRow
 import app.stikling.displayFormats
 import app.stikling.core.settings.DateStyle
 import app.stikling.largeText
@@ -35,7 +38,7 @@ import kotlinx.datetime.LocalDate
 /** What an entry in the diary can ask for. */
 internal class DiaryActions(
     val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
-    val openLink: (DiaryLink) -> Unit, val selected: HistoryHit? = null,
+    val openLink: (DiaryLink) -> Unit, val selected: HistoryHit? = null, val openShelf: (String) -> Unit = {},
 )
 
 /** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
@@ -70,8 +73,14 @@ private fun Day(
     day: DiaryDay, page: PlantPage, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
     val entries: @Composable () -> Unit = {
-        for (entry in day.entries) key(entry.id) {
-            HistoryTarget(entry.id, actions.selected) { Entry(entry, page, text, name, photos, actions) }
+        val rows = remember(day) { mergeShelfHistory(day.entries, day.shelfPhotos) { it.at } }
+        for (row in rows) when (row) {
+            is ShelfHistoryRow.Written -> key(row.entry.id) {
+                HistoryTarget(row.entry.id, actions.selected) { Entry(row.entry, page, text, name, photos, actions) }
+            }
+            is ShelfHistoryRow.Shelf -> key("shelf:" + row.shot.id) {
+                HistoryShelfRow(row.shot, text, photos, showDay = false, open = actions.openShelf)
+            }
         }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
