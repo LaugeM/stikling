@@ -9,9 +9,9 @@ const n = value => Math.round(value * 100) / 100;
 /**
  * Gives the markup and the box it fills. suits is what shelfSuits says about each level. words.light gives the lines
  * to write over a shelf, words.length a measurement with its unit, and words.name what a part is called. least is the
- * smallest letters that can be read, in centimetres of the drawing.
+ * smallest letters that can be read, in centimetres of the drawing. handles shows that a shelf can be pulled.
  */
-export function drawFront(design, { suits = [], selected = null, words, least = 3.2 }) {
+export function drawFront(design, { suits = [], selected = null, words, least = 3.2, handles = true }) {
     const { inside: { w, h }, outside, legs, material } = design.cabinet;
     // The legs are a part of the height, and the walls share what is left around the inside
     const wall = Math.max(1, (outside.w - w) / 2), W = w + 2 * wall;
@@ -56,10 +56,12 @@ export function drawFront(design, { suits = [], selected = null, words, least = 
         if (level.room >= step * lines.length + 3)
             lines.forEach((value, i) => g += text(X + w / 2, over + (i - (lines.length - 1) / 2) * step, value, i < lines.length - 1 ? "cp-strong" : "cp-soft"));
     }
+    // Room for a finger, which follows the letters since they are as large as the screen needs
+    const reach = Math.max(3, size * 1.1);
     for (const shelf of design.shelves) {
         const y = floor - shelf.z;
-        g += part(shelf.id, "shelf", rect(X, y - 3, w, shelf.thick + 6, "cp-reach") + rect(X, y, w, shelf.thick, `cp-shelf cp-${shelf.kind === "wood" ? "wood" : "clear"}`)
-            + rect(X + w / 2 - 7, y + shelf.thick / 2 - 1.5, 14, 3, "cp-handle", `rx="1.5"`));
+        g += part(shelf.id, "shelf", rect(X, y - reach, w, shelf.thick + reach * 2, "cp-reach") + rect(X, y, w, shelf.thick, `cp-shelf cp-${shelf.kind === "wood" ? "wood" : "clear"}`)
+            + (handles ? rect(X + w / 2 - 7, y + shelf.thick / 2 - 1.5, 14, 3, "cp-handle", `rx="1.5"`) : ""));
     }
     for (const light of design.lights) {
         const { from, to } = lampLine(design, light), upright = light.along === "z", wide = Math.max(1.6, Math.min(4, light.width));

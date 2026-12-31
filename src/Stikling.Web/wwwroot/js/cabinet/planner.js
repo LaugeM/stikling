@@ -43,7 +43,36 @@ export function chooseCabinet(design, model) {
     if (!model)
         return setCabinet(design, { ...design.cabinet, model: null });
     const { cabinet, shelves } = designFrom(model);
-    return setCabinet(shelves.length ? { ...design, shelves } : design, cabinet);
+    if (!shelves.length)
+        return changeSize(design, cabinet);
+    // A lamp over each shelf means the new ones too, and a lamp under a shelf that is gone goes with it
+    const each = design.lights.length > 0 && levels(design).every(id => design.lights.some(light => light.mount === "under" && light.shelf === shelfOver(design, id)));
+    const next = changeSize({ ...design, shelves, lights: each ? [] : design.lights.filter(({ mount, shelf }) => mount !== "under" || shelf === null || shelves.some(({ id }) => id === shelf)) }, cabinet);
+    return each ? lampOnEachShelf({ ...next, lights: design.lights }) : next;
+}
+
+/**
+ * A cabinet of another size. What was put in a place from the list, like a corner, is in that place in the new one too,
+ * and a lamp of any length is made to fit. What someone has moved themselves only comes along when it has to.
+ */
+function changeSize(design, cabinet) {
+    let next = setCabinet(design, cabinet);
+    const isAt = (thing, fields) => ["x", "y", "z"].every(way => fields[way] === undefined || Math.abs(thing[way] - fields[way]) < 0.6);
+    for (const light of design.lights) {
+        const spot = spotOf(design, light);
+        if (spot === null || !isAt(light, spotFields(design, spot, light.length, light.width)))
+            continue;
+        const room = roomAt(design, spot), now = roomAt(next, spot), anyLength = !light.model && LAMPS[light.kind]?.wattsPerCm;
+        next = anyLength && (light.length > now || light.length === longest(room)) && light.length !== longest(now)
+            ? setLampLength(next, light.id, longest(now)) : next;
+        next = putLamp(next, light.id, spot);
+    }
+    for (const fan of design.fans) {
+        const spot = fanSpot(design, fan);
+        if (isAt(fan, fanFields(design, spot, fan.size)))
+            next = putFan(next, fan.id, spot);
+    }
+    return next;
 }
 
 /** New outside measurements. A cabinet with walls of a known thickness keeps them, and the rest follows. */
@@ -51,12 +80,12 @@ export function resize(design, size) {
     const { cabinet } = design, { outside, inside } = cabinet;
     const next = { ...outside, ...size };
     const kept = Object.fromEntries(["w", "d", "h"].map(side => [side, Math.max(5, next[side] - (outside[side] - inside[side]))]));
-    return setCabinet(design, { ...cabinet, model: null, outside: next, inside: kept });
+    return changeSize(design, { ...cabinet, model: null, outside: next, inside: kept });
 }
 
 /** Measurements inside, which count as measured from now on. */
 export const resizeInside = (design, size) =>
-    setCabinet(design, { ...design.cabinet, inside: { ...design.cabinet.inside, ...size }, measured: true });
+    changeSize(design, { ...design.cabinet, inside: { ...design.cabinet.inside, ...size }, measured: true });
 
 // --- Shelves ---
 
@@ -99,14 +128,17 @@ function spotFields(design, spot, length, width) {
     return { mount: "upright", shelf: null, along: "z", x, y, z: Math.max(0, (h - length) / 2), aim: unit([w / 2 - x, d / 2 - y, 0], [0, 1, 0]) };
 }
 
+// The longest ordinary lamp there is room for
+const longest = room => LENGTHS.find(one => one <= room) ?? Math.max(5, Math.floor(room - 2));
+const roomAt = ({ cabinet: { inside } }, spot) => CORNERS.includes(spot) ? inside.h : inside.w;
+
 export function putLamp(design, id, spot) {
     const light = design.lights.find(one => one.id === id);
     return light && spot ? update(design, "light", id, spotFields(design, spot, light.length, light.width)) : design;
 }
 
 export function addLamp(design, spot = "top", more = {}) {
-    const { w, h } = design.cabinet.inside, room = CORNERS.includes(spot) ? h : w;
-    const length = more.length ?? LENGTHS.find(one => one <= room) ?? Math.max(5, Math.floor(room - 2));
+    const length = more.length ?? longest(roomAt(design, spot));
     const lamp = { kind: "bar", length, width: LIGHTS.bar.width, watts: Math.round(length / 3), hours: hoursOf(design), ...more };
     return add(design, "light", { ...lamp, ...spotFields(design, spot, length, lamp.width) });
 }
@@ -227,9 +259,12 @@ function finerCells(cells, columns, rows) {
 /** Where everything can stand, from the highest shelf to the bottom of the cabinet. */
 export const levels = design => [...design.shelves.map(shelf => shelf.id).reverse(), null];
 
+// The shelf a lamp hangs under when it shines on this one, or null for the top
+const shelfOver = (design, id) => design.shelves.find(shelf => shelf.z > floorOf(design, id))?.id ?? null;
+
 /** How much room a pot and its plant have over a shelf, under the lamps that hang there. */
 export function plantRoom(design, id) {
-    const over = design.shelves.find(shelf => shelf.z > floorOf(design, id))?.id ?? null;
+    const over = shelfOver(design, id);
     const lamps = design.lights.filter(light => light.mount === "under" && light.shelf === over).map(light => light.drop + 2);
     return Math.max(0, ceilingOver(design, id) - floorOf(design, id) - Math.max(0, ...lamps));
 }

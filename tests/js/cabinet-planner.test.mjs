@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const at = name => new URL(`../../src/Stikling.Web/wwwroot/js/cabinet/${name}.js`, import.meta.url);
 const { ceilingOver, lampLine, shelfOf, tidyDesign } = await import(at("model"));
 const { readCatalogue } = await import(at("catalogue"));
+const { update } = await import(at("edit"));
 const { check } = await import(at("checks"));
 const { lightField } = await import(at("light"));
 const { fromLink, keep, kept, toLink } = await import(at("share"));
@@ -52,6 +53,31 @@ test("a new outside keeps the walls as thick as they were, and is a cabinet of y
     assert.equal(resizeInside(design, { w: 90 }).cabinet.inside.w, 90);
     const low = resize(design, { h: 90 });
     assert.ok(low.shelves.every(shelf => shelf.z <= low.cabinet.inside.h));
+});
+
+test("lamps and fans keep their places when the size changes", () => {
+    const corners = resize(firstDesign(), { w: 120, h: 110 }), { w } = corners.cabinet.inside;
+    assert.deepEqual(corners.lights.map(light => [spotOf(corners, light), light.length]), [["front-left", 90], ["front-right", 90]]);
+    assert.ok(Math.abs(corners.lights[0].x + corners.lights[1].x - w) < 0.01, "both are as close to their side");
+    assert.equal(corners.fans[0].x, w / 2);
+    const over = resize(lampOnEachShelf(firstDesign()), { w: 40 });
+    assert.ok(over.lights.every(light => light.length === 30 && light.x === over.cabinet.inside.w / 2));
+    assert.ok(resize(over, { w: 130 }).lights.every(light => light.length === 120));
+    // One that was moved by hand stays there
+    const moved = update(firstDesign(), "light", "l1", { x: 12 });
+    assert.equal(resize(moved, { w: 120 }).lights[0].x, 12);
+    // A model has the length it has
+    const model = chooseLamp(firstDesign(), "l1", [...catalogue.lamps.values()].find(lamp => lamp.length > 50).id, catalogue.lamps);
+    assert.equal(resize(model, { h: 60 }).lights[0].length, model.lights[0].length);
+});
+
+test("a cabinet with other shelves has a lamp over each when the first had", () => {
+    for (const model of catalogue.cabinets.values()) {
+        const design = chooseCabinet(lampOnEachShelf(firstDesign()), model), { w } = design.cabinet.inside;
+        assert.equal(design.lights.length, design.shelves.length + 1, model.id);
+        assert.equal(new Set(design.lights.map(light => light.shelf)).size, design.lights.length, model.id);
+        assert.ok(design.lights.every(light => light.length <= w), model.id);
+    }
 });
 
 test("shelves can be added, spread out and moved without passing each other", () => {

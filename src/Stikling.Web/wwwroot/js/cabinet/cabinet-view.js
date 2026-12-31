@@ -120,9 +120,9 @@ export function mount(root, unit = null) {
             void startModel();
     }
 
-    function drawSizes() {
+    function drawSizes(handles = true) {
         const svg = $("front"), active = svg.contains(document.activeElement) ? document.activeElement.dataset.id : null;
-        const what = { suits: design().lights.length ? suits : suits.map(level => ({ ...level, across: [] })), selected, words };
+        const what = { suits: design().lights.length ? suits : suits.map(level => ({ ...level, across: [] })), selected, words, handles };
         let drawing = drawFront(design(), what);
         // The letters are at least 12 pixels, also on a phone
         const { clientWidth, clientHeight } = svg.parentElement, least = 12 * Math.max(drawing.box[2] / clientWidth, drawing.box[3] / clientHeight);
@@ -290,7 +290,7 @@ export function mount(root, unit = null) {
         $("spread").disabled = !shelves.length;
         $("onEachShelf").textContent = text.onEachShelf;
         $("hoursRow").hidden = !lights.length;
-        const hours = clamp(lights[0]?.hours ?? 12, ...HOURS);
+        const hours = clamp(lights[0]?.hours ?? 14, ...HOURS);
         $("hours").value = hours;
         hoursText(hours);
         const { kwhMonth, costMonth } = power(design(), price);
@@ -646,8 +646,14 @@ export function mount(root, unit = null) {
     const note = words => { $("note").textContent = words; clearTimeout(noted); noted = setTimeout(() => $("note").textContent = "", 6000); };
     on($("name"), "change", event => change(tidyDesign({ ...design(), name: event.target.value })));
     on($("copy"), "click", async () => {
+        // The address gets the link too, for whoever can't copy
+        touched = true;
+        const link = toLink(design()).then(packed => `${location.origin}${location.pathname}#${packed}`);
+        void remember();
         try {
-            await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${await toLink(design())}`);
+            // Safari only copies when it is asked at once, and then waits for the text
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": link.then(address => new Blob([address], { type: "text/plain" })) })])
+                .catch(async () => navigator.clipboard.writeText(await link));
             note(text.copied);
         } catch {
             note(text.copyFailed);
@@ -656,9 +662,13 @@ export function mount(root, unit = null) {
     on($("save"), "click", async () => {
         try {
             const { picture } = await import("./cabinet-picture.js"), before = selected;
+            if (look !== "sizes")
+                await startModel();
             selected = null;
             light(false);
             draw();
+            if (look === "sizes")
+                drawSizes(false);
             const { cabinet } = design(), { w, d, h } = cabinet.outside;
             const blob = await picture({
                 root, drawing: look === "sizes" ? front : await model3d.picture(), title: design().name || text.pageTitle,

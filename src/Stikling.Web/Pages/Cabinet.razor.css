@@ -738,6 +738,15 @@
     height: var(--cp-stage);
 }
 
+/* What gets the keyboard, or is opened from the drawing, isn't hidden under the drawing or the menu at the bottom */
+.cp-side ::deep :is(button, input, select, summary, a) {
+    scroll-margin-block: var(--cp-under, 1rem) 6rem;
+}
+
+.cp-side .cp-tabs button {
+    scroll-margin-block: 0;
+}
+
 /* A phone held upright has room for the drawing, the tabs and a panel at the same time. The drawing with sizes is for
    reading and pulling in, so there it is larger and scrolls away. */
 @media (min-height: 40rem) {
