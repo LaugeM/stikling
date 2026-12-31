@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 
 internal class TourControls(
     val stop: TourStop?, val route: TourRoute, val loading: Boolean, val failed: Boolean, val imagesPending: Boolean,
+    val showCollectionNotice: Boolean,
     val show: (TourStop?) -> Unit, val load: ((() -> Unit) -> Unit)?,
 )
 
@@ -49,7 +50,7 @@ internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend
         var failed by remember { mutableStateOf(false) }
         var pending by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        TourControls(stop.takeIf { space != null && space == scopeId }, route, loading, failed, pending, { target ->
+        TourControls(stop.takeIf { space != null && space == scopeId }, route, loading, failed, pending, owner?.collectionId != null, { target ->
             scopeId = space
             stop = target
         }, if (owner == null || !owner.canEdit || open == null) null else { done ->
@@ -85,7 +86,11 @@ internal fun Modifier.tourMark(at: TourStop): Modifier {
 internal fun StartTour(tour: TourControls, start: () -> Unit, settings: Boolean = false) {
     if (tour.load == null) return
     if (settings) app.stikling.settings.SettingsHeading(R.string.tour_about)
-    if (settings && !tour.loading) HelpRow(R.string.tour_show, start, R.string.tour_detail)
+    if (!settings && tour.showCollectionNotice) {
+        Text(stringResource(R.string.tour_collection_notice), color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+    if (settings && !tour.loading) HelpRow(R.string.tour_show, start,
+        if (tour.showCollectionNotice) R.string.tour_collection_notice else R.string.tour_detail)
     else OutlineButton(onClick = start, enabled = !tour.loading, modifier = Modifier.fillMaxWidth(),
         color = if (settings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer) {
         Text(stringResource(if (tour.loading) R.string.tour_loading else R.string.tour_show))

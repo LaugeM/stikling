@@ -58,6 +58,8 @@ class ExampleTourEntryTest {
     private fun count(n: Int, total: Int = 5) = visible(ui.activity.getString(R.string.tour_count, n, total))
     private fun restartTour(total: Int = 5) {
         ui.openSettings(word(R.string.more), word(R.string.settings))
+        visible(word(R.string.tour_detail))
+        ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
         click(R.string.tour_show)
         count(1, total)
     }
@@ -68,6 +70,8 @@ class ExampleTourEntryTest {
     @After fun close() = runBlocking { app.records.close() }
 
     @Test fun skipKeepsRealExampleAndSettingsReplaysFiveStopsWithoutReplacingMine() {
+        visible(word(R.string.tour_show))
+        ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
         click(R.string.tour_show)
         count(1)
         click(R.string.tour_skip, true)
@@ -135,19 +139,41 @@ class ExampleTourEntryTest {
         click(R.string.tour_skip, true)
     }
 
-    @Test fun rolesAndChangingCollectionGuardBothEntrancesAndAColdRestoredStep() {
+    private fun showEditor(restart: Restart, onLoad: () -> Unit): androidx.compose.runtime.MutableState<ActiveRecords> {
         val login = Login("Synthetic")
         val owner = mutableStateOf(ActiveRecords(login, "b313600d-a484-4c36-a372-eed31438eba7",
             "655408e3-68e9-4d34-aeb6-62cc4fccd777", CollectionRole.Editor))
-        var loads = 0
-        val restart = Restart(ui)
         restart.show {
             val active = owner.value
             StiklingTheme {
                 StiklingApp(app.account, TodayUi.FirstRun("Test"), SyncStatus(signedIn = true, localLoaded = true, active = active),
-                    {}, CollectionView(active.space), { _, _ -> }, {}, false, false, {}, loadTourExample = { loads++; OpenedTour(TourRoute.Full) })
+                    {}, CollectionView(active.space), { _, _ -> }, {}, false, false, {}, loadTourExample = { onLoad(); OpenedTour(TourRoute.Full) })
             }
         }
+        return owner
+    }
+
+    @Test @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2f)
+    fun editorCanReadTheNoticeAndStartFromTodayAtTwiceTheTypeSize() {
+        var loads = 0
+        showEditor(Restart(ui)) { loads++ }
+        visible(word(R.string.tour_collection_notice))
+        wraps(R.string.tour_collection_notice)
+        assertEquals(0, loads)
+        click(R.string.tour_show)
+        count(1)
+        assertEquals(1, loads)
+    }
+
+    @Test fun rolesAndChangingCollectionGuardBothEntrancesAndAColdRestoredStep() {
+        var loads = 0
+        val restart = Restart(ui)
+        val owner = showEditor(restart) { loads++ }
+        visible(word(R.string.tour_collection_notice))
+        assertEquals(0, loads)
+        ui.openSettings(word(R.string.more), word(R.string.settings))
+        visible(word(R.string.tour_collection_notice))
+        assertEquals(0, loads)
         click(R.string.tour_show)
         count(1)
         restart.now()
@@ -158,8 +184,10 @@ class ExampleTourEntryTest {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             ui.runOnIdle { owner.value = owner.value.copy(role = role) }
             ui.onNodeWithText(word(R.string.tour_show)).assertDoesNotExist()
+            ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
             ui.openSettings(word(R.string.more), word(R.string.settings))
             ui.onNodeWithText(word(R.string.tour_show)).assertDoesNotExist()
+            ui.onNodeWithText(word(R.string.tour_collection_notice)).assertDoesNotExist()
             // The navigation item, not the heading of the Today page.
             ui.onNode(hasText(word(R.string.today)) and hasClickAction()).performClick()
         }

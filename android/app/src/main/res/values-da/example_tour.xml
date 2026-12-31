@@ -32,6 +32,7 @@
     <string name="tour_add_plant">Tilføj en plante</string>
     <string name="tour_import">Importer et regneark</string>
     <string name="tour_show">Vis mig rundt</string>
+    <string name="tour_collection_notice">Hvis rundvisningen tilføjer eksempelplanter, kan alle med adgang til samlingen se dem.</string>
     <string name="tour_detail">En kort rundvisning med en eksempelplante</string>
     <string name="tour_about">Om</string>
     <string name="tour_done">Færdig</string>
