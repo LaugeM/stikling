@@ -351,10 +351,15 @@ class Walk:
             raise CheckFailed(f"{page}: the app is not on the screen")
 
     def open_more(self):
-        """Opens the list under More, where it was left."""
+        """Opens the list under More from another tab, which starts it at the top."""
         # The tab that is already open keeps its page, so go by another one
         self.tab("today")
         self.tab("more")
+
+    def back_from(self, text):
+        """Goes back from the page that shows [text], so the list it was opened from is where it was left."""
+        self.phone.shell("input keyevent KEYCODE_BACK")
+        self.phone.wait_gone(text)
 
     def open_more_at_top(self):
         self.open_more()
@@ -397,10 +402,8 @@ class Walk:
         self.tab("more")
         self.seen("more", self.text["rooms_title"])
         self.open_more_at_top()
-        for number, (page, row, expected) in enumerate(MORE):
-            # More keeps its place, and the rows are in order, so the next one is on the screen or further down
-            if number:
-                self.open_more()
+        for page, row, expected in MORE:
+            # Back keeps the place on More, and the rows are in order, so the next one is on the screen or further down
             try:
                 found = self.phone.find(self.text[row], whole=True, wait=1)
             except CheckFailed:
@@ -408,14 +411,18 @@ class Walk:
                 self.open_more_at_top()
                 found = self.phone.find(self.text[row], whole=True, wait=0)
             self.phone.tap(found)
-            self.seen(page, self.text.get(expected, expected))
+            shown = self.text.get(expected, expected)
+            self.seen(page, shown)
             if page == "rooms":
+                about = self.text["rooms_more_about"].replace("%1$s", ROOM)
                 self.phone.tap(self.phone.find(ROOM))
-                self.phone.tap(self.phone.wait_for(self.text["rooms_more_about"].replace("%1$s", ROOM))[0])
+                self.phone.tap(self.phone.wait_for(about)[0])
                 self.phone.tap(self.phone.find(self.text["plant_story_spot_history_page_title"]))
                 self.seen("spot-history", self.text["plant_story_spot_history_title"].replace("%1$s", ROOM))
                 self.phone.shell("input keyevent KEYCODE_BACK")
-                self.phone.wait_for(self.text["rooms_more_about"].replace("%1$s", ROOM))
+                self.phone.wait_for(about)
+                self.back_from(about)
+            self.back_from(shown)
 
     def stocktake_tidy_back(self):
         """Uses real Back rather than starting a fresh More tab. The synthetic collection is never edited."""
