@@ -124,12 +124,8 @@
     <value>shelf, shelves, shelving, shelf photo, photo of the shelf</value>
     <comment>Everyday words that find the Shelf page in Search.</comment>
   </data>
-  <data name="LightMap" xml:space="preserve">
-    <value>light map, grow light, lamp height, how high to hang a lamp, shelf light, plant lamp, PPFD, DLI, lux</value>
-    <comment>Everyday words that find the Light map page in Search.</comment>
-  </data>
   <data name="Cabinet" xml:space="preserve">
-    <value>plant cabinet, greenhouse cabinet, glass cabinet, display cabinet, vitrine, indoor greenhouse, shelves, grow light, fan, cabinet planner</value>
+    <value>plant cabinet, greenhouse cabinet, glass cabinet, display cabinet, vitrine, indoor greenhouse, shelves, grow light, plant lamp, lamp height, how high to hang a lamp, PPFD, DLI, lux, fan, cabinet planner</value>
     <comment>Everyday words that find the Plant cabinet page in Search.</comment>
   </data>
   <data name="MovingHouse" xml:space="preserve">

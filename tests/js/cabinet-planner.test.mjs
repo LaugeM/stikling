@@ -7,12 +7,12 @@ const { ceilingOver, lampLine, shelfOf, tidyDesign } = await import(at("model"))
 const { readCatalogue } = await import(at("catalogue"));
 const { update } = await import(at("edit"));
 const { check } = await import(at("checks"));
-const { lightField } = await import(at("light"));
+const { DAY_STARTS, lightAt, lightField } = await import(at("light"));
 const { fromLink, keep, kept, placeOf, toLink } = await import(at("share"));
 const { drawFront } = await import(at("view-front"));
 const {
     BACKS, CORNERS, FAN_SPOTS, FINISHES, LAMPS, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, chooseLamp, fanSpot, finishOf, firstDesign,
-    lampOf, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
+    lampOf, lampOnEachShelf, lampReach, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
     shelfSuits, spotOf, spreadShelves
 } = await import(at("planner"));
 const catalogue = readCatalogue(JSON.parse(readFileSync(new URL("../../src/Stikling.Web/wwwroot/data/cabinets.json", import.meta.url), "utf8")));
@@ -229,6 +229,30 @@ test("a link someone wrote by hand gives a cabinet with everything inside it", a
     assert.ok(read.shelves.every(shelf => shelf.z <= h));
     for (const thing of [...read.lights, ...read.fans])
         assert.ok(thing.x <= w && thing.y <= d && thing.z <= h, thing.id);
+});
+
+test("a lamp says how close each kind of plants must be, and when it is too weak", () => {
+    const design = firstDesign(), id = design.lights[0].id, reach = more => lampReach(update(design, "light", id, more), id);
+    const [low, medium, bright] = reach({ watts: 20, hours: 12 });
+    assert.ok(low > medium && medium > bright && bright >= 5, `${low} ${medium} ${bright}`);
+    assert.deepEqual(reach({ watts: 1, hours: 6 }), [null, null, null, null]);
+    assert.ok(reach({ watts: 20, hours: 16 })[1] > medium);
+    assert.deepEqual(reach({ watts: 1000 }), [Infinity, Infinity, Infinity, Infinity]);
+    // It is about the lamp, so neither a shelf in the way nor the other lamps change it
+    assert.deepEqual(lampReach({ ...design, lights: [design.lights[0]], shelves: design.shelves.map(shelf => ({ ...shelf, kind: "wood" })) }, id), lampReach(design, id));
+    assert.equal(lampReach(design, "none"), null);
+});
+
+test("the light at the distance a lamp is given is enough", () => {
+    for (const design of [firstDesign(), lampsInCorners(firstDesign())]) {
+        const [lamp] = design.lights, alone = { ...design, lights: [lamp] }, field = { ...lightField(alone), shelves: [] }, { from, to, aim } = lampLine(alone, lamp);
+        const day = far => lightAt(field, from.map((value, i) => (value + to[i]) / 2 + aim[i] * far)).day;
+        lampReach(design, lamp.id).forEach((far, i) => {
+            if (far === null || far === Infinity)
+                return;
+            assert.ok(day(far) >= DAY_STARTS[i] && day(far + 1) < DAY_STARTS[i], `${far} cm`);
+        });
+    }
 });
 
 test("lamps with far too many points don't hold the page up", () => {

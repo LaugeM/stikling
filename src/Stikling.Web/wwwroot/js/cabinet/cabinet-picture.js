@@ -1,9 +1,9 @@
 // The cabinet as a picture to keep, send or take to the shop: the drawing, its size, and what each shelf has of room
 // and light. drawing is the SVG on the page, or the drawing in 3D as a file.
 
-import { overlay } from "./lightmap-picture.js";
-
 const FONT = "'Bricolage Grotesque', system-ui, sans-serif";
+// What the stylesheet decides about the drawing, copied to each part of it
+const LOOK = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-size", "font-weight", "text-anchor", "dominant-baseline"];
 const WIDTH = 720, EDGE = 32, TALLEST = 860, ROW = 46;
 
 export async function picture({ root, drawing, title, line, rows, foot }) {
@@ -55,4 +55,21 @@ export async function picture({ root, drawing, title, line, rows, foot }) {
     });
     feet.forEach((words, i) => write(words, EDGE, under + rows.length * ROW + 16 + i * 21, small, color("--pa-muted")));
     return await new Promise((done, failed) => out.toBlob(blob => blob ? done(blob) : failed(new Error("No picture")), "image/png"));
+}
+
+/** An SVG on the page as an image, with the look the stylesheet gives it. */
+async function overlay(svg, width, height) {
+    const copy = svg.cloneNode(true), real = svg.querySelectorAll("*");
+    copy.querySelectorAll("*").forEach((part, i) => {
+        const look = getComputedStyle(real[i]);
+        part.setAttribute("style", LOOK.map(name => `${name}:${look.getPropertyValue(name)}`).join(";") + `;font-family:${FONT.replaceAll("'", "")}`);
+    });
+    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    copy.setAttribute("width", width);
+    copy.setAttribute("height", height);
+    copy.removeAttribute("style");
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await image.decode();
+    return image;
 }

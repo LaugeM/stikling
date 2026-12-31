@@ -699,12 +699,8 @@
     <value>The plant group guides now link to Taking a cutting and Mixing soil where they are about new plants or the mix.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
-  <data name="Dec2026LightMap" xml:space="preserve">
-    <value>A light map shows how far the light from your grow light reaches on a shelf, and how high to hang it. It works for a lamp at the side of a cabinet too, and you can send the map to someone who doesn't use Stikling.</value>
-    <comment>A line in What's new, December 2026.</comment>
-  </data>
-  <data name="Dec2026Cabinet" xml:space="preserve">
-    <value>Draw a plant cabinet with your own sizes, set in shelves, lamps and fans, and see how much light each shelf gets. You can send the cabinet as a link to someone who doesn't use Stikling.</value>
-    <comment>A line in What's new, December 2026.</comment>
+  <data name="Jan2027Cabinet" xml:space="preserve">
+    <value>Draw a plant cabinet with your own sizes, set in shelves, lamps and fans, and see how much light each shelf gets and how close the plants should be to the lamps. You can send the cabinet as a link to someone who doesn't use Stikling.</value>
+    <comment>A line in What's new, January 2027.</comment>
   </data>
 </root>

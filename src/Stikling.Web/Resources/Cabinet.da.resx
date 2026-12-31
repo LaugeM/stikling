@@ -567,14 +567,71 @@
   <data name="How3" xml:space="preserve">
     <value>Modellerne er nævnt så du kan finde din egen. Stikling har ikke noget med producenterne at gøre.</value>
   </data>
-  <data name="LightMapLink" xml:space="preserve">
-    <value>Se én lampe tæt på i Lyskort</value>
+  <data name="Band0" xml:space="preserve">
+    <value>For lidt</value>
+  </data>
+  <data name="Band1" xml:space="preserve">
+    <value>Svagt</value>
+  </data>
+  <data name="Band2" xml:space="preserve">
+    <value>Middel</value>
+  </data>
+  <data name="Band3" xml:space="preserve">
+    <value>Kraftigt</value>
+  </data>
+  <data name="Band4" xml:space="preserve">
+    <value>Meget kraftigt</value>
+  </data>
+  <data name="Light0" xml:space="preserve">
+    <value>for lidt lys</value>
+  </data>
+  <data name="Light1" xml:space="preserve">
+    <value>svagt lys</value>
+  </data>
+  <data name="Light2" xml:space="preserve">
+    <value>middel lys</value>
+  </data>
+  <data name="Light3" xml:space="preserve">
+    <value>kraftigt lys</value>
+  </data>
+  <data name="Light4" xml:space="preserve">
+    <value>meget kraftigt lys</value>
+  </data>
+  <data name="Suits0" xml:space="preserve">
+    <value>Kun hvis planten også får dagslys</value>
+  </data>
+  <data name="Suits1" xml:space="preserve">
+    <value>Grønne stueplanter</value>
+  </data>
+  <data name="Suits2" xml:space="preserve">
+    <value>Stiklinger, grønne og blomstrende stueplanter</value>
+  </data>
+  <data name="Suits3" xml:space="preserve">
+    <value>Sukkulenter, salat og planter i blomst</value>
+  </data>
+  <data name="Suits4" xml:space="preserve">
+    <value>Tomat, chili og krydderurter</value>
+  </data>
+  <data name="HoursADay" xml:space="preserve">
+    <value>{0} timer om dagen</value>
+  </data>
+  <data name="ReachTitle" xml:space="preserve">
+    <value>Hvor tæt på lampen skal bladene være?</value>
+  </data>
+  <data name="ReachUpTo" xml:space="preserve">
+    <value>Op til {0} fra lampen</value>
+  </data>
+  <data name="ReachAll" xml:space="preserve">
+    <value>Også længst væk i skabet</value>
+  </data>
+  <data name="ReachTooWeak" xml:space="preserve">
+    <value>Lampen er for svag</value>
+  </data>
+  <data name="ReachHow" xml:space="preserve">
+    <value>Et groft skøn, lige ud for midten af lampen. Planter ved enderne eller længere ude til siden skal tættere på.</value>
   </data>
   <data name="FromStikling" xml:space="preserve">
     <value>Tegningen er en del af {0}, en gratis app til at holde styr på stueplanter og stiklinger.</value>
-  </data>
-  <data name="LinkFromMap" xml:space="preserve">
-    <value>Tegn hele skabet</value>
   </data>
   <data name="StaticTitle" xml:space="preserve">
     <value>Design et planteskab: hylder, lamper og lys</value>

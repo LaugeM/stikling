@@ -2895,7 +2895,7 @@ a.tag-label:hover {
 }
 
 /* A tool uses the room on a wide screen */
-.static-page:has(.light-map, .cabinet-planner) {
+.static-page:has(.cabinet-planner) {
     max-width: 76rem;
 }
 

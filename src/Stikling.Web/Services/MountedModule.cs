@@ -6,7 +6,7 @@ using Stikling.Core.Text;
 namespace Stikling.Web.Services;
 
 /// <summary>
-/// Runs a page that a script draws and moves, like the light map. The script has a mount function that gets the page's
+/// Runs a page that a script draws and moves, like the plant cabinet planner. The script has a mount function that gets the page's
 /// element and "cm" or "in", and gives back something with a dispose.
 /// </summary>
 public abstract class MountedModule(IJSRuntime js, string path) : JsModule(js, path)

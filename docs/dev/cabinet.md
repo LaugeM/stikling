@@ -22,13 +22,11 @@ These need a browser:
 - `cabinet-picture.js`: the picture people can save. It is only fetched when someone saves one.
 - `cabinet-page.js`: starts the planner on the plain page.
 
-The light map (`lightmap*.js` and `contours.js`) uses the same light in a tool of its own, see [light-map.md](light-map.md).
-
 This is an exception to the rule that rules go in `Stikling.Core`. The planner has to work on a page that is opened from a link without loading the app, the light has to follow a finger while a lamp is dragged, and a drawing in 3D has to read the same design. The tests are `tests/js/cabinet-*.test.mjs`.
 
 ## The page
 
-`Pages/Cabinet.razor` makes the page with all its text and is drawn once. After that the script owns it, and finds the parts by `data-part`. The text the script writes comes from `Cabinet.resx` as JSON in `data-texts`, together with the words for light from `LightMap.resx`, so both tools say the same about the same light.
+`Pages/Cabinet.razor` makes the page with all its text and is drawn once. After that the script owns it, and finds the parts by `data-part`. The text the script writes comes from `Cabinet.resx` as JSON in `data-texts`.
 
 One design has three looks: Model, Sizes and Lifelike. Everything can be changed under the drawing without pulling at anything. In Sizes, shelves and lamps can be pulled too. Without WebGL the page shows Sizes and says why. The light of each shelf is written in a list next to the drawing in all three looks, and the list is read out when it changes. The number on Check only counts what is important, not the good advice. In Lifelike the lamps light the inside of the cabinet, so the drawing changes with them. That light is only for the picture, and the words come from `light.js`.
 
@@ -44,7 +42,9 @@ The last cabinet is kept as a link in localStorage under `stikling-cabinet`, for
 
 ### The plain page
 
-It works as [the light map's](light-map.md#the-plain-page), with `cabinet-page.js`.
+`tools/static-pages/render.cs` renders the page with `Standalone` set, and `.github/scripts/prepare-pages.py` puts it at `/cabinet` and `/da/cabinet` with the script that runs it (`TOOLS`). Someone who already uses Stikling gets the app on the same address, and then `cabinet-page.js` does nothing. The links to the other languages take the cabinet with them.
+
+To try it, publish the app and make the pages as `deploy.yml` does, then serve the folder.
 
 ## A design
 
@@ -81,9 +81,13 @@ It hasn't been compared with a meter in a real cabinet. Do that before the page 
 
 ### From numbers to words
 
-The words are for the light of a whole day, with the same limits as [the light map](light-map.md): `DAY_STARTS` in `light.js`. `LightGuess` in Core is for a reading of daylight, which is a short look at a light that changes, and would call a weak lamp bright.
+The words are for the light of a whole day, because a weak lamp that is on for long can do the same as a strong one. The limits are 3, 6, 11 and 17 mol a day (`DAY_STARTS` in `light.js`), from [Iowa State University Extension](https://yardandgarden.extension.iastate.edu/how-to/growing-indoor-plants-under-supplemental-lights/important-considerations-providing-supplemental-light-indoor-plants), whose table is for plants under lamps. What suits each is from the same place. `LightGuess` in Core is for a reading of daylight, which is a short look at a light that changes, and would call a weak lamp bright.
 
 Growers set the limits higher under lamps. The University of Minnesota gives 50 to 150 for low light, 150 to 250 for medium and 250 to 450 for high. That is why a plant is only said to get too much light when it is two steps above what it likes. One step above is ordinary under lamps.
+
+### How close the leaves should be
+
+Under Lamps the page says how far from a lamp the leaves of four kinds of plants can be, or that the lamp is too weak for them. It is for the picked lamp, or the first one when none is picked. `lampReach` in `planner.js` goes straight out from the middle of the lamp, a centimetre at a time, and finds the furthest place where a day's light is still enough. It counts that lamp alone, with what the walls throw back and without shelves in the way. Leaves are never closer than 5 cm.
 
 ## The numbers and where they are from
 

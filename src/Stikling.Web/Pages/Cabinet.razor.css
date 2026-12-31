@@ -1,5 +1,5 @@
 /* The plant cabinet planner. What cabinet-view.js and view-front.js write has no scope of its own, so it is reached
-   with ::deep. The colors of the light are the ones on the light map. */
+   with ::deep. */
 .cabinet-planner {
     --light-0: #87938a;
     --light-1: #b1b797;
@@ -560,13 +560,30 @@
     display: none;
 }
 
-.cp-to-map {
-    margin: 1rem 0 0;
+.cp-reach .cp-list {
+    margin: 0.5rem 0 0.75rem;
 }
 
-.cp-to-map a {
-    display: inline-block;
-    padding-block: 0.625rem;
+.cabinet-planner ::deep .cp-reach li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+.cabinet-planner ::deep .cp-reach li:last-child {
+    border-bottom: 1px solid var(--pa-border);
+}
+
+.cabinet-planner ::deep .cp-reach li b {
+    display: block;
+    font-weight: 600;
+}
+
+.cabinet-planner ::deep .cp-reach li span span {
+    font-size: 0.875rem;
+    color: var(--pa-muted);
 }
 
 .cp-power {

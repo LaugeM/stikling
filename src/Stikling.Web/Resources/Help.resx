@@ -2116,13 +2116,13 @@
     <value>Open the room or spot and tap &lt;em&gt;Add a grow light&lt;/em&gt; under &lt;em&gt;Grow lights&lt;/em&gt;. Give it a name, pick the room or spot it lights, and write the watts and the hours a day it is on if you like. A light on a room lights its spots too, and a spot's page shows its room's lights marked as the room's. Tap a light to change it or remove it. When a light is added, removed or moved to another place, each plant and cutting standing there gets a line in its history that names it. Changing the name, watts or hours writes nothing. Moving a plant to a place with a different light adds a line to the move, like &lt;em&gt;Now under a grow light&lt;/em&gt;. A plant under a grow light isn't watered by the seasons, and the watts and hours are only a note for you.</value>
     <comment>Answer to "How do I add a grow light?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
-  <data name="LightMapQ" xml:space="preserve">
-    <value>How high should a grow light hang?</value>
-    <comment>Question on the Help page, about the Light map page.</comment>
+  <data name="LampDistanceQ" xml:space="preserve">
+    <value>How close should plants be to a grow light?</value>
+    <comment>Question on the Help page, about the list on the Lamps tab of the Plant cabinet page.</comment>
   </data>
-  <data name="LightMapA1" xml:space="preserve">
-    <value>Open &lt;em&gt;Light map&lt;/em&gt; from &lt;em&gt;More&lt;/em&gt;. Choose the lamp, write its watts and the size of the shelf, and the map shows where on the shelf the light is too little, low, medium, bright or very bright, and what suits each. &lt;em&gt;Best distance&lt;/em&gt; says how high to hang the lamp for each of them. The lamp can also sit at the side, like in the corner of a cabinet. It is a rough guess of the light from the lamp alone, so if you have a light meter, tap &lt;em&gt;I have measured&lt;/em&gt; and the map follows your reading. Nothing is saved on your plants. &lt;em&gt;Copy link&lt;/em&gt; gives a link that opens the same map, also for someone who doesn't use Stikling.</value>
-    <comment>Answer to "How high should a grow light hang?" on the Help page. The words in &lt;em&gt; are on the Light map page and in the menu (LightMap.resx, Layout.resx). Keep the HTML tags where they are.</comment>
+  <data name="LampDistanceA1" xml:space="preserve">
+    <value>Open &lt;em&gt;Plant cabinet&lt;/em&gt; from &lt;em&gt;More&lt;/em&gt; and choose &lt;em&gt;Lamps&lt;/em&gt;. Tap a lamp to choose what kind it is and write its watts, and set how many hours a day it is on. &lt;em&gt;How close should the leaves be?&lt;/em&gt; then says how far from the lamp foliage plants, cuttings, succulents and tomatoes can be and still get enough light, or that the lamp is too weak for them. It is a rough guess for the lamp alone, without daylight, so measure at the leaves if you can. You don't need to have any plants in Stikling.</value>
+    <comment>Answer to "How close should plants be to a grow light?" on the Help page. The words in &lt;em&gt; are on the Plant cabinet page and in the menu (Cabinet.resx, Layout.resx). Keep the HTML tags where they are.</comment>
   </data>
   <data name="WindowDirectionQ" xml:space="preserve">
     <value>Can I say which way the windows face?</value>
@@ -2519,10 +2519,6 @@
   <data name="OpenResults" xml:space="preserve">
     <value>Open Propagation results</value>
     <comment>Button under a Help answer that opens the page it is about.</comment>
-  </data>
-  <data name="OpenLightMap" xml:space="preserve">
-    <value>Open Light map</value>
-    <comment>Button under an answer on the Help page, opening the Light map page.</comment>
   </data>
   <data name="PlantCabinetQ" xml:space="preserve">
     <value>Can I plan a plant cabinet?</value>

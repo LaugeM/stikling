@@ -1,10 +1,10 @@
 // The ready-made choices of the cabinet planner: finishes, places for a lamp or a fan, shelves spread out evenly,
 // and what each shelf suits. Everything here gives a new design or reads one, and nothing knows about the page.
 
-import { ceilingOver, clamp, floorOf, tidyDesign, unit } from "./model.js";
+import { ceilingOver, clamp, floorOf, lampLine, tidyDesign, unit } from "./model.js";
 import { LIGHTS, designFrom, lightKind } from "./catalogue.js";
 import { add, setCabinet, update } from "./edit.js";
-import { bandOf, shelfLight } from "./light.js";
+import { DAY_STARTS, bandOf, lightAt, lightField, shelfLight } from "./light.js";
 
 // What the outside looks like. The material decides what the walls do to the light and to moisture, and the color
 // is only for the drawings.
@@ -256,6 +256,33 @@ function finerCells(cells, columns, rows) {
             return near * (1 - up) + far * up;
         });
     }).flat();
+}
+
+/** Leaves closer to a lamp than this touch it when they grow. */
+const CLOSEST = 5;
+
+/**
+ * How far from a lamp the leaves can be and still get low, medium, bright and very bright light in a day: whole
+ * centimetres straight out from its middle, null when it is too weak for that at any distance, and Infinity when all
+ * the way through the cabinet is close enough. It is for this lamp alone in the empty cabinet, with what the walls
+ * throw back. Without a lamp, or when nobody knows what it gives, there is no answer and this is null.
+ */
+export function lampReach(design, id) {
+    const lamp = design.lights.find(light => light.id === id);
+    if (lamp === undefined)
+        return null;
+    const field = { ...lightField({ ...design, lights: [lamp] }), shelves: [] };
+    if (!field.sources.length)
+        return null;
+    const { from, to, aim } = lampLine(design, lamp), { w, d, h } = design.cabinet.inside, room = [w, d, h];
+    const place = far => from.map((value, i) => (value + to[i]) / 2 + aim[i] * far);
+    const days = [];
+    for (let far = CLOSEST; place(far).every((value, i) => value > -1e-6 && value < room[i] + 1e-6); far++)
+        days.push(lightAt(field, place(far)).day);
+    return DAY_STARTS.map(start => {
+        const last = days.map(day => day >= start).lastIndexOf(true);
+        return last < 0 ? null : last === days.length - 1 ? Infinity : CLOSEST + last;
+    });
 }
 
 /** Where everything can stand, from the highest shelf to the bottom of the cabinet. */

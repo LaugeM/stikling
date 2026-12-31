@@ -752,17 +752,93 @@
     <value>The models are named so you can find your own. Stikling isn't connected to the makers.</value>
     <comment>Part of the explanation.</comment>
   </data>
-  <data name="LightMapLink" xml:space="preserve">
-    <value>See one lamp up close in Light map</value>
-    <comment>Link to the Light map page.</comment>
+  <data name="Band0" xml:space="preserve">
+    <value>Too little</value>
+    <comment>The darkest of the five bands on the map. Short, since it is written on the drawing.</comment>
+  </data>
+  <data name="Band1" xml:space="preserve">
+    <value>Low</value>
+    <comment>The second band on the map.</comment>
+  </data>
+  <data name="Band2" xml:space="preserve">
+    <value>Medium</value>
+    <comment>The third band on the map.</comment>
+  </data>
+  <data name="Band3" xml:space="preserve">
+    <value>Bright</value>
+    <comment>The fourth band on the map.</comment>
+  </data>
+  <data name="Band4" xml:space="preserve">
+    <value>Very bright</value>
+    <comment>The brightest band on the map.</comment>
+  </data>
+  <data name="Light0" xml:space="preserve">
+    <value>too little light</value>
+    <comment>Inside a sentence, like The whole shelf gets too little light.</comment>
+  </data>
+  <data name="Light1" xml:space="preserve">
+    <value>low light</value>
+    <comment>Inside a sentence.</comment>
+  </data>
+  <data name="Light2" xml:space="preserve">
+    <value>medium light</value>
+    <comment>Inside a sentence.</comment>
+  </data>
+  <data name="Light3" xml:space="preserve">
+    <value>bright light</value>
+    <comment>Inside a sentence.</comment>
+  </data>
+  <data name="Light4" xml:space="preserve">
+    <value>very bright light</value>
+    <comment>Inside a sentence.</comment>
+  </data>
+  <data name="Suits0" xml:space="preserve">
+    <value>Only if the plant gets daylight too</value>
+    <comment>What the band Too little suits.</comment>
+  </data>
+  <data name="Suits1" xml:space="preserve">
+    <value>Foliage plants</value>
+    <comment>What the band Low suits.</comment>
+  </data>
+  <data name="Suits2" xml:space="preserve">
+    <value>Cuttings, foliage and flowering houseplants</value>
+    <comment>What the band Medium suits.</comment>
+  </data>
+  <data name="Suits3" xml:space="preserve">
+    <value>Succulents, lettuce and plants in flower</value>
+    <comment>What the band Bright suits.</comment>
+  </data>
+  <data name="Suits4" xml:space="preserve">
+    <value>Tomatoes, chillies and herbs</value>
+    <comment>What the band Very bright suits.</comment>
+  </data>
+  <data name="HoursADay" xml:space="preserve">
+    <value>{0} hours a day</value>
+    <comment>In the saved picture. {0} is a whole number from 6 to 16.</comment>
+  </data>
+  <data name="ReachTitle" xml:space="preserve">
+    <value>How close should the leaves be?</value>
+    <comment>Heading on the Lamps tab, over a list with a distance for each kind of plants.</comment>
+  </data>
+  <data name="ReachUpTo" xml:space="preserve">
+    <value>Up to {0} from the lamp</value>
+    <comment>Under a kind of plants. {0} is a length, like 18 cm.</comment>
+  </data>
+  <data name="ReachAll" xml:space="preserve">
+    <value>Also furthest away in the cabinet</value>
+    <comment>Under a kind of plants, when the lamp gives them enough light everywhere in front of it.</comment>
+  </data>
+  <data name="ReachTooWeak" xml:space="preserve">
+    <value>The lamp is too weak</value>
+    <comment>Under a kind of plants, when the lamp can't give them enough light at any distance.</comment>
+  </data>
+  <data name="ReachHow" xml:space="preserve">
+    <value>A rough guess, straight out from the middle of the lamp. Plants at its ends or further to the side must be closer.</value>
+    <comment>Under the list of distances from the lamp.</comment>
   </data>
   <data name="FromStikling" xml:space="preserve">
     <value>The planner is a part of {0}, a free app for keeping track of house plants and cuttings.</value>
     <comment>On the plain page outside the app. {0} is a link with the name Stikling.</comment>
-  </data>
-  <data name="LinkFromMap" xml:space="preserve">
-    <value>Draw the whole cabinet</value>
-    <comment>Link on the Light map page to the plant cabinet planner.</comment>
   </data>
   <data name="StaticTitle" xml:space="preserve">
     <value>Plant cabinet planner: shelves, lamps and light</value>

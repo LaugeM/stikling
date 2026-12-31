@@ -213,7 +213,7 @@ TEXT_KEYS = (
     "title description ogImageAlt languageSuggest shellOpening shellStarting shellError shellReload "
     "shellClose shellStartFailed shellUnsupported shellTryAgain helpTitle helpDescription privacyTitle "
     "privacyDescription deletionTitle deletionDescription guidesTitle guidesDescription "
-    "light-mapTitle light-mapDescription cabinetTitle cabinetDescription"
+    "cabinetTitle cabinetDescription"
 ).split()
 PAGE_TEXTS = {
     code: {**{key: f"{code} {key}" for key in TEXT_KEYS}, "openButton": label}
@@ -418,7 +418,7 @@ class PreparePages(unittest.TestCase):
 
     def test_the_sitemap_lists_every_static_page_exactly_once(self):
         locs = re.findall(r"<loc>([^<]+)</loc>", self.output("sitemap.xml"))
-        self.assertEqual(56, len(locs))
+        self.assertEqual(54, len(locs))
         self.assertEqual(len(locs), len(set(locs)))
         for url in (
             "https://stikling.app/guides/",

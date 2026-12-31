@@ -159,7 +159,6 @@ builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<ShelfPage>();
 builder.Services.AddScoped<RoomMapView>();
 builder.Services.AddScoped<HomeMapView>();
-builder.Services.AddScoped<LightMapView>();
 builder.Services.AddScoped<CabinetView>();
 builder.Services.AddScoped<ListFilterMemory>();
 builder.Services.AddScoped<CareIntervalService>();

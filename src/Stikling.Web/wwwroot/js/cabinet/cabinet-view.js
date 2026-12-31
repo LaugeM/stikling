@@ -9,7 +9,7 @@ import { DAY_STARTS, lightField } from "./light.js";
 import { clamp, isNewer, tidyDesign } from "./model.js";
 import {
     BACKS, CORNERS, FAN_SPOTS, FINISHES, LAMPS, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, chooseLamp, fanSpot, finishOf, firstDesign,
-    lampOf, hasLampOnEach, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
+    lampOf, hasLampOnEach, lampOnEachShelf, lampReach, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
     shelfSuits, spotOf, spreadShelves
 } from "./planner.js";
 import { fromLink, keep, kept, placeOf, toLink } from "./share.js";
@@ -245,6 +245,17 @@ export function mount(root, unit = null) {
     }
     let exact = false;
 
+    // How close the leaves must be to the picked lamp, or to the first one
+    function reachRows() {
+        const lamp = find(design(), "light", selected) ?? design().lights[0], reach = lamp === undefined ? null : lampReach(design(), lamp.id);
+        $("reachBox").hidden = reach === null;
+        if (reach === null)
+            return;
+        $("reachLamp").textContent = [nameOf(lamp.id), length(lamp.length), ...(lamp.watts === null ? [] : [`${whole.format(lamp.watts)}\u00a0W`]), fill(text.hoursADay, lamp.hours)].join(" · ");
+        put($("reach"), reach.map((far, i) => `<li><i class="cp-swatch" style="background:var(--light-${i + 1})"></i><span><b>${escape(text[`suits${i + 1}`])}</b>`
+            + `<span>${escape(far === null ? text.reachTooWeak : far === Infinity ? text.reachAll : fill(text.reachUpTo, length(far)))}</span></span></li>`).join(""));
+    }
+
     function fanRows() {
         return design().fans.map(fan => {
             const spot = fanSpot(design(), fan), sizes = [...new Set([...FAN_SIZES, fan.size])].sort((a, b) => a - b);
@@ -306,6 +317,7 @@ export function mount(root, unit = null) {
         levelRows();
         put($("shelves"), shelfRows());
         put($("lamps"), lampRows());
+        reachRows();
         put($("fans"), fanRows());
         put($("checks"), checkRows() || `<li class="cp-check"><p>${escape(text.checkNone)}</p></li>`);
         const { shelves, lights, fans } = design();

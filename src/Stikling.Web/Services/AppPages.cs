@@ -67,7 +67,6 @@ public static class AppPages
         new("map", () => Strings.HomeMap.HomeTitle, AppPageGroup.Rooms, "Map"),
         new("shelf", () => Strings.Shelf.ListTitle, AppPageGroup.Rooms, "Shelf"),
         new("cabinet", () => Strings.Cabinet.PageTitle, AppPageGroup.Rooms, "Cabinet"),
-        new("light-map", () => Strings.LightMap.PageTitle, AppPageGroup.Rooms, "LightMap"),
         new("moving-house", () => Strings.Moving.RowTitle, AppPageGroup.Rooms, "MovingHouse", AccessLevel.Edit),
 
         new("supplies", () => Strings.Layout.AllSupplies, AppPageGroup.Supplies, "Supplies"),

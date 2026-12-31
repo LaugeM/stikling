@@ -7,7 +7,7 @@ hash doesn't match service-worker-assets.js, so the hash is updated there too (a
 
 It also writes the pages search engines and AI tools read without running the app. For each ready language
 (English at the root, the others under /<code>/, like /da/) that is the front page, help.html, privacy.html,
-deletion.html, light-map.html, cabinet.html, the list of guides in guides/index.html and each guide in guides/<id>.html,
+deletion.html, cabinet.html, the list of guides in guides/index.html and each guide in guides/<id>.html,
 made from the folder tools/static-pages/render.cs renders them to. Every page links to the same page in the other
 languages, and the sitemap lists them all. llms.txt is the short description of Stikling next to this script, and llms-full.txt adds
 the English Help to it.
@@ -25,9 +25,9 @@ import sys
 from html.parser import HTMLParser
 
 SITE = "https://stikling.app/"
-PAGES = ("help", "privacy", "deletion", "light-map", "cabinet")
+PAGES = ("help", "privacy", "deletion", "cabinet")
 # Pages that are tools and not reading. Each has a script that runs it without the app, and data on what it is.
-TOOLS = {"light-map": "js/cabinet/lightmap-page.js", "cabinet": "js/cabinet/cabinet-page.js"}
+TOOLS = {"cabinet": "js/cabinet/cabinet-page.js"}
 # The list of guides is a folder's index page, since the guides are in a folder of the same name. GitHub Pages sends
 # /guides on to /guides/, so that is the address every link and the sitemap use.
 GUIDES = "guides/"
@@ -46,7 +46,7 @@ def prefix(code):
     return "" if code == "en" else f"{code}/"
 
 
-# The address of a page, relative to the base href. name is "" for the front page, else help, privacy, deletion, light-map,
+# The address of a page, relative to the base href. name is "" for the front page, else help, privacy, deletion,
 # cabinet, guides/ or guides/<id>.
 def local_href(code, name):
     return (prefix(code) + name) or "."

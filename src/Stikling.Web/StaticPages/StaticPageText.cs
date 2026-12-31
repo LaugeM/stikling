@@ -4,7 +4,7 @@ namespace Stikling.Web.StaticPages;
 
 /// <summary>
 /// The text of the pages the deploy makes outside the app, in the current language: the front page's head tags,
-/// the text around the app in index.html and the titles and descriptions of Help, Guides, Privacy, the light map and the deletion page.
+/// the text around the app in index.html and the titles and descriptions of Help, Guides, Privacy, the plant cabinet and the deletion page.
 /// tools/static-pages/render.cs writes it to text.json for each language, and prepare-pages.py puts it into the pages.
 /// </summary>
 public static class StaticPageText
@@ -30,8 +30,6 @@ public static class StaticPageText
         ["guidesDescription"] = Strings.FrontPage.StaticGuidesDescription,
         ["helpTitle"] = Strings.FrontPage.StaticHelpTitle,
         ["helpDescription"] = Strings.FrontPage.StaticHelpDescription,
-        ["light-mapTitle"] = Strings.LightMap.StaticTitle,
-        ["light-mapDescription"] = Strings.LightMap.StaticDescription,
         ["cabinetTitle"] = Strings.Cabinet.StaticTitle,
         ["cabinetDescription"] = Strings.Cabinet.StaticDescription,
         ["privacyTitle"] = Strings.FrontPage.StaticPrivacyTitle,

@@ -235,7 +235,7 @@ export const LUX_FOR_WHITE_LED = 67;
 
 /**
  * The light of a whole day in mol where low, medium, bright and very bright start. Under the first there is too little.
- * From Iowa State University, whose table is for plants under lamps. See docs/dev/light-map.md.
+ * From Iowa State University, whose table is for plants under lamps. See docs/dev/cabinet.md.
  */
 export const DAY_STARTS = [3, 6, 11, 17];
 

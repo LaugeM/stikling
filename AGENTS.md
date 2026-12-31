@@ -30,7 +30,6 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 - **The MCP connector** (`src/Stikling.Api/Mcp`, `Core/Mcp`): read `docs/dev/mcp.md`.
 - **Sign-in, or testing while signed in**: read `docs/dev/sign-in.md`.
 - **The plant cabinet planner** (`/cabinet`, `wwwroot/js/cabinet`, `cabinets.json`): read `docs/dev/cabinet.md`. Its rules are in JavaScript and not in Core, and it also runs on a plain page without .NET.
-- **The light map** (`/light-map`, `lightmap*.js` in the same folder): read `docs/dev/light-map.md`. It also runs on a plain page without .NET.
 - **Guides** (`/guides`, `GuideBook`, `Guides.resx`): read `docs/dev/guides.md`. A change to a guide is a change there too.
 - **Pages on other sites** (`OutsidePages`, `OutsideLinks`): read `docs/dev/outside-links.md`.
 - **Help page or front page** (`Help.razor`, `FrontPage.razor`): read `docs/dev/help-page.md`. They are also rendered without a browser.
