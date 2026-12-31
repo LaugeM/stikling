@@ -156,8 +156,9 @@ function checkPlantLight(design, field, plant, say) {
     const values = { level, likes: plant.likes, ppfd: Math.round(ppfd), guess: field.guess };
     if (steps < 0)
         say("plant.tooDark", "look", { plant: plant.id }, values);
-    else if (steps > 0)
-        say("plant.tooBright", steps > 1 ? "look" : "tip", { plant: plant.id }, values);
+    // One step brighter than it likes is within what growers advise under lamps, so that isn't worth a line
+    else if (steps > 1)
+        say("plant.tooBright", "look", { plant: plant.id }, values);
 }
 
 // From the nearest leaf to the lamp. The leaves fill a round space from the rim of the pot to the top.

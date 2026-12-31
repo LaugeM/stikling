@@ -6,6 +6,7 @@ import { tidyDesign } from "../../src/Stikling.Web/wwwroot/js/cabinet/model.js";
 import {
     LIGHTS, SHELVES, WALLS, catalogueErrors, designFrom, lightKind, outputOf, readCatalogue, shelfKind, wallKind
 } from "../../src/Stikling.Web/wwwroot/js/cabinet/catalogue.js";
+import { levelOf, lightField, plantLight } from "../../src/Stikling.Web/wwwroot/js/cabinet/light.js";
 import { check, plantKg, power, shelfKg } from "../../src/Stikling.Web/wwwroot/js/cabinet/checks.js";
 
 const cabinet = {
@@ -99,6 +100,10 @@ test("a plant is told when it gets less or more light than it likes", () => {
     assert.equal(line(made(1, "bright"), "plant.tooDark").values.level, "low");
     has(made(200, "low"), "plant.tooBright");
     assert.equal(line(made(200, "low"), "plant.tooBright").level, "look");
+    // Medium light for a plant that likes low is no more than growers advise under lamps
+    const medium = made(20, "low");
+    assert.equal(levelOf(plantLight(lightField(medium), medium, medium.plants[0]).ppfd), "medium");
+    hasNot(medium, "plant.tooBright");
     // Nothing is said about a plant nobody knows the wishes of, or one a newer version knows
     for (const likes of [undefined, "moonlight"])
         assert.ok(!codes(made(1, likes)).some(code => code.startsWith("plant.too")));

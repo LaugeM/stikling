@@ -154,3 +154,26 @@ test("a full cabinet is worked out quickly enough to follow a drag", () => {
     console.log(`  ${field.sources.length} lamps and mirrors, 30 plants: ${took.toFixed(0)} ms`);
     assert.ok(took < 1500);
 });
+
+// The makers' own figures straight under one lamp. The sum may run low, never far above, so that nobody is told
+// a plant gets enough when it doesn't. docs/dev/cabinet.md has where the figures are from.
+test("the light under a real lamp is near what its maker says, and never far above it", () => {
+    const under = (lamp, below, stated) => {
+        const { flat } = lightAt(fieldOf({ length: 57, width: 2.5, ...lamp }), [200, 200, 300 - below]);
+        assert.ok(flat > stated * 0.6 && flat < stated * 1.1, `${Math.round(flat)} at ${below} cm against ${stated}`);
+    };
+    under({ ppf: 24 }, 10, 215.6);
+    under({ ppf: 24 }, 30.5, 84);
+    under({ ppf: 38 }, 30.5, 120);
+});
+
+test("the light in a tent with mirror walls is near the map its maker measured", () => {
+    const tent = { w: 122, d: 61, h: 200 };
+    const field = lightField(tidyDesign({
+        cabinet: { outside: tent, inside: tent, material: "mirror", back: "mirror", glass: [] },
+        lights: [{ mount: "free", x: 61, y: 30, z: 40.6, length: 60, width: 25, beam: 120, ppf: 608.5 }]
+    }));
+    const map = [[3, 58, 371], [30, 58, 733], [61, 58, 792], [3, 30, 413], [30, 30, 902], [61, 30, 959]];
+    for (const [x, y, stated] of map)
+        near(lightAt(field, [x, y, 0]).flat, stated, 0.3);
+});

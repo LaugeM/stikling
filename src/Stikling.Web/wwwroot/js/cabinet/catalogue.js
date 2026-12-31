@@ -18,21 +18,21 @@ export const SHELVES = {
 
 // How much light a wall throws back into the cabinet
 export const WALLS = {
-    glass: { back: 0.08, guess: true },
-    white: { back: 0.8, guess: true },
-    mirror: { back: 0.85, guess: true },
-    wood: { back: 0.3, guess: true, damp: true },
+    glass: { back: 0.08 },
+    white: { back: 0.8 },
+    mirror: { back: 0.84 },
+    wood: { back: 0.3, damp: true },
     metal: { back: 0.1, guess: true },
     other: { back: 0.1, guess: true }
 };
 
 // Lamps by their shape. Light for plants for each watt is only used when the maker gives no light output.
 export const LIGHTS = {
-    bar: { length: 60, width: 3, beam: 120, perWatt: 1.8, guess: true },
+    bar: { length: 60, width: 3, beam: 120, perWatt: 1.6, guess: true },
     strip: { length: 60, width: 1, beam: 120, perWatt: 1.4, guess: true },
-    panel: { length: 30, width: 30, beam: 120, perWatt: 2.2, guess: true },
-    spot: { length: 6, width: 6, beam: 40, perWatt: 1.4, guess: true },
-    bulb: { length: 6, width: 6, beam: 200, perWatt: 1.4, guess: true }
+    panel: { length: 30, width: 30, beam: 120, perWatt: 2, guess: true },
+    spot: { length: 6, width: 6, beam: 40, perWatt: 1.6, guess: true },
+    bulb: { length: 6, width: 6, beam: 200, perWatt: 1.6, guess: true }
 };
 
 // A kind from a newer version, or none at all, is counted as the most ordinary one
@@ -124,6 +124,7 @@ export function readCatalogue(data) {
 /** A new design in a cabinet from the catalogue, with the shelves it is sold with. */
 export function designFrom(cabinet, name = "") {
     const inside = cabinet.inside ?? cabinet.outside;
+    // A cabinet whose page doesn't say how many shelves it has starts with none, so people add their own
     const { count = 0, kind, thick, maxKg, heights } = cabinet.shelf;
     const at = heights ?? Array.from({ length: count }, (_, i) => Math.round((i + 1) * inside.h / (count + 1)));
     return tidyDesign({
