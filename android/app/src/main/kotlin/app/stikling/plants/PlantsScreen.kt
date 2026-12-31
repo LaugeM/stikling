@@ -94,7 +94,7 @@ internal fun PlantsScreen(
     var columnsOpen by rememberSaveable(view.space.id) { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     // A plant, and the rooms, propagations and plants its page led to
-    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var pages by rememberSaveable(view.space.id) { mutableStateOf(emptyList<String>()) }
     val scroll = rememberLazyGridState()
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
@@ -193,6 +193,10 @@ internal fun PlantsScreen(
                     val filtered = list.filter(query, month, loaded.order)
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort, query)
+                }
+                val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
+                val hasSavedAwayView = remember(list, loaded.views) {
+                    list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
                 }
                 fun addPicks(rows: List<PlantRow>) {
                     val added = rows.filter { it.plant.id !in picked }
@@ -308,7 +312,7 @@ internal fun PlantsScreen(
                             }
                         }
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
-                        if (list.rows.isEmpty()) {
+                        if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
                             }
@@ -341,6 +345,17 @@ internal fun PlantsScreen(
                                     }
                                     TextButton(onClick = { pages = listOf("shelf:${place.id}") }) {
                                         Text(stringResource(R.string.shelf_photos_list_title))
+                                    }
+                                }
+                            }
+                            if (elsewhere.isNotEmpty()) item(key = "elsewhere-heading", span = { GridItemSpan(maxLineSpan) }) {
+                                Meta(stringResource(R.string.r15_plants_tagged_elsewhere), Modifier.semantics { heading() })
+                            }
+                            // Names open profiles, also while selecting. They never enter visible, picks or quick care.
+                            items(elsewhere, key = { "elsewhere:${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { link ->
+                                Box {
+                                    TextButton({ pages = listOf("plant:${link.id}") }, Modifier.heightIn(min = 48.dp)) {
+                                        Text(link.name)
                                     }
                                 }
                             }

@@ -776,7 +776,7 @@
               "id": "tags-for",
               "question": "What are tags for?",
               "answer": [
-                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <b>Filters</b> in Plants, pick several tags to show only plants that have them all."
+                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <b>Filters</b> in Plants, pick several tags to show only plants that have them all. If a matching plant lives with someone else, tap its name above the list to open its page."
               ]
             }
           ]
@@ -1373,6 +1373,7 @@
               "question": "What do the stages mean?",
               "answer": [
                 "<b>Started</b> is the day you put it in water or a medium. <b>Rooting</b> is when the first roots show. <b>Rooted</b> is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button on the propagation's page says what comes next, like <b>Rooting?</b>, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. For seeds the same stages are called Sown, Germinating and Sprouted.",
+                "For some stem cuttings, the page links to an estimate of when the first roots may show, counted from the day you put the cutting in its medium. It only appears for a matching species and medium. Once three batches of the same type in that medium have reached Rooted, you see your own times to that stage instead. For every five batches, the range leaves out one at each end. The count includes all batches that fall on either end day.",
                 "A propagation is finished once all of it has been potted up, given away or has failed. It is then <b>Done</b> if any of it was potted up or given away, and <b>Failed</b> if none was.",
                 "Marked one as failed or potted one up by mistake? Edit the propagation and correct the numbers under <b>Progress</b>. Any left over go back to growing, and the history keeps a note of the correction."
               ],
@@ -1564,6 +1565,13 @@
               ],
               "guides": [
                 "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "failed-differed",
+              "question": "What is the list on a propagation that failed?",
+              "answer": [
+                "Once you have at least 3 rooted batches of the same type, a failed propagation lists what was different from them: a medium, a rooting aid or a start month few of them had, an aid most of them had, or water changed much more or less often. It only uses what you have recorded, and says so when nothing stands out. It shows what was different, not why it failed."
               ]
             },
             {

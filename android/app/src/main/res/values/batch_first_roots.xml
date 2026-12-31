@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_roots_one_day">Day %1$d</string>
+    <string name="batch_roots_days">Days %1$d to %2$d</string>
+    <string name="batch_roots_earlier">%1$d of your %2$d earlier batches reached “%3$s” then.</string>
+    <string name="batch_roots_published">First roots usually show after %1$d to %2$d days.</string>
+    <string name="batch_roots_differ">Sources give different estimates.</string>
+    <string name="batch_roots_source">%1$s (opens in the browser)</string>
+</resources>

@@ -958,8 +958,8 @@
       "web": "ef6c44d20ac5",
       "answer": [
         {
-          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all.",
-          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle."
+          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all. If a matching plant lives with someone else, tap its name above the list to open its page.",
+          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle. Hvis en af dem bor hos en anden, kan du trykke på navnet over listen for at åbne plantens side."
         }
       ]
     },
@@ -1644,6 +1644,7 @@
           "en": "<strong>Started</strong> is the day you put it in water or a medium. <strong>Rooting</strong> is when the first roots show. <strong>Rooted</strong> is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button on the propagation's page says what comes next, like <em>Rooting?</em>, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. For seeds the same stages are called Sown, Germinating and Sprouted.",
           "da": "<strong>Startet</strong> er den dag du satte den i vand eller et vækstmedie. <strong>Slår rødder</strong> er når de første rødder viser sig. <strong>Har slået rødder</strong> er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen på stiklingens side viser næste skridt, fx <em>Slår rødder?</em>, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. For frø hedder de samme trin Sået, Spirer og Spiret."
         },
+        "StagesRootTiming",
         "A2",
         "A4"
       ]
@@ -1797,10 +1798,7 @@
         "A4"
       ]
     },
-    "failed-differed": {
-      "web": "47865fcedd3e",
-      "leave": "The app doesn't have this yet."
-    },
+    "failed-differed": "same",
     "ready-by": "same",
     "pot-up": {
       "web": "253c1a870cc5",
