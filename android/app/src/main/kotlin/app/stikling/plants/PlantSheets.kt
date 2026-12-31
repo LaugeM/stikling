@@ -168,30 +168,39 @@ internal fun CareSheet(
     form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
 ) {
-    Sheet(stringResource(R.string.plant_page_care_title), stringResource(R.string.plant_page_log_it), form.ready, busy, problem, close, submit) {
+    BatchCareSheet(form, page.form, page.choices, today, words, busy, problem, change, close, submit)
+}
+
+@Composable
+internal fun BatchCareSheet(
+    form: CareForm, watering: WateringForm, options: CareChoices, today: LocalDate, words: DiaryText,
+    busy: Boolean, problem: SaveProblem?, change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
+    hold: Boolean = false, changed: Boolean = false,
+) {
+    Sheet(stringResource(R.string.plant_page_care_title), stringResource(R.string.plant_page_log_it), form.ready, busy, problem, close, submit, holds = hold, changed = changed) {
         Choices(R.string.plant_page_what) {
             // The way this plant gets its water comes first
-            val usual = CareForm.new(page).kind
+            val usual = app.stikling.core.today.WateringForms.doneKind(watering)
             for (kind in listOf(usual) + (CareKind.entries - usual)) {
-                Choice(form.choice == kind.name, words.care(kind, page.form)) { change(form.pick(kind)) }
+                Choice(form.choice == kind.name, words.care(kind, watering)) { change(form.pick(kind)) }
             }
-            if (page.form == WateringForm.Reservoir) {
+            if (watering == WateringForm.Reservoir) {
                 Choice(form.isReservoir, stringResource(R.string.plant_page_level)) { change(form.pickReservoir()) }
             }
         }
-        if (page.choices.ownKinds.isNotEmpty()) Choices(R.string.plant_page_own) {
-            for (own in page.choices.ownKinds) Choice(form.choice == own.id, own.name.trim()) { change(form.pick(own)) }
+        if (options.ownKinds.isNotEmpty()) Choices(R.string.plant_page_own) {
+            for (own in options.ownKinds) Choice(form.choice == own.id, own.name.trim()) { change(form.pick(own)) }
         }
         DayField(R.string.plant_page_when, form.day ?: today, today, words) { change(form.copy(day = it.takeIf { it != today })) }
         if (form.takesProducts) {
-            val choices = page.choices
+            val choices = options
             if (choices.feeds.isNotEmpty()) Choices(R.string.plant_page_feed_title) {
                 for (feed in choices.feeds) Choice(form.feedId == feed.id, feed.name) { change(form.toggleFeed(feed)) }
                 Choice(form.other, stringResource(R.string.plant_page_feed_other)) { change(form.toggleOther()) }
             }
             if (form.showsProducts(choices.feeds)) Products(form, choices.products, words, change)
         }
-        CareFields(form, page, today, words, change)
+        CareFields(form, options, today, words, change)
     }
 }
 
@@ -209,13 +218,13 @@ internal fun CorrectCareSheet(
             Meta(stringResource(R.string.plant_page_change_hint))
         }
         DayField(R.string.plant_page_when, form.day ?: today, today, words) { change(form.copy(day = it)) }
-        CareFields(form, page, today, words, change)
+        CareFields(form, page.choices, today, words, change)
         newer()
     }
 }
 
 @Composable
-private fun ColumnScope.CareFields(form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, change: (CareForm) -> Unit) {
+private fun ColumnScope.CareFields(form: CareForm, options: CareChoices, today: LocalDate, words: DiaryText, change: (CareForm) -> Unit) {
     if (form.isReservoir) Choices(R.string.plant_page_how_full) {
         for (level in listOf(0, 25, 50, 100)) {
             // A level from the web can be any number, so the nearest word is the picked one
@@ -239,7 +248,7 @@ private fun ColumnScope.CareFields(form: CareForm, page: PlantPage, today: Local
                 }
             }
             // The harvest is still saved. The line only repeats what was typed from the label.
-            page.choices.waitUntil(form.day ?: today)?.let { Meta(stringResource(R.string.plant_page_wait_until, words.date(it, today))) }
+            options.waitUntil(form.day ?: today)?.let { Meta(stringResource(R.string.plant_page_wait_until, words.date(it, today))) }
         }
     }
     if (form.takesProducts) {

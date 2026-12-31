@@ -81,7 +81,11 @@ class PropagationActionsTest {
     private fun text(value: JsonElement?) = (value as? JsonPrimitive)?.contentOrNull
 
     private fun waitFor(text: String) {
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Missing '$text' on screen:\n" + ui.onRoot().printToString(), timeout)
+        }
     }
 
     private fun openProfile(record: RawRecord = batch()) {

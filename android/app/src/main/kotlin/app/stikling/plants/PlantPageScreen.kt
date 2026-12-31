@@ -1,4 +1,6 @@
 package app.stikling.plants
+import app.stikling.core.tour.TourStop
+import app.stikling.tour.tourMark
 import app.stikling.sharing.ShareSheet
 import app.stikling.mentions.*
 
@@ -387,7 +389,12 @@ private fun Ready(
 
     val historyList = rememberLazyListState()
     val (selectedEntry, historyJump) = rememberHistoryJump(page.row.plant.id)
-    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") }, selected = selectedEntry)
+    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") },
+        openLink = { link -> when (link.kind) {
+            DiaryLinkKind.Plant -> links.plant(link.id)
+            DiaryLinkKind.Propagation -> links.propagation(link.id)
+            DiaryLinkKind.PestCase -> links.mentionPage("mapcase:${link.id}")
+        } }, selected = selectedEntry)
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
@@ -604,6 +611,9 @@ private fun Ready(
             send { actions.delete(entry) }
         }
         which == "share" -> Unit
+        which == "describe" -> key(space?.id, page.row.plant.id) {
+            PlantDescribeSheet(page, today, text, names, language, space?.id, actions::describe, { open("menu") }, close)
+        }
         which == "menu" && links.edit == null && links.story != null ->
             MenuSheet("menu", R.string.plant_form_actions, doing) { PlantReaderMenuRows(doing) }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
@@ -1130,6 +1140,11 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
                     row.source?.let { Fact(R.string.plants_source, it) }
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    remember(page, today) { page.lastTaken(today) }?.let { last ->
+                        val ago = text.ago(minOf(today, last.on), today)
+                        Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
+                            else stringResource(R.string.plant_page_last_taken, ago))
+                    }
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
                             else "${text.fullDate(day)} · ${text.ago(day, today)}")
@@ -1218,7 +1233,7 @@ private class Bar(
 @Composable
 private fun ActionRow(bar: Bar, page: PlantPage, text: DiaryText) {
     val large = largeText()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.tourMark(TourStop.Plant), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(bar.note, Modifier.weight(1f).heightIn(min = 52.dp), shape = ControlShape, contentPadding = PaddingValues(8.dp)) {
             Label(R.drawable.ic_note, stringResource(R.string.plant_page_note))
         }

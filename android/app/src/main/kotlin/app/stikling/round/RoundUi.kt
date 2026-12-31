@@ -9,15 +9,15 @@ import androidx.compose.runtime.Immutable
 @Immutable
 sealed interface RoundUi {
     /** Name of the room/place the round opened from, read again after a restart. */
-    val mapBackName: String? get() = null
+    val backPlaceName: String? get() = null
 
     data object Loading : RoundUi
 
     /** The records could not be read. [detail] is for the log, never shown. */
-    data class Failed(val title: String, val detail: String, override val mapBackName: String? = null) : RoundUi
+    data class Failed(val title: String, val detail: String, override val backPlaceName: String? = null) : RoundUi
 
     /** Nothing to go round, like "Nothing is due for water right now." */
-    data class Empty(val title: String, val message: String, override val mapBackName: String? = null) : RoundUi
+    data class Empty(val title: String, val message: String, override val backPlaceName: String? = null) : RoundUi
 
     data class Going(
         /** "Due for water", "Next round" or the room's name. */
@@ -38,7 +38,7 @@ sealed interface RoundUi {
         val leaveOutHand: Boolean?,
         /** At the start of a round: a way out for a day with little energy, as the web's round start. */
         val onePlant: Boolean = false,
-        override val mapBackName: String? = null,
+        override val backPlaceName: String? = null,
     ) : RoundUi
 
     data class Done(
@@ -55,7 +55,7 @@ sealed interface RoundUi {
         val status: String?,
         /** Set when nobody is left in the round, so the way out is offered here too. */
         val onePlant: Boolean = false,
-        override val mapBackName: String? = null,
+        override val backPlaceName: String? = null,
     ) : RoundUi
 }
 

@@ -1,6 +1,9 @@
 <resources>
     <string name="plant_page_failed">Planten kunne ikke læses. Det du har gemt ligger stadig på enheden.</string>
     <string name="plant_page_diary">Plantens dagbog</string>
+    <string name="plant_page_diary_open_plant">Åbn plante</string>
+    <string name="plant_page_diary_open_propagation">Åbn stikling</string>
+    <string name="plant_page_diary_open_case">Åbn sagen</string>
     <string name="plant_page_diary_empty">Der står ikke noget i dagbogen endnu. Tryk på Note for at skrive den første linje.</string>
     <string name="plant_page_diary_empty_read">Der står ikke noget i dagbogen endnu.</string>
     <string name="plant_page_no_photo">Intet billede endnu</string>
@@ -140,4 +143,6 @@
         <item quantity="one">%1$s stikling</item>
         <item quantity="other">%1$s stiklinger</item>
     </plurals>
+    <string name="plant_page_last_taken">Sidst taget %1$s</string>
+    <string name="plant_page_last_taken_year">Sidst taget %1$s · %2$d det seneste år</string>
 </resources>

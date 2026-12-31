@@ -39,7 +39,7 @@ internal fun RoundRoute(
     Surface(Modifier.fillMaxSize()) {
         RoundScreen(
             state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant, photo,
-            fromMap = (request as? RoundRequest.Room)?.fromMap == true, camera = camera,
+            origin = (request as? RoundRequest.Room)?.origin ?: RoomRoundOrigin.Other, camera = camera,
         )
     }
 }

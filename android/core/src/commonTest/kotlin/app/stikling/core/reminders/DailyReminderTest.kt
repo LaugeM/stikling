@@ -5,9 +5,12 @@ import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
+import app.stikling.core.settings.ClockStyle
+import app.stikling.core.settings.saveSetting
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
+import app.stikling.core.today.WriteContext
 import kotlin.test.*
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -73,6 +76,44 @@ class DailyReminderTest {
         assertEquals(eight, DailyReminder.time(UserSettings()))
         assertEquals(eight, DailyReminder.time(UserSettings(notifyAt = "broken")))
         assertEquals("06:30:00", DailyReminder.stored(LocalTime(6, 40)))
+    }
+
+    @Test
+    fun changingTheDisplayClockDoesNotMoveTheNextReminder() = runTest {
+        val store = ReminderStore()
+        val reminders = DailyReminders(store, person, collection)
+        val now = Instant.parse("2026-11-02T00:00:00Z")
+        val context = WriteContext(person, now, utc, null) { error("Settings have a fixed id") }
+
+        // Settings offers quarter hours. The setter also accepts 13:05 and saves 13:00, as on the web.
+        for ((time, stored) in listOf(
+            LocalTime(0, 0) to "00:00:00", LocalTime(12, 0) to "12:00:00", LocalTime(13, 5) to "13:00:00",
+        )) {
+            reminders.setTime(time, now)
+            for (clock in listOf(ClockStyle.TwelveHour, ClockStyle.TwentyFourHour)) {
+                assertTrue(store.saveSetting(context, recheck = null) { setClock(clock) })
+                val row = store.records.values.single().data
+                assertEquals(JsonPrimitive(clock.name), row.webField("clock"))
+                assertEquals(JsonPrimitive(stored), row.webField("notifyAt"))
+                assertEquals(Instant.parse("2026-11-02T${stored}Z"), reminders.nextAt(now, utc, handledOn = null))
+            }
+        }
+    }
+
+    @Test
+    fun aClockChangeDoesNotRewriteAnExistingOffMenuTime() = runTest {
+        val store = ReminderStore()
+        store.put(person, "settings", buildJsonObject { put("id", SETTINGS_ID); put("notifyAt", "13:05:00") })
+        val reminders = DailyReminders(store, person, collection)
+        val now = Instant.parse("2026-11-02T00:00:00Z")
+        val next = reminders.nextAt(now, utc, null)
+        val context = WriteContext(person, now, utc, null) { error("Settings have a fixed id") }
+
+        for (clock in listOf(ClockStyle.TwelveHour, ClockStyle.TwentyFourHour)) {
+            assertTrue(store.saveSetting(context, recheck = null) { setClock(clock) })
+            assertEquals(JsonPrimitive("13:05:00"), store.records.values.single().data.webField("notifyAt"))
+            assertEquals(next, reminders.nextAt(now, utc, null))
+        }
     }
 
     @Test

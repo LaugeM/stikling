@@ -33,6 +33,21 @@
                 "Åbn <b>Planter</b>, og tryk på +-knappen. En plante skal bare have et navn, og resten kan du udfylde senere. En plantes side har billeder og fakta øverst og dagbogen nedenunder. Du skriver i den med <b>Tilføj et billede</b>, <b>Note</b> og <b>Pleje</b>. Når du tager en stikling af den, åbner du menuen på dens side og trykker på <b>Start en stikling</b>.",
                 "Har du allerede en liste over dine planter? Så kan du importere den fra siden Planter."
               ]
+            },
+            {
+              "id": "try-before-adding-own-plants",
+              "question": "Kan jeg prøve appen før jeg tilføjer mine egne planter?",
+              "essential": true,
+              "answer": [
+                "Når I dag er tom, kan du trykke på <b>Vis mig rundt</b>. Følg et paletblad, dets stikling i vand og en ung plante fra en tidligere stikling i fem korte trin med billeder og noter. Eksemplet bliver i samlingen, også hvis du springer rundvisningen over."
+              ]
+            },
+            {
+              "id": "see-tour-again",
+              "question": "Kan jeg se rundvisningen igen?",
+              "answer": [
+                "Ja. Tryk på <b>Vis mig rundt</b> i Indstillinger. Rundvisningen starter igen på I dag. Dine planter og det du har føjet til eksemplet, bliver som de er."
+              ]
             }
           ]
         },
@@ -50,7 +65,7 @@
               "id": "search-everything-at-once",
               "question": "Kan jeg søge i det hele på én gang?",
               "answer": [
-                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan finde en side på navnet eller på danske og engelske søgeord, for eksempel »sprog« for Indstillinger. Når søgefeltet er tomt, kan du trykke på en tidligere søgning for at bruge den igen eller på <b>Ryd</b> for at fjerne de seneste fem søgninger på telefonen."
+                "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan finde en side på navnet eller på danske og engelske søgeord, for eksempel »sprog« for Indstillinger. Et tomt søgefelt viser de sider du kan åbne. Tryk på en tidligere søgning for at bruge den igen eller på <b>Ryd</b> for at fjerne de seneste fem søgninger på telefonen. Hvis der ikke er nogen resultater, leder <b>Søg i Hjælp</b> efter de samme ord i Hjælp."
               ]
             },
             {
@@ -318,7 +333,7 @@
               "id": "shows-up-on-today",
               "question": "Hvad viser \"I dag\"?",
               "answer": [
-                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
+                "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under På det seneste kan du se hvad du har skrevet ned de sidste 30 dage. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre.",
                 "En stikling uden kaldenavn står som fx <b>Stikling af Monstera deliciosa</b>, så den ikke forveksles med den plante den kom fra. Linjen øverst tæller dine planter og de stiklinger der er i gang."
               ]
             },
@@ -343,7 +358,7 @@
               "id": "go-round-room",
               "question": "Hvordan går jeg runde i et rum?",
               "answer": [
-                "Tryk på <b>Start runden</b> i I dag og vælg et rum og <b>Én plante ad gangen</b>. Du kan også åbne rummet fra <b>Rum</b> under Mere, så dets kort, og trykker på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
+                "Tryk på <b>Start runden</b> i I dag og vælg et rum og <b>Én plante ad gangen</b>. Under <b>Rum</b> i Mere kan du åbne et rum eller en plads og trykke på <b>Gå runden</b>. Vil du i stedet begynde rummets runde ved en bestemt plads, så åbn pladsen på kortet og tryk på <b>Gå runden herfra</b>. Hver plante får et kort med sit billede, en fugtmåling, <b>Vandet</b>, <b>Tjekket</b> eller <b>Spring over</b>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.",
                 "<b>Tjekket</b> kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Der er en kontakt til at springe de planter over der kræver en ekstra hånd.",
                 "Skærmen er tændt mens du går runden, så telefonen ikke låser mellem planterne. Det samme gælder optælling, plantesitterarket og når du blander en portion. Du kan slå det fra med <b>Hold skærmen tændt under en runde</b> i Indstillinger."
               ]
@@ -397,7 +412,8 @@
               "answer": [
                 "Tryk på <b>Vand planter</b> i Planter. På I dag kan du også trykke på <b>Start runden</b> og vælge alle planter, ét rum eller dem du vil tjekke nu. Har du flere rum, kan du vælge <b>Alle rum</b> eller trykke på rummene i den rækkefølge du vil gå igennem dem.",
                 "Vælg <b>Fugtmåler</b> eller <b>Mærk jorden</b>. Målingen eller svaret fortæller hvordan jorden føles. Først når du har vandet, trykker du på <b>Vandet</b>. Stiklinger i jord eller bark kommer efter planterne. Har planten et reservoir, tjekker du vandstanden før du logger en opfyldning.",
-                "<b>Gødning til de andre</b> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <b>Fortryd</b> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <b>Færdig</b> for at se hvad du har vandet."
+                "<b>Gødning til de andre</b> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <b>Fortryd</b> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <b>Færdig</b> for at se hvad du har vandet.",
+                "Tryk på <b>Vælg</b> i <b>Planter</b>. Vælg planterne, eller tryk på <b>Vælg alle viste</b>. Tryk på <b>Handlinger for valgte planter</b> og så på <b>Registrer pleje</b>. Du kan også tilføje noter og tags, udfylde et felt, flytte planter eller ændre deres status. Når du tager planter ind, kan du sætte dem i karantæne eller markere dem som tjekket for skadedyr."
               ],
               "opens": [
                 "water"
@@ -441,7 +457,7 @@
               "id": "when-im-away",
               "question": "Hvad sker der når jeg er ude at rejse?",
               "answer": [
-                "Tilføj din rejse under <b>Ude og pause</b> i Mere med den dag du tager af sted, og den dag du kommer hjem. Så beder I dag ikke om noget før du er hjemme igen: ingen skadedyrsbehandlinger, markeringer, vandingstjek, stiklinger at se til eller billedpåmindelser. Arket til en plantesitter er på samme side.",
+                "Tilføj din rejse under <b>Ude og pause</b> i Mere med den dag du tager af sted, og den dag du kommer hjem. Så beder I dag ikke om noget før du er hjemme igen: ingen skadedyrsbehandlinger, markeringer, vandingstjek, stiklinger at se til eller billedpåmindelser. For et år siden og På det seneste bliver stående. Arket til en plantesitter er på samme side.",
                 "Vandingspåmindelsen lærer ikke af hullet hen over rejsen, for der skulle ikke ske noget i den, medmindre der blev logget en vanding undervejs, fx af den der passede dine planter. Kommer du tidligere hjem, kan du trykke på <b>Jeg er tilbage</b> i I dag, så begynder den at spørge igen med det samme."
               ],
               "opens": [
@@ -578,6 +594,16 @@
           "title": "Plejeloggen",
           "entries": [
             {
+              "id": "log-without-opening-plant",
+              "question": "Kan jeg logge noget uden at åbne en plante?",
+              "answer": [
+                "Tryk på de tre prikker ved planten i listen eller billedgitteret. Vælg <b>Vand</b> eller <b>Tilføj en note</b>. Du kan vælge en anden slags pleje, inden du gemmer."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
               "id": "log-watering-feeding",
               "question": "Hvordan logger jeg vanding og gødning?",
               "answer": [
@@ -585,7 +611,8 @@
                 "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
               ],
               "related": [
-                "logged-care-wrong-fix"
+                "logged-care-wrong-fix",
+                "log-without-opening-plant"
               ]
             },
             {
@@ -689,6 +716,13 @@
               ]
             },
             {
+              "id": "cold-night",
+              "question": "Hvordan ser jeg hvilke planter der ikke tåler en kold nat?",
+              "answer": [
+                "Tryk på <b>Kold nat</b> i <b>Planter</b>, og skriv nattens forventede laveste temperatur. Planter, der kræver mere varme, vises efter rum med udendørsplanterne først. Planter uden en laveste temperatur tælles for sig. Tryk på et navn for at åbne planten, eller sæt flueben ved flere planter for at flytte dem samlet."
+              ]
+            },
+            {
               "id": "frost",
               "question": "Kan den minde mig om at tage planter ind før frosten?",
               "answer": [
@@ -713,14 +747,14 @@
               "answer": [
                 "Her noterer du hvad en plante gerne vil have: det lys den kan lide, hvordan den vil vandes, hvor meget luftfugtighed, den laveste temperatur den tåler, og om den hviler om vinteren eller sommeren. Lyset der hvor den står, og det lys den kan lide, er to forskellige ting, så det den kan lide, sætter du under <b>Hvad den kan lide</b> i plantens formular, under <b>Flere detaljer</b>.",
                 "Når du har sat en vækstsæson, spørger I dag om planten er gået i hvile når den tid kommer.",
-                "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik."
+                "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik. Tryk på en plejetype i I dag for at se hvilke planter den passer til denne måned."
               ]
             },
             {
               "id": "flowering",
               "question": "Hvordan holder jeg styr på, hvornår en plante blomstrer?",
               "answer": [
-                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Hvis du kun angiver måneden eller året, vises der ingen bestemt dag når du bliver spurgt om planten stadig blomstrer. Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+                "Åbn plantens side, tryk på de tre prikker, og vælg <b>Blomstring</b>. Markér at den har fået en blomsterstængel eller knopper, at den blomstrer, eller at den er færdig med at blomstre, i dag eller på en tidligere dag. Hvert trin kommer i dens historik, og du kan tilføje et billede lige bagefter. En blomstring fra før du begyndte at bruge appen, kan du tilføje med bare en måned under <b>Tilføj en tidligere blomstring</b>. Hvis du kun angiver måneden eller året, vises der ingen bestemt dag når du bliver spurgt om planten stadig blomstrer. Mens en plante har knopper eller blomstrer, vises et mærke i plantelisten og på dens side. Siden viser også plantens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
               ]
             },
             {
@@ -741,7 +775,7 @@
               "id": "tags-for",
               "question": "Hvad bruger jeg tags til?",
               "answer": [
-                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik."
+                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle."
               ]
             }
           ]
@@ -819,6 +853,13 @@
               ]
             },
             {
+              "id": "save-filter-often",
+              "question": "Kan jeg gemme et filter jeg bruger ofte?",
+              "answer": [
+                "Vælg filtre og rækkefølge i <b>Planter</b>, og tryk på <b>Gem denne visning</b> eller <b>Visninger</b>. Giv visningen et navn, og tryk på <b>Gem</b>. Bruger du et navn der allerede findes, erstatter du den gamle visning. Tryk på navnet over planterne for at åbne den igen. Visninger gemmes med tabellens kolonner i samlingen, så de synkroniseres og kommer med i sikkerhedskopier."
+              ]
+            },
+            {
               "id": "many-plants-have-each-kind",
               "question": "Hvor mange planter har jeg af hver slags?",
               "answer": [
@@ -833,10 +874,17 @@
               ]
             },
             {
-              "id": "see-plants-as-photos-or-a-list",
-              "question": "Kan jeg se mine planter som billeder?",
+              "id": "sort-plant-list",
+              "question": "Kan jeg sortere plantelisten?",
               "answer": [
-                "Ja. En knap på siden Planter skifter mellem en liste og et gitter af billeder. Gitteret viser hver plantes profilbillede med navnet."
+                "Tryk på <b>Sortér efter</b> under <b>Filtre</b> for at sortere efter navn, hvornår du tilføjede planterne, rum, slægt eller seneste aktivitet. I tabellen kan du trykke på en overskrift for at sortere efter den kolonne. Tryk igen for at vende rækkefølgen."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Kan jeg se mine planter som billeder eller som en tabel?",
+              "answer": [
+                "I <b>Planter</b> kan du skifte mellem en liste, et gitter med billeder og <b>Tabelvisning</b>. Tryk på <b>Kolonner</b> i tabellen for at vælge hvad du vil se. Brug pilene til at ændre rækkefølgen. Navnet står altid først."
               ]
             },
             {
@@ -943,6 +991,14 @@
               ]
             },
             {
+              "id": "describe-plant",
+              "question": "Hvordan spørger jeg en ven eller et forum om en plante?",
+              "answer": [
+                "Tryk på de tre prikker på plantens side, så Del og udskriv og så Beskriv min plante. Du får en kort tekst med dens navn, potte og vækstmedie, lyset der hvor den står, hvad den kan lide, hvornår den sidst blev vandet og gødet, hvad der er sket for nylig, og åbne problemer og skadedyr med deres opdateringer. Fjern fluebenet ved det du ikke vil have med, og tryk så på Del for at sende teksten, eller på Kopiér for at sætte den ind i et opslag.",
+                "Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så tryk på de tre prikker på plantens side og vælg Del og udskriv og så Del."
+              ]
+            },
+            {
               "id": "catalogue",
               "question": "Kan jeg printe en liste over mine planter?",
               "answer": [
@@ -999,7 +1055,7 @@
               "id": "room-page",
               "question": "Hvad er siden for et rum?",
               "answer": [
-                "Hvert rum og hver plads har en side med planterne og stiklingerne, og under <b>Om rummet</b> ligger noten om hvordan stedet er, vinduerne, og om det er udendørs. Målingerne af lys og klima, vækstlysene, kortet og det der har stået der, åbner du også derfra. Du åbner den fra <b>Rum</b> under Mere. Noten hører til rummet eller pladsen og ikke til en plante, så den er der stadig når planterne skifter."
+                "Hvert rum og hver plads har en side med planterne og stiklingerne, og under <b>Om rummet</b> ligger noten om hvordan stedet er, vinduerne, og om det er udendørs. Under <b>Om rummet</b> ser du de seneste målinger af lys, temperatur og luftfugtighed. Du kan også åbne vækstlysene, kortet og oversigten over det der har stået der. Tryk på <b>Vis i Planter</b> i menuen for kun at se planterne i det rum eller på den plads. Du åbner den fra <b>Rum</b> under Mere. Noten hører til rummet eller pladsen og ikke til en plante, så den er der stadig når planterne skifter."
               ]
             }
           ]
@@ -1061,7 +1117,7 @@
               "id": "readings-keep",
               "question": "Kan jeg gemme målinger af lys, temperatur og luftfugtighed?",
               "answer": [
-                "Ja. På siden for et rum eller en plads trykker du på <b>Tilføj en måling</b> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser målingerne med den nyeste først. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
+                "Ja. Åbn <b>Målinger</b> under Om på siden for rummet eller pladsen, og tryk på <b>Tilføj en måling</b>. Skriv det lysmåleren eller hygrometeret viser, med dag, klokkeslæt og vindue. Under Om ser du den seneste måling af hver slags. Mangler pladsen fx en temperatur, viser den i stedet rummets seneste temperatur. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
               ]
             },
             {
@@ -1089,7 +1145,7 @@
               "id": "light-check",
               "question": "Hvad er lystjekket?",
               "answer": [
-                "Det er tre spørgsmål om et rum eller en plads, til når du ikke har en lysmåler: hvor meget direkte sol det får, hvor langt der er til vinduet, og om der står noget i vejen. Du åbner det fra <b>Lystjek</b> på siden for rummet eller pladsen. Buddet starter ved solen (ingen sol er moderat lys, op til 4 timers sol er lyst uden direkte sol, over 4 timer er direkte sol). Står det 1 til 2 meter (3 til 6 fod) fra vinduet, går det et trin ned, og over 2 meter (6 fod) to trin. Lidt i vejen, fx et tyndt gardin, giver et trin ned, og meget i vejen, fx en bygning tæt på, giver to. Det går aldrig lavere end lidt lys. Det er et groft bud, og der bliver ikke gemt noget på en plante."
+                "Det er tre spørgsmål om et rum eller en plads, til når du ikke har en lysmåler: hvor meget direkte sol det får, hvor langt der er til vinduet, og om der står noget i vejen. Du åbner det fra <b>Lystjek</b> på siden for rummet eller pladsen, eller fra linket under lysfeltet i en plantes formular. Buddet starter ved solen (ingen sol er moderat lys, op til 4 timers sol er lyst uden direkte sol, over 4 timer er direkte sol). Står det 1 til 2 meter (3 til 6 fod) fra vinduet, går det et trin ned, og over 2 meter (6 fod) to trin. Lidt i vejen, fx et tyndt gardin, giver et trin ned, og meget i vejen, fx en bygning tæt på, giver to. Det går aldrig lavere end lidt lys. Det er et groft bud, der gemmes ikke noget på en plante, og plantens formular udfylder kun lysfeltet når du trykker på <b>Brug det</b>."
               ]
             },
             {
@@ -1177,7 +1233,7 @@
               "question": "Kan jeg tilføje billeder fra mit galleri til en plante på en gang?",
               "answer": [
                 "Ja. Åbn <b>Tilføj billeder</b> under Mere, vælg billeder fra dit galleri, fjern fluebenet ved dem du ikke vil have, vælg den plante eller stikling de hører til, og tryk på <b>Tilføj</b>. Hvert billede lander på den dag det blev taget. Du kan også dele billeder til Stikling fra galleriets delingsmenu.",
-                "Billeder der venter, bliver på denne telefon og er hverken med i en sikkerhedskopi eller synkroniseret før du har sorteret dem. <b>Kassér</b> tager dem kun af ventelisten, originalerne bliver i dit galleri."
+                "Billeder der venter, bliver på denne enhed og er hverken med i en sikkerhedskopi eller synkroniseret, før du har sorteret dem. <b>Kassér</b> tager dem kun af ventelisten, originalerne bliver i dit galleri. I dag minder dig om det, så længe der er nogle der venter."
               ]
             },
             {
@@ -1355,6 +1411,17 @@
               "guides": [
                 "taking-a-cutting",
                 "semi-hydro"
+              ]
+            },
+            {
+              "id": "compare-mediums-like-water-perlite",
+              "question": "Hvordan sammenligner jeg vækstmedier, fx vand og perlite?",
+              "answer": [
+                "Giv de batches du startede samtidig, det samme navn under Eksperiment i <b>Flere detaljer</b> når du starter eller redigerer dem. Så viser listen Stiklinger dem side om side, med en bjælke for hvor lang tid hver var om at slå rødder, og datoerne for den første rod og det første blad. For knolde kan du notere størrelsen når du redigerer, og den vises på hver række, så du kan sammenligne store og små knolde. <b>Del</b> for enden af et eksperiments overskrift, når det har to eller flere vækstmedier, laver et billede du kan lægge op, med hvert vækstmedie, hvor mange der slog rødder og hvor mange dage det i gennemsnit tog. En batch tæller som rodslået, når den har en dato for rødder, minus dem der slog fejl, og en batch uden tæller som ingen.",
+                "Er batchene forskellige på mere end ét punkt, fx et andet vækstmedie og en anden måned, siger en linje under eksperimentets overskrift hvad der er forskelligt, så en forskel i resultatet ikke læses som vækstmediets alene. Et plantenavn eller en placering der er tom, tæller ikke som en forskel."
+              ],
+              "guides": [
+                "taking-a-cutting"
               ]
             },
             {
@@ -1829,7 +1896,7 @@
               "id": "supplies-stock-shopping",
               "question": "Hvordan holder jeg styr på mine varer og hvad jeg skal købe?",
               "answer": [
-                "<b>Lager</b>, i <b>Alt udstyr</b> under Mere, holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
+                "Under Mere holder <b>Lager</b> styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <b>Indkøbsliste</b>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst.",
                 "Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte, fra lageret når du har set mængderne efter."
               ]
             },

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -122,6 +123,38 @@ class ReadingPagesTest {
         ui.waitUntil(20_000) { ui.onAllNodesWithText(access, substring = true).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(access, substring = true).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("A copy may still be on this phone", substring = true).assertExists()
+    }
+
+    @Test fun thePestsLinkInWhatsNewOpensAndReturnsFromTheMagnifierAndFromMore() {
+        val title = word(R.string.guides_help_whats_new)
+        val news = word(R.string.guides_help_whats_new_intro)
+        val link = word(R.string.guides_help_open_page, word(R.string.problems_pests_title))
+        val pests = word(R.string.problems_pests_empty)
+        for (fromSearch in listOf(true, false)) {
+            if (fromSearch) {
+                ui.onNodeWithContentDescription(word(R.string.search_open)).performClick()
+                visible(word(R.string.search_placeholder))
+                ui.onNode(hasSetTextAction()).performTextInput("changelog")
+                click(title)
+            } else open(R.string.guides_help_whats_new)
+            visible(news)
+            // The first real "pests" link in the bundled news is the treatment checklist.
+            click(link)
+            visible(pests)
+            systemBack()
+            visible(news)
+            systemBack()
+            if (fromSearch) {
+                visible(word(R.string.search_placeholder))
+                ui.onNode(hasSetTextAction() and hasText("changelog")).assertExists()
+                ui.onNodeWithContentDescription(word(R.string.search_close)).performClick()
+                ui.onNodeWithContentDescription(word(R.string.search_open)).assertExists()
+                ui.onNodeWithText(pests).assertDoesNotExist()
+            } else {
+                visible(word(R.string.more_migrate))
+                ui.onNodeWithText(pests).assertDoesNotExist()
+            }
+        }
     }
 
     @Test fun aButtonInAnAnswerNamesThePageAsTheAppDoes() {

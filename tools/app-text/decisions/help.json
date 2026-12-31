@@ -17,11 +17,21 @@
     },
     "try-before-adding-own-plants": {
       "web": "4493abc93f97",
-      "leave": "The app has no collection to try and no tour."
+      "answer": [
+        {
+          "en": "On an empty Today, tap <em>Show me around</em>. Follow a coleus, its cutting in water and a young plant from an earlier cutting, with photos and notes, in five short steps. If you skip or finish the tour, the example stays in your collection.",
+          "da": "Når I dag er tom, kan du trykke på <em>Vis mig rundt</em>. Følg et paletblad, dets stikling i vand og en ung plante fra en tidligere stikling i fem korte trin med billeder og noter. Eksemplet bliver i samlingen, også hvis du springer rundvisningen over."
+        }
+      ]
     },
     "see-tour-again": {
       "web": "cb83a42d5bb5",
-      "leave": "The app has no collection to try and no tour."
+      "answer": [
+        {
+          "en": "Yes. In Settings, tap <em>Show me around</em>. The tour starts again on Today. Your plants and anything you have added to the example stay as they are.",
+          "da": "Ja. Tryk på <em>Vis mig rundt</em> i Indstillinger. Rundvisningen starter igen på I dag. Dine planter og det du har føjet til eksemplet, bliver som de er."
+        }
+      ]
     },
     "where-settings": {
       "web": "0d9b0c694c8a",
@@ -36,8 +46,8 @@
       "web": "e570de9bacf4",
       "answer": [
         {
-          "en": "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. With the search box empty, tap a recent search to use it again or <em>Clear</em> to forget the last five searches on this phone.",
-          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan finde en side på navnet eller på danske og engelske søgeord, for eksempel »sprog« for Indstillinger. Når søgefeltet er tomt, kan du trykke på en tidligere søgning for at bruge den igen eller på <em>Ryd</em> for at fjerne de seneste fem søgninger på telefonen."
+          "en": "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. An empty search lists the pages you can open. Tap a recent search to use it again or <em>Clear</em> to forget the last five searches on this phone. If nothing matches, <em>Search Help</em> looks for the same words in Help.",
+          "da": "Ja. Tryk på forstørrelsesglasset, og skriv. Søgningen går gennem dine planter, stiklinger, noter, ønsker, rum og pladser, tags, potter, jordblandinger, gødninger, produkter og behandlingsopskrifter, og et tryk åbner det du har fundet. Den virker uden forbindelse, for den søger kun i det der er gemt på telefonen. Du kan finde en side på navnet eller på danske og engelske søgeord, for eksempel »sprog« for Indstillinger. Et tomt søgefelt viser de sider du kan åbne. Tryk på en tidligere søgning for at bruge den igen eller på <em>Ryd</em> for at fjerne de seneste fem søgninger på telefonen. Hvis der ikke er nogen resultater, leder <em>Søg i Hjælp</em> efter de samme ord i Hjælp."
         }
       ]
     },
@@ -370,8 +380,8 @@
       "web": "7c722efa3dde",
       "answer": [
         {
-          "en": "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
-          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
+          "en": "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Under Lately you can see what you wrote down in the last 30 days. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+          "da": "Det der skal gøres, ud fra det du har gemt: skadedyrsbehandlinger der skal gives, markeringer der er gået i gang, planter hvis karantæne er slut, problemer du har bedt om at se på igen, stiklinger ingen har set til i en uge, planter der skal tjekkes for vand, pleje du har sat til at vende tilbage, bestillinger på vej, noter der vender tilbage, og den månedlige billedpåmindelse hvis den er slået til. Under På det seneste kan du se hvad du har skrevet ned de sidste 30 dage. Under påmindelserne kan du se et gammelt billede ved siden af det nyeste, planter med årsdag og i december dit år med dine planter. Uden en konto minder den dig også om at tage en sikkerhedskopi. Mens du er ude eller holder pause, og den dag du kommer hjem, viser den mindre."
         },
         {
           "en": "A propagation without a nickname is listed as, for example, <em>Cutting of Monstera deliciosa</em>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going.",
@@ -401,8 +411,8 @@
       "web": "bfda36c84d39",
       "answer": [
         {
-          "en": "Tap <em>Start the round</em> on Today and choose a room and <em>One plant at a time</em>. You can also open a room from <em>Rooms</em> under More, then its map, and tap <em>Go round from here</em>. Each plant gets a card with its photo, a meter reading, <em>Watered</em>, <em>Looked over</em> or <em>Skip</em>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
-          "da": "Tryk på <em>Start runden</em> i I dag og vælg et rum og <em>Én plante ad gangen</em>. Du kan også åbne rummet fra <em>Rum</em> under Mere, så dets kort, og trykker på <em>Gå runden herfra</em>. Hver plante får et kort med sit billede, en fugtmåling, <em>Vandet</em>, <em>Tjekket</em> eller <em>Spring over</em>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort."
+          "en": "Tap <em>Start the round</em> on Today and choose a room and <em>One plant at a time</em>. From <em>Rooms</em> under More, open a room or spot and tap <em>Go round</em>. To start the room’s round at a spot on its map instead, tap <em>Go round from here</em>. Each plant gets a card with its photo, a meter reading, <em>Watered</em>, <em>Looked over</em> or <em>Skip</em>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+          "da": "Tryk på <em>Start runden</em> i I dag og vælg et rum og <em>Én plante ad gangen</em>. Under <em>Rum</em> i Mere kan du åbne et rum eller en plads og trykke på <em>Gå runden</em>. Vil du i stedet begynde rummets runde ved en bestemt plads, så åbn pladsen på kortet og tryk på <em>Gå runden herfra</em>. Hver plante får et kort med sit billede, en fugtmåling, <em>Vandet</em>, <em>Tjekket</em> eller <em>Spring over</em>. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort."
         },
         {
           "en": "<em>Looked over</em> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
@@ -481,6 +491,10 @@
         {
           "en": "<em>Feed for the rest</em> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <em>Undo</em> takes back the watering and the feed logged with it. <em>Done</em> shows what was watered.",
           "da": "<em>Gødning til de andre</em> gælder planter der ikke står til at få deres egen gødning. Du kan vælge en anden gødning eller ingen ved den enkelte plante. <em>Fortryd</em> tager både vandingen og den gødning der blev logget sammen med den, tilbage. Tryk på <em>Færdig</em> for at se hvad du har vandet."
+        },
+        {
+          "en": "In <em>Plants</em>, tap <em>Select</em>. Pick the plants or tap <em>Select all shown</em>. Tap <em>Actions for selected plants</em>, then <em>Log care</em>. You can also add notes and tags, set a field, move plants or change their status. When you bring plants indoors, you can put them in quarantine or mark them as checked for pests.",
+          "da": "Tryk på <em>Vælg</em> i <em>Planter</em>. Vælg planterne, eller tryk på <em>Vælg alle viste</em>. Tryk på <em>Handlinger for valgte planter</em> og så på <em>Registrer pleje</em>. Du kan også tilføje noter og tags, udfylde et felt, flytte planter eller ændre deres status. Når du tager planter ind, kan du sætte dem i karantæne eller markere dem som tjekket for skadedyr."
         }
       ]
     },
@@ -528,8 +542,8 @@
       "web": "05e5baec3a8f",
       "answer": [
         {
-          "en": "Add your trip under <em>Away and quiet time</em> in More, with the day you leave and the day you are back. Today then stops asking for anything until you are back: no pest treatments, flags, watering checks, propagations to look at or photo reminders. The sheet for a plant-sitter is on the same page.",
-          "da": "Tilføj din rejse under <em>Ude og pause</em> i Mere med den dag du tager af sted, og den dag du kommer hjem. Så beder I dag ikke om noget før du er hjemme igen: ingen skadedyrsbehandlinger, markeringer, vandingstjek, stiklinger at se til eller billedpåmindelser. Arket til en plantesitter er på samme side."
+          "en": "Add your trip under <em>Away and quiet time</em> in More, with the day you leave and the day you are back. Today then stops asking for anything until you are back: no pest treatments, flags, watering checks, propagations to look at or photo reminders. A year ago and Lately stay. The sheet for a plant-sitter is on the same page.",
+          "da": "Tilføj din rejse under <em>Ude og pause</em> i Mere med den dag du tager af sted, og den dag du kommer hjem. Så beder I dag ikke om noget før du er hjemme igen: ingen skadedyrsbehandlinger, markeringer, vandingstjek, stiklinger at se til eller billedpåmindelser. For et år siden og På det seneste bliver stående. Arket til en plantesitter er på samme side."
         },
         "A2"
       ]
@@ -671,7 +685,12 @@
     },
     "log-without-opening-plant": {
       "web": "bef6f73617d8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In the list or photo grid, tap the three dots on a plant and choose <em>Water</em> or <em>Add a note</em>. You can choose another kind of care before you save.",
+          "da": "Tryk på de tre prikker ved planten i listen eller billedgitteret. Vælg <em>Vand</em> eller <em>Tilføj en note</em>. Du kan vælge en anden slags pleje, inden du gemmer."
+        }
+      ]
     },
     "log-watering-feeding": {
       "web": "b0b8c0e43951",
@@ -846,7 +865,12 @@
     },
     "cold-night": {
       "web": "58cc482be7c8",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "In <em>Plants</em>, tap <em>Cold night</em> and enter the forecast low. Plants that need it warmer appear by room, with outdoor plants first. Plants without a lowest temperature are counted separately. Tap a name to open the plant or tick plants to move them together.",
+          "da": "Tryk på <em>Kold nat</em> i <em>Planter</em>, og skriv nattens forventede laveste temperatur. Planter, der kræver mere varme, vises efter rum med udendørsplanterne først. Planter uden en laveste temperatur tælles for sig. Tryk på et navn for at åbne planten, eller sæt flueben ved flere planter for at flytte dem samlet."
+        }
+      ]
     },
     "frost": {
       "web": "97fcb24594c4",
@@ -875,8 +899,8 @@
         },
         "A3",
         {
-          "en": "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history.",
-          "da": "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik."
+          "en": "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history. Tap a kind of care on Today to see the plants it suits this month.",
+          "da": "Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. De er kun et tip: Den første i måneden kan I dag vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik. Tryk på en plejetype i I dag for at se hvilke planter den passer til denne måned."
         }
       ]
     },
@@ -896,13 +920,13 @@
           "en": [
             [
               " While a plant is in bud or in flower, a badge shows on it in your list.",
-              " The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
+              " While a plant is in bud or in flower, a badge shows in your plant list and on its page. The page lists its flowerings. Tap one to remove a stage you marked by mistake."
             ]
           ],
           "da": [
             [
               " Mens en plante har knopper eller blomstrer, vises et mærke på den i din liste.",
-              " Plantens side viser et mærke mens den har knopper eller blomstrer, og en liste over dens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
+              " Mens en plante har knopper eller blomstrer, vises et mærke i plantelisten og på dens side. Siden viser også plantens blomstringer. Tryk på en af dem for at fjerne et trin du har markeret ved en fejl."
             ]
           ]
         }
@@ -941,8 +965,8 @@
       "web": "ef6c44d20ac5",
       "answer": [
         {
-          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history.",
-          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik."
+          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all.",
+          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle."
         }
       ]
     },
@@ -1007,7 +1031,12 @@
     },
     "save-filter-often": {
       "web": "8b8d3ef2777e",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Choose the filters and sort order in <em>Plants</em>, then tap <em>Save this view</em> or <em>Views</em>. Give the view a name and tap <em>Save</em>. Using an existing name replaces that view. Tap its name above the plants to open it again. Views include the table columns and are part of the collection, so they sync and go into backups.",
+          "da": "Vælg filtre og rækkefølge i <em>Planter</em>, og tryk på <em>Gem denne visning</em> eller <em>Visninger</em>. Giv visningen et navn, og tryk på <em>Gem</em>. Bruger du et navn der allerede findes, erstatter du den gamle visning. Tryk på navnet over planterne for at åbne den igen. Visninger gemmes med tabellens kolonner i samlingen, så de synkroniseres og kommer med i sikkerhedskopier."
+        }
+      ]
     },
     "many-plants-have-each-kind": {
       "web": "6ea9c0ca14d9",
@@ -1033,18 +1062,19 @@
     },
     "sort-plant-list": {
       "web": "72e10199647a",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "Under <em>Filters</em>, tap <em>Sort by</em> to order plants by name, when you added them, room, genus or last activity. In the table, tap a heading to sort by that column. Tap it again to reverse the order.",
+          "da": "Tryk på <em>Sortér efter</em> under <em>Filtre</em> for at sortere efter navn, hvornår du tilføjede planterne, rum, slægt eller seneste aktivitet. I tabellen kan du trykke på en overskrift for at sortere efter den kolonne. Tryk igen for at vende rækkefølgen."
+        }
+      ]
     },
     "see-plants-as-photos-or-a-list": {
       "web": "731bd80ac912",
-      "question": {
-        "en": "Can I see my plants as photos?",
-        "da": "Kan jeg se mine planter som billeder?"
-      },
       "answer": [
         {
-          "en": "Yes. A button on the Plants page switches between a list and a grid of photos. The grid shows each plant's cover photo with its name.",
-          "da": "Ja. En knap på siden Planter skifter mellem en liste og et gitter af billeder. Gitteret viser hver plantes profilbillede med navnet."
+          "en": "In <em>Plants</em> you can switch between a list, a grid of photos and <em>Table view</em>. In the table, tap <em>Columns</em> to choose what to show. Use the arrows to change the order. The name always comes first.",
+          "da": "I <em>Planter</em> kan du skifte mellem en liste, et gitter med billeder og <em>Tabelvisning</em>. Tryk på <em>Kolonner</em> i tabellen for at vælge hvad du vil se. Brug pilene til at ændre rækkefølgen. Navnet står altid først."
         }
       ]
     },
@@ -1185,10 +1215,7 @@
         }
       ]
     },
-    "describe-plant": {
-      "web": "5d6e72a456a7",
-      "leave": "The app doesn't have this yet."
-    },
+    "describe-plant": "same",
     "catalogue": {
       "web": "9c04b3da1759",
       "answer": [
@@ -1242,8 +1269,8 @@
       "web": "78725e9dc8e9",
       "answer": [
         {
-          "en": "Every room and spot has a page with its plants and cuttings, and under <em>About the room</em> the note about what the place is like, the windows and whether it is outdoors. The light and climate readings, the grow lights, the map and what has stood there open from it too. Open it from <em>Rooms</em> under More. The note belongs to the room or spot, not to a plant, so it stays when the plants change.",
-          "da": "Hvert rum og hver plads har en side med planterne og stiklingerne, og under <em>Om rummet</em> ligger noten om hvordan stedet er, vinduerne, og om det er udendørs. Målingerne af lys og klima, vækstlysene, kortet og det der har stået der, åbner du også derfra. Du åbner den fra <em>Rum</em> under Mere. Noten hører til rummet eller pladsen og ikke til en plante, så den er der stadig når planterne skifter."
+          "en": "Every room and spot has a page with its plants and cuttings, and under <em>About the room</em> the note about what the place is like, the windows and whether it is outdoors. The latest light, temperature and humidity are under <em>About the room</em>. The grow lights, the map and what has stood there open from the room too. In its menu, <em>Show in Plants</em> opens the list with just the plants in that room or spot. Open it from <em>Rooms</em> under More. The note belongs to the room or spot, not to a plant, so it stays when the plants change.",
+          "da": "Hvert rum og hver plads har en side med planterne og stiklingerne, og under <em>Om rummet</em> ligger noten om hvordan stedet er, vinduerne, og om det er udendørs. Under <em>Om rummet</em> ser du de seneste målinger af lys, temperatur og luftfugtighed. Du kan også åbne vækstlysene, kortet og oversigten over det der har stået der. Tryk på <em>Vis i Planter</em> i menuen for kun at se planterne i det rum eller på den plads. Du åbner den fra <em>Rum</em> under Mere. Noten hører til rummet eller pladsen og ikke til en plante, så den er der stadig når planterne skifter."
         }
       ]
     },
@@ -1332,8 +1359,8 @@
       "web": "f8e0b01db378",
       "answer": [
         {
-          "en": "Yes. On a room's or spot's page, <em>Add a reading</em> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page lists the readings with the newest first. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.",
-          "da": "Ja. På siden for et rum eller en plads trykker du på <em>Tilføj en måling</em> og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser målingerne med den nyeste først. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
+          "en": "Yes. Open <em>Readings</em> under About on a room or spot and tap <em>Add a reading</em> to enter what a light meter or hygrometer shows, with the day, time and window. About shows the latest of each measure. If a spot has no reading of its own for one of them, it shows the room's for that measure. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.",
+          "da": "Ja. Åbn <em>Målinger</em> under Om på siden for rummet eller pladsen, og tryk på <em>Tilføj en måling</em>. Skriv det lysmåleren eller hygrometeret viser, med dag, klokkeslæt og vindue. Under Om ser du den seneste måling af hver slags. Mangler pladsen fx en temperatur, viser den i stedet rummets seneste temperatur. Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer."
         }
       ]
     },
@@ -1359,34 +1386,7 @@
         }
       ]
     },
-    "light-check": {
-      "web": "800869045570",
-      "answer": [
-        {
-          "from": "A1",
-          "en": [
-            [
-              ", or from the link under the light field on a plant's form",
-              ""
-            ],
-            [
-              "It is a rough guess, nothing is saved on a plant, and the plant form only fills in the light field when you tap <em>Use this</em>.",
-              "It is a rough guess, and nothing is saved on a plant."
-            ]
-          ],
-          "da": [
-            [
-              ", eller fra linket under lysfeltet i en plantes formular",
-              ""
-            ],
-            [
-              "Det er et groft bud, der gemmes ikke noget på en plante, og plantens formular udfylder kun lysfeltet når du trykker på <em>Brug det</em>.",
-              "Det er et groft bud, og der bliver ikke gemt noget på en plante."
-            ]
-          ]
-        }
-      ]
-    },
+    "light-check": "same",
     "winter-light": {
       "web": "381f11d3978a",
       "answer": [
@@ -1496,10 +1496,7 @@
           "en": "Yes. Open <em>Add photos</em> under More, choose photos from your gallery, untick any you don't want, pick the plant or propagation they belong to and tap <em>Add</em>. Each photo lands on the day it was taken. You can also share photos to Stikling from the gallery's share menu.",
           "da": "Ja. Åbn <em>Tilføj billeder</em> under Mere, vælg billeder fra dit galleri, fjern fluebenet ved dem du ikke vil have, vælg den plante eller stikling de hører til, og tryk på <em>Tilføj</em>. Hvert billede lander på den dag det blev taget. Du kan også dele billeder til Stikling fra galleriets delingsmenu."
         },
-        {
-          "en": "Photos that are waiting stay on this phone and aren't in a backup or synced until you've sorted them. <em>Discard</em> only takes them off the waiting list, the originals stay in your gallery.",
-          "da": "Billeder der venter, bliver på denne telefon og er hverken med i en sikkerhedskopi eller synkroniseret før du har sorteret dem. <em>Kassér</em> tager dem kun af ventelisten, originalerne bliver i dit galleri."
-        }
+        "A3"
       ]
     },
     "add-old-photos-from-before": {
@@ -1670,10 +1667,7 @@
       ]
     },
     "leca-pon-sphagnum-corm-riser": "same",
-    "compare-mediums-like-water-perlite": {
-      "web": "1c0e53249d13",
-      "leave": "The app doesn't have this yet."
-    },
+    "compare-mediums-like-water-perlite": "same",
     "should-let-cut-end-dry": "same",
     "water-change-reminder": {
       "web": "b35f2f3dfdb3",
@@ -2110,8 +2104,8 @@
       "web": "c0409e2616c2",
       "answer": [
         {
-          "en": "<em>Stock</em>, in <em>All supplies</em> under More, keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <em>Shopping list</em>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
-          "da": "<em>Lager</em>, i <em>Alt udstyr</em> under Mere, holder styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <em>Indkøbsliste</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
+          "en": "Under More, <em>Stock</em> keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <em>Shopping list</em>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
+          "da": "Under Mere holder <em>Lager</em> styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det under <em>Indkøbsliste</em>. I butikken sætter du hak når tingene kommer i kurven, og så skriver appen at du har købt dem. Du kan tilføje hvor meget, hvad det kostede, og hvor det kom fra, hvis du har lyst."
         },
         {
           "en": "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts.",

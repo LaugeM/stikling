@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,8 +47,9 @@ internal fun labelRouteIds(page: String): Pair<String?, String?> {
  * or on the page's own button, which names the list it came from.
  */
 @Composable
-internal fun LabelSelectionHost(view: CollectionView, plants: String?, cuttings: String?, close: () -> Unit) {
-    if (plants == null && cuttings == null) return
+internal fun LabelSelectionHost(view: CollectionView, plants: String?, cuttings: String?,
+                                fromPlants: MutableState<List<String>?>? = null, close: () -> Unit) {
+    if (plants == null && cuttings == null && fromPlants?.value == null) return
     val app = LocalContext.current.applicationContext as StiklingApplication
     val status by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the open one and the page's can differ
@@ -56,12 +58,12 @@ internal fun LabelSelectionHost(view: CollectionView, plants: String?, cuttings:
         return
     }
     BackHandler(onBack = close)
-    LabelsPage(plants, cuttings) { close() }
+    LabelsPage(plants, cuttings, fromPlants) { close() }
 }
 
 /** The bar under a list while rows are picked: how many, and the way to their labels. */
 @Composable
-internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: () -> Unit, labels: () -> Unit) {
+internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: () -> Unit, labels: () -> Unit, canSelectAll: Boolean = true) {
     Surface(tonalElevation = 3.dp) {
         // FlowRow, so the buttons drop to their own lines when large text leaves no room beside them
         FlowRow(
@@ -75,7 +77,7 @@ internal fun LabelSelectionBar(count: Int, selectAllShown: () -> Unit, clear: ()
                 pluralStringResource(R.plurals.label_selection_selected, count, count),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(onClick = selectAllShown, Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = selectAllShown, modifier = Modifier.heightIn(min = 48.dp), enabled = canSelectAll) {
                 Text(stringResource(R.string.label_selection_select_all))
             }
             if (count > 0) TextButton(onClick = clear, Modifier.heightIn(min = 48.dp)) {

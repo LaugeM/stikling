@@ -31,6 +31,7 @@ import app.stikling.edits.FormQuestion
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
+import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
@@ -158,7 +159,8 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
         key = "problems-${active.space.id}-${active.hashCode()}", factory = ProblemsViewModel.factory(active),
     )
     LaunchedEffect(model, collection) { model.load() }
-    GuardFormPlace(FormPlace.Problems)
+    // A link in a reading page over Search uses Search's guard. Don't forget forms on the covered problem stack.
+    if (LocalFormPlace.current != FormPlace.Search) GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
     ProblemsScreen(target, model, onClose, space = active.space.id,
         recipePage = { close -> CatalogueDestination.Recipes.Open(collection, R.string.problems_case_log_treatment, null, close) },

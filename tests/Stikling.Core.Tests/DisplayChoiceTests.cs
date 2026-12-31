@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.Pots;
+using Stikling.Core.Settings;
 using Stikling.Core.Timeline;
 using Stikling.Core.Text;
 
@@ -15,6 +16,7 @@ public sealed class DisplayChoicesCollection;
 public sealed class DisplayChoiceTests : IDisposable
 {
     private readonly CultureInfo was = CultureInfo.CurrentCulture;
+    private readonly CultureInfo wasUi = CultureInfo.CurrentUICulture;
 
     public DisplayChoiceTests() => Reset();
 
@@ -22,6 +24,7 @@ public sealed class DisplayChoiceTests : IDisposable
     {
         Reset();
         CultureInfo.CurrentCulture = was;
+        CultureInfo.CurrentUICulture = wasUi;
     }
 
     private static void Reset()
@@ -99,6 +102,39 @@ public sealed class DisplayChoiceTests : IDisposable
         Assert.Equal("2026-11-05", TextCulture.Date(date, "d MMM yyyy"));
         Assert.Equal("Thu 11-05", TextCulture.Date(date, "ddd d MMM"));
         Assert.Equal("Thursday 5 November", TextCulture.Date(date, "dddd d MMMM"));
+    }
+
+    [Theory]
+    [InlineData("da-DK")]
+    [InlineData("en-US")]
+    public async Task The_reminder_time_and_its_label_are_separate(string culture)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        var settings = new SettingsService(new FakeSettingsRepository());
+        foreach (var (time, stored, twelve, twentyFour) in new[]
+        {
+            (new TimeOnly(0, 0), new TimeOnly(0, 0), "12:00 AM", "00:00"),
+            (new TimeOnly(12, 0), new TimeOnly(12, 0), "12:00 PM", "12:00"),
+            (new TimeOnly(13, 5), new TimeOnly(13, 0), "1:00 PM", "13:00"),
+        })
+        {
+            await settings.SetNotifyAtAsync(time);
+            foreach (var clock in new[] { ClockStyle.TwelveHour, ClockStyle.TwentyFourHour })
+            {
+                await settings.SetClockAsync(clock);
+                var saved = await settings.GetAsync();
+                using var scope = TextCulture.ScopeClock(saved.Clock!.Value);
+                var shown = SettingsService.NotificationTime(saved);
+                Assert.Equal(stored, shown);
+                Assert.Equal(clock == ClockStyle.TwelveHour ? twelve : twentyFour, TextCulture.TimeOf(shown));
+            }
+        }
+
+        // Only the reminder setter rounds; the label for a time that has minutes keeps them.
+        var precise = new TimeOnly(13, 5);
+        Assert.Equal("13:05", TextCulture.TimeOf(precise));
+        using var twelveHour = TextCulture.ScopeClock(ClockStyle.TwelveHour);
+        Assert.Equal("1:05 PM", TextCulture.TimeOf(precise));
     }
 
     [Fact]

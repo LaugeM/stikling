@@ -75,6 +75,12 @@
     <string name="plant_form_about_help">For what stays true about the plant, like how it likes its water. Dated notes go on its history.</string>
     <string name="plant_form_more">More details</string>
     <string name="plant_form_light_stands">Light where it stands</string>
+    <string name="plant_form_light_check_says">The light check for %1$s says %2$s.</string>
+    <string name="plant_form_light_check_use">Use this</string>
+    <string name="plant_form_light_check_not_sure">Not sure? Answer three questions about the spot</string>
+    <string name="plant_form_distance_under_three_ft">Under 3 ft</string>
+    <string name="plant_form_distance_three_to_six_ft">3 to 6 ft</string>
+    <string name="plant_form_distance_over_six_ft">Over 6 ft</string>
     <string name="plant_form_likes">What it likes</string>
     <string name="plant_form_likes_light">Light it likes</string>
     <string name="plant_form_water">Water</string>

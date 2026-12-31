@@ -20,7 +20,7 @@ internal class RoundVisit private constructor(val key: String, val saved: Bundle
         return Bundle().apply {
             putString("key", key)
             putBoolean("done", shown.done)
-            putString("card", shown.index?.let { shown.cards[it].subject.id })
+            putString("card", shown.cardKey)
             putString("day", shown.today.toString())
             putBoolean("skipped", shown.skippedOnly)
             // Answered plants can drop out of Due and Next. Keep a bounded list for Back, never the records.

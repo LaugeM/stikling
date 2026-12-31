@@ -1,5 +1,8 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.lights.RoomMeasure
+import app.stikling.core.lights.label
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
@@ -23,6 +26,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 class RoomListTest {
     private val zone = TimeZone.UTC
@@ -66,6 +70,109 @@ class RoomListTest {
         assertEquals(listOf(id(4)), index.rooms.map { it.id })
         assertEquals(1, index.rooms.single().allPlants)
         assertEquals(index.rooms, reader(collection).list("da"))
+    }
+
+    @Test
+    fun aRoomShowsSixCardsPerPlaceAndOnlyOffersARoundForLiveContents() = runTest {
+        fun id(n: Int) = "a0000000-0000-4000-8000-" + n.toString().padStart(12, '0')
+        val before = "2026-01-03T08:00:00Z"
+        val collection = buildJsonObject {
+            putJsonArray("places") {
+                addJsonObject { put("id", id(1)); put("name", "Room") }
+                addJsonObject { put("id", id(2)); put("roomId", id(1)); put("name", "Shelf") }
+                addJsonObject { put("id", id(3)); put("roomId", id(1)); put("name", "Shelf") }
+                addJsonObject { put("id", id(4)); put("mergedIntoId", id(2)); put("deletedAt", before) }
+                addJsonObject { put("id", id(5)); put("name", "Old"); put("leftOn", "2026-01-03") }
+                addJsonObject { put("id", id(6)); put("roomId", id(5)); put("name", "Old shelf") }
+                addJsonObject { put("id", id(7)); put("name", "Empty room") }
+            }
+            putJsonArray("plants") {
+                for (n in 11..15) addJsonObject { put("id", id(n)); put("nickname", "P$n"); put("placeId", id(4)) }
+                addJsonObject { put("id", id(16)); put("nickname", "Other"); put("placeId", id(3)) }
+                addJsonObject { put("id", id(17)); put("placeId", id(6)) }
+            }
+            putJsonArray("propagations") {
+                // A plant and cutting can share an id without sharing a destination.
+                for (n in 11..12) addJsonObject { put("id", id(n)); put("nickname", "C$n"); put("placeId", id(2)) }
+                addJsonObject { put("id", id(18)); put("placeId", id(7)); put("stage", "Done") }
+            }
+        }
+        for (language in listOf("da", "en")) {
+            val page = checkNotNull(reader(collection).page(id(1), language))
+            assertTrue(page.hasRound)
+            val groups = page.groups.associateBy { it.spot?.id }
+            assertEquals(emptyList(), groups.getValue(null).cards)
+            val shelf = groups.getValue(id(2))
+            assertEquals(listOf("P11", "P12", "P13", "P14", "P15", "C11"), shelf.shown(false).map { it.nickname })
+            assertEquals("C12", shelf.shown(true).last().nickname)
+            assertEquals(listOf("Other"), groups.getValue(id(3)).cards.map { it.nickname })
+            // Opening the old alias resolves to its spot, not to the whole room.
+            val spot = checkNotNull(reader(collection).page(id(4), language))
+            assertTrue(spot.hasRound)
+            assertEquals(id(2), spot.place.id)
+            assertEquals(shelf.cards, spot.groups.single().cards)
+            for (n in 5..7) assertEquals(false, checkNotNull(reader(collection).page(id(n), language)).hasRound)
+        }
+    }
+
+    @Test
+    fun aboutReadsEachMeasureAtItsPlaceAndBorrowsOnlyWhatIsMissing() = runTest {
+        fun id(n: Int) = "c0000000-0000-4000-8000-" + n.toString().padStart(12, '0')
+        val before = "2026-10-01T04:00:00Z"
+        val collection = buildJsonObject {
+            putJsonArray("places") {
+                addJsonObject { put("id", id(1)); put("name", "Room") }
+                addJsonObject { put("id", id(2)); put("name", "Shelf"); put("roomId", id(1)) }
+                addJsonObject { put("id", id(3)); put("mergedIntoId", id(2)); put("deletedAt", before) }
+                addJsonObject { put("id", id(4)); put("name", "Other shelf"); put("roomId", id(1)) }
+                addJsonObject { put("id", id(5)); put("name", "Empty room") }
+                addJsonObject { put("id", id(6)); put("deletedAt", before) }
+            }
+            putJsonArray("placeReadings") {
+                addJsonObject { put("id", id(11)); put("PlaceId", id(1)); put("day", "2026-12-10")
+                    put("lux", 8000); put("temperatureC", 19.5); put("time", "17:32:00") }
+                // A room must not borrow a humidity from any of its spots.
+                addJsonObject { put("id", id(12)); put("placeId", id(4)); put("day", "2026-12-11"); put("humidityPercent", 82) }
+                // At a spot, even an older reading of its own outranks another in the room.
+                addJsonObject { put("id", id(13)); put("placeId", id(3)); put("day", "2026-10-03");
+                    put("lux", 321); put("time", "12:04"); put("createdAt", before) }
+                addJsonObject { put("id", id(14)); put("placeId", id(2)); put("day", "2026-10-03")
+                    put("lux", 10); put("Lux", 1076); put("time", "12:04"); put("createdAt", "2026-10-03T08:01:00Z") }
+                addJsonObject { put("id", id(15)); put("placeId", id(2)); put("day", "2026-10-03")
+                    put("lux", 1); put("createdAt", "2026-12-10T00:00:00Z") }
+                addJsonObject { put("id", id(16)); put("placeId", id(2)); put("day", "2026-10-02"); put("lux", 88); put("time", "23:59") }
+                addJsonObject { put("id", id(17)); put("placeId", id(2)); put("day", "2026-12-11"); put("humidityPercent", 1); put("deletedAt", before) }
+                addJsonObject { put("id", id(18)); put("placeId", id(6)); put("day", "2026-12-11"); put("humidityPercent", 7) }
+                addJsonObject { put("id", id(19)); put("placeId", id(2)); put("day", "2027-01-11") }
+                addJsonObject { put("id", id(20)); put("placeId", id(3)); put("day", "2026-10-03"); put("lux", 0); put("time", "12:05") }
+            }
+        }
+        // Every load uses only the provided local collection, and never reads a kind twice.
+        suspend fun about(n: Int) = reader(collection).page(id(n), "da", withReadings = true)!!.conditions!!
+        val here = about(1)
+        assertEquals(setOf(RoomMeasure.Light, RoomMeasure.Temperature), here.keys)
+        assertTrue(here.values.none { it.fromRoom })
+        val shelf = about(2)
+        assertEquals(shelf, about(3))
+        assertEquals(id(20), shelf.getValue(RoomMeasure.Light).row.id)
+        assertEquals(false, shelf.getValue(RoomMeasure.Light).fromRoom)
+        assertEquals(id(11), shelf.getValue(RoomMeasure.Temperature).row.id)
+        assertTrue(shelf.getValue(RoomMeasure.Temperature).fromRoom)
+        assertNull(shelf[RoomMeasure.Humidity])
+        assertEquals("0 lux", shelf.getValue(RoomMeasure.Light).row.values.label(RoomMeasure.Light, PlantFormUnits()))
+        val imperial = PlantFormUnits(inches = true, fahrenheit = true, danish = true)
+        assertEquals("67,1 °F", shelf.getValue(RoomMeasure.Temperature).row.values.label(RoomMeasure.Temperature, imperial))
+        assertEquals("743 fc", here.getValue(RoomMeasure.Light).row.values.label(RoomMeasure.Light, imperial))
+        assertTrue(about(5).isEmpty())
+        assertNull(reader(collection).page(id(6), "da", withReadings = true))
+
+        // Without the 12:05 reading, the two 12:04 readings tie on time and the newer creation wins.
+        val tied = JsonObject(collection + ("placeReadings" to JsonArray(collection.getValue("placeReadings").jsonArray.dropLast(1))))
+        assertEquals(id(14), reader(tied).page(id(2), "en", withReadings = true)!!
+            .conditions!!.getValue(RoomMeasure.Light).row.id)
+        val store = TodayStore(collection)
+        assertNull(RoomReader(store, store.space, zone).page(id(1), "en")!!.conditions)
+        assertTrue("placeReadings" !in store.reads)
     }
 
     @Test

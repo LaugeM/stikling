@@ -1,5 +1,8 @@
 package app.stikling
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -7,12 +10,23 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
+import app.stikling.photos.TestPhotos
 import app.stikling.storage.backup.BackupWriteResult
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
 import java.io.File
+import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,17 +34,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowActivity
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BackupSettingsTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    @get:Rule val output = TemporaryFolder()
 
     @Test
     fun settingsOpensBackupAndReturns() {
@@ -42,6 +60,87 @@ class BackupSettingsTest {
         app.onNodeWithText("Restore a backup").assertIsDisplayed()
         app.onNodeWithText("Back").performClick()
         app.onNodeWithText("Backup").assertIsDisplayed()
+    }
+
+    // Three ordinary photos and three references taken at the same local minute, all with thumbnails.
+    private fun openPhotoArchive(originals: Map<Int, ByteArray>) {
+        val application = app.activity.application as StiklingApplication
+        val taken = LocalDateTime(2026, 10, 15, 12, 5).toInstant(TimeZone.currentSystemDefault())
+        val thumb = TestPhotos.jpeg(width = 2, height = 2)
+        runBlocking {
+            val store = application.records.open()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$taken"}""")
+            for (n in 2..7) {
+                store.put("photos", """{"id":"${id(n)}","subjectType":"Plant","subjectId":"${id(1)}",
+                    "takenAt":"$taken","createdAt":"$taken","updatedAt":"$taken","isReference":${n >= 5}}""")
+                val bytes = originals[n]
+                if (bytes == null) {
+                    application.media.putFetchedPhoto(MainSpaces.collection, id(n), PhotoSize.Thumbnail, thumb)
+                } else {
+                    application.media.putPhoto(MainSpaces.collection, id(n), bytes, thumb, queue = false)
+                }
+            }
+        }
+        app.openSettings(app.activity.getString(R.string.more), app.activity.getString(R.string.settings))
+        val backup = app.activity.getString(R.string.backup_title)
+        app.waitUntil(10_000) { app.onAllNodesWithText(backup).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(backup).performScrollTo().performClick()
+    }
+
+    private fun awaitPhotoMessage(message: String) {
+        app.waitUntil(20_000) { app.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(message).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theDownloadedPhotoZipKeepsCollidingOriginalsAndCountsOnlyTheIncludedMissingFiles() {
+        val originals = listOf(2, 4, 5, 7).associateWith { TestPhotos.jpeg(width = 4 * it, height = 4) }
+        openPhotoArchive(originals)
+        val stem = "2026-10-15 12-05"
+        val ordinary = mapOf("Plants/Fern/$stem.jpg" to 2, "Plants/Fern/$stem (3).jpg" to 4)
+        val references = mapOf("Plants/Fern/Reference/$stem.jpg" to 5, "Plants/Fern/Reference/$stem (3).jpg" to 7)
+        for (includeReferences in listOf(true, false)) {
+            if (!includeReferences) {
+                app.onNodeWithText("Include reference photos in a separate folder").performScrollTo().performClick()
+            }
+            app.onNodeWithText("Download photos").performScrollTo().performClick()
+
+            var request: ShadowActivity.IntentForResult? = null
+            app.waitUntil(20_000) {
+                request = shadowOf(app.activity).nextStartedActivityForResult
+                request != null
+            }
+            val picker = checkNotNull(request)
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT, picker.intent.action)
+            assertEquals("application/zip", picker.intent.type)
+            val target = output.newFile("photos-$includeReferences.zip")
+            app.activityRule.scenario.onActivity {
+                val result = Intent().setData(Uri.fromFile(target))
+                it.activityResultRegistry.dispatchResult(picker.requestCode, Activity.RESULT_OK, result)
+            }
+
+            val expected = if (includeReferences) ordinary + references else ordinary
+            val skipped = if (includeReferences) 2 else 1
+            awaitPhotoMessage("Photos saved: ${expected.size}. Unavailable: $skipped.")
+            ZipFile(target).use { zip ->
+                assertEquals(expected.keys.sorted(), zip.entries().asSequence().map { it.name }.sorted().toList())
+                for ((name, n) in expected) {
+                    val bytes = zip.getInputStream(zip.getEntry(name)).use { it.readBytes() }
+                    assertArrayEquals(name, originals.getValue(n), bytes)
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun whenNoOriginalsAreAvailableTheDownloadReportsTheCountWithoutOpeningThePicker() {
+        openPhotoArchive(emptyMap())
+        app.onNodeWithText("Tag referencebilleder med i deres egen mappe").performScrollTo().performClick()
+        app.onNodeWithText("Download billeder").performScrollTo().performClick()
+        awaitPhotoMessage("Gemte billeder: 0. Ikke tilgængelige: 3.")
+        app.onNodeWithText("Ingen billeder var tilgængelige i fuld størrelse", substring = true).assertExists()
+        assertNull(shadowOf(app.activity).nextStartedActivityForResult)
     }
 
     @Test

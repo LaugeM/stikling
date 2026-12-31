@@ -1,15 +1,13 @@
 package app.stikling.core.today
 
+import app.stikling.core.tour.ColeusFamily
 import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
 import kotlinx.datetime.LocalDate
 
 /** The plants and cuttings the example family is made of, which are there to look at and not to lose. */
 internal object ExampleFamily {
-    private val ids = setOf(
-        "7db60cf3-d06e-457c-a97c-ff19251aa1a5", "12144010-7f4f-46b1-a1d8-375e6e9f8b84", // the plants
-        "dcb06f2f-8458-4ffe-bcb0-98dcecfaa774", "3a2b6072-d59d-48ef-a2b8-9a0509697dd4", // the cuttings
-    )
+    private val ids = setOf(ColeusFamily.mother, ColeusFamily.young, ColeusFamily.first, ColeusFamily.current)
 
     fun isExample(id: String) = id in ids
 }

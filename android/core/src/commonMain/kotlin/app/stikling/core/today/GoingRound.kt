@@ -8,7 +8,12 @@ import kotlinx.datetime.*
 data class RoundCard(
     val subject: Subject, val name: String, val heading: String?, val form: WateringForm?,
     val guess: WateringGuess?, val dueNow: Boolean, val dormant: Boolean,
-)
+) {
+    val subjectType get() = when (subject) {
+        is Plant -> SubjectType.Plant
+        is Propagation -> SubjectType.Propagation
+    }
+}
 data class RoundReading(val id: String, val value: Int)
 data class RoundDay(val reading: RoundReading?, val wateredId: String?, val lookedOverId: String?, val photo: Boolean) {
     val any get() = reading != null || wateredId != null || lookedOverId != null || photo
@@ -134,10 +139,10 @@ object GoingRound {
         cards: List<RoundCard>, logs: List<CareLog>, timeline: List<TimelineEntry>, day: LocalDate, zone: TimeZone,
     ): List<RoundDay> {
         val care = logs.filter { !it.isDeleted && it.occurredOn == day }.groupBy { it.plantId }
-        val timelineToday = timeline.filter { !it.isDeleted && it.occurredAt.day(zone) == day }.groupBy { it.subjectId }
+        val timelineToday = timeline.filter { !it.isDeleted && it.occurredAt.day(zone) == day }.groupBy { it.subjectType to it.subjectId }
         return cards.map { card ->
-            val mine = care[card.subject.id].orEmpty().sortedBy { it.createdAt }
-            val entries = timelineToday[card.subject.id].orEmpty()
+            val mine = if (card.subject is Plant) care[card.subject.id].orEmpty().sortedBy { it.createdAt } else emptyList()
+            val entries = timelineToday[card.subjectType to card.subject.id].orEmpty()
             val reading = mine.lastOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }
             RoundDay(
                 reading?.let { RoundReading(it.id, it.moisture!!) },

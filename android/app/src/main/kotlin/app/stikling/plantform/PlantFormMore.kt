@@ -48,7 +48,8 @@ internal fun foldsInUse(draft: PlantFormDraft, form: FormUi): Set<Fold> = if (dr
 
 /** Everything under More details, each part folded away on its own. */
 @Composable
-internal fun MoreDetails(ui: FormUi, numberOnTop: Boolean, open: Set<Fold>, toggle: (Fold) -> Unit) {
+internal fun MoreDetails(ui: FormUi, numberOnTop: Boolean, open: Set<Fold>, toggle: (Fold) -> Unit,
+    lightOffer: (@Composable ColumnScope.() -> Unit)? = null) {
     val shown = Fold.entries.filter {
         when (it) {
             Fold.About, Fold.Quarantine -> ui.draft.isNew
@@ -57,7 +58,7 @@ internal fun MoreDetails(ui: FormUi, numberOnTop: Boolean, open: Set<Fold>, togg
             else -> true
         }
     }
-    MoreDetails(shown, { it.title }, { ui.text.summary(it, ui.draft, ui) }, open, toggle) { Inside(it, ui) }
+    MoreDetails(shown, { it.title }, { ui.text.summary(it, ui.draft, ui) }, open, toggle) { Inside(it, ui, lightOffer) }
 }
 
 /** The [shown] parts in one card, each folded away until it is tapped. */
@@ -77,10 +78,13 @@ internal fun <F : Enum<F>> MoreDetails(
 }
 
 @Composable
-private fun ColumnScope.Inside(fold: Fold, ui: FormUi) {
+private fun ColumnScope.Inside(fold: Fold, ui: FormUi, lightOffer: (@Composable ColumnScope.() -> Unit)? = null) {
     val draft = ui.draft
     when (fold) {
-        Fold.Light -> ChoiceBox(ui, "light", R.string.plant_form_light_stands, PlantFormDraft.lights)
+        Fold.Light -> {
+            ChoiceBox(ui, "light", R.string.plant_form_light_stands, PlantFormDraft.lights)
+            if (lightOffer != null) lightOffer(this)
+        }
         Fold.Likes -> Likes(ui)
         Fold.Pot -> PotAndSoil(ui)
         Fold.Watering -> Watering(ui)

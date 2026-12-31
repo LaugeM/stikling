@@ -44,6 +44,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -53,6 +54,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -63,6 +65,7 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.photos.PhotoDestinations
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.PhotoSize
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
@@ -128,6 +131,47 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("More").performClick()
         waitFor("Add photos")
         compose.onNodeWithText("Add photos").performScrollTo().performClick()
+    }
+
+    @Test
+    fun fromTodaySortOnlyTheLoosePhotoOntoTheChosenKindAfterRotation() {
+        val subjectId = id(1)
+        put("plants", """{"id":"$subjectId","nickname":"Fern"}""")
+        put("propagations", """{"id":"$subjectId","nickname":"Jar"}""")
+        app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) }
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(9), draft = true)
+        runBlocking {
+            app.photos.add(listOf(gallery("for-form")), form)!!.join()
+            app.photos.add(listOf(gallery("loose")), null)!!.join()
+        }
+        assertEquals(1, app.photos.state.value.toSort)
+        assertEquals(0, app.photos.state.value.copy(readFailed = true).toSort)
+        val today = compose.onNode(hasScrollToIndexAction())
+        waitUntil { runCatching { today.performScrollToKey("waiting-photos") }.isSuccess }
+        compose.onNodeWithText("1 photo to sort").assertExists()
+        compose.onNodeWithText("Sort").performClick()
+        waitForHeading("1 photo waiting")
+        // The photo count is available before the list of plants and propagations.
+        waitUntil {
+            try {
+                scrollTo("Jar")
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
+        compose.onNodeWithText("Jar").performClick()
+        scenario.recreate()
+        waitFor("Add 1 photo")
+        compose.onNodeWithText("Add 1 photo").assertIsEnabled().performClick()
+        waitFor("1 photo added to Jar.")
+        val saved = all("photos").single()
+        assertEquals("Propagation", saved.data.webField("subjectType")?.jsonPrimitive?.content)
+        assertEquals(subjectId, saved.data.webField("subjectId")?.jsonPrimitive?.content)
+        assertEquals(listOf(form.id), app.photos.state.value.waiting.orEmpty().map { it.draft })
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitUntil { runCatching { today.performScrollToKey("counts") }.isSuccess }
+        assertEquals(-1, today.fetchSemanticsNode().config[SemanticsProperties.IndexForKey]("waiting-photos"))
     }
 
     @Test

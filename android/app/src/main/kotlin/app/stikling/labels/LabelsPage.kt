@@ -43,7 +43,8 @@ import kotlinx.datetime.TimeZone
 
 /** Plant/cutting pages or their Select actions pass comma-delimited ids, not labels or records. */
 @Composable
-internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String) -> Unit) {
+internal fun LabelsPage(plants: String?, cuttings: String?, fromPlants: MutableState<List<String>?>? = null,
+                        onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -62,13 +63,18 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
         }
         val choices = remember(json) { LabelChoices.fromDeviceJson(json) }
         val initialSelection = remember(plants, cuttings) { LabelSelection.read(plants, cuttings) }
-        var selection by rememberSaveable(
+        var ownSelection by rememberSaveable(
             plants, cuttings,
             stateSaver = listSaver<LabelSelection, String>(
                 save = { listOf(it.plants.joinToString(","), it.cuttings.joinToString(",")) },
                 restore = { LabelSelection.read(it[0], it[1]) },
             ),
         ) { mutableStateOf(initialSelection) }
+        // Plants already saves its whole selection (including this screen) with a size budget.
+        // Never put a second, unbounded comma-delimited list in the activity state.
+        val pickedIds = fromPlants?.value
+        val selection = if (pickedIds == null) ownSelection
+            else remember(pickedIds) { LabelSelection(pickedIds, emptyList()) }
         val invalid = remember { mutableStateMapOf<String, Boolean>() }
         var sticker by
             rememberSaveable(
@@ -114,7 +120,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                             )
                     }
                 // After a removal, load the narrowed query, not rows no longer on the sheet.
-                val original = selection == initialSelection
+                val original = fromPlants == null && selection == initialSelection
                 val loaded =
                     LabelPageLoader(store, active.space, TimeZone.currentSystemDefault())
                         .load(
@@ -458,7 +464,8 @@ internal fun LabelsPage(plants: String?, cuttings: String?, onNavigate: (String)
                     }
                     TextButton(
                         onClick = {
-                            selection = selection.without(item, loaded)
+                            val next = selection.without(item, loaded)
+                            if (fromPlants == null) ownSelection = next else fromPlants.value = next.plants
                         }
                     ) {
                         Text(stringResource(R.string.labels_leave_out, item.name))

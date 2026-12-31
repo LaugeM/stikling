@@ -1,5 +1,6 @@
 package app.stikling.search
 
+import app.stikling.SearchReadingPestsPage
 import app.stikling.displayFormats
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -70,6 +71,7 @@ import app.stikling.core.search.matchPages
 import app.stikling.core.search.RecentSearches
 import app.stikling.CollectionView
 import app.stikling.MoreDestination
+import app.stikling.HelpQueryPage
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -99,6 +101,7 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
 
 private const val PreviewLimit = 5
+private const val PagePreviewLimit = 6
 private val PageWidth = 720.dp
 private val RowRadius = RoundedCornerShape(12.dp)
 private val ThumbRadius = RoundedCornerShape(10.dp)
@@ -107,17 +110,15 @@ private val BadgeRadius = RoundedCornerShape(999.dp)
 @Composable
 internal fun SearchScreen(
     collection: CollectionView,
+    active: ActiveRecords,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onPage: ((MoreDestination) -> Unit)? = null,
     onPhotos: (() -> Unit)? = null,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    val sync by app.sync.state.collectAsStateWithLifecycle()
-    val active = sync.active?.takeIf { it.space == collection.space }
     SearchScreen(
         collection = collection,
-        canEdit = active?.canEdit == true,
         active = active,
         openStore = { app.records.open() },
         media = app.media,
@@ -135,9 +136,9 @@ internal fun SearchScreen(
     media: MediaStore,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    canEdit: Boolean = true,
     /** The account the collection belongs to, for the pages it may open and the past searches it keeps. */
     active: ActiveRecords? = null,
+    canEdit: Boolean = active?.canEdit ?: true,
     onPage: ((MoreDestination) -> Unit)? = null,
     onPhotos: (() -> Unit)? = null,
     /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
@@ -148,10 +149,11 @@ internal fun SearchScreen(
     val resources = LocalResources.current
 
     // Switching collections discards the query, open hit, loaded index and thumbnails together.
-    key(collection.space.id) {
+    key(collection.space.id, active?.person?.id) {
         var query by rememberSaveable { mutableStateOf("") }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var expandedKinds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var allMatches by rememberSaveable { mutableStateOf(false) }
         var focused by rememberSaveable { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
@@ -184,7 +186,7 @@ internal fun SearchScreen(
         val showPhotos = account?.canLog == true || !photos.waiting.isNullOrEmpty() || photos.missing.isNotEmpty()
         val searchablePages = remember(account, onPage, onPhotos, showPhotos, openProblem) {
             if (onPage == null) emptyList() else searchPages(account, onPage, onPhotos.takeIf { showPhotos },
-                openProblem?.let { open -> { open("") } })
+                openProblem?.let { { onPage(SearchReadingPestsPage) } })
         }
         val locale = LocalConfiguration.current.locales[0]
         val pageNames = remember(searchablePages, locale) { searchablePages.map { resources.getString(it.title) } }
@@ -197,6 +199,7 @@ internal fun SearchScreen(
         val changeQuery: (String) -> Unit = { next ->
             query = next
             expandedKinds = emptyList()
+            allMatches = false
             session.search(next)
         }
 
@@ -254,7 +257,14 @@ internal fun SearchScreen(
                         recentPreferences.clear(who.person.id)
                     }
                 },
+                allPages = searchablePages,
                 pageMatches = pageMatches,
+                showAllPages = allMatches,
+                togglePages = { allMatches = !allMatches },
+                onSearchHelp = onPage?.let { open -> {
+                    keepQuery(query)
+                    open(HelpQueryPage(query.trim()))
+                } },
                 onOpenPage = { page ->
                     keepQuery(query)
                     page.open()
@@ -286,7 +296,11 @@ private fun SearchBody(
     recent: List<String>,
     onUseRecent: (String) -> Unit,
     onClearRecent: () -> Unit,
+    allPages: List<SearchPage>,
     pageMatches: List<SearchPage>,
+    showAllPages: Boolean,
+    togglePages: () -> Unit,
+    onSearchHelp: (() -> Unit)?,
     onOpenPage: (SearchPage) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier,
@@ -296,6 +310,11 @@ private fun SearchBody(
         displayFormats.fullDate(locale)
     }
     val covers = (state.load as? SearchLoadState.Ready)?.catalog?.covers.orEmpty()
+    // As in SearchPanel, Settings and Help are shortcuts above the groups, without a repeated heading.
+    val (shortcuts, groups) = remember(allPages) {
+        val (top, rest) = allPages.partition { it.title == R.string.settings || it.title == R.string.guides_help_help }
+        top.sortedBy { it.title != R.string.settings } to rest.groupBy { it.group }
+    }
     val clearAction = query.takeIf { it.isNotEmpty() }?.let {
         @Composable { ClearSearchButton { onQueryChange("") } }
     }
@@ -348,8 +367,14 @@ private fun SearchBody(
                 item(key = "heading:pages") {
                     PagesHeading(pageMatches.size)
                 }
-                items(pageMatches, key = { "page:${it.title}" }) { page ->
+                items(if (showAllPages) pageMatches else pageMatches.take(PagePreviewLimit), key = { "page:${it.title}" }) { page ->
                     PageRow(page, onOpenPage)
+                }
+                if (pageMatches.size > PagePreviewLimit) item(key = "more:pages") {
+                    TextButton(onClick = togglePages, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (showAllPages) stringResource(R.string.search_show_fewer)
+                            else stringResource(R.string.search_show_all, pageMatches.size))
+                    }
                 }
             }
             if (query.isBlank() && recent.isNotEmpty()) {
@@ -373,14 +398,14 @@ private fun SearchBody(
                         )
                     }
                 }
-                state.load is SearchLoadState.Loading -> {
+                state.load is SearchLoadState.Loading || state.searching -> {
                     item(key = "loading") {
                         CircularProgressIndicator(Modifier.padding(top = 16.dp))
                     }
                 }
                 state.results.isEmpty && pageMatches.isEmpty() && !state.searching -> {
                     item(key = "empty") {
-                        EmptyBox(query.trim())
+                        EmptyBox(query.trim(), onSearchHelp)
                     }
                 }
                 else -> {
@@ -416,6 +441,15 @@ private fun SearchBody(
                             }
                         }
                     }
+                }
+            }
+            // These are normal, available destinations from More; they don't depend on a readable record index.
+            if (query.isBlank() && allPages.isNotEmpty()) {
+                item(key = "all:heading") { SearchPageHeading(stringResource(R.string.search_all_pages)) }
+                items(shortcuts, key = { "all:${it.title}" }) { page -> PageRow(page, onOpenPage, showGroup = false) }
+                for ((group, pages) in groups) {
+                    item(key = "all:group:$group") { SearchPageHeading(stringResource(group)) }
+                    items(pages, key = { "all:${it.title}" }) { page -> PageRow(page, onOpenPage, showGroup = false) }
                 }
             }
         }
@@ -691,7 +725,7 @@ private fun markedSnippet(text: String, ranges: List<TextRange>): AnnotatedStrin
 }
 
 @Composable
-private fun EmptyBox(query: String) {
+private fun EmptyBox(query: String, onSearchHelp: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -712,6 +746,7 @@ private fun EmptyBox(query: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
+        if (onSearchHelp != null) OutlineButton(stringResource(R.string.search_help_button), onSearchHelp)
     }
 }
 

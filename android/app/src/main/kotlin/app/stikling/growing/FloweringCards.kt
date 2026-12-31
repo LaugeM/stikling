@@ -55,12 +55,20 @@ internal fun GrowingCard(title: String?, modifier: Modifier = Modifier, content:
 @Composable
 internal fun FloweringBadge(growing: Growing, modifier: Modifier = Modifier) {
     val now = growing.read?.now?.takeUnless { it.stale } ?: return
+    FloweringBadge(now.stage, modifier)
+}
+
+internal fun floweringBadgeLabel(stage: FloweringStage) =
+    if (stage == FloweringStage.Buds) R.string.growing_badge_bud else R.string.growing_badge_flower
+
+@Composable
+internal fun FloweringBadge(stage: FloweringStage, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier, shape = RoundedCornerShape(50), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_flower), null, Modifier.size(iconSize(18)))
-            Text(growing.words.badge(now.stage), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(floweringBadgeLabel(stage)), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

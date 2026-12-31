@@ -15,4 +15,13 @@
     <string name="rooms_gone">Det her rum eller den her plads findes ikke længere.</string>
     <string name="rooms_failed">Rum kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
     <string name="rooms_try_again">Prøv igen</string>
+    <string name="rooms_go_round">Gå runden</string>
+    <string name="rooms_in_room">I rummet</string>
+    <string name="rooms_spot_empty">Intet her endnu</string>
+    <string name="rooms_show_all">Vis alle %1$d</string>
+    <string name="rooms_show_in_plants">Vis i Planter</string>
+    <string name="rooms_show_in_plants_detail">Plantelisten, kun med dette sted</string>
+    <string name="rooms_light_and_climate">Lys og klima</string>
+    <string name="rooms_no_reading">Ingen måling</string>
+    <string name="rooms_reading_from_room">Fra rummet</string>
 </resources>

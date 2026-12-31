@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
 
@@ -21,12 +22,14 @@ internal fun JsonObject.bool(name: String): Boolean? = webField(name)?.takeUnles
     requireNotNull(p?.takeUnless { v -> v.isString }?.booleanOrNull) { "Cannot read $name." }
 }
 internal fun JsonObject.idAt(name: String): String? = text(name)?.let { requireNotNull(guid(it)) }
-internal fun JsonObject.instant(name: String, c: WriteContext): Instant {
+internal fun JsonObject.instant(name: String, c: WriteContext) = instant(name, c.zone)
+internal fun JsonObject.instant(name: String, zone: TimeZone): Instant {
     if (webField(name) == null) return formEpoch
-    return requireNotNull(timestamp(text(name), c.zone)) { "Cannot read $name." }
+    return requireNotNull(timestamp(text(name), zone)) { "Cannot read $name." }
 }
-internal fun RawRecord.live(c: WriteContext): Boolean =
-    data.text("deletedAt")?.let { requireNotNull(timestamp(it, c.zone)); false } ?: true
+internal fun RawRecord.live(c: WriteContext) = live(c.zone)
+internal fun RawRecord.live(zone: TimeZone): Boolean =
+    data.text("deletedAt")?.let { requireNotNull(timestamp(it, zone)); false } ?: true
 
 internal fun authorize(c: WriteContext, role: CollectionRole, kind: String) {
     require(c.space.owner == RecordOwner.Collection && HelperSync.maySend(kind, "{}", c.createdBy.orEmpty(), role)) {

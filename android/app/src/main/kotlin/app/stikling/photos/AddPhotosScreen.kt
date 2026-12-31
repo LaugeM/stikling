@@ -321,8 +321,9 @@ internal fun AddPhotosScreen(
     val all = (destinations as? Destinations.Ready)?.list
     val shown = remember(all, choices.search) { all?.search(choices.search).orEmpty() }
     // As on the web, a choice the search has hidden doesn't count
-    val selected = shown.firstOrNull { it.id == choices.selected }
-    val addedTo = result?.takeIf { it.added > 0 }?.let { added -> all?.all?.firstOrNull { it.id == added.target?.id } }?.let(names::of)
+    val selected = all?.selected(choices.selected, shown)
+    val addedTo = result?.takeIf { it.added > 0 }?.target?.takeIf { it.space == access.space }
+        ?.let { all?.find(it.type, it.id) }?.let(names::of)
 
     val add = {
         if (selected != null && access.space != null) {
@@ -337,7 +338,7 @@ internal fun AddPhotosScreen(
         {
             if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
             for ((target, count) in state.coming) {
-                val name = all?.all?.firstOrNull { it.id == target.id }?.let(names::of)
+                val name = if (target.space == access.space) all?.find(target.type, target.id)?.let(names::of) else null
                 Text(
                     if (name == null) pluralStringResource(R.plurals.photos_coming_somewhere, count, count)
                     else pluralStringResource(R.plurals.photos_coming, count, count, name),
@@ -811,12 +812,12 @@ private fun LazyListScope.where(
                     if (!none) Outline(stringResource(R.string.photos_clear_search), enabled = true) { choices.search = "" }
                 }
             }
-            items(shown, key = { it.id }) { row ->
+            items(shown, key = { it.choiceKey }) { row ->
                 val focus = LocalFocusManager.current
-                DestinationRow(row, row.id == selected?.id, space, media, names) {
+                DestinationRow(row, row == selected, space, media, names) {
                     // Closes the keyboard, so the button that adds the photos is there
                     focus.clearFocus()
-                    choices.selected = if (row.id == selected?.id) null else row.id
+                    choices.selected = if (row == selected) null else row.choiceKey
                 }
             }
         }

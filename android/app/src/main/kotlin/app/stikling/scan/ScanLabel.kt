@@ -81,7 +81,11 @@ internal fun ScanLabel(app: StiklingApplication, view: CollectionView, back: () 
             return@LaunchedEffect
         }
         when (result) {
-            is LabelResult.Open -> open(result.page)
+            is LabelResult.Open -> {
+                // Cleared first, so coming back from the page does not open it again.
+                route = null
+                open(result.page)
+            }
             LabelResult.Missing -> message = R.string.scan_missing
             LabelResult.Removed -> message = R.string.scan_removed
         }

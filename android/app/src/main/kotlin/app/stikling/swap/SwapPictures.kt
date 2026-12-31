@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.core.propagations.drawPicturePreview
+import app.stikling.core.propagations.experimentStyle
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -32,14 +34,19 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private data class PicturePreview(val identity: String, val images: List<DrawnSwapArtwork>) {
+    val missing = images.sumOf { it.missing }
+}
+
 /** The swap list as pictures: a preview of each picture, and buttons to save or share them.
  * [collection] is the collection the tiles were read from; its photos are only read from that space.
  * [tiles] are the filtered, localized tiles the caller built; no subject records are queried here. */
 @Composable
-internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, owner: String) {
+internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, owner: String,
+    experimentName: String? = null, kicker: String? = null) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
-    val media = remember(collection) {
+    val media = remember(collection, owner) {
         val active = app.sync.state.value.active
         SwapMediaAccess(app, collection.space, collection.revision) {
             check(active != null && active == app.sync.state.value.active && active.space == collection.space)
@@ -49,64 +56,66 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
     val exporter = remember(media) { SwapFiles(media) }
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("swap-picture-options", 0) }
+    val cardPrefs = remember(context) { context.getSharedPreferences("share-card", 0) }
     var formatName by rememberSaveable {
-        mutableStateOf(prefs.getString("swap-format", SwapPictureFormat.Square.name) ?: SwapPictureFormat.Square.name)
+        // Use the ordinary card's last picture size; 2:3 is only offered on that card.
+        // Keep accepting the earlier swap preference when there is no shared choice yet.
+        val saved = cardPrefs.getString("picture", null)
+        val last = if (saved != null) SwapPictureFormat.entries.find { it.label == saved }?.name
+            else prefs.getString("swap-format", null)
+        mutableStateOf(last ?: SwapPictureFormat.Square.name)
     }
     val format = SwapPictureFormat.entries.firstOrNull { it.name == formatName } ?: SwapPictureFormat.Square
-    val title = stringResource(R.string.swap_pictures_title)
+    val title = experimentName ?: stringResource(R.string.swap_pictures_title)
     val res = context.resources
 
-    val pages = remember(tiles, format) { splitSwapTiles(tiles, format) }
-    val specs = remember(pages, format, title) {
-        pages.mapIndexed { index, page ->
-            SwapArtwork(format, title,
-                if (pages.size > 1) res.getString(R.string.swap_pictures_page, index + 1, pages.size) else null,
-                page)
+    val specs = remember(tiles, format, title, kicker, experimentName) {
+        if (experimentName != null) {
+            val limit = format.experimentStyle.maxRows
+            val more = if (tiles.size > limit) res.getString(R.string.prop_result_more, tiles.size - limit) else null
+            listOf(SwapArtwork(format, title, kicker, tiles.take(limit), experiment = true, more = more))
+        } else {
+            val pages = splitSwapTiles(tiles, format)
+            pages.mapIndexed { index, page ->
+                SwapArtwork(format, title,
+                    if (pages.size > 1) res.getString(R.string.swap_pictures_page, index + 1, pages.size) else null,
+                    page)
+            }
         }
     }
 
-    var drawn by remember(specs, media) { mutableStateOf<List<DrawnSwapArtwork>?>(null) }
-    var drawing by remember(specs, media) { mutableStateOf(true) }
+    var preview by remember(specs, media) { mutableStateOf<Result<PicturePreview>?>(null) }
     var working by remember { mutableStateOf<Job?>(null) }
-    var message by remember { mutableStateOf<Int?>(null) }
-    var missing by remember { mutableStateOf(0) }
     var pendingFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingIdentity by rememberSaveable { mutableStateOf<String?>(null) }
+    val shown = remember(specs) { specs.flatMap { it.tiles } }
     val identity = remember(specs, collection, owner) {
-        yearFingerprint(listOf(collection.space.id, owner, format.name, title) +
-            tiles.flatMap { listOf(it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
+        yearFingerprint(listOf(collection.space.id, owner, format.name, title, kicker, specs.firstOrNull()?.more) +
+            shown.flatMap { listOf(it.days?.toString(), it.name, it.detail, it.photoId, it.frame.toString(), it.propagation.toString()) })
     }
+    // Keep a save/share receipt if only the in-memory revision changes, not for a different picture.
+    var message by remember(identity) { mutableStateOf<Int?>(null) }
     suspend fun fingerprint() = withContext(Dispatchers.IO) {
-        yearFingerprint(listOf(identity, media.photoIdentity(tiles.mapNotNull { it.photoId }.distinct())))
+        yearFingerprint(listOf(identity, media.photoIdentity(shown.mapNotNull { it.photoId }.distinct())))
     }
-    var previewIdentity by remember(specs, media) { mutableStateOf<String?>(null) }
     val busy = working != null || pendingFolder != null
 
-    // Draw the pictures in turn, off the main thread. A newer call takes over, so an older one stops.
     LaunchedEffect(specs, media) {
-        drawing = true
-        drawn = null
-        missing = 0
-        try {
+        drawPicturePreview(Dispatchers.IO, { preview = it }) {
             val before = fingerprint()
-            val results = withContext(Dispatchers.IO) {
-                specs.map { spec ->
-                    media.checkOwner()
-                    drawSwapArtwork(spec, 432, media::photo)
-                }
+            val results = specs.map { spec ->
+                media.checkOwner()
+                media.draw(spec, 432)
             }
             media.checkOwner()
             check(fingerprint() == before)
-            previewIdentity = before
-            drawn = results
-            missing = results.sumOf { it.missing }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            message = R.string.swap_pictures_draw_failed
+            PicturePreview(before, results)
         }
-        drawing = false
     }
+
+    val picture = preview?.getOrNull()
+    val drawn = picture?.images
+    val missing = picture?.missing ?: 0
 
     // The document picker returns a URI to write the saved file to. The folder the exported
     // pictures are in is kept in saved state, so a recreated Activity still finds them.
@@ -126,7 +135,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
                 withContext(Dispatchers.IO) {
                     media.checkOwner()
                     check(approved == fingerprint())
-                    val files = specs.indices.map { File(requireNotNull(folder), swapFileName(it, specs.size)) }
+                    val files = specs.indices.map { File(requireNotNull(folder), specs[it].fileName(it, specs.size)) }
                     check(files.all { it.isFile })
                     if (files.isEmpty()) throw IllegalStateException("No file to save.")
                     val file = if (files.size == 1) files.single() else exporter.archive(files)
@@ -146,7 +155,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
     }
 
     fun start(error: Int = R.string.swap_pictures_export_failed, action: suspend () -> Unit) {
-        if (working != null) return
+        if (working != null || pendingFolder != null) return
         message = null
         val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try { media.checkOwner(); action() }
@@ -171,13 +180,16 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
         if (!busy) NumbersPicker(stringResource(R.string.swap_pictures_size), format, SwapPictureFormat.entries, { it.label }) { picked ->
             formatName = picked.name
             prefs.edit().putString("swap-format", formatName).apply()
+            cardPrefs.edit().putString("picture", picked.label).apply()
         } else Text(stringResource(R.string.swap_pictures_size) + ": " + format.label)
 
         // The place is kept while the pictures are drawn, so the buttons below don't jump.
         val place = Modifier.fillMaxWidth().aspectRatio(format.width.toFloat() / format.height)
-        if (drawing) Spacer(place)
+        if (preview == null) Spacer(place)
         drawn?.forEachIndexed { index, picture ->
-            val description = stringResource(R.string.swap_pictures_alt, index + 1, drawn!!.size)
+            val description = if (experimentName != null) listOfNotNull(title, kicker,
+                shown.joinToString(". ") { "${it.name}, ${it.detail}" }, specs.single().more).joinToString(". ")
+            else stringResource(R.string.swap_pictures_alt, index + 1, drawn.size)
             Image(picture.bitmap.asImageBitmap(), contentDescription = description,
                 modifier = place.semantics { contentDescription = description })
         }
@@ -186,10 +198,10 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
 
-        val allDrawn = drawn != null && drawn!!.size == specs.size && specs.isNotEmpty()
+        val allDrawn = drawn != null && drawn.size == specs.size && specs.isNotEmpty()
         PrimaryButton(stringResource(R.string.swap_pictures_share), enabled = !busy && allDrawn, onClick = {
             start {
-                val approved = requireNotNull(previewIdentity)
+                val approved = requireNotNull(picture).identity
                 check(approved == fingerprint())
                 val files = exporter.images(specs)
                 try {
@@ -200,7 +212,7 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
         })
         OutlineButton(stringResource(R.string.swap_pictures_save), enabled = !busy && allDrawn, onClick = {
             start {
-                val approved = requireNotNull(previewIdentity)
+                val approved = requireNotNull(picture).identity
                 check(approved == fingerprint())
                 val files = exporter.images(specs)
                 try {
@@ -218,6 +230,9 @@ internal fun SwapPictures(collection: CollectionView, tiles: List<SwapTile>, own
                 }
             }
         })
+        if (preview?.isFailure == true) {
+            Text(stringResource(R.string.swap_pictures_draw_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
         message?.let { Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 }

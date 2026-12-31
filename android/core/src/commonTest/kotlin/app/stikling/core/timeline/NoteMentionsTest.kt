@@ -105,6 +105,7 @@ class NoteMentionsTest {
         val both = listOf(fern.raw(), mint.raw(), missing)
         val plants = mutableListOf(row("plants", 1, """"nickname":"Renamed Fern""""), row("plants", 8, """"nickname":"Source""""),
             row("plants", 7, """"deletedAt":"$now""""), row("propagations", 2, """"nickname":"Mint""""),
+            row("propagations", 7, """"nickname":"Live twin""""),
             row("pots", 5, """"name":"Bowl""""), row("pestCases", 6, """"pest":"Thrips""""))
         fun note(n: Int, source: Int, kind: String, text: String, date: Int, extra: String = "") = row("timeline", n,
             """"SubjectType":"$kind","SubjectId":"${id(source)}","OccurredAt":"2026-12-${date.toString().padStart(2,'0')}T12:00:00Z",
@@ -121,9 +122,11 @@ class NoteMentionsTest {
                 list(space, kind).filter { it.key.id in ids }
         }
         val reader = MentionReader(store, space, TimeZone.UTC, "en") { "Pot" }
-        assertEquals(setOf("Source","Mint","Bowl"), reader.choices(id(1)).map { it.name }.toSet())
-        val page = reader.profile(id(1), both + target(7, "Deleted").raw())
-        assertEquals(setOf(fern.target, mint.target), page.live)
+        assertEquals(setOf("Source","Mint","Bowl","Live twin"), reader.choices(id(1)).map { it.name }.toSet())
+        val twin = target(7, "Live twin", SubjectType.Propagation)
+        // The dead plant is neither a live link nor a backlink source just because a cutting has its id.
+        val page = reader.profile(id(1), both + target(7, "Deleted").raw() + twin.raw())
+        assertEquals(setOf(fern.target, mint.target, twin.target), page.live)
         assertEquals(listOf(id(2), id(6), id(8)), page.notes.map { it.sourceId })
         assertEquals(listOf("@Fern next door", "On @Fern", "@Fern and @Mint"), page.notes.map { it.snippet })
         assertEquals(listOf(id(8)), reader.profile(id(2), emptyList()).notes.map { it.sourceId })

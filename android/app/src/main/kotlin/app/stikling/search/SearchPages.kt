@@ -74,6 +74,8 @@ internal fun SearchPage.words(): Int = when (title) {
     R.string.shelf_photos_list_title -> R.string.search_words_shelf
     R.string.r7_transfer_moving_rowtitle -> R.string.search_words_moving_house
     R.string.more_all_supplies -> R.string.search_words_supplies
+    R.string.supplies_stock_shopping_page_title -> R.string.search_words_shopping_list
+    R.string.supplies_stock_shopping_stock_link -> R.string.search_words_stock
     R.string.orders_list_title -> R.string.search_words_orders
     R.string.promises_sellers_supplies_sellers_title -> R.string.search_words_sellers
     R.string.money_title -> R.string.search_words_money
@@ -146,8 +148,13 @@ internal class RecentSearchPreferences(context: Context) {
 @Composable
 internal fun PagesHeading(count: Int) {
     val locale = LocalConfiguration.current.locales[0]
+    SearchPageHeading(stringResource(R.string.search_group_heading, stringResource(R.string.search_pages).uppercase(locale), count))
+}
+
+@Composable
+internal fun SearchPageHeading(text: String) {
     Text(
-        text = stringResource(R.string.search_group_heading, stringResource(R.string.search_pages).uppercase(locale), count),
+        text = text,
         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
         style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 13.sp,
@@ -159,7 +166,7 @@ internal fun PagesHeading(count: Int) {
 }
 
 @Composable
-internal fun PageRow(page: SearchPage, onOpen: (SearchPage) -> Unit) {
+internal fun PageRow(page: SearchPage, onOpen: (SearchPage) -> Unit, showGroup: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -179,7 +186,7 @@ internal fun PageRow(page: SearchPage, onOpen: (SearchPage) -> Unit) {
                 color = colors.onSurface,
             )
             // The group says the same as the name on a few pages, like Settings
-            if (page.group != page.title) {
+            if (showGroup && page.group != page.title) {
                 Text(
                     stringResource(page.group),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),

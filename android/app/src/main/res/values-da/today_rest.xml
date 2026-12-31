@@ -16,4 +16,15 @@
         <item quantity="one">1 post kunne ikke læses og er udeladt her. En nyere version af appen kan måske læse den. Den er stadig gemt.</item>
         <item quantity="other">%1$d poster kunne ikke læses og er udeladt her. En nyere version af appen kan måske læse dem. De er stadig gemt.</item>
     </plurals>
+    <string name="today_lately">På det seneste</string>
+    <string name="today_lately_empty">Intet skrevet de seneste 30 dage. Noter og billeder du føjer til en plante eller stikling, dukker op her.</string>
+    <string name="today_sort">Sortér</string>
+    <plurals name="today_photo_added">
+        <item quantity="one">Billede tilføjet</item>
+        <item quantity="other">%1$d billeder tilføjet</item>
+    </plurals>
+    <plurals name="today_waiting_photos">
+        <item quantity="one">%1$d billede at sortere</item>
+        <item quantity="other">%1$d billeder at sortere</item>
+    </plurals>
 </resources>

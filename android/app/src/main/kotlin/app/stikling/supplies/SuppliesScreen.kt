@@ -45,7 +45,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -60,19 +59,22 @@ import app.stikling.orders.OrdersScreen
 import app.stikling.pots.PotsScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.plantform.KeepPage
+import app.stikling.LocalMenuLabel
+import app.stikling.problems.BackButton
+import app.stikling.problems.Title
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.stock.DueKind
 import app.stikling.core.stock.DueStock
 import app.stikling.core.stock.SuppliesPageData
+import app.stikling.core.stock.forCurrentAccess
 import app.stikling.core.storage.RecordSpace
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.Retry
 import app.stikling.rememberKeptGridState
 import app.stikling.rooms.Hint
-import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
 import app.stikling.rooms.SectionLabel
 
@@ -84,12 +86,12 @@ internal fun suppliesViewModelKey(space: RecordSpace) = "supplies|${space.owner.
 /** The supplies under More, and the pages opened from there. */
 @Composable
 internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
-    SuppliesScreen(collection, onBack, initialPage = null)
+    SuppliesScreen(collection, onBack, initialPage = null, rootBackLabel = LocalMenuLabel.current)
 }
 
 /** The stock and shopping links in spending open a specific page instead of the overview. */
 @Composable
-internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, initialPage: String?) {
+internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, initialPage: String?, rootBackLabel: Int) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -99,7 +101,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
         factory = SuppliesViewModel.Factory,
     )
     // The open pages, the last one shown. Empty is the overview. The stock can have a supply to show after a colon.
-    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var pages by rememberSaveable(collection.space.id, initialPage) { mutableStateOf(emptyList<String>()) }
     val open = pages.lastOrNull() ?: initialPage
     val page = when (open?.substringBefore(':')) {
         SHOPPING -> SuppliesPage.Shopping
@@ -139,10 +141,14 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
             model.said?.let { said -> Spacer(Modifier.size(1.dp).semantics { contentDescription = said }) }
         }
         holder.KeepPage(pages.size) {
-            val stock = read?.stock
-            val shopping = read?.shopping
-            val parent = if (pages.dropLast(1).lastOrNull()?.substringBefore(':') == STOCK || (pages.size == 1 && initialPage?.substringBefore(':') == STOCK))
-                R.string.supplies_stock_shopping_stock_link else R.string.supplies_supplies_back_to_supplies
+            val canEdit = active?.canEdit == true
+            val stock = read?.stock?.forCurrentAccess(canEdit)
+            val shopping = read?.shopping?.forCurrentAccess(canEdit)
+            val parent = if (pages.isEmpty()) rootBackLabel else when ((pages.dropLast(1).lastOrNull() ?: initialPage)?.substringBefore(':')) {
+                STOCK -> R.string.supplies_stock_shopping_stock_link
+                SHOPPING -> R.string.supplies_stock_shopping_page_title
+                else -> R.string.supplies_supplies_back_to_supplies
+            }
             val showId = open?.substringAfter(':', "")?.ifEmpty { null }
             when {
                 related != null && active == null -> Loading()
@@ -157,9 +163,9 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
                 related == "feeds" -> CatalogueDestination.Feeds.Open(collection, parent, showId, back)
                 related == "treatment-recipes" -> CatalogueDestination.Recipes.Open(collection, parent, showId, back)
                 page == SuppliesPage.Stock && stock != null ->
-                    StockPage(model, stock, text, back, show = showId, openPots = { go("pots") }) { go(SHOPPING) }
-                page == SuppliesPage.Shopping && shopping != null -> ShoppingPage(model, shopping, text, back) { go(STOCK) }
-                else -> Overview(collection.space.id, model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, active?.canEdit == true)
+                    StockPage(model, stock, text, back, show = showId, backLabel = parent, openPots = { go("pots") }) { go(SHOPPING) }
+                page == SuppliesPage.Shopping && shopping != null -> ShoppingPage(model, shopping, text, back, backLabel = parent) { go(STOCK) }
+                else -> Overview(collection.space.id, model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, canEdit, backLabel = parent)
             }
         }
     }
@@ -168,7 +174,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
 @Composable
 private fun Overview(
     collection: String, model: SuppliesViewModel, data: SuppliesPageData?, page: SuppliesPage, text: StockText, back: () -> Unit, retry: () -> Unit, open: (String) -> Unit,
-    canEdit: Boolean,
+    canEdit: Boolean, backLabel: Int,
 ) {
     val title = when (page) {
         SuppliesPage.Overview -> R.string.supplies_supplies_back_to_supplies
@@ -176,7 +182,7 @@ private fun Overview(
         SuppliesPage.Shopping -> R.string.supplies_stock_shopping_page_title
     }
     val list = rememberKeptGridState(collection, ready = data != null)
-    PageGrid(title, back, list) {
+    PageGrid(title, back, list, backLabel) {
         when {
             data != null -> {
                 wide { Hint(stringResource(R.string.supplies_supplies_supplies_intro)) }
@@ -273,7 +279,7 @@ private fun DueRow(line: DueStock, says: String, open: (() -> Unit)?) {
 
 /** The frame of the supply pages: the way back, the title, and as many columns as there is room for. */
 @Composable
-internal fun PageGrid(title: Int, back: () -> Unit, state: LazyGridState = rememberLazyGridState(), content: LazyGridScope.() -> Unit) {
+internal fun PageGrid(title: Int, back: () -> Unit, state: LazyGridState = rememberLazyGridState(), backLabel: Int, content: LazyGridScope.() -> Unit) {
     LazyVerticalGrid(
         GridCells.Adaptive(320.dp), Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding(), state,
         contentPadding = PaddingValues(16.dp),
@@ -281,8 +287,8 @@ internal fun PageGrid(title: Int, back: () -> Unit, state: LazyGridState = remem
     ) {
         wide {
             Column(Modifier.fillMaxWidth()) {
-                LinkButton(stringResource(R.string.back), back)
-                Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                BackButton(stringResource(backLabel), back)
+                Title(stringResource(title))
             }
         }
         content()

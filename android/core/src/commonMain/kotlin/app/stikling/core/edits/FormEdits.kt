@@ -98,8 +98,12 @@ class EditsDontFit(val reasons: List<Any>) : Exception()
  * @param groups Fields that only mean something together, so a record never gets half of them from each side.
  * @param sets Lists where the order means nothing, like tags. What each side added or took off goes together.
  * @param keyed Fields with an entry for each key, like the person's own fields.
+ * @param explicitUnits Units deliberately changed even though their wanted value matches the one the form opened on.
  */
-class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<String> = emptySet(), val keyed: Set<String> = emptySet()) {
+class EditShape(
+    val groups: List<List<String>> = emptyList(), val sets: Set<String> = emptySet(), val keyed: Set<String> = emptySet(),
+    private val explicitUnits: Set<String> = emptySet(),
+) {
     private val grouped = groups.flatten().toSet()
 
     /**
@@ -147,7 +151,7 @@ class EditShape(val groups: List<List<String>> = emptyList(), val sets: Set<Stri
             if (same(typed, stored)) return
             val lost = loses[unit.name].orEmpty()
             if (same(stored, was) && lost[EditChoice.Mine].isNullOrEmpty()) return useMine()
-            val wasTyped = !same(typed, was)
+            val wasTyped = unit.name in explicitUnits || !same(typed, was)
             val choice = answer(unit, typed, stored)
             if (!wasTyped && choice == null && unit.name !in ask && lost[EditChoice.Newer].isNullOrEmpty()) {
                 onlyNewer += unit.name

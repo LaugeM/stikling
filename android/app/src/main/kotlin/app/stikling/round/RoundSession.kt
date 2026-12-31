@@ -4,7 +4,9 @@ import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Feed
 import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
 import app.stikling.core.model.Subject
+import app.stikling.core.model.TimelineEvent
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
@@ -64,7 +66,7 @@ internal enum class RoundPhase {
 internal data class RoundSnapshot(
     val phase: RoundPhase = RoundPhase.Loading,
     val roomName: String? = null,
-    val mapBackName: String? = null,
+    val backPlaceName: String? = null,
     val cards: List<RoundCard> = emptyList(),
     val days: List<RoundDay> = emptyList(),
     /** Care logs of the plants on the cards, read again after every write. */
@@ -99,10 +101,17 @@ internal data class RoundSnapshot(
         failure = null,
     )
 
-    /** Stays on the plant or cutting [id] when it is in the queue, as it was before the cards were read again. */
-    fun stayOn(id: String?): RoundSnapshot {
-        val at = queue.indexOfFirst { cards[it].subject.id == id }
-        return if (id == null || at < 0) this else copy(pos = at)
+    /** Only for the open visit: unlike a bare id, this distinguishes a plant from a cutting with the same id. */
+    val cardKey: String? get() = index?.let { cards[it].subject.visitKey }
+
+    fun stayOn(key: String?): RoundSnapshot {
+        if (key == null) return this
+        // Older activity bundles have only the id. Never guess which of two cards they meant.
+        val at = queue.indices.singleOrNull { pos ->
+            val subject = cards[queue[pos]].subject
+            subject.visitKey == key || subject.id == key
+        }
+        return if (at == null) this else copy(pos = at)
     }
 
     /**
@@ -123,6 +132,12 @@ internal data class RoundSnapshot(
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
+
+private val Subject.visitKey: String
+    get() = when (this) {
+        is Plant -> "plant:$id"
+        is Propagation -> "propagation:$id"
+    }
 
 internal data class RoundProgress(val day: String?, val skipped: Boolean, val order: List<String>?)
 
@@ -159,8 +174,8 @@ internal class RoundSession(
     private val space = active.space
     private val loader = TodayLoader(store, active.person, kept)
 
-    // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait
-    private val lookedOverWaits = mutableMapOf<String, String>()
+    // Only the plant and entry that started a wait in this visit can take it back.
+    private val lookedOverWaits = mutableMapOf<Pair<String, String>, String>()
     private var endHandled = false
 
     // Read every time, as the phone can change zone while the round is open
@@ -188,7 +203,7 @@ internal class RoundSession(
                 val loaded = loader.load(space, day, zone)
                 val room = request as? RoundRequest.Room
                 if (room != null && loaded.places.find(room.placeId) == null) {
-                    update { it.copy(phase = RoundPhase.RoomGone, today = day, mapBackName = null) }
+                    update { it.copy(phase = RoundPhase.RoomGone, today = day, backPlaceName = null) }
                     return@withContext
                 }
                 val on = loaded.settings.wateringReminder
@@ -213,7 +228,7 @@ internal class RoundSession(
                     it.copy(
                         phase = if (cards.isEmpty()) RoundPhase.Empty else RoundPhase.Round,
                         roomName = room?.let { r -> loaded.places.nameOf(r.placeId) },
-                        mapBackName = room?.mapBackName(loaded.places),
+                        backPlaceName = room?.backPlaceName(loaded.places),
                         cards = cards,
                         days = days,
                         careLogs = loaded.careLogs,
@@ -295,9 +310,13 @@ internal class RoundSession(
         val (card, day) = current() ?: return
         val looked = day.lookedOverId
         if (looked != null) {
-            act(committed = { lookedOverWaits.remove(looked) }) {
-                val entry = loader.timeline(space, zone).find { it.id == looked }
-                val wait = lookedOverWaits[looked] ?: entry?.let { waitStartedBy(card, it) }
+            val owner = (card.subject as? Plant)?.let { it.id to looked }
+            act(committed = { owner?.let { lookedOverWaits.remove(it) } }) {
+                val entry = loader.timeline(space, zone).find {
+                    it.id == looked && it.subjectType == card.subjectType && it.subjectId == card.subject.id &&
+                        it.event == TimelineEvent.LookedOver
+                } ?: throw RecordGoneException()
+                val wait = owner?.let { lookedOverWaits[it] ?: waitStartedBy(card, entry) }
                 val stored = store.find(RecordKey(space, RecordKinds.timeline.name, looked)) ?: throw RecordGoneException()
                 // Taking the entry back also ends the wait it started.
                 RoundWrites.delete(stored, context()) + listOfNotNull(wait?.let { putOff(it, today()) })
@@ -305,7 +324,7 @@ internal class RoundSession(
             return
         }
         var started: Pair<String, String>? = null
-        act(step = 1, committed = { started?.let { (id, key) -> lookedOverWaits[id] = key } }) {
+        act(step = 1, committed = { started?.let { (id, key) -> lookedOverWaits[card.subject.id to id] = key } }) {
             val plant = card.subject as? Plant
             val guess = card.guess
             val wait = if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
@@ -345,7 +364,7 @@ internal class RoundSession(
     }
 
     private suspend fun reloadDay(s: RoundSnapshot) = load(
-        keep = s.index?.let { s.cards[it].subject.id },
+        keep = s.cardKey,
         visit = RoundProgress(s.today.toString(), false, null),
     )
 
@@ -495,7 +514,7 @@ internal class RoundSession(
     private suspend fun refreshDays(): Boolean {
         val s = snapshot
         if (s.today != today()) return false
-        val ids = s.cards.map { it.subject.id }.toSet()
+        val ids = s.cards.mapNotNull { (it.subject as? Plant)?.id }.toSet()
         val logs = loader.careLogs(space, zone).filter { it.plantId in ids }
         val entries = readTimeline(s.cards, s.today)
         if (s.today != today()) return false
@@ -556,9 +575,9 @@ internal class RoundSession(
 
     /** Today's entries on the history of the cards, as the web's `Entries.GetSinceAsync(StartOfToday)`. */
     private suspend fun readTimeline(cards: List<RoundCard>, day: LocalDate): List<TimelineEntry> {
-        val ids = cards.map { it.subject.id }.toSet()
+        val subjects = cards.map { it.subjectType to it.subject.id }.toSet()
         val start = day.atStartOfDayIn(zone)
-        return loader.timeline(space, zone).filter { it.subjectId in ids && it.occurredAt >= start }
+        return loader.timeline(space, zone).filter { it.occurredAt >= start && (it.subjectType to it.subjectId) in subjects }
     }
 }
 

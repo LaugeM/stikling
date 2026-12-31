@@ -33,6 +33,21 @@
                 "Open <b>Plants</b> and tap the + button. A name is all a plant needs, and the rest can be filled in later. A plant's page has its photos and facts at the top and its diary below, with <b>Add a photo</b>, <b>Note</b> and <b>Care</b> to add to it. When you take a cutting from it, open the menu on its page and tap <b>Start a propagation</b>.",
                 "Have a list of your plants already? You can import it from the Plants page."
               ]
+            },
+            {
+              "id": "try-before-adding-own-plants",
+              "question": "Can I try it before adding my own plants?",
+              "essential": true,
+              "answer": [
+                "On an empty Today, tap <b>Show me around</b>. Follow a coleus, its cutting in water and a young plant from an earlier cutting, with photos and notes, in five short steps. If you skip or finish the tour, the example stays in your collection."
+              ]
+            },
+            {
+              "id": "see-tour-again",
+              "question": "Can I see the tour again?",
+              "answer": [
+                "Yes. In Settings, tap <b>Show me around</b>. The tour starts again on Today. Your plants and anything you have added to the example stay as they are."
+              ]
             }
           ]
         },
@@ -50,7 +65,7 @@
               "id": "search-everything-at-once",
               "question": "Can I search everything at once?",
               "answer": [
-                "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. With the search box empty, tap a recent search to use it again or <b>Clear</b> to forget the last five searches on this phone."
+                "Yes. Tap the magnifying glass and type. It looks through your plants, propagations, notes, wishes, rooms and spots, tags, pots, soil mixes, feeds, products and treatment recipes, and tapping something opens it. It works without a connection, since it only searches what is saved on this phone. A page can be found by its name or by everyday words in Danish or English, such as “language” for Settings. An empty search lists the pages you can open. Tap a recent search to use it again or <b>Clear</b> to forget the last five searches on this phone. If nothing matches, <b>Search Help</b> looks for the same words in Help."
               ]
             },
             {
@@ -318,7 +333,7 @@
               "id": "shows-up-on-today",
               "question": "What shows up on Today?",
               "answer": [
-                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
+                "What needs doing from what you have saved: pest treatments that are due, anything you have flagged that has started, plants whose quarantine is up, problems you asked to look at again, propagations nobody has looked at for a week, plants to check for water, care you set to come back, orders on the way, notes coming back, and the monthly photo reminder if you have turned it on. Under Lately you can see what you wrote down in the last 30 days. Below the reminders, you can see an old photo next to the newest one, plants that have an anniversary, and your year with your plants in December. Without an account it also reminds you to back up. While you are away or in quiet time, and on the day you are back, it shows less.",
                 "A propagation without a nickname is listed as, for example, <b>Cutting of Monstera deliciosa</b>, so it isn't mistaken for the plant it came from. The line at the top counts your plants and the propagations going."
               ]
             },
@@ -343,7 +358,7 @@
               "id": "go-round-room",
               "question": "How do I go round a room?",
               "answer": [
-                "Tap <b>Start the round</b> on Today and choose a room and <b>One plant at a time</b>. You can also open a room from <b>Rooms</b> under More, then its map, and tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
+                "Tap <b>Start the round</b> on Today and choose a room and <b>One plant at a time</b>. From <b>Rooms</b> under More, open a room or spot and tap <b>Go round</b>. To start the room’s round at a spot on its map instead, tap <b>Go round from here</b>. Each plant gets a card with its photo, a meter reading, <b>Watered</b>, <b>Looked over</b> or <b>Skip</b>. The propagations come after the plants. A plant marked as needing a hand says so on its card.",
                 "<b>Looked over</b> goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. There is a switch to leave out plants that need a hand.",
                 "The screen stays on while you go round, so the phone doesn't lock between plants. The same goes for stocktaking, the plant-sitter sheet and mixing a batch. You can turn it off with <b>Keep the screen on during a round</b> in Settings."
               ]
@@ -397,7 +412,8 @@
               "answer": [
                 "Tap <b>Water plants</b> on Plants. You can also tap <b>Start the round</b> on Today and pick all plants, one room or the ones to check now. With several rooms, choose <b>All rooms</b> or tap the rooms in the order you want to walk them.",
                 "Pick <b>Meter</b> or <b>Feel the soil</b>. The reading or touch is a check, not a watering. Tap <b>Watered</b> only after watering. Cuttings in soil or bark come after the plants. For a reservoir, check the level before logging a refill.",
-                "<b>Feed for the rest</b> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <b>Undo</b> takes back the watering and the feed logged with it. <b>Done</b> shows what was watered."
+                "<b>Feed for the rest</b> applies to plants that have no feed due. Pick a different feed or no feed beside an individual plant. <b>Undo</b> takes back the watering and the feed logged with it. <b>Done</b> shows what was watered.",
+                "In <b>Plants</b>, tap <b>Select</b>. Pick the plants or tap <b>Select all shown</b>. Tap <b>Actions for selected plants</b>, then <b>Log care</b>. You can also add notes and tags, set a field, move plants or change their status. When you bring plants indoors, you can put them in quarantine or mark them as checked for pests."
               ],
               "opens": [
                 "water"
@@ -441,7 +457,7 @@
               "id": "when-im-away",
               "question": "What happens when I'm away?",
               "answer": [
-                "Add your trip under <b>Away and quiet time</b> in More, with the day you leave and the day you are back. Today then stops asking for anything until you are back: no pest treatments, flags, watering checks, propagations to look at or photo reminders. The sheet for a plant-sitter is on the same page.",
+                "Add your trip under <b>Away and quiet time</b> in More, with the day you leave and the day you are back. Today then stops asking for anything until you are back: no pest treatments, flags, watering checks, propagations to look at or photo reminders. A year ago and Lately stay. The sheet for a plant-sitter is on the same page.",
                 "The watering reminder doesn't learn from a gap across the trip, since nothing was meant to happen in it, unless a watering was logged during it, say by whoever looked after your plants. If you are home early, tap <b>I'm back</b> on Today and it asks again at once."
               ],
               "opens": [
@@ -578,6 +594,16 @@
           "title": "Logging care",
           "entries": [
             {
+              "id": "log-without-opening-plant",
+              "question": "Can I log something without opening a plant?",
+              "answer": [
+                "In the list or photo grid, tap the three dots on a plant and choose <b>Water</b> or <b>Add a note</b>. You can choose another kind of care before you save."
+              ],
+              "related": [
+                "log-watering-feeding"
+              ]
+            },
+            {
               "id": "log-watering-feeding",
               "question": "How do I log watering and feeding?",
               "answer": [
@@ -585,7 +611,8 @@
                 "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
               ],
               "related": [
-                "logged-care-wrong-fix"
+                "logged-care-wrong-fix",
+                "log-without-opening-plant"
               ]
             },
             {
@@ -689,6 +716,13 @@
               ]
             },
             {
+              "id": "cold-night",
+              "question": "How do I see which plants mind a cold night?",
+              "answer": [
+                "In <b>Plants</b>, tap <b>Cold night</b> and enter the forecast low. Plants that need it warmer appear by room, with outdoor plants first. Plants without a lowest temperature are counted separately. Tap a name to open the plant or tick plants to move them together."
+              ]
+            },
+            {
               "id": "frost",
               "question": "Can it remind me to bring plants in before the frost?",
               "answer": [
@@ -713,14 +747,14 @@
               "answer": [
                 "It notes what a plant wants: the light it likes, how it likes its water, how much humidity, the lowest temperature it takes, and whether it rests in winter or summer. The light where it stands and the light it likes are two things, so set what it likes under <b>What it likes</b> on the plant's form, under <b>More details</b>.",
                 "When you set a growing season, Today asks whether the plant has gone dormant when its rest comes round.",
-                "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history."
+                "Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history. Tap a kind of care on Today to see the plants it suits this month."
               ]
             },
             {
               "id": "flowering",
               "question": "How do I keep track of when a plant flowers?",
               "answer": [
-                "Open the plant's page, tap the three dots and choose <b>Flowering</b>. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under <b>Add a past flowering</b>. If you enter only a month or year, the reminder asking whether the plant is still in flower won't give a specific day. The plant's page shows a badge while it is in bud or in flower, and lists its flowerings. Tap one to remove a stage you marked by mistake."
+                "Open the plant's page, tap the three dots and choose <b>Flowering</b>. Mark that it has a spike or buds, that it is in flower, or that it is done, on the day or on an earlier one. Each stage goes on its history, and you can add a photo right after. A flowering from before you used the app can be added with just a month, under <b>Add a past flowering</b>. If you enter only a month or year, the reminder asking whether the plant is still in flower won't give a specific day. While a plant is in bud or in flower, a badge shows in your plant list and on its page. The page lists its flowerings. Tap one to remove a stage you marked by mistake."
               ]
             },
             {
@@ -741,7 +775,7 @@
               "id": "tags-for",
               "question": "What are tags for?",
               "answer": [
-                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history."
+                "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <b>Tags</b> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <b>Filters</b> in Plants, pick several tags to show only plants that have them all."
               ]
             }
           ]
@@ -819,6 +853,13 @@
               ]
             },
             {
+              "id": "save-filter-often",
+              "question": "Can I save a filter I use often?",
+              "answer": [
+                "Choose the filters and sort order in <b>Plants</b>, then tap <b>Save this view</b> or <b>Views</b>. Give the view a name and tap <b>Save</b>. Using an existing name replaces that view. Tap its name above the plants to open it again. Views include the table columns and are part of the collection, so they sync and go into backups."
+              ]
+            },
+            {
               "id": "many-plants-have-each-kind",
               "question": "How many plants do I have of each kind?",
               "answer": [
@@ -833,10 +874,17 @@
               ]
             },
             {
-              "id": "see-plants-as-photos-or-a-list",
-              "question": "Can I see my plants as photos?",
+              "id": "sort-plant-list",
+              "question": "Can I sort the plant list?",
               "answer": [
-                "Yes. A button on the Plants page switches between a list and a grid of photos. The grid shows each plant's cover photo with its name."
+                "Under <b>Filters</b>, tap <b>Sort by</b> to order plants by name, when you added them, room, genus or last activity. In the table, tap a heading to sort by that column. Tap it again to reverse the order."
+              ]
+            },
+            {
+              "id": "see-plants-as-photos-or-a-list",
+              "question": "Can I see my plants as photos or as a table?",
+              "answer": [
+                "In <b>Plants</b> you can switch between a list, a grid of photos and <b>Table view</b>. In the table, tap <b>Columns</b> to choose what to show. Use the arrows to change the order. The name always comes first."
               ]
             },
             {
@@ -943,6 +991,14 @@
               ]
             },
             {
+              "id": "describe-plant",
+              "question": "How do I ask a friend or a forum about a plant?",
+              "answer": [
+                "Tap the three dots on the plant's page, then Share and print, then Describe my plant. You get a short text with its name, pot and medium, the light where it stands, what it likes, when it was last watered and fed, what changed lately, and any open problem or pests with their updates. Untick what you want left out, then tap Share to send it, or Copy to paste it into a post.",
+                "The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, open the three dots on the plant's page and pick Share and print, then Share."
+              ]
+            },
+            {
               "id": "catalogue",
               "question": "Can I print a list of my plants?",
               "answer": [
@@ -999,7 +1055,7 @@
               "id": "room-page",
               "question": "What is a room's page?",
               "answer": [
-                "Every room and spot has a page with its plants and cuttings, and under <b>About the room</b> the note about what the place is like, the windows and whether it is outdoors. The light and climate readings, the grow lights, the map and what has stood there open from it too. Open it from <b>Rooms</b> under More. The note belongs to the room or spot, not to a plant, so it stays when the plants change."
+                "Every room and spot has a page with its plants and cuttings, and under <b>About the room</b> the note about what the place is like, the windows and whether it is outdoors. The latest light, temperature and humidity are under <b>About the room</b>. The grow lights, the map and what has stood there open from the room too. In its menu, <b>Show in Plants</b> opens the list with just the plants in that room or spot. Open it from <b>Rooms</b> under More. The note belongs to the room or spot, not to a plant, so it stays when the plants change."
               ]
             }
           ]
@@ -1061,7 +1117,7 @@
               "id": "readings-keep",
               "question": "Can I keep light, temperature and humidity readings?",
               "answer": [
-                "Yes. On a room's or spot's page, <b>Add a reading</b> takes what a light meter or a hygrometer shows, with the day, the time and which window. The page lists the readings with the newest first. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches."
+                "Yes. Open <b>Readings</b> under About on a room or spot and tap <b>Add a reading</b> to enter what a light meter or hygrometer shows, with the day, time and window. About shows the latest of each measure. If a spot has no reading of its own for one of them, it shows the room's for that measure. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches."
               ]
             },
             {
@@ -1089,7 +1145,7 @@
               "id": "light-check",
               "question": "What is the light check?",
               "answer": [
-                "It is three questions about a room or spot, for when you have no light meter: how much direct sun it gets, how far it is from the window, and whether anything is in the way. Open it from <b>Light check</b> on the page of the room or spot. The guess starts from the sun (none is medium light, up to 4 hours of sun is bright indirect light, over 4 hours is direct sun). A spot 1 to 2 metres (3 to 6 feet) from the window goes down one level, over 2 metres (6 feet) goes down two, some in the way, like a sheer curtain, goes down one, and a lot in the way, like a building close by, goes down two. It never goes below low light. It is a rough guess, and nothing is saved on a plant."
+                "It is three questions about a room or spot, for when you have no light meter: how much direct sun it gets, how far it is from the window, and whether anything is in the way. Open it from <b>Light check</b> on the page of the room or spot, or from the link under the light field on a plant's form. The guess starts from the sun (none is medium light, up to 4 hours of sun is bright indirect light, over 4 hours is direct sun). A spot 1 to 2 metres (3 to 6 feet) from the window goes down one level, over 2 metres (6 feet) goes down two, some in the way, like a sheer curtain, goes down one, and a lot in the way, like a building close by, goes down two. It never goes below low light. It is a rough guess, nothing is saved on a plant, and the plant form only fills in the light field when you tap <b>Use this</b>."
               ]
             },
             {
@@ -1177,7 +1233,7 @@
               "question": "Can I add photos from my gallery to a plant in one go?",
               "answer": [
                 "Yes. Open <b>Add photos</b> under More, choose photos from your gallery, untick any you don't want, pick the plant or propagation they belong to and tap <b>Add</b>. Each photo lands on the day it was taken. You can also share photos to Stikling from the gallery's share menu.",
-                "Photos that are waiting stay on this phone and aren't in a backup or synced until you've sorted them. <b>Discard</b> only takes them off the waiting list, the originals stay in your gallery."
+                "Photos that are waiting stay on this device and aren't in a backup or synced until you've sorted them. <b>Discard</b> only takes them off the waiting list, the originals stay in your gallery. Today reminds you while some are waiting."
               ]
             },
             {
@@ -1355,6 +1411,17 @@
               "guides": [
                 "taking-a-cutting",
                 "semi-hydro"
+              ]
+            },
+            {
+              "id": "compare-mediums-like-water-perlite",
+              "question": "How do I compare mediums, like water and perlite?",
+              "answer": [
+                "Give the batches you started together the same name under Experiment, in <b>More details</b> when you start or edit them. The Propagations list then shows them side by side, with a bar for how long each took to root and the dates of the first root and first leaf. For corms you can note the size when editing, and it shows on each row, so bigger and smaller corms can be compared. <b>Share</b> at the end of an experiment's heading, once it has two or more mediums, makes a picture to post with each medium, how many rooted and the average days it took. A batch counts as rooted when it has a rooted date, minus any that failed, and a batch without one counts as none.",
+                "If the batches differ in more than one thing, like a different medium and a different month, a line under the experiment's heading says what differs, so a difference in results isn't read as being down to the medium alone. A plant name or place left empty doesn't count as different."
+              ],
+              "guides": [
+                "taking-a-cutting"
               ]
             },
             {
@@ -1829,7 +1896,7 @@
               "id": "supplies-stock-shopping",
               "question": "How do I keep track of supplies and what to buy?",
               "answer": [
-                "<b>Stock</b>, in <b>All supplies</b> under More, keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <b>Shopping list</b>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
+                "Under More, <b>Stock</b> keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the <b>Shopping list</b>. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. You can add how much, what it cost and where it came from, if you want to.",
                 "When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts."
               ]
             },

@@ -280,6 +280,52 @@ class SuppliesScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun shoppingFromTheMagnifierReturnsToTheQueryThenTheStockPageUnderMore() {
+        app.onNodeWithText("Mere").performClick()
+        waitFor("Alt udstyr")
+        app.onNodeWithText("Lager").performScrollTo().performClick()
+        waitFor("Tilføj en vare")
+
+        app.onNodeWithContentDescription("Søg").performClick()
+        waitFor("Søg i det hele")
+        app.onNode(hasSetTextAction()).performTextInput("cart")
+        waitFor("SIDER · 1")
+        app.onNodeWithText("Indkøbsliste").performClick()
+        waitFor("Tilføj noget at købe")
+        app.onNode(hasSetTextAction()).assertExists() // Local editor, not just a page title.
+        app.onNodeWithText("Tilbage til søgning").performClick()
+        waitFor("SIDER · 1")
+        app.onNode(hasSetTextAction() and hasText("cart")).assertExists()
+        app.onNodeWithContentDescription("Luk søgning").performClick()
+
+        waitFor("Tilføj en vare")
+        app.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Alt udstyr")
+    }
+
+    @Test
+    fun moreShoppingListTicksOnlyTheLooseLineAndLeavesTheSupplyToBuy() {
+        save(supply(1, "Synthetic bark"), low(11, 1),
+            record("shoppingItems", 1, """"text":"Synthetic labels""""))
+        app.onNodeWithText("More").performClick()
+        waitFor("All supplies")
+        app.onNodeWithText("Shopping list").performScrollTo().performClick()
+        waitFor("TO BUY")
+        tap("Bought Synthetic labels")
+        waitFor("BOUGHT TODAY")
+        assertTrue(rows("shoppingItems").single().text("boughtAt") != null)
+        assertTrue(rows("supplyEntries").none { it.text("kind") == "Bought" })
+        app.onNodeWithContentDescription("Bought Synthetic bark").assertExists()
+        tap("Undo Synthetic labels")
+        waitForGone("BOUGHT TODAY")
+        tap("Remove Synthetic labels")
+        waitForGone("Synthetic labels")
+        assertTrue(rows("shoppingItems").isEmpty())
+        assertTrue(rows("supplies").single().text("name") == "Synthetic bark")
+    }
+
+    @Test
     fun aFailedTickIsSaidOnTheLine() {
         shopping(supply(1, "LECA"), low(11, 1))
         waitFor("LECA")

@@ -95,7 +95,7 @@ internal fun RoundScreen(
     modifier: Modifier = Modifier,
     onOnePlant: (() -> Unit)? = null,
     photo: ShowPhoto = { _, _, space -> Box(space) },
-    fromMap: Boolean = false,
+    origin: RoomRoundOrigin = RoomRoundOrigin.Other,
     camera: @Composable (RoundCardUi, Boolean) -> Unit = { _, _ -> },
 ) {
     KeepScreenOn()
@@ -107,9 +107,12 @@ internal fun RoundScreen(
             else -> null
         },
     )
-    val backTitle = if (fromMap) state.mapBackName ?: stringResource(R.string.map_show_map)
-        else stringResource(R.string.round_back_today)
-    val back = if (fromMap) stringResource(R.string.round_back_to, backTitle)
+    val backTitle = state.backPlaceName ?: stringResource(when (origin) {
+        RoomRoundOrigin.Map -> R.string.map_show_map
+        RoomRoundOrigin.RoomPage -> R.string.rooms_title
+        RoomRoundOrigin.Other -> R.string.round_back_today
+    })
+    val back = if (origin != RoomRoundOrigin.Other) stringResource(R.string.round_back_to, backTitle)
         else stringResource(R.string.round_back_today_button)
     // Nothing is drawn while loading, so a restored scroll waits here or it would be set back to the top.
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()

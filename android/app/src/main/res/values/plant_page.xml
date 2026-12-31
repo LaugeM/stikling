@@ -1,6 +1,9 @@
 <resources>
     <string name="plant_page_failed">This plant couldn\'t be read. What you have saved is still on this device.</string>
     <string name="plant_page_diary">Plant diary</string>
+    <string name="plant_page_diary_open_plant">Open plant</string>
+    <string name="plant_page_diary_open_propagation">Open propagation</string>
+    <string name="plant_page_diary_open_case">Open pest case</string>
     <string name="plant_page_diary_empty">Nothing in the diary yet. Tap Note to write the first line.</string>
     <string name="plant_page_diary_empty_read">Nothing in the diary yet.</string>
     <string name="plant_page_no_photo">No photo yet</string>
@@ -140,4 +143,6 @@
         <item quantity="one">%1$s propagation</item>
         <item quantity="other">%1$s propagations</item>
     </plurals>
+    <string name="plant_page_last_taken">Last taken %1$s</string>
+    <string name="plant_page_last_taken_year">Last taken %1$s · %2$d in the last year</string>
 </resources>

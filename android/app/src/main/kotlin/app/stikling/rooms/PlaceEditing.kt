@@ -158,7 +158,8 @@ internal class PlaceWriter : ViewModel() {
     var done by mutableStateOf<PlaceDone?>(null)
         private set
 
-    /** What is asked before the open note and the open name can be saved, and what was answered. */
+    /** What is asked before a form on this place can save, and what was answered. */
+    val lightQuestion = FormQuestion()
     val noteQuestion = FormQuestion()
     val nameQuestion = FormQuestion()
 

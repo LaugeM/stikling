@@ -26,6 +26,7 @@ import app.stikling.guides.GuideScreen
 import app.stikling.guides.HelpActions
 import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
+import app.stikling.supplies.SuppliesScreen
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.quickadd.QuickAddScreen
@@ -53,6 +54,8 @@ import app.stikling.dictionary.DictionaryRoute
 import app.stikling.dictionary.NameLinks
 import app.stikling.dictionary.NameTitle
 import app.stikling.dictionary.PlantNamesScreen
+import app.stikling.LocalMenuLabel
+import app.stikling.scan.ScanLabel
 import app.stikling.numbers.NumbersResultsScreen
 import app.stikling.labels.LabelSelectionHost
 import app.stikling.labels.labelRouteIds
@@ -167,6 +170,7 @@ internal fun OpenPages(
     val previousKind = current.value.dropLast(1).lastOrNull()?.substringBefore(':')
     val label = when {
         current.value.size == 1 -> backLabel
+        previousKind == "scan-label" -> R.string.scan_title
         previousKind == "swap" -> R.string.offer_swaptitle
         previousKind == "compare" -> R.string.r7_transfer_compare_heading
         previousKind == "move" -> R.string.r7_transfer_moving_title
@@ -201,6 +205,7 @@ internal fun OpenPages(
             "quick-add" -> QuickAddScreen(view,
                 if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
+            "supplies" -> SuppliesScreen(view, back, initialPage = id, rootBackLabel = label)
             "stocktake" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
@@ -357,10 +362,19 @@ internal fun OpenPages(
                 SomePlants(app, view, { NameTitle(genus ?: stringResource(R.string.collection_no_genus), italic = genus != null) },
                     label, back, { open("plant:$it") }) { loadGenus(genus, it) }
             }
+            // The room menu opens the actual Plants screen (not the counts from Your collection).
+            "plants-at" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                if (sync.active?.space != view.space) Loading(Modifier.padding(32.dp))
+                else PlantsScreen(app, view, initialPlace = id, backToPlace = back)
+            }
             "room-plants" -> SomePlants(app, view, { rows ->
                 NameTitle(rows.firstOrNull()?.room?.name ?: stringResource(R.string.plants), italic = false)
             }, label, back, { open("plant:$it") }) { loadRoom(id, it) }
-            "results" -> NumbersResultsScreen(view, onBack = back, onAddPlant = { open(newPlantPage()) }, onAddBatch = { open(newBatchPage()) })
+            "scan-label" -> CompositionLocalProvider(LocalMenuLabel provides label) {
+                ScanLabel(app, view, back, open)
+            }
+            "results" -> NumbersResultsScreen(view, onBack = back, onPropagate = back.takeIf { label == R.string.propagate }, onAddPlant = { open(newPlantPage()) }, onAddBatch = { open(newBatchPage()) })
             "map", "mapcase" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }

@@ -107,12 +107,15 @@ class PlantPageScreenTest {
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
         noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null,
-        morePhotos: List<String> = emptyList()): PlantPage {
+        morePhotos: List<String> = emptyList(), cuttings: Boolean = false): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
             store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}$comingBack}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
+            if (cuttings) store.put("propagations",
+                """{"id":"${id(20)}","parentPlantId":"${id(1)}","type":"Cutting","initialCount":3,"startedOn":"${day(-1)}"}""",
+                """{"id":"${id(21)}","parentPlantId":"${id(1)}","type":"Seed","initialCount":20,"startedOn":"${day(0)}"}""")
             val pictures = listOfNotNull(photo) + morePhotos
             if (pictures.isNotEmpty()) store.put("photos", *pictures.toTypedArray())
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
@@ -120,8 +123,8 @@ class PlantPageScreenTest {
         }
     }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null) {
-        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo), TodayRecords.today)
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null, cuttings: Boolean = false) {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo, cuttings = cuttings), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
@@ -139,6 +142,14 @@ class PlantPageScreenTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
         ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
         ui.onNodeWithText(item).performClick()
+    }
+
+    @Test
+    fun aViewerCanReadTheLastCuttingAndCountWithoutOpeningAnythingEditable() {
+        show(role = CollectionRole.Viewer, cuttings = true)
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
+        ui.onNodeWithText("About this plant").performClick()
+        ui.onNodeWithText("Last taken yesterday · 3 in the last year").assertExists()
     }
 
     @Test

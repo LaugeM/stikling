@@ -121,7 +121,9 @@
     },
     "Dec2026BreedingTabs": {
       "web": "4728a5aa7ea3",
-      "leave": "Only about the web app."
+      "page": "propagations",
+      "en": "The batches of an experiment say what sets them apart, like Corm · Living room.",
+      "da": "Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\"."
     },
     "Dec2026SettingsSections": {
       "web": "57024d5631a3",
@@ -131,14 +133,11 @@
       "web": "162fd661845c",
       "leave": "Only about the web app."
     },
-    "Dec2026Rooms": {
-      "web": "1418ee840fed",
-      "leave": "Only about the web app."
-    },
+    "Dec2026Rooms": "same",
     "Dec2026Search": {
       "web": "c3aeab5600b1",
-      "en": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone.",
-      "da": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen."
+      "en": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone. If nothing matches, you can continue in Help with the same words.",
+      "da": "Søgningen finder sider på navnet eller på danske og engelske søgeord og husker dine seneste fem søgninger på telefonen. Hvis der ikke er nogen resultater, kan du søge videre i Hjælp med de samme ord."
     },
     "Dec2026PlantPage": {
       "web": "9ac1b1a0c524",
@@ -153,18 +152,11 @@
       "leave": "Only about the web app."
     },
     "Dec2026Frost": "same",
-    "Dec2026GoodMonths": {
-      "web": "9309f61a1254",
-      "en": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and Today says what this month is good for.",
-      "da": "Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, så siger I dag hvad denne måned er god til."
-    },
+    "Dec2026GoodMonths": "same",
     "Dec2026WholeHome": "same",
     "Dec2026MapActions": "same",
     "Dec2026HomeMap": "same",
-    "Dec2026ColdNight": {
-      "web": "d94b7797c2b3",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026ColdNight": "same",
     "Dec2026Daylight": {
       "web": "39f80080cb1a",
       "en": "Set where you are in Settings to see today's daylight hours in the short days note.",
@@ -175,10 +167,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Dec2026KeepOrPass": "same",
-    "Dec2026SavedViews": {
-      "web": "681f4135a191",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026SavedViews": "same",
     "Dec2026LeaveReasons": "same",
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
@@ -215,10 +204,7 @@
     "Dec2026Catalogue": "same",
     "Dec2026OpenedUseBy": "same",
     "Dec2026DaysBeforeEating": "same",
-    "Nov2026DescribePlant": {
-      "web": "e9452819653b",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026DescribePlant": "same",
     "Nov2026ScreenReader": {
       "web": "4dc98404c057",
       "leave": "Only about the web app."
@@ -227,10 +213,7 @@
     "Nov2026WishPriority": "same",
     "Nov2026AllPhotos": "same",
     "Nov2026PairHistory": "same",
-    "Nov2026RestBetweenCuttings": {
-      "web": "9b2e0adace4c",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026RestBetweenCuttings": "same",
     "Nov2026EasierToUse": "same",
     "Nov2026NeedsAHand": "same",
     "Nov2026LostTrack": "same",
@@ -291,8 +274,8 @@
     },
     "Nov2026Light": {
       "web": "bad9fdeeee30",
-      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light.",
-      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset."
+      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
+      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys."
     },
     "Nov2026QrLabels": {
       "web": "2f4f5076ad38",
@@ -360,19 +343,20 @@
       "en": [
         [
           ", with a curve, and shown on the plants that stand there.",
-          "."
+          ". About shows the latest of each; a spot without its own reading shows the room's."
         ]
       ],
       "da": [
         [
           ", og se dem som en kurve og på de planter der står der.",
-          "."
+          ". Under Om ser du den seneste af hver slags. Mangler pladsen en måling, viser den rummets."
         ]
       ]
     },
     "Nov2026RoomPage": {
       "web": "80b2f433cca8",
-      "leave": "The app doesn't have this yet."
+      "en": "Every room and spot has its own page, with a note, the plants and cuttings that stand there, and a link to its shelf photos.",
+      "da": "Hvert rum og hver plads har sin egen side med en note, de planter og stiklinger der står der, og et link til hyldebillederne."
     },
     "Nov2026MarkUp": "same",
     "Nov2026Measure": {
@@ -491,12 +475,10 @@
     "Nov2026PlantStory": "same",
     "Nov2026FairComparison": {
       "web": "b420cb2ffb76",
-      "leave": "The app doesn't have this yet."
+      "en": "An experiment and the results page say so when the batches differ in more than one thing.",
+      "da": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
     },
-    "Nov2026ExperimentPicture": {
-      "web": "d4b4b18b9b66",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026ExperimentPicture": "same",
     "Nov2026Moments": {
       "web": "d324cae19913",
       "leave": "The app doesn't have this yet."
@@ -584,7 +566,8 @@
     },
     "Nov2026Tour": {
       "web": "3676665cc842",
-      "leave": "Only about the web app."
+      "en": "Take a five-step tour with an example coleus, from Today or Settings.",
+      "da": "Se dig omkring i fem trin med et paletblad som eksempel. Start fra I dag eller Indstillinger."
     },
     "Oct2026Danish": {
       "web": "c31d19c1bfb7",
@@ -621,6 +604,7 @@
     ]
   },
   "pages the app doesn't have": {
+    "propagations": "The experiments are on the Propagations tab, which a reading link cannot open.",
     "scan": "The app can't scan a label yet.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
     "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."

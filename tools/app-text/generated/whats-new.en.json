@@ -60,14 +60,20 @@
           "page": "stocktake"
         },
         {
-          "text": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone."
+          "text": "The batches of an experiment say what sets them apart, like Corm · Living room."
+        },
+        {
+          "text": "A room's page shows its plants by the spot they stand in, with the setup folded into About the room. Renaming a room to a name you already use now asks before merging."
+        },
+        {
+          "text": "Search finds pages by name or by everyday words in English and Danish, and remembers your last five searches on this phone. If nothing matches, you can continue in Help with the same words."
         },
         {
           "text": "Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.",
           "page": "settings?section=where"
         },
         {
-          "text": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and Today says what this month is good for.",
+          "text": "Pick the good months for cuttings, repotting, pruning and dividing a plant, and see on the Plants list what this month is good for.",
           "page": "settings?section=today"
         },
         {
@@ -83,11 +89,17 @@
           "page": "rooms"
         },
         {
+          "text": "Plants can have a lowest temperature, and Cold night on the Plants list shows which ones mind a cold night."
+        },
+        {
           "text": "Set where you are in Settings to see today's daylight hours in the short days note.",
           "page": "settings?section=where"
         },
         {
           "text": "Keep or pass on each seedling or cutting, with a reason and a rating from 1 to 5, and see how many of a cross were kept."
+        },
+        {
+          "text": "Saved views on the Plants list: save a search with its filters, sort and columns under a name, and open it again with one tap."
         },
         {
           "text": "A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again."
@@ -119,6 +131,9 @@
       "month": "2026-11",
       "lines": [
         {
+          "text": "Describe my plant, under More on a plant, writes a short text about it to send to a friend or paste into a forum."
+        },
+        {
           "text": "Describe what a photo shows. It's read out by screen readers, in the app and on pages you share."
         },
         {
@@ -131,6 +146,9 @@
         },
         {
           "text": "A cross links to every other time the same two parents were crossed, with how each went."
+        },
+        {
+          "text": "A plant that has given cuttings says when the last one was taken and how many in the past year."
         },
         {
           "text": "Text size, higher contrast, reduced motion and large buttons in Settings, and the screen stays on while you go round your plants.",
@@ -182,7 +200,7 @@
           "page": "settings/tidy-up"
         },
         {
-          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light.",
+          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
           "page": "rooms"
         },
         {
@@ -222,7 +240,11 @@
           "text": "A watering or a water change on a cutting can carry one of your saved feeds, like rooting water."
         },
         {
-          "text": "Light, temperature and humidity readings for a room or spot.",
+          "text": "Light, temperature and humidity readings for a room or spot. About shows the latest of each; a spot without its own reading shows the room's.",
+          "page": "rooms"
+        },
+        {
+          "text": "Every room and spot has its own page, with a note, the plants and cuttings that stand there, and a link to its shelf photos.",
           "page": "rooms"
         },
         {
@@ -302,6 +324,12 @@
           "text": "Print a plant's story: one page with the photos, notes, where it came from and what has come from it, to give away with the plant or to keep. It's on the More menu on the plant's page, and you choose what goes on it."
         },
         {
+          "text": "An experiment and the results page say so when the batches differ in more than one thing."
+        },
+        {
+          "text": "An experiment can be shared as a picture: each medium with how many rooted and how long it took."
+        },
+        {
           "text": "Plants in LECA or PON can have a fill line, and a note of how full the reservoir is when you check."
         },
         {
@@ -353,6 +381,9 @@
         },
         {
           "text": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera."
+        },
+        {
+          "text": "Take a five-step tour with an example coleus, from Today or Settings."
         }
       ]
     },

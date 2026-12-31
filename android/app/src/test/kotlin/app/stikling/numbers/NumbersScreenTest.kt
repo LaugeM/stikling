@@ -229,14 +229,14 @@ class NumbersScreenTest {
         app.waitUntil(12_000) { app.onAllNodes(shippingLine).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun crossRowsExposeOnlyDestinationsProvidedByTheHost() {
+    @Test fun aReaderCanOpenASeedLotButNotThePollenEditForm() {
         val page = MoneyPage(listOf(MoneyYear(2026, listOf(
             MoneyLine(today, "Synthetic seed", "11", MoneyPart.BroughtIn, MoneyLink.SeedLot, "lot-1"),
             MoneyLine(today, "Synthetic pollen", "9", MoneyPart.BroughtIn, MoneyLink.Pollen, "pollen-1"),
             MoneyLine(today, "Missing id", "3", MoneyPart.BroughtIn, MoneyLink.SeedLot, null)
         ))), today)
         var picked: String? = null
-        show { MoneyBody(page, null, {}, "en", words(), {}, { picked = it.linkId }, { it == MoneyLink.SeedLot }) }
+        show { MoneyBody(page, null, {}, "en", words(), {}, { picked = it.linkId }, canEdit = false) }
         app.onNodeWithText("Synthetic seed", substring = true).performScrollTo().performClick()
         assertEquals("lot-1", picked)
         app.onNodeWithText("Synthetic pollen", substring = true).assert(hasNoClickAction())

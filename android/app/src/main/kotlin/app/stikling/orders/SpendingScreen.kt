@@ -4,7 +4,7 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
-import app.stikling.core.money.MoneyLink
+import app.stikling.numbers.nativeMoneyPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,9 +84,6 @@ internal class SpendingViewModel(
         private set
     var today by mutableStateOf(clock.now().toLocalDateTime(zone()).date)
         private set
-    /** The year picked in the choice, or null for the year the page opens on. */
-    var picked by mutableStateOf<Int?>(null)
-
     private var loading: Job? = null
 
     fun refresh() {
@@ -132,14 +129,15 @@ internal fun spendingModel(app: StiklingApplication, active: ActiveRecords, revi
 
 /** What the collection has spent and brought in, year by year, opened from the orders. */
 @Composable
-internal fun SpendingScreen(collection: CollectionView, active: ActiveRecords, open: (String) -> Unit, onBack: () -> Unit) {
+internal fun SpendingScreen(collection: CollectionView, active: ActiveRecords, pickedYear: Int?, pickYear: (Int) -> Unit,
+    open: (String) -> Unit, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val model = spendingModel(app, active, collection.revision)
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val days = remember(resources, language) { DiaryText(resources, language) }
     val page = model.data
-    val year = page?.yearOnLoad(model.picked)
+    val year = page?.yearOnLoad(pickedYear)
     // Composed inside the orders, so this back handler is newer than the one that covers the whole app
     BackHandler(onBack = onBack)
     val scroll = rememberKeptGridState("${active.space.id}|spending", ready = page != null)
@@ -159,7 +157,7 @@ internal fun SpendingScreen(collection: CollectionView, active: ActiveRecords, o
                     Chips(
                         options = page.years.map { it.year to yearLabel(page, it.year) },
                         picked = { it == year.year },
-                        onPick = { model.picked = page.yearAfterPick(it.toString(), year)?.year },
+                        onPick = pickYear,
                     )
                 }
             }
@@ -177,7 +175,7 @@ internal fun SpendingScreen(collection: CollectionView, active: ActiveRecords, o
                 for ((part, lines) in year.sections) {
                     whole("part:$part") { Heading(partLabel(part), Modifier.padding(top = 8.dp)) }
                     for ((index, line) in lines.withIndex()) item(key = "line:$part:$index") {
-                        MoneyLineRow(line, days, model.today, language, open)
+                        MoneyLineRow(line, days, model.today, language, active.canEdit, open)
                     }
                 }
             }
@@ -219,15 +217,8 @@ private fun yearLabel(page: MoneyPage, year: Int): String =
 
 /** One line behind the totals: what it was, when, and the amount. */
 @Composable
-private fun MoneyLineRow(line: MoneyLine, days: DiaryText, today: LocalDate, language: String, open: (String) -> Unit) {
-    val page = line.linkId?.let { id ->
-        when (line.link) {
-            MoneyLink.Order -> "order:$id"
-            MoneyLink.Plant -> "plant:$id"
-            MoneyLink.Propagation -> "propagation:$id"
-            else -> null
-        }
-    }
+private fun MoneyLineRow(line: MoneyLine, days: DiaryText, today: LocalDate, language: String, canEdit: Boolean, open: (String) -> Unit) {
+    val page = line.nativeMoneyPage(canEdit)
     val row = if (page == null) Modifier else Modifier.clickable(role = Role.Button) { open(page) }
     Box(row.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}) {
         Panel {

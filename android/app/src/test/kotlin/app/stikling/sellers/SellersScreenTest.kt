@@ -259,6 +259,24 @@ class SellersScreenTest {
     }
 
     @Test
+    fun aSellerWithAPlantAndCuttingThatShareAnIdOpensEachProfile() {
+        save(seller(1, "Synthetic shop"), plant(11, 1, "Synthetic shop"),
+            RawRecord.read(space, "propagations",
+                """{"id":"${id(11)}","nickname":"Synthetic cutting","sellerId":"${id(1)}","type":"Cutting","startedOn":"2026-03-01"}"""))
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Sellers").performScrollTo().performClick()
+        waitFor("Synthetic shop")
+        openSeller("Synthetic shop")
+        waitFor("HOW THEY HAVE DONE")
+        tap("P11")
+        await { app.onAllNodes(hasContentDescription("Edit plant")).fetchSemanticsNodes().isNotEmpty() }
+        pressBack()
+        waitFor("HOW THEY HAVE DONE")
+        tap("Synthetic cutting")
+        await { app.onAllNodes(hasContentDescription("Edit propagation")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun theListsBackLinkStandsAtTheLeft() {
         show(seller(1, "Plant shop"))
         waitFor("Sellers")

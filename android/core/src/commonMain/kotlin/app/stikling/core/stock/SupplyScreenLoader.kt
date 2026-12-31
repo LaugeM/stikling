@@ -22,6 +22,12 @@ data class StockSellers(val choices: List<String>, private val names: Map<String
     fun name(id: String?) = names[targets.find(id)]
 }
 data class ShoppingPageData(val shelf: ShelfView, val sellers: StockSellers, val mayEdit: Boolean)
+/** A cached read is still readable after a change of role; it must not grant edit controls. */
+fun StockPageData.forCurrentAccess(canEdit: Boolean): StockPageData =
+    if (mayEdit && !canEdit) copy(mayEdit = false) else this
+fun ShoppingPageData.forCurrentAccess(canEdit: Boolean): ShoppingPageData =
+    if (mayEdit && !canEdit) copy(mayEdit = false) else this
+
 enum class DueKind { Supply, Feed, Recipe }
 data class DueStock(val kind: DueKind, val id: String, val name: String, val day: LocalDate, val isPast: Boolean) {
     val href get() = when (kind) { DueKind.Supply -> "stock"; DueKind.Feed -> "feeds"; DueKind.Recipe -> "treatment-recipes" } + "?show=" + id

@@ -95,6 +95,45 @@ class SpendingScreenTest {
     }
 
     @Test
+    fun ordersOpenTheShoppingLineAndBreedingRecordsAndKeepTheYearAfterRecreation() {
+        val earlier = year - 1
+        put(
+            "orders" to """{"id":"${id(1)}","sellerName":"New shop","orderedOn":"$year-01-02","shipping":2}""",
+            "shoppingItems" to """{"id":"${id(2)}","text":"Synthetic labels","price":3,"boughtAt":"$earlier-11-12T12:00:00Z"}""",
+            "supplies" to """{"id":"${id(3)}","name":"Synthetic bark","kind":"Mixing"}""",
+            "supplyEntries" to """{"id":"${id(4)}","supplyId":"${id(3)}","kind":"Bought","price":5,"at":"$earlier-12-01T12:00:00Z"}""",
+            "seedLots" to """{"id":"${id(5)}","source":"Synthetic seed packet"}""",
+            "pollen" to """{"id":"${id(6)}","fromName":"Synthetic parent","collectedOn":"$earlier-03-01"}""",
+            "promises" to """{"id":"${id(7)}","of":"SeedLot","subjectId":"${id(5)}","state":"Sold","price":8,"madeOn":"$earlier-03-02"}""",
+            "promises" to """{"id":"${id(8)}","of":"Pollen","subjectId":"${id(6)}","state":"Sold","price":9,"madeOn":"$earlier-03-03"}""",
+        )
+        openSpending()
+        tap("$earlier")
+        fun openLine(name: String) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            await(hasText("Spent in $earlier"))
+            val row = button(name)
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(row)
+            ui.onNode(row).performClick()
+        }
+        openLine("Synthetic labels")
+        await(hasText(ui.activity.getString(R.string.supplies_stock_shopping_page_title)))
+        ui.activityRule.scenario.recreate()
+        tap("Money")
+        await(hasText("Spent in $earlier"))
+        openLine("Synthetic bark")
+        await(hasText(ui.activity.getString(R.string.supplies_stock_stock_intro)))
+        tap("Money")
+        openLine("Synthetic seed packet")
+        await(hasText(ui.activity.getString(R.string.r7_cross_intro_lots)))
+        tap("Money")
+        openLine("Synthetic parent")
+        await(hasText(ui.activity.getString(R.string.r7_cross_pollen_edit_title)))
+        tap("Money")
+        await(hasText("Spent in $earlier"))
+    }
+
+    @Test
     fun backReturnsToTheOrders() {
         openSpending()
         await(hasText("Nothing has a price yet", substring = true))

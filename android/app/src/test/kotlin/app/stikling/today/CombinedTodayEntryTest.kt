@@ -1,5 +1,6 @@
 package app.stikling.today
 
+import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,6 +22,7 @@ import app.stikling.photos.TestPhotos
 import app.stikling.reminders.reminderScope
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayInputStream
 import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -37,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -128,6 +131,14 @@ class CombinedTodayEntryTest {
         val who = checkNotNull(app.sync.state.value.active)
         assertEquals(app.memberRole, who.role)
         assertEquals(app.owns, app.sync.state.value.memberships.single { it.id == app.first }.isOwner)
+        // A loose photo is device-local. Only someone who can log gets Today's sorting shortcut.
+        val uri = Uri.parse("content://gallery.test/today")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        runBlocking { app.photos.add(listOf(uri), null)!!.join() }
+        ui.waitForIdle()
+        if (who.canLog) reach("waiting-photos")
+        assertEquals(who.canLog, index("waiting-photos") >= 0)
+        reach("changeWater:${id(3)}")
         val label = "Glass: " + text(R.string.td_button_today_water_changed)
         ui.onAllNodesWithContentDescription(label).assertCountEquals(if (who.canLog) 1 else 0)
         val order = listOf("outerPot:head", "water:head", "changeWater:head", "photoRound:start",
@@ -221,6 +232,40 @@ class CombinedTodayEntryTest {
         ui.onNode(hasContentDescription("Other Hoya", substring = true) and hasContentDescription("Donor", substring = true)).assertExists()
         ui.onAllNodesWithText(text(R.string.td_button_today_row_put_off)).assertCountEquals(0)
         assertTrue(runBlocking { app.records.open().list(collectionSpace(app.person.id, app.other), "putOffs").isEmpty() })
+    }
+
+    @Test fun latelyOpensBothKindsWithTheSameIdAndDropsTheOldPageWhenTheCollectionChanges() {
+        reach("year")
+        val other = collectionSpace(app.person.id, app.other)
+        fun note(number: Int, type: String, words: String, space: RecordSpace) = record("timeline",
+            """{"id":"${id(number)}","kind":"Note","subjectType":"$type","subjectId":"${id(1)}","text":"$words","occurredAt":"2027-01-03T11:00:00Z"}""", space)
+        runBlocking {
+            val store = app.records.open()
+            store.saveFromServer(listOf(
+                record("propagations", """{"id":"${id(1)}","nickname":"Glass twin","startedOn":"2027-01-03"}""", app.space),
+                note(101, "Plant", "Plant note", app.space), note(102, "Propagation", "Cutting note", app.space),
+            ).map { ServerCopy(it, null) })
+            store.saveFromServer(listOf(ServerCopy(note(101, "Plant", "South note", other), null)))
+        }
+        app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) }
+        // The plant icon announces the caller; the propagation's back button shows the caller as text.
+        val backToToday = text(R.string.round_back_today_button).let { hasContentDescription(it) or hasText(it) }
+        fun tapNote(number: Int, name: String, words: String) {
+            reach("lately:${id(number)}")
+            val spoken = "$name, $words, " + text(R.string.today_days_ago_today)
+            ui.onNodeWithContentDescription(spoken).performClick()
+            ui.waitUntilAtLeastOneExists(backToToday, timeoutMillis = 20_000)
+            ui.waitUntilAtLeastOneExists(hasText(name), timeoutMillis = 20_000)
+        }
+        tapNote(101, "Fern", "Plant note")
+        ui.onNode(backToToday).performClick()
+        tapNote(102, "Glass twin", "Cutting note")
+        ui.activityRule.scenario.recreate()
+        ui.waitUntilAtLeastOneExists(hasText("Glass twin"), timeoutMillis = 20_000)
+        ui.activityRule.scenario.onActivity { app.sync.choose(checkNotNull(app.sync.state.value.active), app.other) }
+        ui.waitUntil(20_000) { app.sync.state.value.active?.collectionId == app.other }
+        tapNote(101, "Different fern", "South note")
+        ui.onAllNodesWithText("Glass twin").assertCountEquals(0)
     }
 
     @Test fun beforeAfterOpensTheExistingEditorWithTheShownPairUntilACollectionSwitch() {

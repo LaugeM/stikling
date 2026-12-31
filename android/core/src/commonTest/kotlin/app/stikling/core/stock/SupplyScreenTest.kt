@@ -48,6 +48,24 @@ class SupplyScreenTest {
         }
     }
 
+    @Test fun aLooseItemNeverTicksTheSupplyWithTheSameId() {
+        val supply = RawRecord.read(space, "supplies", """{"id":"${id(1)}","name":"Bark"}""")
+        val low = RawRecord.read(space, "supplyEntries", """{"id":"${id(2)}","supplyId":"${id(1)}","kind":"RunningLow"}""")
+        val item = RawRecord.read(space, "shoppingItems", """{"id":"${id(1)}","text":"Labels"}""")
+        val ctx = WriteContext(space, Instant.parse("2026-12-21T11:00:00Z"), zone, null) { id(9) }
+        val actions = SupplyScreenActions(StockWrites(ctx, CollectionRole.Editor), ctx)
+        for (language in listOf("en", "da")) {
+            fun shelf(items: List<RawRecord>) = ShelfReader.build(listOf(supply), listOf(low), items,
+                emptyList(), emptyList(), emptySet(), day, zone, language) { error("No pots") }
+            val list = shelf(listOf(item))
+            val chosen = list.toBuy.single { it.item != null }
+            val target = assertNotNull(list.pending(chosen))
+            assertEquals(item.key, target.item?.key)
+            assertEquals(item.key, (actions.tick(target) as RecordWrite.Edit).key)
+            assertNull(shelf(emptyList()).pending(chosen), "A stale tap must leave the supply alone")
+        }
+    }
+
     @Test fun formSwitchesOnlyWhatThePageSwitches() {
         val f = SupplyScreenRules.newForm
         assertEquals(StockUnit.Litres,f.unit)
@@ -128,10 +146,12 @@ class SupplyScreenTest {
     @Test fun aLineIsTheRecordItStandsFor() {
         fun row(kind: String, n: Int, more: String = "") = RawRecord.read(space,kind,"""{"id":"${id(n)}"$more}""")
         val supply = ShelfRow(row("supplies",1),"LECA",SupplyScreenRules.newForm,ShelfLevel.Out,null,null,null,null)
-        val item = row("shoppingItems",2,""","potId":"${id(9)}"""")
-        assertEquals(id(1),ShoppingLine("LECA",supply,null,null).id)
-        assertEquals(id(3),ShoppingLine("LECA",supply,null,row("supplyEntries",3)).id)
-        assertEquals(id(2),ShoppingLine("Pot",null,item,null).id)
+        // The three records can even have the same id: the kind and collection are part of the key.
+        val item = row("shoppingItems",1,""","potId":"${id(9)}"""")
+        val entry = row("supplyEntries",1)
+        assertEquals(supply.raw.key,ShoppingLine("LECA",supply,null,null).recordKey)
+        assertEquals(entry.key,ShoppingLine("LECA",supply,null,entry).recordKey)
+        assertEquals(item.key,ShoppingLine("Pot",null,item,null).recordKey)
         assertEquals(id(9),ShoppingLine("Pot",null,item,null).potId)
     }
 

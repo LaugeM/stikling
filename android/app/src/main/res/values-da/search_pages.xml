@@ -3,4 +3,6 @@
     <string name="search_pages">Sider</string>
     <string name="search_recent">Seneste søgninger</string>
     <string name="search_recent_clear">Ryd</string>
+    <string name="search_all_pages">Alt i appen</string>
+    <string name="search_help_button">Søg i Hjælp</string>
 </resources>

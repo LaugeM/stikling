@@ -76,9 +76,13 @@ class UnsavedFormsTest {
     private val one = "1 form you have open isn't saved yet."
     private val two = "2 forms you have open aren't saved yet."
 
-    private fun await(what: SemanticsMatcher) = ui.waitUntil("Shows ${what.description}", 20_000) {
-        shadowOf(Looper.getMainLooper()).idle()
-        ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+    private fun await(what: SemanticsMatcher) = try {
+        ui.waitUntil("Shows ${what.description}", 20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+        }
+    } catch (timeout: ComposeTimeoutException) {
+        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onRoot().printToString(), timeout)
     }
     private fun await(text: String) = await(hasText(text))
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
@@ -517,6 +521,31 @@ class UnsavedFormsTest {
             await(hasSetTextAction() and hasText("Nickname"))
             box("Nickname").assertTextContains("Fred")
         }
+    }
+
+    @Test
+    fun aMoreResultKeepsTheUsualChoiceForACoveredDraft() {
+        typeAWish()
+        fun trySettings() {
+            tapIcon("Search")
+            await(hasSetTextAction())
+            ui.onNode(hasSetTextAction()).performTextInput("sprog")
+            await("PAGES · 1")
+            tap("Settings")
+            await(question)
+        }
+        trySettings()
+        tap("Keep editing")
+        tapIcon("Close search")
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+
+        trySettings()
+        tap("Leave")
+        await("Appearance")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("PAGES · 1")
+        ui.onNode(hasSetTextAction()).assertTextContains("sprog")
     }
 
     @Test

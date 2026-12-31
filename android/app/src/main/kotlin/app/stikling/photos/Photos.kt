@@ -112,6 +112,9 @@ internal data class PhotosState(
     /** What photos are for that the next start tries again, also when the line about them was closed. */
     val later: Set<PhotoTarget> = emptySet(),
 ) {
+    /** Photos that still need a destination, not the ones already picked for an unfinished form. */
+    val toSort: Int get() = if (readFailed) 0 else waiting.orEmpty().count { it.draft == null }
+
     /** The plant a form makes keeps its id, so what is missing also shows on its page. So it does after signing in. */
     fun missingFor(target: PhotoTarget) = missing.filter { one ->
         one.target?.let { it.type == target.type && it.id == target.id } == true

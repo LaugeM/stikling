@@ -67,6 +67,32 @@ class MoreStackTest {
     }
 
     @Test
+    @Config(qualifiers = "da-rDK-w360dp-h640dp", fontScale = 2f)
+    fun bothSupplyLinksOpenDirectlyAndReturnToMore() {
+        val more = app.activity.getString(R.string.more)
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        fun text(id: Int) = app.activity.getString(id)
+        fun ready(id: Int) = app.waitUntil(12_000) {
+            app.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
+        }
+        app.onNodeWithText(more).performClick()
+        for ((title, content) in listOf(
+            R.string.supplies_stock_shopping_page_title to R.string.supplies_stock_shopping_add_label,
+            R.string.supplies_stock_shopping_stock_link to R.string.supplies_stock_stock_intro,
+        )) {
+            ready(R.string.more_all_supplies)
+            app.onNodeWithText(text(title)).performScrollTo().performClick()
+            ready(content)
+            app.activityRule.scenario.recreate()
+            ready(content)
+            app.onNode(hasText(more) and button).performScrollTo().performClick()
+        }
+        ready(R.string.more_all_supplies)
+        assertEquals(MoreDestination.Stock, appPage("stock")?.page?.invoke())
+        assertEquals(MoreDestination.ShoppingList, appPage("shopping-list?from=supplies")?.page?.invoke())
+    }
+
+    @Test
     fun restoresTheStackSavedBeforeTheMenuWasGrouped() {
         val saved = """[
             {"type":"app.stikling.MoreDestination.Settings"},

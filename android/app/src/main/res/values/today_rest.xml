@@ -16,4 +16,15 @@
         <item quantity="one">1 record couldn\'t be read, so it is left out here. A newer version of the app may be able to read it. It is still saved.</item>
         <item quantity="other">%1$d records couldn\'t be read, so they are left out here. A newer version of the app may be able to read them. They are still saved.</item>
     </plurals>
+    <string name="today_lately">Lately</string>
+    <string name="today_lately_empty">Nothing written down in the last 30 days. Notes and photos you add to a plant or propagation show up here.</string>
+    <string name="today_sort">Sort</string>
+    <plurals name="today_photo_added">
+        <item quantity="one">Photo added</item>
+        <item quantity="other">%1$d photos added</item>
+    </plurals>
+    <plurals name="today_waiting_photos">
+        <item quantity="one">%1$d photo to sort</item>
+        <item quantity="other">%1$d photos to sort</item>
+    </plurals>
 </resources>

@@ -35,7 +35,7 @@ import kotlinx.datetime.LocalDate
 /** What an entry in the diary can ask for. */
 internal class DiaryActions(
     val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
-    val selected: HistoryHit? = null,
+    val openLink: (DiaryLink) -> Unit, val selected: HistoryHit? = null,
 )
 
 /** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
@@ -178,6 +178,14 @@ private fun Note(
     // The line of an entry of measurements says what the values below it say
     if (!entry.isMeasured || measured == null) body?.let { LinkedNote(it, entry.mentions) }
     measured?.let { Text(it) }
+    entry.link?.let { link ->
+        val label = when (link.kind) {
+            DiaryLinkKind.Plant -> R.string.plant_page_diary_open_plant
+            DiaryLinkKind.Propagation -> R.string.plant_page_diary_open_propagation
+            DiaryLinkKind.PestCase -> R.string.plant_page_diary_open_case
+        }
+        TextButton(onClick = { actions.openLink(link) }) { Text(stringResource(label)) }
+    }
     if (entry.photos.isNotEmpty()) {
         val columns = when (entry.photos.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
         // On a wide screen the photo at the top stays the largest

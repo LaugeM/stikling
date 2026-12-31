@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -22,15 +24,21 @@ import androidx.compose.ui.test.performTextReplacement
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.rooms.Shade
+import app.stikling.core.rooms.lightCheckFields
 import app.stikling.core.rooms.SunHours
+import androidx.compose.runtime.CompositionLocalProvider
+import app.stikling.settings.LocalUnits
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.rooms.WindowDistance
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.reachItem
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,6 +47,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -93,16 +102,18 @@ class RoomsEditTest {
         store.gate?.complete(Unit)
     }
 
-    private fun show(vararg records: RawRecord, role: CollectionRole? = null, edits: Boolean = true) {
+    private fun show(vararg records: RawRecord, role: CollectionRole? = null, edits: Boolean = true, feet: Boolean = false) {
         runBlocking { if (records.isNotEmpty()) memory.saveLocal(records.toList()) }
         val owner = ActiveRecords(role = role)
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
-                    RoomsScreen(
-                        CollectionView(space, revision), openStore = { store }, language = "en", onBack = {},
-                        access = if (edits) RoomsAccess(owner, { current }, { sent++ }) else null,
-                    )
+                    CompositionLocalProvider(LocalUnits provides PlantFormUnits(inches = feet)) {
+                        RoomsScreen(
+                            CollectionView(space, revision), openStore = { store }, language = "en", onBack = {},
+                            access = if (edits) RoomsAccess(owner, { current }, { sent++ }) else null,
+                        )
+                    }
                 }
             }
         }
@@ -512,6 +523,7 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         backAsksAndKeepsThenLeaves("Some")
     }
@@ -532,11 +544,139 @@ class RoomsEditTest {
     }
 
     @Test
+    @Config(qualifiers = "da-rDK-w392dp-h854dp", fontScale = 2f)
+    fun roomLightCheckUsesFeetButSavesTheSameDistance() {
+        show(room(1, "Altan"), feet = true)
+        openPage("Altan")
+        app.reachItem("about", 10_000)
+        openAbout("Om rummet")
+        app.reachItem("about-content", 10_000)
+        app.onNodeWithText("Lav lystjekket").performScrollTo().performClick()
+        waitFor("Under 3 fod")
+        app.onNodeWithText("1 til 2 m").assertDoesNotExist()
+        app.onNodeWithText("3 til 6 fod").performScrollTo().performClick()
+        app.onNodeWithText("Gem").performScrollTo().performClick()
+        waitForGone("Under 3 fod")
+        assertEquals("OneToTwoMetres", named("Altan").text("fromWindow"))
+        assertEquals("stays", named("Altan").text("future"))
+    }
+
+    @Test
+    fun aDeletedRoomKeepsItsOwnThreeLightAnswersUntilTheSameRoomReturns() = roomLightAfterPull(merged = false)
+
+    @Test
+    fun aLateMergeCannotSaveTheOpenRoomsLightAnswersOnTheNewRoom() = roomLightAfterPull(merged = true)
+
+    private fun roomLightAfterPull(merged: Boolean) {
+        val office = room(1, "Office")
+        val hall = room(2, "Hall", ""","sunHours":"None" """)
+        show(office, hall, feet = merged)
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        val picks = listOf("Over 4 hours", if (merged) "3 to 6 ft" else "1 to 2 m", "Nothing")
+        for (pick in picks) app.onNodeWithText(pick).performScrollTo().performClick()
+        val tombstone = if (merged) room(1, "Office", ""","deletedAt":"2026-12-10T07:30:00Z","mergedIntoId":"${id(2)}" """)
+            else record("places", """{"id":"${id(1)}","deletedAt":"2026-12-10T07:30:00Z"}""")
+        if (merged) {
+            // No revision yet: the Save button is still enabled. Only the read under the write lock can refuse.
+            runBlocking { memory.saveLocal(listOf(tombstone)) }
+            app.onNodeWithText("Save").performScrollTo().performClick()
+        } else sync(tombstone)
+
+        val gone = "That room or spot is gone. Pick another one."
+        waitFor(gone)
+        val intro = app.activity.getString(R.string.rooms_light_intro, "Office")
+        app.onNodeWithText(intro).assertExists()
+        for (pick in picks) app.onNodeWithText(pick).assertIsSelected().assertIsNotEnabled()
+        app.onNodeWithText("Save").assertIsNotEnabled()
+        assertEquals(0, store.saves.get())
+        assertEquals(hall.data, named("Hall"))
+        if (merged) {
+            backAsksAndKeepsThenLeaves(intro)
+        } else {
+            // When the exact same id comes back the person, not the refresh, chooses whether to save.
+            sync(office)
+            waitForGone(gone)
+            app.onNodeWithText("Save").assertIsEnabled().performScrollTo().performClick()
+            waitForGone(intro)
+            val actual = named("Office")
+            assertEquals(listOf("OverFour", "OneToTwoMetres", "Nothing"),
+                listOf("sunHours", "fromWindow", "inTheWay").map { actual.text(it) })
+            assertEquals(1, store.saves.get())
+        }
+        assertEquals(hall.data, named("Hall"))
+    }
+
+    @Test
+    fun explicitlyClearingATypedRoomAnswerAsksBeforeReplacingANewerAnswer() = roomClearAfterPull(reselect = false)
+
+    @Test
+    fun choosingTheOriginalChipAfterARoomConflictSavesThatChipAndNotTheNewerRoomAnswer() = roomClearAfterPull(reselect = true)
+
+    private fun roomClearAfterPull(reselect: Boolean) {
+        show(room(1, "Office", if (reselect) ""","sunHours":"None" """ else ""))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        sync(room(1, "Office", ""","sunHours":"UnderTwo","notes":"Windy","inTheWay":"FutureShade" """))
+        waitFor("Windy")
+        app.onNodeWithText("Clear the answers").performScrollTo().performClick()
+        // The window distance arrives after Clear and before the locked write; nobody cleared it.
+        val current = room(1, "Office", ""","sunHours":"UnderTwo","fromWindow":"AtWindow","notes":"Windy","inTheWay":"FutureShade" """)
+        runBlocking { memory.saveLocal(listOf(current)) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("There is a newer version")
+        assertEquals(current.data, named("Office"))
+        assertEquals(0, store.saves.get())
+        if (reselect) {
+            app.onNodeWithText("None").performScrollTo().performClick()
+            app.onNodeWithText("Save").performScrollTo().performClick()
+            // The refreshed version card must now describe the chip, not the earlier empty answer.
+            app.waitUntil(5_000) {
+                app.onAllNodes(hasText("What you typed") and hasText("None")).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(current.data, named("Office"))
+            app.onNodeWithText("The newer one").performScrollTo().performClick()
+            app.onNode(hasText("None") and !hasText("What you typed") and hasClickAction()).performScrollTo().performClick()
+            waitForGone("There is a newer version")
+            app.onNodeWithText("Save").performScrollTo().performClick()
+            waitFor("There is a newer version")
+            assertEquals(current.data, named("Office"))
+        }
+        app.onNodeWithText("What you typed").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitForGone("There is a newer version")
+        val kept = named("Office")
+        assertEquals(if (reselect) JsonPrimitive("None") else JsonNull, kept["sunHours"])
+        for (f in listOf("notes", "fromWindow", "inTheWay", "future")) assertEquals(current.data[f], kept[f])
+        assertEquals(1, store.saves.get())
+    }
+
+    @Test
+    fun aLightAnswerThatChangedBeforeITouchedItCanBeSetBackDeliberately() {
+        show(room(1, "Office", ""","sunHours":"None" """))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        sync(room(1, "Office", ""","sunHours":"OverFour","notes":"Windy" """))
+        waitFor("Windy")
+        app.onNodeWithText("Over 4 hours").assertIsSelected()
+        app.onNodeWithText("None").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Office").text("sunHours") == "None" }
+        assertEquals("Windy", named("Office").text("notes"))
+        assertEquals(1, store.saves.get())
+    }
+
+    @Test
     fun theLightCheckSavesOnlyWhatWasAnsweredHere() {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         // The new note is on the page behind the sheet when the change has arrived
         sync(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow","notes":"Windy""""))
@@ -580,6 +720,7 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
         app.onNodeWithText("Save").performScrollTo().performClick()
@@ -589,8 +730,8 @@ class RoomsEditTest {
 
     @Test
     fun anAnswerThatWasPutBackFollowsTheOneThatIsSaved() {
-        val saved = LightAnswers(SunHours.None, WindowDistance.AtWindow, Shade.Some)
-        val draft = LightDraft().answer(saved.copy(shade = Shade.Lots), saved).answer(saved, saved)
+        val seen = lightCheckFields(room(1, "Office", ""","sunHours":"None","fromWindow":"AtWindow","inTheWay":"Some" """).data)
+        val draft = LightDraft().edit(LightEdit.shade(Shade.Lots), seen).edit(LightEdit.shade(Shade.Some), seen)
         val newer = LightAnswers(SunHours.OverFour, WindowDistance.OverTwoMetres, Shade.Nothing)
         assertEquals(newer, draft.over(newer))
     }

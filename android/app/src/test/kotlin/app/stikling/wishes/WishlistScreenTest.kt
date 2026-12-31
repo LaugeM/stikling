@@ -1,5 +1,7 @@
 package app.stikling.wishes
 
+import app.stikling.R
+
 import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
@@ -296,6 +298,17 @@ class WishlistScreenTest {
     fun theEmptyListShowsTheFirstRunCard() {
         show()
         waitFor("Keep the plants you're after here")
+    }
+
+    @Test
+    fun theEmptyWishlistOpensTheLocalHelpQuestionWithoutNeedingAnEditor() {
+        show(viewer = true)
+        val link = application.getString(R.string.wishes_wishlist_help_link)
+        waitFor(link)
+        app.onNodeWithText(link).performClick()
+        waitFor("How do I keep a list of plants I want?")
+        app.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor(link)
     }
 
     @Test

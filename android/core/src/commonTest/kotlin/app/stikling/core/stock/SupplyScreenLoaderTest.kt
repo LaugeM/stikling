@@ -24,8 +24,8 @@ class SupplyScreenLoaderTest {
       "supplies":[{"id":"${id(14)}","name":"Lava","kind":"Mixing","keepsMonths":"1","openedOn":"2026-12-04"}],
       "shoppingItems":[{"id":"${id(15)}","potId":"${id(1)}","text":"old label"}]
     }""").jsonObject
-    private fun loader(): SupplyScreenLoader {
-        val store = TodayStore(data)
+    private fun loader(rows: JsonObject = data): SupplyScreenLoader {
+        val store = TodayStore(rows)
         return SupplyScreenLoader(store,store.space,today,TimeZone.UTC,"en",StockWords(listOf("Peat"),listOf("Neem")) { "Small" })
     }
     @Test fun hubHidesOnlyTheThreeEditLinks() = runTest {
@@ -47,6 +47,29 @@ class SupplyScreenLoaderTest {
         val shopping = loader().shopping(CollectionRole.Editor)
         assertTrue(shopping.mayEdit)
         assertEquals("Small",shopping.shelf.toBuy.single().name)
+    }
+
+    @Test fun cachedSupplyPagesLoseTheirEditControlsEvenWhenTheNewReadFails() = runTest {
+        val stock = loader().stock(CollectionRole.Editor)
+        val shopping = loader().shopping(CollectionRole.Editor)
+        assertTrue(stock.forCurrentAccess(true).mayEdit)
+        assertTrue(shopping.forCurrentAccess(true).mayEdit)
+
+        val invalid = buildJsonObject { put("id", id(99)); put("name", "Invalid"); put("keepsMonths", "unreadable") }
+        val unreadable = JsonObject(data + ("supplies" to JsonArray(data.getValue("supplies").jsonArray + invalid)))
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            assertFailsWith<IllegalArgumentException> { loader(unreadable).stock(role) }
+            assertFailsWith<IllegalArgumentException> { loader(unreadable).shopping(role) }
+            val canEdit = role == CollectionRole.Editor
+            val shownStock = stock.forCurrentAccess(canEdit)
+            val shownShopping = shopping.forCurrentAccess(canEdit)
+            assertEquals(listOf(false, false), listOf(shownStock.mayEdit, shownShopping.mayEdit), role.name)
+            assertEquals("Lava", shownStock.shelf.supplies.single().name)
+            assertEquals("Small", shownShopping.shelf.toBuy.single().name)
+        }
+        // Do not grant editing to a reader's cached result before the editor's new read succeeds.
+        assertFalse(loader().stock(CollectionRole.Viewer).forCurrentAccess(true).mayEdit)
+        assertFalse(loader().shopping(CollectionRole.Helper).forCurrentAccess(true).mayEdit)
     }
 
     @Test fun suppliesCountsSamePotInnerAndOuterOnceAndLatestMixingPerFeed() = runTest {

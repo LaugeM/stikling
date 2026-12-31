@@ -59,6 +59,7 @@ internal suspend fun StiklingApplication.prepareExport(
         names += name
     }
     if (added == 0) return emptyList<String>() to BackupOutcome(
-        if (skipped == 0) R.string.backup_no_photos else R.string.backup_no_local)
+        if (skipped == 0) R.string.backup_no_photos else R.string.backup_no_local, skipped = skipped,
+    )
     return names to BackupOutcome(R.string.backup_archive_saved, added = added, skipped = skipped)
 }

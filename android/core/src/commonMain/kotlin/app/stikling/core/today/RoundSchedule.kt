@@ -122,8 +122,8 @@ private val sha256Constants = intArrayOf(
     0x748f82ee, 0x78a5636f, 0x84c87814.toInt(), 0x8cc70208.toInt(), 0x90befffa.toInt(), 0xa4506ceb.toInt(), 0xbef9a3f7.toInt(), 0xc67178f2.toInt(),
 )
 
-// SHA-256 in pure Kotlin, so :core needs no platform crypto. Only short keys go through it.
-private fun sha256(input: ByteArray): ByteArray {
+// Shared by the schedule's stable keys and transient plant selection revisions.
+internal fun sha256(input: ByteArray): ByteArray {
     val padded = input.copyOf((input.size + 72) / 64 * 64)
     padded[input.size] = 0x80.toByte()
     val bits = input.size * 8L

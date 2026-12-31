@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
+import app.stikling.round.RoomRoundOrigin
+import app.stikling.round.RoundRequest
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -205,13 +209,62 @@ class RoomsScreenTest {
     }
 
     @Test
+    fun roundLauncherUsesTheCurrentRoleAndCollectionEvenBetweenDrawingAndTapping() {
+        val login = Login("test-person")
+        val owner = ActiveRecords(login, "test-person", "test-room-collection", CollectionRole.Editor)
+        val opened = mutableListOf<RoundRequest>()
+        val start: (RoundRequest) -> Unit = { opened += it }
+        for (person in listOf(ActiveRecords(), owner, owner.copy(role = CollectionRole.Helper))) {
+            var current = person
+            val launch = checkNotNull(roomRoundStarter(person.space, person, start) { current })
+            val before = opened.size
+            launch("place")
+            assertEquals(RoundRequest.Room("place", origin = RoomRoundOrigin.RoomPage), opened.last())
+            current = owner.copy(role = CollectionRole.Viewer)
+            launch("place")
+            current = owner.copy(collectionId = "different")
+            launch("place")
+            assertEquals(before + 1, opened.size)
+        }
+        val viewer = owner.copy(role = CollectionRole.Viewer)
+        assertEquals(null, roomRoundStarter(viewer.space, viewer, start) { viewer })
+        assertEquals(null, roomRoundStarter(owner.copy(collectionId = "different").space, owner, start) { owner })
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun aHelperCanStartJustTheChosenSpotAndAViewerCanStillOpenItsPlant() {
+        val records = store("places" to livingRoom, "places" to shelf, "plants" to fig)
+        val ids = mutableListOf<String>()
+        val links = mutableListOf<String>()
+        val mayLog = androidx.compose.runtime.mutableStateOf(true)
+        val restart = Restart(app)
+        restart.show {
+            RoomsScreen(CollectionView(space), openStore = { records }, language = "da", onBack = {},
+                openPage = { links += it }, startRound = if (mayLog.value) ({ ids += it }) else null)
+        }
+        waitFor("Shelf")
+        app.onNodeWithText("Shelf").performClick()
+        waitFor("Gå runden")
+        app.onNodeWithText("Gå runden").assertHasClickAction().performClick()
+        assertEquals(listOf("abcdef00-1234-4567-89ab-000000000002"), ids)
+        app.runOnIdle { mayLog.value = false }
+        restart.turn()
+        waitFor("Fig")
+        app.onNodeWithText("Gå runden").assertDoesNotExist()
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Fig"))
+        app.onNodeWithText("Fig").assertHasClickAction().performClick()
+        assertEquals(listOf("plant:abcdef00-1234-4567-89ab-000000000011"), links)
+    }
+
+    @Test
     fun theToolRowsOpenTheRightPagesForAViewer() {
         val opened = mutableListOf<String>()
         openAbout(store("places" to livingRoom, "plants" to fern), { opened.add(it) })
 
-        app.onNodeWithText("Readings").performClick()
-        app.onNodeWithText("Grow lights").performClick()
-        app.onNodeWithText("Shelf photos").performClick()
+        app.onNodeWithText("Readings").performScrollTo().assertIsDisplayed().performClick()
+        app.onNodeWithText("Grow lights").performScrollTo().assertIsDisplayed().performClick()
+        app.onNodeWithText("Shelf photos").performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(
             listOf(

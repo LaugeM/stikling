@@ -128,6 +128,66 @@ class TodayRulesTest {
     }
 
     @Test
+    fun latelyReadsTheTypedSubjectFromTheLocalCollectionBeforeTakingEight() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        // Eight plant entries are newer than the cutting's note. A pot and a reference photo must not displace it.
+        val entries = ((1..8).map { n ->
+            """{"id":"${id(10 + n)}","subjectId":"${id(1).uppercase()}","subjectType":"Plant","occurredAt":"2026-04-20T12:00:00Z"}"""
+        } + listOf(
+            """{"id":"${id(25)}","subjectId":"${id(1)}","subjectType":"Pot","occurredAt":"2026-04-20T13:00:00Z"}""",
+            """{"id":"${id(26)}","subjectId":"${id(1)}","subjectType":"Propagation","occurredAt":"2026-04-20T11:00:00Z"}""",
+            """{"id":"${id(27)}","subjectId":"${id(1)}","subjectType":"Propagation","occurredAt":"2026-04-20T14:00:00Z","photoIds":["${id(30)}"]}""",
+            """{"id":"${id(28)}","subjectId":"${id(1)}","subjectType":"Propagation","occurredAt":"2026-04-20T12:30:00Z"}""",
+        )).joinToString(",")
+        suspend fun read(plant: String): List<RecentEntry> {
+            val store = TodayStore(Json.parseToJsonElement("""{
+                "plants":[$plant], "propagations":[{"id":"${id(1)}","nickname":"Glass"}],
+                "photos":[{"id":"${id(30)}","subjectType":"Propagation","subjectId":"${id(1)}","isReference":true}],
+                "timeline":[$entries]
+            }""").jsonObject)
+            val snapshot = TodayLoader(store, store.person).load(store.space, today, zone)
+            return TodayBoard.lately(snapshot, today, zone)
+        }
+        val alive = read("""{"id":"${id(1)}","nickname":"Fern"}""")
+        assertEquals(8, alive.size)
+        assertEquals(id(28), alive.first().entry.id)
+        assertTrue(alive.first().subject is Propagation)
+        assertTrue(alive.drop(1).all { it.subject is Plant && it.entry.subjectType == SubjectType.Plant })
+        val gone = read("""{"id":"${id(1)}","deletedAt":"2026-04-20T15:00:00Z"}""")
+        assertEquals(listOf(id(28), id(26)), gone.map { it.entry.id })
+        assertTrue(gone.all { it.subject is Propagation && it.subject.nickname == "Glass" })
+    }
+
+    @Test
+    fun latelyReadsStoredEnumListsSkippingOnlyNullItems() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        fun entry(n: Int, enums: String) = """{
+            "id":"${id(n)}","subjectId":"${id(1)}","kind":"Change","occurredAt":"$now",
+            "lines":[{"key":"ProblemUpdateActions","args":[{"enums":$enums}]}]
+        }"""
+        val entries = listOf(
+            entry(2, """["CareKind.Watered",null]"""),
+            entry(3, "[null,null]"),
+            entry(4, """["CareKind.Fertilised","CareKind.Watered","CareKind.Fertilised"]"""),
+            entry(5, "null"),
+            entry(6, """["CareKind.Watered",null,42]"""),
+            entry(7, """"CareKind.Watered""""),
+        ).joinToString(",")
+        val store = TodayStore(Json.parseToJsonElement("""{
+            "plants":[{"id":"${id(1)}","nickname":"Fern"}],"timeline":[$entries]
+        }""").jsonObject)
+        val data = TodayLoader(store, store.person).load(store.space, today, zone)
+        val shown = TodayBoard.lately(data, today, zone).associate { (entry, _) ->
+            entry.id to entry.lines.orEmpty().single().args.single().enums
+        }
+        assertEquals(mapOf(
+            id(2) to listOf("CareKind.Watered"), id(3) to emptyList(),
+            id(4) to listOf("CareKind.Fertilised", "CareKind.Watered", "CareKind.Fertilised"), id(5) to null,
+        ), shown)
+        assertEquals(2, data.unreadable)
+    }
+
+    @Test
     fun activityFiltersBeforeLimitingAndIncludesTheBoundary() {
         val since = TodayBoard.latelySince(today, zone)
         val note = TimelineEntry("1", "a", kind = TimelineKind.Note, occurredAt = since)

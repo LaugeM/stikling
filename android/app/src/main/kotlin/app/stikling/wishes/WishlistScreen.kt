@@ -219,6 +219,8 @@ internal fun WishlistScreen(
                                     LinkButton(stringResource(R.string.wishes_wishlist_add),
                                         onClick = { pages = listOf("wish-new:|${Uuid.random()}") })
                                 }
+                                LinkButton(stringResource(R.string.wishes_wishlist_help_link),
+                                    onClick = { pages = listOf("help:buying/wishlist") })
                             }
                         }
                         WishNotice.NoMatch -> item(span = { GridItemSpan(maxLineSpan) }) {

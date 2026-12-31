@@ -73,6 +73,8 @@ internal val moreEntries = listOf(
     MoreEntry(MoreGroup.Rooms, R.string.shelf_photos_list_title, ShelfPhotosDestination),
     MoreEntry(MoreGroup.Rooms, R.string.r7_transfer_moving_rowtitle, MovingHomePage, editorOnly = true),
     MoreEntry(MoreGroup.Supplies, R.string.more_all_supplies, MoreDestination.Supplies),
+    MoreEntry(MoreGroup.Supplies, R.string.supplies_stock_shopping_page_title, MoreDestination.ShoppingList),
+    MoreEntry(MoreGroup.Supplies, R.string.supplies_stock_shopping_stock_link, MoreDestination.Stock),
     MoreEntry(MoreGroup.Supplies, R.string.orders_list_title, MoreDestination.Orders),
     MoreEntry(MoreGroup.Supplies, R.string.promises_sellers_supplies_sellers_title, MoreDestination.Sellers),
     MoreEntry(MoreGroup.Supplies, R.string.money_title, MoneyDestination),
@@ -189,6 +191,18 @@ internal sealed interface MoreDestination {
     @Serializable data object Supplies : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
             SuppliesScreen(collection, onBack = back)
+        }
+    }
+
+    @Serializable data object ShoppingList : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            SuppliesScreen(collection, back, initialPage = "shopping", rootBackLabel = LocalMenuLabel.current)
+        }
+    }
+
+    @Serializable data object Stock : CollectionPage {
+        @Composable override fun Content(context: MorePageContext) = with(context) {
+            SuppliesScreen(collection, back, initialPage = "stock", rootBackLabel = LocalMenuLabel.current)
         }
     }
 

@@ -267,8 +267,22 @@ internal object VisitsReader : KSerializer<VisitPattern?> {
 @Serializable
 data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())
 
+/** One value in a history line. Exactly one of the properties is set, as the web writes them. */
 @Serializable
-data class HistoryArg(val text: String? = null)
+data class HistoryArg(
+    val text: String? = null,
+    val number: JsonElement? = null,
+    @SerialName("enum") val enumValue: String? = null,
+    @Serializable(with = HistoryEnumsReader::class)
+    val enums: List<String>? = null,
+    val day: String? = null,
+)
+
+/** StoredJson skips null slots in a list of strings. Keep the usual string validation and encoding. */
+internal object HistoryEnumsReader : KSerializer<List<String>> by serializer<List<String>>() {
+    private val stored = serializer<List<String?>>()
+    override fun deserialize(decoder: Decoder) = stored.deserialize(decoder).filterNotNull()
+}
 
 @Serializable
 data class Attention(val reason: String? = null, val since: LocalDate = MIN_DAY)

@@ -33,15 +33,22 @@ import app.stikling.core.stock.ShoppingPageData
 import app.stikling.core.stock.SupplyScreenRules
 import app.stikling.plantform.TextBox
 import app.stikling.plants.Meta
-import app.stikling.rooms.Hint
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import app.stikling.rooms.LinkButton
-import app.stikling.rooms.MainButton
 import app.stikling.rooms.SectionLabel
 import kotlin.uuid.Uuid
 
+// A page belongs to one collection. Both kinds of line can have the same id.
+private val ShoppingLine.actionKey get() = "${recordKey.kind}:${recordKey.id}"
+
 /** What there is to buy, and what was bought today: `ShoppingList.razor`. */
 @Composable
-internal fun ShoppingPage(model: SuppliesViewModel, data: ShoppingPageData, text: StockText, back: () -> Unit, openStock: () -> Unit) {
+internal fun ShoppingPage(
+    model: SuppliesViewModel, data: ShoppingPageData, text: StockText, back: () -> Unit,
+    backLabel: Int = R.string.supplies_supplies_back_to_supplies, openStock: () -> Unit,
+) {
     var sheet by rememberSaveable(stateSaver = stockSheetSaver) { mutableStateOf(null) }
     var typed by rememberSaveable { mutableStateOf("") }
     // The line that is being added, as its id and its text. Trying again after a failure gives the same id.
@@ -61,29 +68,30 @@ internal fun ShoppingPage(model: SuppliesViewModel, data: ShoppingPageData, text
             model.save(id) { add(id, line) }
         }
     }
-    PageGrid(R.string.supplies_stock_shopping_page_title, back) {
+    PageGrid(R.string.supplies_stock_shopping_page_title, back, backLabel = backLabel) {
+        if (data.shelf.toBuy.isNotEmpty()) wide { Muted(text.shoppingRow(data.shelf)) }
         if (data.mayEdit) wide("add") {
             Column {
                 TextBox(typed, { typed = it }, stringResource(R.string.supplies_stock_shopping_add_label),
                     example = stringResource(R.string.supplies_stock_shopping_add_placeholder), done = add)
                 NotSaved(model, adding, R.string.plant_form_not_saved)
-                MainButton(stringResource(R.string.supplies_stock_shopping_add_button), add, Modifier.padding(top = 8.dp),
-                    enabled = SupplyScreenRules.canAdd(data.mayEdit, model.busy, typed))
+                PrimaryButton(stringResource(R.string.supplies_stock_shopping_add_button),
+                    SupplyScreenRules.canAdd(data.mayEdit, model.busy, typed), add, Modifier.padding(top = 8.dp))
             }
         }
         if (data.shelf.toBuy.isEmpty()) wide {
             Column {
                 val stock = stringResource(R.string.supplies_stock_shopping_stock_link)
-                Hint(stringResource(R.string.supplies_stock_shopping_empty, stock))
+                Muted(stringResource(R.string.supplies_stock_shopping_empty, stock))
                 LinkButton(stock, openStock)
             }
         } else {
             wide { SectionLabel(stringResource(R.string.supplies_stock_shopping_to_buy_heading)) }
-            for (line in data.shelf.toBuy) item(key = "buy:${line.id}") { ToBuy(model, data, line, text) }
+            for (line in data.shelf.toBuy) item(key = "buy:${line.actionKey}") { ToBuy(model, data, line, text) }
         }
         if (data.shelf.boughtToday.isNotEmpty()) {
             wide { SectionLabel(stringResource(R.string.supplies_stock_shopping_bought_today)) }
-            for (line in data.shelf.boughtToday) item(key = "bought:${line.id}") {
+            for (line in data.shelf.boughtToday) item(key = "bought:${line.actionKey}") {
                 Bought(model, data, line, text) {
                     val start = SupplyScreenRules.purchase(line, model.today(), model.zone)
                     model.clearProblem()
@@ -99,11 +107,11 @@ internal fun ShoppingPage(model: SuppliesViewModel, data: ShoppingPageData, text
 private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: ShoppingLine, text: StockText) {
     val tick = stringResource(R.string.supplies_stock_shopping_tick, line.name)
     val removed = stringResource(R.string.supplies_stock_shopping_removed, line.name)
-    Column {
+    Panel {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Ticking off saves the purchase at once. What it cost can be added afterwards.
-            if (data.mayEdit) Checkbox(false, { model.save(line.id, says = tick) { tick(line) } },
+            if (data.mayEdit) Checkbox(false, { model.save(line.actionKey, says = tick) { tick(line) } },
                 Modifier.size(48.dp).semantics { contentDescription = tick }, enabled = !model.busy)
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(line.name, style = MaterialTheme.typography.titleMedium)
@@ -114,10 +122,10 @@ private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: Shoppi
                 }
             }
             if (line.item != null && data.mayEdit) Named(R.string.rooms_remove, line.name, !model.busy) {
-                model.save(line.id, says = removed) { remove(line) }
+                model.save(line.actionKey, says = removed) { remove(line) }
             }
         }
-        NotSaved(model, line.id)
+        NotSaved(model, line.actionKey)
     }
 }
 
@@ -125,7 +133,7 @@ private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: Shoppi
 private fun Bought(model: SuppliesViewModel, data: ShoppingPageData, line: ShoppingLine, text: StockText, open: () -> Unit) {
     val details = text.details(SupplyScreenRules.purchase(line, model.today(), model.zone), data.sellers)
     val undone = stringResource(R.string.supplies_stock_shopping_undone, line.name)
-    Column {
+    Panel {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(48.dp), Alignment.Center) {
@@ -140,9 +148,9 @@ private fun Bought(model: SuppliesViewModel, data: ShoppingPageData, line: Shopp
                 // Only someone who can add the details is asked to
                 (details ?: stringResource(R.string.supplies_stock_shopping_add_details).takeIf { data.mayEdit })?.let { Meta(it) }
             }
-            if (data.mayEdit) Named(R.string.plant_page_undo, line.name, !model.busy) { model.save(line.id, says = undone) { undo(line) } }
+            if (data.mayEdit) Named(R.string.plant_page_undo, line.name, !model.busy) { model.save(line.actionKey, says = undone) { undo(line) } }
         }
-        NotSaved(model, line.id)
+        NotSaved(model, line.actionKey)
     }
 }
 

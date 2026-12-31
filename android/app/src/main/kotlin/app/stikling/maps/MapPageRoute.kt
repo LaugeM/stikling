@@ -1,5 +1,6 @@
 package app.stikling.maps
 
+import app.stikling.round.RoomRoundOrigin
 import app.stikling.round.RoundRequest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,7 +14,7 @@ internal sealed interface MapLink {
     data class Place(val id:String?):MapLink
     data class Subject(val id:String,val cutting:Boolean):MapLink
     data class Round(val id: String, val start: String?) : MapLink {
-        fun request() = RoundRequest.Room(id, start = start, fromMap = true)
+        fun request() = RoundRequest.Room(id, start = start, origin = RoomRoundOrigin.Map)
     }
     data class Case(val id:String):MapLink
 }

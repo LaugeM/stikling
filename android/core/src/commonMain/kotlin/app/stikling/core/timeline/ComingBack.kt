@@ -1,5 +1,6 @@
 package app.stikling.core.timeline
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.RecordReader
@@ -64,17 +65,16 @@ data class ComingNote(val entry: TimelineEntry, val subject: Subject)
 
 /** NotesComingBack.For: the notes whose day has come, about plants and propagations that are still here. */
 fun TodayData.notesComingBack(today: LocalDate, language: String): List<ComingNote> {
-    val named = activePlants.associate { it.id to (it as Subject to it.displayName(language)) } +
-        activeCuttings.associate { it.id to (it as Subject to it.displayName(language, list = true)) }
-    return comingBack
-        .filter { it.isWaiting && checkNotNull(it.comesBackOn) <= today && it.subjectId in named }
-        .sortedWith(
-            compareBy<TimelineEntry> { it.comesBackOn }
-                .thenBy { named.getValue(it.subjectId).second.sortName(language) }
-                .thenBy { it.occurredAt }
-                .thenBy { it.id },
-        )
-        .map { ComingNote(it, named.getValue(it.subjectId).first) }
+    val named = activePlants.associate { (SubjectType.Plant to it.id) to (it as Subject to it.displayName(language)) } +
+        activeCuttings.associate { (SubjectType.Propagation to it.id) to (it as Subject to it.displayName(language, list = true)) }
+    return comingBack.asSequence()
+        .filter { it.isWaiting && checkNotNull(it.comesBackOn) <= today }
+        .mapNotNull { entry -> named[entry.subjectType to entry.subjectId]?.let { (subject, name) ->
+            ComingNote(entry, subject) to name.sortName(language)
+        } }
+        .sortedWith(compareBy({ it.first.entry.comesBackOn }, { it.second }, { it.first.entry.occurredAt }, { it.first.entry.id }))
+        .map { it.first }
+        .toList()
 }
 
 /**

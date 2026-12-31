@@ -25,7 +25,7 @@ private val meterLabels=linkedMapOf("day" to R.string.r7_readingdate,"time" to R
 private val numberBoxes=listOf("lux","temperatureC","humidityPercent")
 private fun RoomMeterForm.boxes()=mapOf("day" to day.toString(),"time" to time.orEmpty(),"lux" to light.orEmpty(),
     "temperatureC" to temperature.orEmpty(),"humidityPercent" to humidity.orEmpty(),"window" to window.orEmpty(),"notes" to notes.orEmpty())
-private fun RoomLightGuess.res()=when(this){RoomLightGuess.Low->R.string.room_readings_reading_guess_low
+internal fun RoomLightGuess.guessText()=when(this){RoomLightGuess.Low->R.string.room_readings_reading_guess_low
     RoomLightGuess.Medium->R.string.room_readings_reading_guess_medium;RoomLightGuess.BrightIndirect->R.string.room_readings_reading_guess_bright_indirect
     RoomLightGuess.DirectSun->R.string.room_readings_reading_guess_direct_sun}
 
@@ -81,7 +81,7 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openSto
                             if(form?.validTime()==false)Text(stringResource(R.string.r7_readingtimeinvalid),Modifier.live())
                         }
                         if(name=="lux" && "lux" !in boxProblems) units.readRoomValues(number("lux"),null,null).lux?.let {
-                            Text(stringResource(roomLightGuess(it).res()))
+                            Text(stringResource(roomLightGuess(it).guessText()))
                         }
                         if(name=="window")page?.windows.orEmpty().forEach { nameHint->
                             RoomTextButton(enabled=!a.busy,onClick={if(!a.busy)draft.set("window",nameHint)}){Text(nameHint)}
@@ -126,7 +126,7 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openSto
                     Panel {
                         Text(dates.reading(row.day,row.time), style=MaterialTheme.typography.titleMedium)
                         Body(row.values.labels(page.units).joinToString(" · "))
-                        row.lightGuess?.let { Muted(stringResource(it.res())) }
+                        row.lightGuess?.let { Muted(stringResource(it.guessText())) }
                         row.detailWindow?.let { Muted(it) }; row.shownNotes?.let { Body(it) }
                         if(page.mayEdit) RoomTextButton(onClick={
                             draft.start(snapshot.sources.getValue(row.id),page.open(s.now(),row).boxes().mapValues { (k,v)->boxShown(k,v,lang.startsWith("da")) },u,page.placeName)

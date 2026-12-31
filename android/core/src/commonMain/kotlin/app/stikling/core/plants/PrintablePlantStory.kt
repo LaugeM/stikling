@@ -104,11 +104,7 @@ internal fun PlantHistorySnapshot.story(id: String): PrintablePlantStory? {
         }
     }
     val ordered = (receivedNotes+notes).sortedWith(compareBy({ it.second.day },{ it.first })).map { it.second }
-    val anc = ancestry(p)
-    val how = origin(p)
-    val origin = StoryOrigin(how,raised(p).takeIf { how in setOf("Purchased","Gift","Swap","Unknown") },
-        p.storyString("acquiredOn")?.let(DotNetText::trim)?.also { requireNotNull(looseStart(it)) },breeding.lotSource(reference(p)).storyClean(),anc.firstOrNull()?.let(::name),
-        cutting?.batchType(),anc.takeIf { it.size>=2 }?.let { StoryGeneration(it.size,name(it.last())) })
+    val origin = storyOrigin(p, cutting)
     val children = offspring(p)
     val batchesTaken = batches.filter { it.storyId("parentPlantId") == p.storyId }
     val byType = batchesTaken.groupBy { it.batchType() }.map { (type,bs) ->
@@ -122,4 +118,13 @@ internal fun PlantHistorySnapshot.story(id: String): PrintablePlantStory? {
     // The title and offspring on paper have no cover; only the owner's selected photos go on it.
     return PrintablePlantStory(identity(p, withCover=false),p.storyString("notes").storyClean(),origin,given,
         children.map { identity(it, withCover=false) },photos,ordered,until)
+}
+
+/** Shared by the paper story and the optional origin section in Describe my plant. Never includes a price. */
+internal fun PlantHistorySnapshot.storyOrigin(p: JsonObject, cutting: JsonObject?): StoryOrigin {
+    val anc = ancestry(p)
+    val how = origin(p)
+    return StoryOrigin(how,raised(p).takeIf { how in setOf("Purchased","Gift","Swap","Unknown") },
+        p.storyString("acquiredOn")?.let(DotNetText::trim)?.also { requireNotNull(looseStart(it)) },breeding.lotSource(reference(p)).storyClean(),anc.firstOrNull()?.let(::name),
+        cutting?.batchType(),anc.takeIf { it.size>=2 }?.let { StoryGeneration(it.size,name(it.last())) })
 }
