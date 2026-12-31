@@ -180,6 +180,8 @@ function tidyCabinet(raw) {
         material: kind(from.material, "other"),
         back: kind(from.back, kind(from.material, "other")),
         glass: [...new Set(glass)],
+        // What the outside looks like, for the drawings only. Null is the ordinary color of the material.
+        color: typeof from.color === "string" && /^#[\da-f]{6}$/i.test(from.color) ? from.color.toLowerCase() : null,
         doors: Math.round(between(from.doors, 0, 8, 1)),
         // From the floor of the room to the bottom of the cabinet inside
         legs: between(from.legs, 0, 200, 0),

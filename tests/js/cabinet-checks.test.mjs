@@ -6,7 +6,7 @@ import { tidyDesign } from "../../src/Stikling.Web/wwwroot/js/cabinet/model.js";
 import {
     LIGHTS, SHELVES, WALLS, catalogueErrors, designFrom, lightKind, outputOf, readCatalogue, shelfKind, wallKind
 } from "../../src/Stikling.Web/wwwroot/js/cabinet/catalogue.js";
-import { levelOf, lightField, plantLight } from "../../src/Stikling.Web/wwwroot/js/cabinet/light.js";
+import { bandOf, lightField, plantLight } from "../../src/Stikling.Web/wwwroot/js/cabinet/light.js";
 import { check, plantKg, power, shelfKg } from "../../src/Stikling.Web/wwwroot/js/cabinet/checks.js";
 
 const cabinet = {
@@ -19,7 +19,8 @@ const has = (made, code) => assert.ok(codes(made).includes(code), `${code} is mi
 const hasNot = (made, code) => assert.ok(!codes(made).includes(code), `${code} is there`);
 const fine = { pot: 10, height: 15, width: 15 };
 
-test("an empty cabinet that was measured has nothing to say", () => assert.deepEqual(codes(design()), []));
+test("an open cabinet that was measured only lacks a lamp", () =>
+    assert.deepEqual(codes(design({ cabinet: { ...cabinet, doors: 0 } })), ["light.none"]));
 
 test("the most important lines come first", () => {
     const ranks = check(design({
@@ -40,11 +41,10 @@ test("a tall and shallow cabinet has to be fixed to the wall, and a low one does
 test("an inside nobody measured is said out loud", () =>
     has(design({ cabinet: { outside: cabinet.outside } }), "cabinet.notMeasured"));
 
-test("wood gets a line about damp once there are plants in it", () => {
+test("wood gets a line about damp", () => {
     const wood = { ...cabinet, material: "wood", back: "wood" };
-    hasNot(design({ cabinet: wood }), "cabinet.dampWood");
-    has(design({ cabinet: wood, plants: [fine] }), "cabinet.dampWood");
-    has(design({ shelves: [{ kind: "wood", z: 20 }], plants: [fine] }), "cabinet.dampWood");
+    has(design({ cabinet: wood }), "cabinet.dampWood");
+    has(design({ shelves: [{ kind: "wood", z: 20 }] }), "cabinet.dampWood");
     hasNot(design({ plants: [fine] }), "cabinet.dampWood");
 });
 
@@ -97,12 +97,12 @@ test("a trailing plant that reaches further than the bottom", () => {
 
 test("a plant is told when it gets less or more light than it likes", () => {
     const made = (ppf, likes) => design({ lights: [{ length: 60, ppf }], plants: [{ ...fine, x: 38, y: 18, likes }] });
-    assert.equal(line(made(1, "bright"), "plant.tooDark").values.level, "low");
+    assert.equal(line(made(1, "bright"), "plant.tooDark").values.band, 0);
     has(made(200, "low"), "plant.tooBright");
     assert.equal(line(made(200, "low"), "plant.tooBright").level, "look");
     // Medium light for a plant that likes low is no more than growers advise under lamps
-    const medium = made(20, "low");
-    assert.equal(levelOf(plantLight(lightField(medium), medium, medium.plants[0]).ppfd), "medium");
+    const medium = made(60, "low");
+    assert.equal(bandOf(plantLight(lightField(medium), medium, medium.plants[0]).day), 2);
     hasNot(medium, "plant.tooBright");
     // Nothing is said about a plant nobody knows the wishes of, or one a newer version knows
     for (const likes of [undefined, "moonlight"])

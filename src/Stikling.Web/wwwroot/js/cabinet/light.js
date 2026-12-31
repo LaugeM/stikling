@@ -205,7 +205,7 @@ export function shelfLight(field, design, id, { over = 15, columns = 16, rows = 
     const z = Math.min(floor + over, (floor + ceilingOver(design, id)) / 2);
     const cells = Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => {
         const light = lightAt(field, [(column + 0.5) * w / columns, (row + 0.5) * d / rows, z]);
-        return { flat: light.flat, turned: light.turned };
+        return { flat: light.flat, turned: light.turned, day: light.day };
     }));
     const all = cells.flat().map(cell => cell.turned);
     return { z, cells, low: Math.min(...all), high: Math.max(...all), mean: all.reduce((sum, one) => sum + one, 0) / all.length };
@@ -215,16 +215,6 @@ export function shelfLight(field, design, id, { over = 15, columns = 16, rows = 
 
 /** Lux for each µmol of light, for a white LED. See docs/dev/cabinet.md. */
 export const LUX_FOR_WHITE_LED = 67;
-const LUX_PER_FOOT_CANDLE = 10.764;
-// The same limits as LightGuess in Core, in foot-candles
-const STARTS = { medium: 200, bright: 500, sun: 1000 };
-export const PPFD_STARTS = Object.fromEntries(Object.entries(STARTS)
-    .map(([level, footCandles]) => [level, footCandles * LUX_PER_FOOT_CANDLE / LUX_FOR_WHITE_LED]));
-
-/** The light in a word: low, medium, bright or sun. */
-export const levelOf = ppfd => ppfd < PPFD_STARTS.medium ? "low"
-    : ppfd < PPFD_STARTS.bright ? "medium"
-    : ppfd < PPFD_STARTS.sun ? "bright" : "sun";
 
 /**
  * The light of a whole day in mol where low, medium, bright and very bright start. Under the first there is too little.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { tidyDesign } from "../../src/Stikling.Web/wwwroot/js/cabinet/model.js";
 import {
-    PPFD_STARTS, levelOf, lightAt, lightField, plantLight, shelfLight, spread
+    lightAt, lightField, plantLight, shelfLight, spread
 } from "../../src/Stikling.Web/wwwroot/js/cabinet/light.js";
 
 const near = (actual, expected, part = 0.02) =>
@@ -132,13 +132,6 @@ test("the light over a shelf is a grid from the front to the back, under what is
     assert.deepEqual([map.cells.length, map.cells[0].length], [2, 4]);
     assert.ok(map.z > 100 && map.z < 109.5);
     assert.ok(map.low <= map.mean && map.mean <= map.high);
-});
-
-test("the words follow the limits in LightGuess", () => {
-    assert.equal(levelOf(0), "low");
-    assert.equal(levelOf(PPFD_STARTS.medium), "medium");
-    assert.equal(levelOf(PPFD_STARTS.bright), "bright");
-    assert.equal(levelOf(PPFD_STARTS.sun), "sun");
 });
 
 test("a full cabinet is worked out quickly enough to follow a drag", () => {

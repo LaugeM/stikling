@@ -1,0 +1,183 @@
+// The ready-made choices of the cabinet planner: finishes, places for a lamp or a fan, shelves spread out evenly,
+// and what each shelf suits. Everything here gives a new design or reads one, and nothing knows about the page.
+
+import { ceilingOver, clamp, floorOf, tidyDesign, unit } from "./model.js";
+import { LIGHTS, designFrom } from "./catalogue.js";
+import { add, setCabinet, update } from "./edit.js";
+import { bandOf, shelfLight } from "./light.js";
+
+// What the outside looks like. The material decides what the walls do to the light and to moisture, and the color
+// is only for the drawings.
+export const FINISHES = [
+    { id: "teak", material: "wood", color: "#a8703f" },
+    { id: "oak", material: "wood", color: "#c9a26d" },
+    { id: "pine", material: "wood", color: "#dfbf8a" },
+    { id: "walnut", material: "wood", color: "#6d4a33" },
+    { id: "white", material: "white", color: "#f1f0ec" },
+    { id: "blackMetal", material: "metal", color: "#2f3234" },
+    { id: "greyMetal", material: "metal", color: "#8b9093" },
+    { id: "otherDark", material: "other", color: "#3c3a37" }
+];
+export const BACKS = ["wood", "white", "mirror", "metal", "glass", "other"];
+export const SHELF_KINDS = { glass: 0.5, acrylic: 0.5, wire: 0.6, metal: 0.4, wood: 1.8 };
+const LENGTHS = [120, 90, 60, 30];
+
+/** The finish a cabinet has, or null for a color of its own. A cabinet without a color looks like the first of its material. */
+export const finishOf = cabinet => FINISHES.find(({ material, color }) =>
+    material === cabinet.material && (cabinet.color === null || color === cabinet.color))?.id ?? null;
+
+/** A wooden cabinet with a glass door, glass shelves and a lamp in each front corner, for something to begin with. */
+export function firstDesign() {
+    const design = tidyDesign({
+        cabinet: {
+            outside: { w: 80, d: 40, h: 160 }, inside: { w: 76, d: 36, h: 144 }, material: "wood", back: "wood", color: FINISHES[0].color,
+            glass: ["front"], doors: 2, legs: 12
+        },
+        shelves: [36, 72, 108].map(z => ({ kind: "glass", z, thick: SHELF_KINDS.glass, gapBack: 2 }))
+    });
+    return addFan(lampsInCorners(design)).design;
+}
+
+/** Your own cabinet, or one from the catalogue. What is in the design moves along, and shelves that come with it replace the old. */
+export function chooseCabinet(design, model) {
+    if (!model)
+        return setCabinet(design, { ...design.cabinet, model: null });
+    const { cabinet, shelves } = designFrom(model);
+    return setCabinet(shelves.length ? { ...design, shelves } : design, cabinet);
+}
+
+/** New outside measurements. A cabinet with walls of a known thickness keeps them, and the rest follows. */
+export function resize(design, size) {
+    const { cabinet } = design, { outside, inside } = cabinet;
+    const next = { ...outside, ...size };
+    const kept = Object.fromEntries(["w", "d", "h"].map(side => [side, Math.max(5, next[side] - (outside[side] - inside[side]))]));
+    return setCabinet(design, { ...cabinet, model: null, outside: next, inside: kept });
+}
+
+/** Measurements inside, which count as measured from now on. */
+export const resizeInside = (design, size) =>
+    setCabinet(design, { ...design.cabinet, inside: { ...design.cabinet.inside, ...size }, measured: true });
+
+// --- Shelves ---
+
+/** The same shelves with the same room over each. */
+export function spreadShelves(design) {
+    const { h } = design.cabinet.inside, count = design.shelves.length;
+    return tidyDesign({ ...design, shelves: design.shelves.map((shelf, at) => ({ ...shelf, z: Math.round((at + 1) * h / (count + 1)) })) });
+}
+
+/** One more shelf like the others, in the middle of the largest free space. */
+export function addShelf(design) {
+    const rooms = [null, ...design.shelves.map(shelf => shelf.id)]
+        .map(id => ({ from: floorOf(design, id), to: ceilingOver(design, id) })).sort((a, b) => (b.to - b.from) - (a.to - a.from));
+    const { from, to } = rooms[0], like = design.shelves.at(-1) ?? { kind: "glass", thick: SHELF_KINDS.glass, gapBack: 2 };
+    const { kind, thick, gapBack, gapFront, maxKg } = like;
+    return add(design, "shelf", { kind, thick, gapBack, gapFront, maxKg, z: Math.round((from + to) / 2) });
+}
+
+// --- Lamps ---
+
+export const CORNERS = ["front-left", "front-right", "back-left", "back-right"];
+
+/** Where a lamp sits: "top", the id of the shelf it is under, a corner, or null for a place of its own. */
+export function spotOf(design, light) {
+    if (light.mount === "under")
+        return light.shelf ?? "top";
+    if (light.mount !== "upright")
+        return null;
+    const { w, d } = design.cabinet.inside;
+    return `${light.y < d / 2 ? "front" : "back"}-${light.x < w / 2 ? "left" : "right"}`;
+}
+
+// A lamp in a corner shines at the middle of the cabinet
+function spotFields(design, spot, length, width) {
+    const { w, d, h } = design.cabinet.inside;
+    if (!CORNERS.includes(spot))
+        return { mount: "under", shelf: spot === "top" ? null : spot, along: "x", aim: [0, 0, -1], x: w / 2, y: d / 2 };
+    const [deep, side] = spot.split("-"), out = Math.max(1.5, width / 2 + 0.5);
+    const x = side === "left" ? out : w - out, y = deep === "front" ? out : d - out;
+    return { mount: "upright", shelf: null, along: "z", x, y, z: Math.max(0, (h - length) / 2), aim: unit([w / 2 - x, d / 2 - y, 0], [0, 1, 0]) };
+}
+
+export function putLamp(design, id, spot) {
+    const light = design.lights.find(one => one.id === id);
+    return light ? update(design, "light", id, spotFields(design, spot, light.length, light.width)) : design;
+}
+
+export function addLamp(design, spot = "top", more = {}) {
+    const { w, h } = design.cabinet.inside, room = CORNERS.includes(spot) ? h : w;
+    const length = more.length ?? LENGTHS.find(one => one <= room) ?? Math.max(5, Math.floor(room - 2));
+    const lamp = { kind: "bar", length, width: LIGHTS.bar.width, watts: Math.round(length / 3), hours: design.lights[0]?.hours ?? 12, ...more };
+    return add(design, "light", { ...lamp, ...spotFields(design, spot, length, lamp.width) });
+}
+
+/** A lamp over every shelf and over the bottom, in place of the lamps there are. */
+export const lampOnEachShelf = design => ["top", ...design.shelves.map(shelf => shelf.id)]
+    .reduce((made, spot) => addLamp(made, spot, { hours: hoursOf(design) }).design, { ...design, lights: [] });
+
+/** A tall lamp in each front corner, in place of the lamps there are. */
+export const lampsInCorners = design => ["front-left", "front-right"]
+    .reduce((made, spot) => addLamp(made, spot, { hours: hoursOf(design) }).design, { ...design, lights: [] });
+
+const hoursOf = design => design.lights[0]?.hours ?? 12;
+
+// --- Fans ---
+
+export const FAN_SPOTS = ["bottom", "top", "back"];
+
+export function fanSpot(design, fan) {
+    const { d, h } = design.cabinet.inside;
+    return fan.aim[1] < -0.5 && fan.y > d / 2 ? "back" : fan.z > h / 2 ? "top" : "bottom";
+}
+
+// At the bottom and the top it blows along the back wall, where there is most often a gap behind the shelves
+function fanFields(design, spot, size) {
+    const { w, d, h } = design.cabinet.inside, y = d - size / 2;
+    return spot === "back" ? { x: w / 2, y: d - 1.5, z: h * 0.75, aim: [0, -1, 0] }
+        : spot === "top" ? { x: w / 2, y, z: h - size / 2, aim: [0, 0, -1] }
+        : { x: w / 2, y, z: size / 2, aim: [0, 0, 1] };
+}
+
+export const addFan = (design, spot = "bottom") => add(design, "fan", { size: 8, watts: 2, hours: 24, ...fanFields(design, spot, 8) });
+export function putFan(design, id, spot) {
+    const fan = design.fans.find(one => one.id === id);
+    return fan ? update(design, "fan", id, fanFields(design, spot, fan.size)) : design;
+}
+
+// --- What a shelf suits ---
+
+/**
+ * The light of a day over a shelf, or over the bottom when the id is null: the band of each cell, the share of each
+ * band, the band most of it has, and the band at the left, in the middle and at the right.
+ */
+export function shelfSuits(field, design, id, { columns = 18, rows = 6 } = {}) {
+    const { cells } = shelfLight(field, design, id, { columns, rows });
+    const mol = cells.flatMap(row => row.map(cell => cell.day)), bands = mol.map(bandOf);
+    const share = [0, 1, 2, 3, 4].map(band => bands.filter(one => one === band).length / bands.length);
+    const third = columns / 3;
+    const mean = from => {
+        const part = mol.filter((_, i) => i % columns >= from && i % columns < from + third);
+        return bandOf(part.reduce((sum, one) => sum + one, 0) / part.length);
+    };
+    return {
+        id, columns, rows, bands, share, most: share.indexOf(Math.max(...share)), parts: [mean(0), mean(third), mean(2 * third)],
+        across: Array.from({ length: columns }, (_, c) => bandOf(cells.reduce((sum, row) => sum + row[c].day, 0) / rows)),
+        room: Math.max(0, ceilingOver(design, id) - floorOf(design, id))
+    };
+}
+
+/** Where everything can stand, from the highest shelf to the bottom of the cabinet. */
+export const levels = design => [...design.shelves.map(shelf => shelf.id).reverse(), null];
+
+/** How high a shelf can go without passing the ones beside it. */
+export function shelfRange(design, id) {
+    const at = design.shelves.findIndex(shelf => shelf.id === id), shelf = design.shelves[at];
+    const under = design.shelves[at - 1]?.z ?? 0, over = design.shelves[at + 1];
+    const low = Math.ceil(under + shelf.thick + 1), high = Math.floor((over ? over.z - over.thick : design.cabinet.inside.h) - 1);
+    return [low, Math.max(low, high)];
+}
+
+export const moveShelf = (design, id, z) => {
+    const range = shelfRange(design, id);
+    return update(design, "shelf", id, { z: clamp(z, ...range) });
+};

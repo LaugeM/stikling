@@ -51,7 +51,7 @@ It hasn't been compared with a meter in a real cabinet. Do that before the page 
 
 ### From numbers to words
 
-The words use the same limits as `LightGuess` in Core, so a plant in the cabinet and a plant in a window are judged alike: medium from 200 foot-candles, bright from 500 and direct sun from 1,000. With 67 lux for each µmol from a white LED that is about 32, 80 and 161 PPFD.
+The words are for the light of a whole day, with the same limits as [the light map](light-map.md): `DAY_STARTS` in `light.js`. `LightGuess` in Core is for a reading of daylight, which is a short look at a light that changes, and would call a weak lamp bright.
 
 Growers set the limits higher under lamps. The University of Minnesota gives 50 to 150 for low light, 150 to 250 for medium and 250 to 450 for high. That is why a plant is only said to get too much light when it is two steps above what it likes. One step above is ordinary under lamps.
 

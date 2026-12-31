@@ -7,10 +7,11 @@
 
 import { ceilingOver, lampLine, plantHeights } from "./model.js";
 import { outputOf, shelfKind, sideOf } from "./catalogue.js";
-import { levelOf, lightField, plantLight } from "./light.js";
+import { bandOf, lightField, plantLight } from "./light.js";
 
 const RANK = { stop: 0, look: 1, tip: 2 };
-const LEVELS = ["low", "medium", "bright", "sun"];
+// The band of light each word stands for. Band 0 is too little for any of them.
+const LEVELS = [null, "low", "medium", "bright", "sun"];
 
 // A pot with moist soil, for each litre, and the share of a straight-sided pot that a tapered one holds
 const KG_PER_LITRE = 1;
@@ -75,7 +76,7 @@ function checkCabinet(design, say) {
         say("cabinet.fixToWall", "stop", {}, { height });
     const damp = ["left", "right", "top", "back"].some(side => sideOf(cabinet, side).damp)
         || design.shelves.some(shelf => shelfKind(shelf.kind).damp);
-    if (damp && design.plants.length)
+    if (damp)
         say("cabinet.dampWood", "look");
     if (design.lights.length || design.fans.length)
         say("cabinet.cords", "stop");
@@ -148,12 +149,11 @@ function checkPlantLight(design, field, plant, say) {
     if (!design.lights.length || field.unknown.length)
         return;
     const wants = LEVELS.indexOf(plant.likes);
-    if (wants < 0)
+    if (wants < 1)
         return;
-    const { ppfd } = plantLight(field, design, plant);
-    const level = levelOf(ppfd);
-    const steps = LEVELS.indexOf(level) - wants;
-    const values = { level, likes: plant.likes, ppfd: Math.round(ppfd), guess: field.guess };
+    const band = bandOf(plantLight(field, design, plant).day);
+    const steps = band - wants;
+    const values = { band, likes: plant.likes, guess: field.guess };
     if (steps < 0)
         say("plant.tooDark", "look", { plant: plant.id }, values);
     // One step brighter than it likes is within what growers advise under lamps, so that isn't worth a line
@@ -176,7 +176,7 @@ function lampDistance({ from, to }, plant, rim, top) {
 
 function checkLights(design, field, say) {
     const { w, d, h } = design.cabinet.inside;
-    if (!design.lights.length && design.plants.length)
+    if (!design.lights.length)
         say("light.none", "tip");
     for (const id of field.unknown)
         say("light.outputUnknown", "look", { light: id });
@@ -193,7 +193,8 @@ function checkLights(design, field, say) {
 }
 
 function checkAir(design, say) {
-    if (!design.plants.length)
+    // Without doors the air of the room comes in by itself
+    if (design.cabinet.doors === 0)
         return;
     if (!design.fans.length)
         say("air.noFan", "look");

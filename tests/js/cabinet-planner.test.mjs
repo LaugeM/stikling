@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const at = name => new URL(`../../src/Stikling.Web/wwwroot/js/cabinet/${name}.js`, import.meta.url);
+const { ceilingOver, lampLine, shelfOf, tidyDesign } = await import(at("model"));
+const { readCatalogue } = await import(at("catalogue"));
+const { check } = await import(at("checks"));
+const { lightField } = await import(at("light"));
+const { fromLink, toLink } = await import(at("share"));
+const { drawFront } = await import(at("view-front"));
+const {
+    BACKS, CORNERS, FAN_SPOTS, FINISHES, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, fanSpot, finishOf, firstDesign, lampOnEachShelf,
+    lampsInCorners, levels, moveShelf, putFan, putLamp, resize, resizeInside, shelfRange, shelfSuits, spotOf, spreadShelves
+} = await import(at("planner"));
+const catalogue = readCatalogue(JSON.parse(readFileSync(new URL("../../src/Stikling.Web/wwwroot/data/cabinets.json", import.meta.url), "utf8")));
+const codes = design => check(design).map(line => line.code);
+
+test("the first cabinet is tidy, complete and without plants", () => {
+    const design = firstDesign();
+    assert.deepEqual(tidyDesign(design), design);
+    assert.deepEqual([design.shelves.length, design.lights.length, design.fans.length, design.plants.length], [3, 2, 1, 0]);
+    assert.equal(finishOf(design.cabinet), "teak");
+    assert.ok(!codes(design).some(code => /outside|overlaps|tooLong/.test(code)));
+});
+
+test("an empty cabinet gets the advice that isn't about a plant", () => {
+    const design = tidyDesign({ cabinet: { material: "wood", outside: { w: 80, d: 40, h: 160 } }, shelves: [{ z: 60 }] });
+    for (const code of ["light.none", "air.noFan", "air.shelfShutsOff", "cabinet.dampWood", "cabinet.fixToWall", "cabinet.notMeasured"])
+        assert.ok(codes(design).includes(code), code);
+    const open = codes({ ...design, cabinet: { ...design.cabinet, doors: 0 } });
+    assert.ok(!open.includes("air.noFan") && !open.includes("air.shelfShutsOff"));
+});
+
+test("every cabinet in the catalogue can be chosen, with the lamps and the fan kept inside it", () => {
+    for (const model of catalogue.cabinets.values()) {
+        const design = chooseCabinet(firstDesign(), model), { w, h } = design.cabinet.inside;
+        assert.equal(design.cabinet.model, model.id);
+        assert.equal(design.lights.length, 2);
+        for (const light of design.lights) {
+            const { from, to } = lampLine(design, light);
+            assert.ok(from[0] >= 0 && to[0] <= w && from[2] >= 0 && (to[2] <= h || light.length > h), model.id);
+        }
+        assert.ok(finishOf(design.cabinet) !== null);
+    }
+});
+
+test("a new outside keeps the walls as thick as they were, and is a cabinet of your own", () => {
+    const design = resize(chooseCabinet(firstDesign(), null), { w: 100 });
+    assert.deepEqual([design.cabinet.outside.w, design.cabinet.inside.w, design.cabinet.model], [100, 96, null]);
+    assert.equal(resizeInside(design, { w: 90 }).cabinet.inside.w, 90);
+    const low = resize(design, { h: 90 });
+    assert.ok(low.shelves.every(shelf => shelf.z <= low.cabinet.inside.h));
+});
+
+test("shelves can be added, spread out and moved without passing each other", () => {
+    let design = firstDesign();
+    design = addShelf(design).design;
+    assert.equal(design.shelves.length, 4);
+    design = spreadShelves(design);
+    const rooms = levels(design).map(id => ceilingOver(design, id) - (shelfOf(design, id)?.z ?? 0));
+    assert.ok(Math.max(...rooms) - Math.min(...rooms) < 2);
+    const middle = design.shelves[1].id, [low, high] = shelfRange(design, middle);
+    assert.equal(shelfOf(moveShelf(design, middle, 400), middle).z, high);
+    assert.equal(shelfOf(moveShelf(design, middle, 0), middle).z, low);
+    assert.deepEqual(moveShelf(design, middle, 400).shelves.map(shelf => shelf.id), design.shelves.map(shelf => shelf.id));
+});
+
+test("a lamp and a fan are where they were put", () => {
+    const design = firstDesign(), { id } = design.lights[0];
+    for (const spot of ["top", design.shelves[1].id, ...CORNERS]) {
+        const put = putLamp(design, id, spot);
+        assert.equal(spotOf(put, put.lights[0]), spot);
+    }
+    for (const spot of FAN_SPOTS)
+        assert.equal(fanSpot(design, putFan(design, design.fans[0].id, spot).fans[0]), spot);
+    // A lamp in a corner shines into the cabinet
+    const { aim } = putLamp(design, id, "back-right").lights[0];
+    assert.ok(aim[0] < 0 && aim[1] < 0 && Math.abs(aim[2]) < 1e-9);
+    assert.equal(lampOnEachShelf(design).lights.length, 4);
+    assert.equal(lampsInCorners(lampOnEachShelf(design)).lights.length, 2);
+    assert.equal(addFan(design, "top").design.fans.length, 2);
+});
+
+test("a new lamp fits where it is put", () => {
+    const narrow = resize(firstDesign(), { w: 32 }), { design, id } = addLamp(narrow, "top"), lamp = design.lights.find(light => light.id === id);
+    assert.ok(lamp.length <= design.cabinet.inside.w);
+});
+
+test("a lamp under a shelf gives the shelf below it light, and the bands follow the hours", () => {
+    const design = lampOnEachShelf(firstDesign()), field = lightField(design), [top] = levels(design);
+    const suits = shelfSuits(field, design, top);
+    assert.equal(suits.bands.length, suits.columns * suits.rows);
+    assert.ok(Math.abs(suits.share.reduce((a, b) => a + b) - 1) < 1e-9);
+    const long = { ...design, lights: design.lights.map(light => ({ ...light, hours: 16 })) }, short = { ...design, lights: design.lights.map(light => ({ ...light, hours: 4 })) };
+    assert.ok(shelfSuits(lightField(long), long, top).most > shelfSuits(lightField(short), short, top).most);
+    const dark = { ...design, lights: [] };
+    assert.equal(shelfSuits(lightField(dark), dark, null).most, 0);
+});
+
+test("the choices are kinds the rest knows", () => {
+    for (const { id, material, color } of FINISHES)
+        assert.equal(finishOf(tidyDesign({ cabinet: { material, color } }).cabinet), id);
+    assert.equal(finishOf(tidyDesign({ cabinet: { material: "wood", color: "#123456" } }).cabinet), null);
+    assert.equal(tidyDesign({ cabinet: { color: "red" } }).cabinet.color, null);
+    assert.ok(BACKS.length && Object.values(SHELF_KINDS).every(thick => thick > 0));
+});
+
+test("a link opens the same design, and a broken one opens none", async () => {
+    const design = { ...firstDesign(), name: "Mit skab æøå 🌿" }, link = await toLink(design), opened = await fromLink(`#${link}`);
+    assert.ok(link.length < 1200, String(link.length));
+    assert.equal(opened.name, design.name);
+    assert.deepEqual(opened.shelves, design.shelves);
+    assert.deepEqual(opened.cabinet, design.cabinet);
+    assert.equal(await toLink(opened), link);
+    for (const bad of ["", "#", "#cabinet=", "#cabinet=!!", "#cabinet=AAAA", "#plain=bm9wZQ", "#plain=W10", "#guides", `#cabinet=${"A".repeat(50000)}`])
+        assert.equal(await fromLink(bad), null, bad.slice(0, 20));
+});
+
+test("a link that unpacks to far more than a design is turned down", async () => {
+    const bytes = new TextEncoder().encode(JSON.stringify({ name: "a".repeat(2_000_000) }));
+    const packed = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+    assert.equal(await fromLink(`#cabinet=${Buffer.from(packed).toString("base64url")}`), null);
+});
+
+test("the measured drawing has every part, and nobody else's markup", () => {
+    const design = { ...lampOnEachShelf(firstDesign()) }, field = lightField(design);
+    const words = { length: cm => `${cm} cm`, number: String, name: () => `<b>"x"`, light: () => ["<i>", "Room"] };
+    const { markup, box } = drawFront(design, { suits: levels(design).map(id => shelfSuits(field, design, id)), selected: "s2", words });
+    for (const part of [...design.shelves, ...design.lights, ...design.fans])
+        assert.ok(markup.includes(`data-id="${part.id}"`));
+    assert.ok(!markup.includes("<b>") && !markup.includes("<i>") && !/NaN|undefined/.test(markup));
+    assert.ok(box.every(Number.isFinite));
+});
