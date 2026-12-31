@@ -487,7 +487,8 @@ class PropagationRouteTest {
         ui.onAllNodesWithText("Basilikum").assertCountEquals(2)
         runBlocking { app.records.open().saveLocal(listOf(batch("Mynte"))) }
         view.value = CollectionView(revision = 1)
-        waitFor("Mynte")
+        // The profile and the filtered list finish loading independently in the wide layout.
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Mynte").fetchSemanticsNodes().size == 2 }
         waitFor("By the window")
         ui.onNodeWithText("Basilikum").assertDoesNotExist()
         view.value = CollectionView(other, 2)

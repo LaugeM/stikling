@@ -574,8 +574,11 @@ internal fun StiklingApp(
     // A cold start can draw the tab before the saved collection is known. Keep its visit
     // above the loading screen, just as we keep the current tab and the search here.
     var lastPropagationOwner by rememberSaveable { mutableStateOf<String?>(null) }
-    val propagationOwner = if (collectionPending) lastPropagationOwner
-        else "${collection.space.owner.name}|${collection.space.id}|${sync.signedIn}"
+    val propagationOwner = when {
+        collectionPending -> lastPropagationOwner
+        sync.active == null -> null
+        else -> "${collection.space.owner.name}|${collection.space.id}|${sync.signedIn}"
+    }
     val propagation = key(propagationOwner) { rememberPropagationVisit() }
     val switchedCollection = lastPropagationOwner != null && propagationOwner != lastPropagationOwner
     SideEffect {
@@ -899,7 +902,7 @@ internal fun StiklingApp(
                         }
                     }
                     // Leave the saved Propagate visit in the holder until its profile can be drawn.
-                    shownTab == Tab.Propagate && sync.active == null -> CollectionUnavailable(sync)
+                    shownTab == Tab.Propagate && collectionPending -> CollectionUnavailable(sync)
                     else -> (if (pageFromSearch) searchState else covered).KeepPage(shownTab.name) {
                         CompositionLocalProvider(LocalFormPlace provides if (pageFromSearch) FormPlace.Search else current.forms) {
                         // Keep the menu while a page covers it. Entering More from another tab

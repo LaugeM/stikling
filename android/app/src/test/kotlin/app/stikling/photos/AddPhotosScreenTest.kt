@@ -151,7 +151,15 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("1 photo to sort").assertExists()
         compose.onNodeWithText("Sort").performClick()
         waitForHeading("1 photo waiting")
-        scrollTo("Jar")
+        // The photo count is available before the list of plants and propagations.
+        waitUntil {
+            try {
+                scrollTo("Jar")
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
         compose.onNodeWithText("Jar").performClick()
         scenario.recreate()
         waitFor("Add 1 photo")
