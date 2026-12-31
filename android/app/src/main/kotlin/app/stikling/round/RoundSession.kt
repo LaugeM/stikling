@@ -2,11 +2,11 @@ package app.stikling.round
 
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
-import app.stikling.core.care.TimelineEvent
 import app.stikling.core.model.Feed
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.Subject
+import app.stikling.core.model.TimelineEvent
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
