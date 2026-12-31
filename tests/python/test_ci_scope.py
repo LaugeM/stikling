@@ -17,6 +17,7 @@ class CiScopeTests(unittest.TestCase):
             "android/app/src/main/kotlin/app/stikling/MainActivity.kt",
             "android/README.md",
             "tools/phone/emulator_check.py",
+            "tools/phone/ScreenReader.java",
             "docs/FEATURES.md",
             "docs/dev/phone.md",
             "README.md",

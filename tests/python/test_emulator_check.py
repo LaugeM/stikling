@@ -1,10 +1,13 @@
 """Tests for tools/phone/emulator_check.py: what it looks for in the Android app and how it reads the screen.
 They need no emulator. Run from the repository root with: python -m unittest
 """
+import contextlib
 import datetime
 import importlib.util
+import io
 import pathlib
 import re
+import tempfile
 import unittest
 import unittest.mock
 
@@ -92,6 +95,41 @@ class EmulatorCheckTests(unittest.TestCase):
             check.main()
         # Nothing on it is changed, not even to tidy up
         self.assertEqual([("shell", "getprop ro.hardware")], asked)
+
+    def test_the_reader_is_used_until_it_fails_and_waits_for_a_tap_to_work(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        asked, slept = [], []
+        phone.adb = lambda *args, **more: asked.append(args[-1]) or SCREEN
+        phone.reader = reader = unittest.mock.Mock()
+        reader.read.side_effect = ["something kept moving", SCREEN, OSError("it stopped")]
+        with unittest.mock.patch.object(check.time, "monotonic", lambda: 50.0), \
+                unittest.mock.patch.object(check.time, "sleep", slept.append), contextlib.redirect_stdout(io.StringIO()):
+            phone.shell("input tap 1 1")
+            self.assertEqual(check.nodes(SCREEN), phone.screen())
+            self.assertAlmostEqual(phone.REACTS, slept[0])
+            self.assertEqual(["input tap 1 1"], asked)
+            self.assertEqual(check.nodes(SCREEN), phone.screen())
+        self.assertIn("uiautomator", asked[-1])
+        reader.close.assert_called_once()
+        self.assertIsNone(phone.reader)
+
+    def test_the_check_goes_on_when_the_reader_cannot_be_built(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        said = io.StringIO()
+        with unittest.mock.patch.dict("os.environ", {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": ""}), \
+                contextlib.redirect_stdout(said):
+            phone.read_faster()
+        self.assertIsNone(phone.reader)
+        self.assertIn("ANDROID_HOME", said.getvalue())
+
+    def test_the_newest_part_of_the_sdk_is_used(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for version in ("9.0.0", "36.1.0", "37.0.0"):
+                (pathlib.Path(folder) / version).mkdir()
+                (pathlib.Path(folder) / version / "d8.jar").touch()
+            self.assertEqual("37.0.0", check.newest(pathlib.Path(folder), "*/d8.jar").parent.name)
+            with self.assertRaises(OSError):
+                check.newest(pathlib.Path(folder), "*/other.jar")
 
     def test_a_page_that_loads_slowly_is_waited_for(self):
         phone = check.Emulator("emulator-5554", pathlib.Path("shots"))

@@ -12,6 +12,7 @@ on:
       - '.github/workflows/android.yml'
       - '.github/scripts/compare-apks.py'
       - 'tools/phone/emulator_check.py'
+      - 'tools/phone/ScreenReader.java'
   push:
     branches: [main]
     paths:
@@ -24,6 +25,7 @@ on:
       - '.github/workflows/android.yml'
       - '.github/scripts/compare-apks.py'
       - 'tools/phone/emulator_check.py'
+      - 'tools/phone/ScreenReader.java'
 
 permissions:
   contents: read
@@ -141,7 +143,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Opens the app on four emulators at once and goes through its pages with example records. It finds
+  # Opens the app on five emulators at once and goes through its pages with example records. It finds
   # crashes and pages that don't open. How the pages look is in the pictures it uploads.
   emulator:
     needs: emulator-apk
@@ -149,8 +151,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - phone: light-dark
-            parts: english-light danish-dark
+          - phone: light
+            parts: english-light
+          - phone: dark
+            parts: danish-dark
           - phone: large-form
             parts: danish-large-text form
           - phone: side-en
@@ -158,7 +162,6 @@ jobs:
           - phone: side-da-large
             parts: danish-large-text-on-its-side
     runs-on: ubuntu-latest
-    # The longest one takes 24 minutes on an ordinary day.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
