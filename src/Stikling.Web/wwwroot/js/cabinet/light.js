@@ -16,7 +16,6 @@ const UP = [0, 0, 1];
 const APART = 2;
 const NEAR = 2;
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** How strong a lamp shines at an angle from straight ahead, for 1 µmol each second in all directions together. */
@@ -34,12 +33,12 @@ export function spread(beam) {
 }
 
 // The points of one lamp, spread over its length and its width
-function pointsOf(line, width) {
+function pointsOf(line, width, apart) {
     const along = [0, 1, 2].map(i => line.to[i] - line.from[i]);
     const length = Math.hypot(...along);
     const side = unit(cross(along, line.aim), [0, 0, 0]);
-    const across = Math.max(1, Math.round(width / (2 * APART)));
-    const many = Math.max(1, Math.ceil(length / APART));
+    const across = Math.max(1, Math.round(width / (2 * apart)));
+    const many = Math.max(1, Math.ceil(length / apart));
     const points = [];
     for (let a = 0; a < many; a++) {
         for (let b = 0; b < across; b++) {
@@ -54,9 +53,10 @@ function pointsOf(line, width) {
  * The lamps of a design made ready to be asked about, with the ones thrown back by the walls. Make it once for
  * each change of the design, since it is the slow part.
  *
- * Only counts light from lamps with a known or guessed output. unknown holds the ids of the others.
+ * Only counts light from lamps with a known or guessed output. unknown holds the ids of the others. apart is how far
+ * the points on a lamp are from each other. Fewer points are quicker, for while something moves.
  */
-export function lightField(design) {
+export function lightField(design, { apart = APART } = {}) {
     const { w, d, h } = design.cabinet.inside;
     const sources = [];
     const unknown = [];
@@ -77,7 +77,7 @@ export function lightField(design) {
             continue;
         guess ||= output.guess;
         const line = lampLine(design, light);
-        const points = pointsOf(line, light.width);
+        const points = pointsOf(line, light.width, apart);
         const shine = spread(light.beam);
         // Centimetres are turned into metres once, here
         const each = output.ppf / points.length * 10000;
@@ -102,80 +102,91 @@ export function lightField(design) {
     return { sources, shelves, unknown, guess };
 }
 
-// How much of the light from one point gets past the shelves on its way to the leaf
-function passing(shelves, from, to) {
+// How much of the light from one point gets past the shelves on its way to the leaf. It is asked several hundred thousand
+// times for each change, so this and lightAt keep to plain numbers and make no new lists.
+function passing(shelves, fromX, fromY, fromZ, toX, toY, toZ) {
+    const rise = toZ - fromZ;
     let left = 1;
-    const rise = to[2] - from[2];
     if (Math.abs(rise) < 1e-9)
         return left;
-    for (const shelf of shelves) {
-        const z = (shelf.z0 + shelf.z1) / 2;
-        const part = (z - from[2]) / rise;
+    for (const { x0, x1, y0, y1, z0, z1, passes, plants } of shelves) {
+        const part = ((z0 + z1) / 2 - fromZ) / rise;
         if (part <= 1e-6 || part >= 1 - 1e-6)
             continue;
-        const x = from[0] + (to[0] - from[0]) * part;
-        const y = from[1] + (to[1] - from[1]) * part;
-        if (x < shelf.x0 || x > shelf.x1 || y < shelf.y0 || y > shelf.y1)
+        const x = fromX + (toX - fromX) * part, y = fromY + (toY - fromY) * part;
+        if (x < x0 || x > x1 || y < y0 || y > y1)
             continue;
-        left *= shelf.passes;
-        if (left === 0 || shelf.plants.some(plant => (x - plant.x) ** 2 + (y - plant.y) ** 2 < plant.r2))
+        left *= passes;
+        if (left === 0 || (plants.length > 0 && plants.some(plant => (x - plant.x) ** 2 + (y - plant.y) ** 2 < plant.r2)))
             return 0;
     }
     return left;
 }
+
+// The light that reaches a point, five numbers for each ray: the way to the lamp, the light and the hours. It is used
+// again for every point, and grows when a design has more lamps.
+let rays = new Float64Array(5 * 1024);
 
 /**
  * The light at a point: flat is on a leaf that faces up, which is how makers measure it. turned is on a leaf that
  * has leaned halfway towards the light, as leaves do with a lamp at their side. from is the way the light comes.
  */
 export function lightAt(field, point) {
+    const [px, py, pz] = point, { shelves } = field;
     // Light added up as an arrow, so a leaf that faces any way can be worked out without going through it all again
-    const arrow = [0, 0, 0];
-    const rays = [];
-    for (const source of field.sources) {
-        for (const lamp of source.points) {
-            const way = [lamp[0] - point[0], lamp[1] - point[1], lamp[2] - point[2]];
-            const far = Math.hypot(...way);
+    let ax = 0, ay = 0, az = 0, used = 0;
+    for (const { points, aim: [aimX, aimY, aimZ], shine, each, hours, mirror } of field.sources) {
+        for (const [lx, ly, lz] of points) {
+            let x = lx - px, y = ly - py, z = lz - pz;
+            const far = Math.sqrt(x * x + y * y + z * z);
             if (far < 1e-9)
                 continue;
-            const to = [way[0] / far, way[1] / far, way[2] / far];
-            const strength = source.shine(-dot(source.aim, to)) * source.each / Math.max(far, NEAR) ** 2;
+            x /= far;
+            y /= far;
+            z /= far;
+            const strength = shine(-(aimX * x + aimY * y + aimZ * z)) * each / Math.max(far, NEAR) ** 2;
             if (strength <= 0)
                 continue;
-            const light = strength * reaching(field.shelves, lamp, point, source.mirror);
+            const light = strength * (mirror === null ? passing(shelves, lx, ly, lz, px, py, pz) : thrownBack(shelves, lx, ly, lz, px, py, pz, mirror));
             if (light <= 0)
                 continue;
-            rays.push([to, light, source.hours]);
-            for (let i = 0; i < 3; i++)
-                arrow[i] += to[i] * light;
+            if (used + 5 > rays.length) {
+                const more = new Float64Array(rays.length * 2);
+                more.set(rays);
+                rays = more;
+            }
+            rays[used++] = x;
+            rays[used++] = y;
+            rays[used++] = z;
+            rays[used++] = light;
+            rays[used++] = hours;
+            ax += x * light;
+            ay += y * light;
+            az += z * light;
         }
     }
 
-    const from = unit(arrow, UP);
-    const lean = unit([from[0], from[1], from[2] + 1], from);
-    const add = (leaf, by) => rays.reduce((sum, [to, light, hours]) => sum + Math.max(0, dot(leaf, to)) * light * by(hours), 0);
-    return {
-        flat: add(UP, () => 1),
-        turned: add(lean, () => 1),
+    const from = unit([ax, ay, az], UP), [leanX, leanY, leanZ] = unit([from[0], from[1], from[2] + 1], from);
+    let flat = 0, turned = 0, day = 0;
+    for (let i = 0; i < used; i += 5) {
+        const light = rays[i + 3], leaning = Math.max(0, leanX * rays[i] + leanY * rays[i + 1] + leanZ * rays[i + 2]) * light;
+        flat += Math.max(0, rays[i + 2]) * light;
+        turned += leaning;
         // The light of a whole day, in mol on each square metre, counted for the leaf that leans
-        day: add(lean, hours => hours * 0.0036),
-        from
-    };
+        day += leaning * rays[i + 4] * 0.0036;
+    }
+    return { flat, turned, day, from };
 }
 
 // Light thrown back by a wall goes from the lamp to the wall and on to the leaf, and a shelf can stop it on both
 // parts of the way. A mirrored lamp stands behind the wall, as far from it as the real one is in front.
-function reaching(shelves, lamp, point, mirror) {
-    if (mirror === null)
-        return passing(shelves, lamp, point);
-    const { axis, at } = mirror;
-    const real = lamp.map((value, i) => i === axis ? 2 * at - value : value);
-    const apart = lamp[axis] - point[axis];
-    if (Math.abs(apart) < 1e-9)
-        return passing(shelves, real, point);
-    const part = (at - point[axis]) / apart;
-    const wall = lamp.map((value, i) => point[i] + (value - point[i]) * part);
-    return passing(shelves, real, wall) * passing(shelves, wall, point);
+function thrownBack(shelves, lx, ly, lz, px, py, pz, { axis, at }) {
+    const realX = axis === 0 ? 2 * at - lx : lx, realY = axis === 1 ? 2 * at - ly : ly, realZ = axis === 2 ? 2 * at - lz : lz;
+    const lamp = axis === 0 ? lx : axis === 1 ? ly : lz, leaf = axis === 0 ? px : axis === 1 ? py : pz;
+    if (Math.abs(lamp - leaf) < 1e-9)
+        return passing(shelves, realX, realY, realZ, px, py, pz);
+    const part = (at - leaf) / (lamp - leaf), wallX = px + (lx - px) * part, wallY = py + (ly - py) * part, wallZ = pz + (lz - pz) * part;
+    return passing(shelves, realX, realY, realZ, wallX, wallY, wallZ) * passing(shelves, wallX, wallY, wallZ, px, py, pz);
 }
 
 /** The light on a plant: the middle of its leaves near the top, and the darkest and brightest edge of them. */

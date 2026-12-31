@@ -84,7 +84,7 @@ export function mount(root, unit = null) {
     // --- The drawing ---
 
     function light(coarse) {
-        field = lightField(design());
+        field = lightField(design(), coarse ? { apart: 6 } : {});
         suits = levels(design()).map(id => ({ ...shelfSuits(field, design(), id, coarse ? COARSE : FINE), free: plantRoom(design(), id) }));
     }
 
