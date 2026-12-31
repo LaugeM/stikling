@@ -552,7 +552,7 @@ internal fun StiklingApp(
     unsaved: UnsavedForms = rememberUnsavedForms(),
     takeApproval: (String) -> List<String>? = { null },
     waitingPhotos: Int = 0,
-    loadTourExample: (suspend (ActiveRecords) -> Boolean)? = null,
+    loadTourExample: (suspend (ActiveRecords) -> OpenedTour)? = null,
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -805,7 +805,7 @@ internal fun StiklingApp(
         },
         bottomBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                tour.stop?.let { TourCard(it, tour.imagesPending, ::visitTour, ::tourLink) }
+                tour.stop?.let { TourCard(it, tour.route, tour.imagesPending, ::visitTour, ::tourLink) }
                 BottomNavigation(current) { selectTab(it) }
             }
         },

@@ -24,20 +24,22 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
+import app.stikling.core.tour.TourRoute
 import app.stikling.core.tour.TourStop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal class TourControls(
-    val stop: TourStop?, val loading: Boolean, val failed: Boolean, val imagesPending: Boolean,
+    val stop: TourStop?, val route: TourRoute, val loading: Boolean, val failed: Boolean, val imagesPending: Boolean,
     val show: (TourStop?) -> Unit, val load: ((() -> Unit) -> Unit)?,
 )
 
-/** Only the step and its collection identity can be restored. An outstanding read is never submitted again. */
+/** Only the route, step and collection identity can be restored. An outstanding read is never submitted again. */
 @Composable
-internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend (ActiveRecords) -> Boolean)?): TourControls {
+internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend (ActiveRecords) -> OpenedTour)?): TourControls {
     val space = owner?.takeIf { it.canEdit }?.space?.id
     var scopeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var route by rememberSaveable { mutableStateOf(TourRoute.Full) }
     var stop by rememberSaveable { mutableStateOf<TourStop?>(null) }
     LaunchedEffect(loaded, space) {
         if (loaded && scopeId != space) { stop = null; scopeId = null }
@@ -47,7 +49,7 @@ internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend
         var failed by remember { mutableStateOf(false) }
         var pending by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        TourControls(stop.takeIf { space != null && space == scopeId }, loading, failed, pending, { target ->
+        TourControls(stop.takeIf { space != null && space == scopeId }, route, loading, failed, pending, { target ->
             scopeId = space
             stop = target
         }, if (owner == null || !owner.canEdit || open == null) null else { done ->
@@ -55,8 +57,12 @@ internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend
                 loading = true
                 failed = false
                 scope.launch {
-                    try { pending = open(owner); done() }
-                    catch (e: CancellationException) { throw e }
+                    try {
+                        val opened = open(owner)
+                        route = opened.route
+                        pending = opened.imagesPending
+                        done()
+                    } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { failed = true }
                     finally { loading = false }
                 }
@@ -110,7 +116,8 @@ private fun MoreLinks(go: (TourLink) -> Unit) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun TourCard(stop: TourStop, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit) {
+internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit) {
+    val index = route.stops.indexOf(stop)
     val (title, body) = when (stop) {
         TourStop.Today -> R.string.tour_today_title to R.string.tour_today_text
         TourStop.Plant -> R.string.tour_plant_title to R.string.tour_plant_text
@@ -126,7 +133,7 @@ internal fun TourCard(stop: TourStop, imagesPending: Boolean, go: (TourStop?) ->
         key(stop) {
             Column(Modifier.heightIn(max = limit.coerceAtLeast(72.dp)).verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (body != null) Text(stringResource(R.string.tour_count, stop.ordinal + 1, TourStop.Closing.ordinal), style = MaterialTheme.typography.labelLarge)
+                if (body != null) Text(stringResource(R.string.tour_count, index + 1, route.stops.lastIndex), style = MaterialTheme.typography.labelLarge)
                 Text(stringResource(title), Modifier.semantics { heading() }.takesFocus(true), style = MaterialTheme.typography.titleLarge)
                 if (imagesPending) Text(stringResource(R.string.tour_images_pending))
                 if (body != null) Text(stringResource(body))
@@ -140,8 +147,8 @@ internal fun TourCard(stop: TourStop, imagesPending: Boolean, go: (TourStop?) ->
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     if (body != null) TextButton(onClick = { go(null) }) { Text(stringResource(R.string.tour_skip)) }
-                    stop.back?.let { previous -> TextButton(onClick = { go(previous) }) { Text(stringResource(R.string.back)) } }
-                    Button(onClick = { go(stop.next) }) { Text(stringResource(if (body != null) R.string.tour_next else R.string.tour_done)) }
+                    route.stops.getOrNull(index - 1)?.let { previous -> TextButton(onClick = { go(previous) }) { Text(stringResource(R.string.back)) } }
+                    Button(onClick = { go(route.stops.getOrNull(index + 1)) }) { Text(stringResource(if (body != null) R.string.tour_next else R.string.tour_done)) }
                 }
             }
         }

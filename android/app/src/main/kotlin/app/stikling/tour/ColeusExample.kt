@@ -46,19 +46,22 @@ private fun Resources.shot(photo: ExamplePhoto): BundledShot {
     return BundledShot(full, thumb, bounds.outWidth, bounds.outHeight)
 }
 
+internal data class OpenedTour(val route: TourRoute, val imagesPending: Boolean = false)
+
 internal suspend fun StiklingApplication.openColeusExample(owner: ActiveRecords) = withContext(Dispatchers.IO) {
     // This existing gate only pauses sync and image fetches; it does not fetch or require a connection.
+    var route = TourRoute.Full
     var committed = false
     try {
         sync.commitReceived(owner) {
-            ExampleTour(records.open(), media, owner.space).start(todayClock.now(), TimeZone.currentSystemDefault(),
+            route = ExampleTour(records.open(), media, owner.space).start(todayClock.now(), TimeZone.currentSystemDefault(),
                 owner.personId, resources.exampleWords(), resources::shot, { check(owner.canEdit && sync.state.value.active == owner) },
                 { committed = true; sync.localWrite(owner) })
         }
-        false
+        OpenedTour(route)
     } catch (e: RestoreCleanupException) {
         // SQLite already has this whole example; do not report an unsaved example or invite a second write.
         if (!committed) throw e
-        true
+        OpenedTour(TourRoute.Full, imagesPending = true)
     }
 }

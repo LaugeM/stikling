@@ -47,6 +47,39 @@ class ExampleTourStorageTest {
         assertEquals(5, media.photoUploads(space, null, 20).size)
     }
 
+    @Test fun replaySkipsDeletedProfilesWithoutReplacingRowsOrReadingPhotos() = runTest {
+        assertEquals(TourRoute.Full, start())
+        val mother = RecordKey(space, "plants", ColeusFamily.mother)
+        val cutting = RecordKey(space, "propagations", ColeusFamily.current)
+        val original = checkNotNull(store.find(mother))
+        suspend fun remove(key: RecordKey) {
+            store.saveLocal(listOf(RawRecord.read(space, key.kind,
+                """{"id":"${key.id}","deletedAt":"2026-03-30T12:00:00Z"}""")))
+        }
+        suspend fun snapshot() = listOf("plants", "propagations", "timeline", "photos").flatMap { store.list(space, it) }
+        suspend fun replayWithout(vararg missing: TourStop) {
+            val before = snapshot()
+            val route = start(read = { error("Replay must not reload the photos") })
+            assertEquals(TourStop.entries.filterNot { it in missing }, route.stops)
+            assertEquals(before, snapshot())
+            assertEquals(1, saves)
+        }
+        remove(mother)
+        replayWithout(TourStop.Plant)
+        remove(cutting)
+        replayWithout(TourStop.Plant, TourStop.Cutting)
+        store.saveLocal(listOf(original))
+        replayWithout(TourStop.Cutting)
+    }
+
+    @Test fun aSingleMatchingPlantIdDoesNotIdentifyAnExistingTour() = runTest {
+        val mine = RawRecord.read(space, "plants", """{"id":"${ColeusFamily.mother}","nickname":"Mine"}""")
+        store.saveLocal(listOf(mine))
+        assertFailsWith<IllegalStateException> { start() }
+        assertEquals(listOf(mine), store.list(space, "plants"))
+        assertEquals(0, saves)
+    }
+
     @Test fun collisionOrTombstoneNeverResurrectsAPartialFamilyOrTouchesOrphanBytes() = runTest {
         val shot = ColeusFamily.photos.first()
         media.putPhoto(space, shot.id, byteArrayOf(99), null, queue = false)

@@ -15,6 +15,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.tour.ColeusFamily
+import app.stikling.core.tour.TourRoute
 import app.stikling.today.TodayUi
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,11 +55,11 @@ class ExampleTourEntryTest {
             assertTrue(text.getLineRight(i) - text.getLineLeft(i) <= text.size.width + 1)
         }
     }
-    private fun count(n: Int) = visible(ui.activity.getString(R.string.tour_count, n, 5))
-    private fun restartTour() {
+    private fun count(n: Int, total: Int = 5) = visible(ui.activity.getString(R.string.tour_count, n, total))
+    private fun restartTour(total: Int = 5) {
         ui.openSettings(word(R.string.more), word(R.string.settings))
         click(R.string.tour_show)
-        count(1)
+        count(1, total)
     }
     private fun snapshot() = runBlocking {
         val store = app.records.open()
@@ -98,6 +99,28 @@ class ExampleTourEntryTest {
         assertEquals(before, snapshot())
     }
 
+    @Test fun replaySkipsTheDeletedCuttingInBothDirectionsAfterRecreation() {
+        click(R.string.tour_show)
+        count(1)
+        click(R.string.tour_skip, true)
+        val cutting = snapshot().single { it.key.id == ColeusFamily.current }
+        val removed = cutting.editToSave(listOf(JsonEdit.Set(listOf(JsonStep.Field("deletedAt")),
+            kotlinx.serialization.json.JsonPrimitive("2026-03-30T12:00:00Z"))))
+        runBlocking {
+            app.records.open().saveLocal(listOf(removed))
+            app.sync.localWrite(ActiveRecords())
+        }
+        val before = snapshot()
+        restartTour(4)
+        click(R.string.tour_next, true); count(2, 4); visible(word(R.string.tour_mother_nickname))
+        click(R.string.tour_next, true); count(3, 4); visible(word(R.string.wp_water_title))
+        ui.activityRule.scenario.recreate()
+        count(3, 4)
+        click(R.string.back, true); count(2, 4); visible(word(R.string.tour_mother_nickname))
+        click(R.string.tour_skip, true)
+        assertEquals(before, snapshot())
+    }
+
     @Test @Config(qualifiers = "da-rDK-w320dp-h640dp", fontScale = 2f)
     fun danishAtTwiceTheTypeSizeStillHasSkipAndTheExampleKeepsItsDanishNames() {
         click(R.string.tour_show)
@@ -122,7 +145,7 @@ class ExampleTourEntryTest {
             val active = owner.value
             StiklingTheme {
                 StiklingApp(app.account, TodayUi.FirstRun("Test"), SyncStatus(signedIn = true, localLoaded = true, active = active),
-                    {}, CollectionView(active.space), { _, _ -> }, {}, false, false, {}, loadTourExample = { loads++; false })
+                    {}, CollectionView(active.space), { _, _ -> }, {}, false, false, {}, loadTourExample = { loads++; OpenedTour(TourRoute.Full) })
             }
         }
         click(R.string.tour_show)

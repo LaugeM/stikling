@@ -15,9 +15,8 @@ class ColeusFamilyTest {
     private fun rows() = ColeusFamily.records(MainSpaces.collection, now, zone, null, words) { 400 to 500 }
 
     @Test fun fiveRealStopsThenTheUnnumberedClosingCard() {
-        val steps = generateSequence(TourStop.Today) { it.next }.toList()
+        val steps = TourRoute.Full.stops
         assertEquals(listOf(TourStop.Today, TourStop.Plant, TourStop.Cutting, TourStop.Watering, TourStop.Data, TourStop.Closing), steps)
-        assertEquals(steps.reversed(), generateSequence(TourStop.Closing) { it.back }.toList())
     }
 
     @Test fun sameFamilyIdsDatesAndStructuredHistoryAsTheWeb() {
