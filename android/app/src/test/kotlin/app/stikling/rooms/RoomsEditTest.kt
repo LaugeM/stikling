@@ -719,6 +719,8 @@ class RoomsEditTest {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
         openPage("Balcony")
         openAbout()
+        // Opening About loads the readings off the UI thread, then inserts their section above this button.
+        waitFor(app.activity.getString(R.string.room_readings_readings_hint, "Balcony"))
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
         waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
