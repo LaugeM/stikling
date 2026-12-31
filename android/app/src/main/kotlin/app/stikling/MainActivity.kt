@@ -847,7 +847,8 @@ internal fun StiklingApp(
                 LocalTourMark provides marked,
                 LocalUnsavedForms provides unsaved,
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
-                LocalOpenProblem provides ::openProblems,
+                // A local function reference can compare equal across collection switches.
+                LocalOpenProblem provides { page -> openProblems(page) },
                 app.stikling.today.LocalTodayButtons provides todayButtons,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
@@ -871,6 +872,8 @@ internal fun StiklingApp(
                             }
                         }
                     }
+                    // Leave the saved Propagate visit in the holder until its profile can be drawn.
+                    shownTab == Tab.Propagate && sync.active == null -> CollectionUnavailable(sync)
                     else -> (if (pageFromSearch) searchState else covered).KeepPage(shownTab.name) {
                         CompositionLocalProvider(LocalFormPlace provides if (pageFromSearch) FormPlace.Search else current.forms) {
                         // Keep the menu while a page covers it. Entering More from another tab

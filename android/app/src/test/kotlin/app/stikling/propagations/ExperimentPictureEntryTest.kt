@@ -131,10 +131,12 @@ class ExperimentPictureEntryTest {
             restart.stop()
             ui.runOnIdle { app.collectionView.value = app.collectionView.value.copy(revision = 0) }
             restart.start()
+            // Save is also disabled during the first draw. Wait for the restored story preview.
+            waitFor(hasContentDescription(zeroDays, substring = true))
             waitFor(sheetAction(R.string.swap_pictures_save) and !isEnabled())
             ui.activityRule.scenario.onActivity {
-                it.activityResultRegistry.dispatchResult(picker.requestCode, Activity.RESULT_OK,
-                    Intent().setData(Uri.fromFile(output)))
+                assertTrue(it.activityResultRegistry.dispatchResult(picker.requestCode, Activity.RESULT_OK,
+                    Intent().setData(Uri.fromFile(output))))
             }
             waitFor(hasText(app.getString(R.string.swap_pictures_saved)))
             val picture = requireNotNull(BitmapFactory.decodeFile(output.path))

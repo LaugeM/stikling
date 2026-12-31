@@ -175,9 +175,10 @@ class PropagationRouteTest {
         ui.onNodeWithText("First cutting").performClick()
         waitFor("Note")
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        list.performScrollToIndex(0)
+        val returnedList = ui.onNode(hasScrollToIndexAction())
+        returnedList.performScrollToIndex(0)
         ui.onNodeWithText("Select").performClick()
-        list.performScrollToKey(otherId)
+        returnedList.performScrollToKey(otherId)
         ui.onNodeWithText("Second cutting").performClick()
         ui.onNodeWithText("Tray (2 batches)").assertDoesNotExist()
     }
@@ -382,8 +383,16 @@ class PropagationRouteTest {
         }
         fun tapText(res: Int) = hasText(application.getString(res)) and hasClickAction()
         fun show(m: SemanticsMatcher): SemanticsNodeInteraction {
-            ui.waitUntil(20_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(m)
+            // The previous rows stay visible until the background filter finishes.
+            ui.waitUntil(20_000) {
+                if (ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size != 1) return@waitUntil false
+                try {
+                    ui.onNode(hasScrollToIndexAction()).performScrollToNode(m)
+                    true
+                } catch (_: AssertionError) {
+                    false
+                }
+            }
             return ui.onNode(m).performScrollTo()
         }
         val clear = tapText(R.string.prop_list_clear_filters)

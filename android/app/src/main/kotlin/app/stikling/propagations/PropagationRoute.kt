@@ -271,10 +271,13 @@ internal fun PropagationRoute(
                                 var shareName by rememberSaveable(view.space.id) { mutableStateOf<String?>(null) }
                                 val name = shareName
                                 if (name != null && active != null) {
+                                    // Save the picker and its pending file with the route, even when the
+                                    // sheet's own composition is recreated before the result is loaded.
+                                    val pictureState = rememberSaveableStateHolder()
                                     FormSheet(close = { shareName = null }) {
                                         // Keep a pending document picker across a reload/restart; an old result
                                         // still belongs to the revision that produced it, never the incoming one.
-                                        key(name) {
+                                        pictureState.SaveableStateProvider(name) {
                                             Load(list, { loadedView to list.experimentResult(name, language) }) { (source, result) ->
                                                 if (result != null) ExperimentPicture(source, result, text, yearOwnerIdentity(active))
                                                 else Text(stringResource(R.string.swap_pictures_draw_failed), Modifier.padding(16.dp))
