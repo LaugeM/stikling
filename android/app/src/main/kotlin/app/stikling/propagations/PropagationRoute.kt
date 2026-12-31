@@ -404,7 +404,8 @@ internal fun PropagationRoute(
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                                ), growth = growth, openPhoto = startPhoto)
+                                                ), growth = growth, openPhoto = startPhoto,
+                                                    rooting = { FirstRootIntervalLine(list, batch, text) })
                                             }
                                         }
                                     }

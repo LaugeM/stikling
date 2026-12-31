@@ -32,7 +32,14 @@
           "text": "Doser, vand, jordblandinger og priser vises nu med komma. Du kan skrive både komma og punktum."
         },
         {
+          "text": "For nogle stiklinger kan du nu se hvornår de første rødder typisk viser sig. Der er også et link til kilden. Når tre af dine egne batches af samme type i samme vækstmedie har slået rødder, kan du se hvor lang tid de var om det."
+        },
+        {
           "text": "Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør."
+        },
+        {
+          "text": "Når du vælger et tag på plantelisten, bliver planter med det tag nævnt over listen, hvis de bor hos en anden.",
+          "page": "plants"
         },
         {
           "text": "I Android-appen kan en note nu sættes til at vende tilbage, og noter, hvis dag er kommet, vises på I dag under Noter der dukker op igen."
@@ -328,7 +335,7 @@
           "text": "Skriv en plantes historie ud: én side med billeder, noter, hvor den kom fra og hvad der er kommet fra den, til at give med planten eller til at gemme. Det ligger under Mere på plantens side, og du vælger selv hvad der skal med."
         },
         {
-          "text": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
+          "text": "En stikling der mislykkedes, viser nu hvad der var anderledes end dine af samme type der slog rødder. Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
         },
         {
           "text": "Et eksperiment kan deles som billede: hvert vækstmedie med hvor mange der slog rødder, og hvor lang tid det tog."

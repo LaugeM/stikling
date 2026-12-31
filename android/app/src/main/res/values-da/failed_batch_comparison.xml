@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_batch_title">Hvad der var anderledes end dem der slog rødder</string>
+    <string name="failed_batch_too_few">Ikke nok at sammenligne med endnu: det kræver mindst %1$d batches af samme type der slog rødder, og du har %2$d.</string>
+    <string name="failed_batch_nothing">Intet skiller sig ud sammenlignet med dine %1$d batches af samme type der slog rødder.</string>
+    <string name="failed_batch_compared">Sammenlignet med dine %1$d batches af samme type der slog rødder. Fra dine egne notater, og det viser hvad der var anderledes, ikke hvorfor det mislykkedes.</string>
+    <string name="failed_batch_medium">Vækstmedie: %1$s her. %2$d af dem brugte det, %3$d brugte %4$s.</string>
+    <string name="failed_batch_aid_used">Rodhjælp: %1$s her. %2$d af dem brugte det.</string>
+    <string name="failed_batch_aid_not_used">Rodhjælp: %1$s ikke brugt her. %2$d af dem brugte det.</string>
+    <string name="failed_batch_month">Startet i %1$s. %2$d af dem omkring da (%3$s til %4$s), %5$d i %6$s.</string>
+    <string name="failed_batch_water">Dage mellem vandskift: %1$d her, omkring %2$d på de %3$d af dem hvor det er noteret.</string>
+    <string name="failed_batch_no_water">Ingen vandskift noteret her. Dage mellem vandskift på de %1$d af dem hvor det er noteret: omkring %2$d.</string>
+</resources>

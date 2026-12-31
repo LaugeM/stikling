@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_roots_one_day">Dag %1$d</string>
+    <string name="batch_roots_days">Dag %1$d til %2$d</string>
+    <string name="batch_roots_earlier">%1$d af dine %2$d tidligere batches nåede trinnet “%3$s” i det tidsrum.</string>
+    <string name="batch_roots_published">De første rødder viser sig typisk efter %1$d til %2$d dage.</string>
+    <string name="batch_roots_differ">Kilderne er ikke enige om hvor lang tid det tager.</string>
+    <string name="batch_roots_source">%1$s, på engelsk (åbner i browseren)</string>
+</resources>

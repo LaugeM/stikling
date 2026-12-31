@@ -11,6 +11,8 @@ import app.stikling.core.names.ViewFilters
 import app.stikling.core.names.ViewLikes
 import app.stikling.core.names.ViewStatus
 import app.stikling.core.names.cleanTag
+import app.stikling.core.tags.TagPageRules
+import app.stikling.core.tags.TagPlant
 import app.stikling.core.today.GoodMonthKind
 import app.stikling.core.photos.Crop
 import app.stikling.core.photos.photoCrop
@@ -107,17 +109,27 @@ private fun String.normalizedCode() = trim().removePrefix("#").trim().lowercase(
 internal fun String?.sameValue(other: String?) =
     this?.let(DotNetText::ignoreCaseKey) == other?.let(DotNetText::ignoreCaseKey)
 
+private fun Plant.hasEveryTag(picked: List<String?>) = picked.all { tag -> tags.any { TagPageRules.same(it, tag) } }
+
 class PlantList internal constructor(
-    val rows: List<PlantRow>, language: String, val places: Places,
+    val rows: List<PlantRow>, private val language: String, val places: Places,
     private val lit: Set<String>, val fields: List<OwnFieldsPageRow>, internal val parents: Map<String, String?>,
-    awayTagKeys: Set<String>, private val flowering: Map<String, FloweringStage> = emptyMap(),
+    away: List<PlantRow>, private val flowering: Map<String, FloweringStage> = emptyMap(),
 ) {
     fun floweringBadge(row: PlantRow): FloweringStage? = if (row.active) flowering[row.plant.id] else null
 
     val tags = rows.flatMap { it.plant.tags }.mapNotNull(::cleanTag)
         .distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) }
     // A view can name a tag known only from an away plant. It validates the filter, not an ordinary row or bulk choice.
-    private val availableTagKeys = awayTagKeys + tags.map(DotNetText::ignoreCaseKey)
+    private val availableTagKeys = away.asSequence().flatMap { it.plant.tags.asSequence() }.mapNotNull(::cleanTag)
+        .map(DotNetText::ignoreCaseKey).toSet() + tags.map(DotNetText::ignoreCaseKey)
+    private val livingElsewhere = away.filter { it.status == PlantStatus.Active }.map { it.plant }
+
+    /** Read-only profile links like PlantTags.LivingElsewhere on the web. Other filters affect only the main list. */
+    fun taggedElsewhere(picked: List<String?>): List<TagPlant> =
+        if (picked.isEmpty()) emptyList() else livingElsewhere.asSequence().filter { it.hasEveryTag(picked) }
+            .map { TagPlant(it.id, it.displayName(language)) }
+            .sortedWith(compareBy(displayNameOrder(language)) { it.name }).toList()
 
     /** Keep ordinary choices in order, and include every picked tag in the exact spelling used by the filter. */
     fun tagChoices(picked: List<String?>): List<String> {
@@ -166,7 +178,7 @@ class PlantList internal constructor(
                 (query.goodFor == null || row.suits(query.goodFor, month)) &&
                 (if (query.noGenus) row.plant.genus == null else query.genus == null || row.plant.genus.sameValue(query.genus)) &&
                 row.likes(query.likes) &&
-                query.tags.all { tag -> row.plant.tags.any { cleanTag(it).sameValue(tag) } } &&
+                row.plant.hasEveryTag(query.tags) &&
                 query.picks.all { pick ->
                     val value = if (pick.fieldId == null) row.raised else row.fields[pick.fieldId]
                     if (pick.value == null) value == null
@@ -209,14 +221,11 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             .mapNotNull { try { OwnFieldsPageLoader.definition(it) } catch (_: IllegalArgumentException) { null } }
             .sortedBy { it.name.sortName(language) }
         val parents = mutableMapOf<String, String?>()
-        val awayTagKeys = mutableSetOf<String>()
-        val visible = rows(language, places) { data ->
+        val (away, visible) = rows(language, places) { data ->
             if (data.isDeleted()) return@rows false
             guid(data.text("id"))?.let { id -> parents[id] = guid(data.text("parentPlantId")) }
-            val away = data.flag("livesElsewhere")
-            if (away) data.tagTexts().mapNotNull(::cleanTag).mapTo(awayTagKeys, DotNetText::ignoreCaseKey)
-            !away
-        }
+            true
+        }.partition { it.plant.livesElsewhere }
         val reader = RecordReader(zone)
         val byPlant = store.list(space, RecordKinds.floweringMarks.name).mapNotNull(reader::floweringMark).groupBy { it.plantId }
         val badges = visible.asSequence().filter { it.active }.mapNotNull { row ->
@@ -225,7 +234,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             val now = FloweringNow.of(Flowerings.of(marks, id, today), today)
             now?.takeUnless { it.stale }?.let { id to it.stage }
         }.toMap()
-        return PlantList(visible, language, places, lit, fields, parents, awayTagKeys, badges)
+        return PlantList(visible, language, places, lit, fields, parents, away, badges)
     }
 
     /** Unlike the list, a plant's family can include plants that live with other people. */

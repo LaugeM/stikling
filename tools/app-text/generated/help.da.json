@@ -775,7 +775,7 @@
               "id": "tags-for",
               "question": "Hvad bruger jeg tags til?",
               "answer": [
-                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle."
+                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle. Hvis en af dem bor hos en anden, kan du trykke på navnet over listen for at åbne plantens side."
               ]
             }
           ]
@@ -1370,6 +1370,7 @@
               "question": "Hvad betyder trinene?",
               "answer": [
                 "<b>Startet</b> er den dag du satte den i vand eller et vækstmedie. <b>Slår rødder</b> er når de første rødder viser sig. <b>Har slået rødder</b> er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen på stiklingens side viser næste skridt, fx <b>Slår rødder?</b>, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. For frø hedder de samme trin Sået, Spirer og Spiret.",
+                "For nogle stængelstiklinger kan du se hvornår de første rødder typisk viser sig. Vi tæller fra den dag du satte stiklingen i vækstmediet. Du ser kun skønnet og linket til kilden hvis både art og vækstmedie passer. Når du har tre batches af samme type i samme vækstmedie der har slået rødder, ser du i stedet hvor lang tid de var om at nå trinnet \"Har slået rødder\". For hver fem batches ser vi bort fra den hurtigste og den langsomste når vi beregner tidsrummet. Alle batches der nåede trinnet på den første eller sidste dag i tidsrummet, tæller med.",
                 "En stikling er afsluttet når det hele er pottet op, givet væk eller mislykket. Den er så <b>Færdig</b> hvis noget af den blev pottet op eller givet væk, og <b>Mislykkedes</b> hvis intet blev.",
                 "Kom du til at markere en som mislykket eller potte en op ved en fejl? Rediger stiklingen, og ret tallene under <b>Fremgang</b>. Dem der er tilovers, går tilbage til at gro, og historikken gemmer en note om rettelsen."
               ],
@@ -1561,6 +1562,13 @@
               ],
               "guides": [
                 "taking-a-cutting"
+              ]
+            },
+            {
+              "id": "failed-differed",
+              "question": "Hvad er listen på en stikling der mislykkedes?",
+              "answer": [
+                "Når du har mindst 3 batches af samme type der slog rødder, viser en mislykket stikling hvad der var anderledes end dem: et vækstmedie, en rodhjælp eller en startmåned som få af dem havde, en rodhjælp som de fleste af dem havde, eller vand der blev skiftet meget oftere eller sjældnere. Den bruger kun det du selv har noteret, og siger det hvis intet skiller sig ud. Den viser hvad der var anderledes, ikke hvorfor det mislykkedes."
               ]
             },
             {

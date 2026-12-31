@@ -62,8 +62,12 @@ class Batch internal constructor(
     language: String,
     everydayNames: EverydayNameBook? = null,
     internal val experimentPlaceId: String? = null,
+    internal val failedGroup: FailedBatchGroup? = null,
 ) {
     val id = propagation.id
+    // Unknown wire values are displayed as Other in the list, but must not be used as evidence for a known group.
+    internal val knownRootGroup = (propagation.type != PropagationType.Other || fields.value("type", PropagationType.Cutting) != null) &&
+        (propagation.medium != GrowingMedium.Other || fields.value("medium", GrowingMedium.Water) != null)
     val displayName = propagation.displayName(language)
     val botanical = propagation.copy(nickname = null).displayName(language)
         .takeIf { listOf(propagation.genus, propagation.species, propagation.cultivar, propagation.nameNote).any { !it.isNullOrBlank() } }
@@ -201,12 +205,13 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"),
                 (data.webField("frame") as? JsonObject)?.let { yearPhotoFrame(raw.key.id, it) })
         }.groupBy({ it.first }, { it.second })
+        val failedGroups = FailedBatchGroup.from(batches)
         return PropagationList(batches.map { (p, fields) ->
             val plant = names[fields.id("parentPlantId")]
             val cross = fields.id("seedLotId")?.let(crossOfLot::get)?.let(crossNames::get)
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
                 photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
-                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id)
+                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id, failedGroups[p.id])
         }, language)
     }
 }

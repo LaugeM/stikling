@@ -54,7 +54,7 @@ data class BatchCare(
     val feed: String?,
 )
 
-data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>)
+data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>, val failedComparison: FailedBatchComparison? = null)
 
 /**
  * Only load the history when a profile opens. Photos have their own dated strip. [person] and [role] decide which
@@ -76,13 +76,14 @@ suspend fun PropagationLoader.history(
         entry.copy(measures = measures[raw.key.id].orEmpty(), hasPhotos = visible.isNotEmpty(), pictureIds = visible)
     }.sortedWith(compareByDescending<BatchEntry> { it.occurred }.thenByDescending { it.created })
 
-    val care = store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id).mapNotNull { raw ->
+    val careRows = batch.failedGroup?.careRows(this) ?: store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id)
+    val care = careRows.mapNotNull { raw ->
         val data = raw.data
         if (data.batchPresent("deletedAt") || data.id("propagationId") != batch.id) return@mapNotNull null
         BatchCare(data.day("occurredOn") ?: return@mapNotNull null, timestamp(data.text("createdAt"), zone),
             data.value("kind", PropagationCareKind.Watered), data.int("moisture"), data.text("feedName"))
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })
-    return BatchHistory(entries, care)
+    return BatchHistory(entries, care, batch.failedGroup?.comparison(careRows))
 }
 
 /** One entry of a propagation as it is stored now, or null when it is gone. */

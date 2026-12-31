@@ -19,10 +19,7 @@
       "web": "44aac6ccba95",
       "leave": "About a fix in the web app."
     },
-    "Dec2026RootTiming": {
-      "web": "e1b63c888d66",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026RootTiming": "same",
     "Dec2026KeepNewerPages": {
       "web": "d6cf66f0daee",
       "leave": "About a fix in the web app."
@@ -52,10 +49,7 @@
       "web": "81ff50747c0a",
       "leave": "About a fix in the web app."
     },
-    "Dec2026TaggedElsewhere": {
-      "web": "224f5c2e430c",
-      "leave": "About a fix in the web app."
-    },
+    "Dec2026TaggedElsewhere": "same",
     "Dec2026AndroidBringItBack": "same",
     "Dec2026MeasureDecimals": {
       "web": "cd875b0b84b3",
@@ -474,11 +468,7 @@
       "leave": "The app doesn't have this yet."
     },
     "Nov2026PlantStory": "same",
-    "Nov2026FairComparison": {
-      "web": "b420cb2ffb76",
-      "en": "An experiment and the results page say so when the batches differ in more than one thing.",
-      "da": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
-    },
+    "Nov2026FairComparison": "same",
     "Nov2026ExperimentPicture": "same",
     "Nov2026Moments": {
       "web": "d324cae19913",

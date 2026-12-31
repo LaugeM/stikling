@@ -32,7 +32,14 @@
           "text": "In Danish, doses, water, soil mixes and prices are now shown with a decimal comma. You can type a comma or a point."
         },
         {
+          "text": "Some cuttings now show when the first roots usually appear, with a link to the source. Once three batches of the same type in the same medium have rooted, you can see how long yours took to reach Rooted."
+        },
+        {
           "text": "The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does."
+        },
+        {
+          "text": "When you pick a tag in your plant list, the plants with that tag that live with someone else are named above the list.",
+          "page": "plants"
         },
         {
           "text": "In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back."
@@ -328,7 +335,7 @@
           "text": "Print a plant's story: one page with the photos, notes, where it came from and what has come from it, to give away with the plant or to keep. It's on the More menu on the plant's page, and you choose what goes on it."
         },
         {
-          "text": "An experiment and the results page say so when the batches differ in more than one thing."
+          "text": "A propagation that failed now lists what was different from your rooted ones of the same type. An experiment and the results page say so when the batches differ in more than one thing."
         },
         {
           "text": "An experiment can be shared as a picture: each medium with how many rooted and how long it took."

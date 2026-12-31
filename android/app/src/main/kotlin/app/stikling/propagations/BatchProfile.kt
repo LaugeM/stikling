@@ -71,6 +71,7 @@ internal fun BatchProfile(
     list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
     openPhoto: String? = null,
+    rooting: @Composable () -> Unit = {},
 ) = Column(Modifier.fillMaxSize()) {
     val mentionedIn = mentionedInRows()
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
@@ -140,10 +141,14 @@ internal fun BatchProfile(
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
                 identify?.invoke()
+                rooting()
             }
         }
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
+        history.failedComparison?.takeIf { it.batchId == batch.id && batch.stage == PropagationStage.Failed }?.let {
+            item(key = "failed-comparison") { FailedBatchPanel(it, text) }
+        }
         batch.notes?.let { item { Text(it) } }
         mentionedIn()
         if (references.isNotEmpty()) item(key = "references") {

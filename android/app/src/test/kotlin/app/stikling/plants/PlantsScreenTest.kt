@@ -72,6 +72,111 @@ class PlantsScreenTest {
         ))
     }
 
+    private fun seedTaggedList(space: RecordSpace) = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Home fern","tags":["Swap"]}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Away fern","tags":["SWAP"],"livesElsewhere":true}""", space),
+            record("plants", """{"id":"${id(3)}","nickname":"Unmarked mint"}""", space),
+            record("savedViews", """{"id":"${id(20)}","name":"Swap shelf","filters":"tag=swap"}""", space),
+        ))
+    }
+
+    private fun showOnList(text: String) {
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun taggedElsewhereOpensAProfileAndBackKeepsTheFilterAndOnlyHomePlantsCanBeSelected() {
+        seedTaggedList(MainSpaces.collection)
+        ui.onNodeWithText("Plants").performClick()
+        await("Select")
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Away fern").assertDoesNotExist()
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Living with someone else, so not in the list:")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction().performClick()
+        ui.waitUntil("Shows the plant profile", 10_000) {
+            ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty()
+        }
+        await("Not in your collection.")
+        ui.onNode(hasText("Care") and hasClickAction()).assertDoesNotExist()
+        ui.onNodeWithContentDescription("Watered today").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Back to plants").performClick()
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Swap shelf").assertIsSelected()
+        showOnList("Away fern")
+        ui.onNodeWithContentDescription("Log care or a note for Away fern").assertDoesNotExist()
+        showOnList("Select")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        await("Actions for selected plants (1)")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction().assert(
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState),
+        )
+        showOnList("Done")
+        ui.onNodeWithText("Done").performClick()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).performTextReplacement("no such name")
+        showOnList("No plants match.")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSavedTagViewIsReachableEvenWhenEveryPlantLivesElsewhere() {
+        val space = MainSpaces.collection
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(2)}","nickname":"Away fern","tags":["Swap"],"livesElsewhere":true}""", space),
+                record("savedViews", """{"id":"${id(20)}","name":"Swap shelf","filters":"tag=Swap"}""", space),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Swap shelf")
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction()
+        ui.onNodeWithText("Select").assertDoesNotExist()
+    }
+
+    @Test
+    fun changingCollectionWhileAnElsewhereLinkIsOpenDropsItsProfileAndFilter() {
+        val first = MainSpaces.collection
+        val second = RecordSpace(RecordOwner.Collection, id(48))
+        val application = app
+        seedTaggedList(first)
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Second collection basil"}""", second),
+                record("plants", """{"id":"${id(2)}","nickname":"Other household","tags":["Swap"],"livesElsewhere":true}""", second),
+            ))
+        }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by application.collectionView.collectAsStateWithLifecycle()
+                    PlantsScreen(application, view)
+                }
+            }
+        }
+        await("Select")
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").performClick()
+        ui.waitUntil("Shows the first collection's profile", 10_000) {
+            ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty()
+        }
+        application.collectionView.value = CollectionView(second, 2)
+        await("Second collection basil")
+        ui.onNodeWithContentDescription("Back to plants").assertDoesNotExist()
+        ui.onNodeWithText("Swap shelf").assertDoesNotExist()
+        ui.onNodeWithText("Other household").assertDoesNotExist()
+        ui.onNodeWithText("Away fern").assertDoesNotExist()
+    }
+
     @Test
     fun aWebViewOpensTheFilteredTableAndCanBeUndoneAfterDeletion() {
         seed(MainSpaces.collection, "Aloe")
