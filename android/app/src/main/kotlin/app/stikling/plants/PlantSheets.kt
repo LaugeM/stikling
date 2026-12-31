@@ -175,9 +175,9 @@ internal fun CareSheet(
 internal fun BatchCareSheet(
     form: CareForm, watering: WateringForm, options: CareChoices, today: LocalDate, words: DiaryText,
     busy: Boolean, problem: SaveProblem?, change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
-    hold: Boolean = false,
+    hold: Boolean = false, changed: Boolean = false,
 ) {
-    Sheet(stringResource(R.string.plant_page_care_title), stringResource(R.string.plant_page_log_it), form.ready, busy, problem, close, submit, holds = hold, changed = hold && form.notes.isNotBlank()) {
+    Sheet(stringResource(R.string.plant_page_care_title), stringResource(R.string.plant_page_log_it), form.ready, busy, problem, close, submit, holds = hold, changed = changed) {
         Choices(R.string.plant_page_what) {
             // The way this plant gets its water comes first
             val usual = app.stikling.core.today.WateringForms.doneKind(watering)

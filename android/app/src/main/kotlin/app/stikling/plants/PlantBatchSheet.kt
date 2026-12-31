@@ -162,12 +162,12 @@ internal fun PlantBatchSheet(
                 return
             }
             val kind = WateringForms.doneKind(watering)
-            var form by rememberSaveable(stateSaver = jsonSaver<CareForm>()) {
-                mutableStateOf(CareForm(kind.name, kind, danish = language == "da"))
-            }
-            if (guard.paused(changed = form != CareForm(kind.name, kind, danish = language == "da"))) return
+            val initial = CareForm(kind.name, kind, danish = language == "da")
+            var form by rememberSaveable(stateSaver = jsonSaver<CareForm>()) { mutableStateOf(initial) }
+            val changed = form != initial
+            if (guard.paused(changed)) return
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
-                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true)
+                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed)
         }
         else -> BatchFields(chosen, list, rows, selection.companions, guard, problem, close) { write(it) }
     }

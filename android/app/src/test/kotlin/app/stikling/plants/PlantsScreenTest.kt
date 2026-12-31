@@ -408,6 +408,23 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun changingBulkCareWithoutNotesAsksBeforeClosing() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        ui.onNodeWithText("Actions for selected plants (2)").performClick()
+        ui.onNodeWithText("Log care").performClick()
+        await("Fertilised")
+        ui.onNodeWithText("Fertilised").performScrollTo().performClick()
+        ui.pressBackInSheet()
+        await("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        await("Log it")
+    }
+
+    @Test
     fun wateringFromACardOnlyLogsThatPlant() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
