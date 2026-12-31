@@ -8,5 +8,5 @@
     <string name="today_soil_check_finger_inches">Push a finger about an inch into the soil and feel whether it\'s dry. Plants that like to dry out may want it drier further down.</string>
     <string name="today_soil_check_skewer">For a deep pot, push in a wooden skewer and pull it out. Soil sticking to it means it\'s still wet.</string>
     <string name="today_soil_check_lift">Lift the pot. A dry one feels much lighter than right after watering.</string>
-    <string name="today_soil_check_meter">A moisture meter gives a number. Log the reading with Still wet, and the reminder learns from it.</string>
+    <string name="today_soil_check_meter">In Water plants, choose Meter and enter the reading from 0 to 10.</string>
 </resources>

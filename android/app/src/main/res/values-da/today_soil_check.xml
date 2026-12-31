@@ -8,5 +8,5 @@
     <string name="today_soil_check_finger_inches">Stik en finger cirka en tomme ned i jorden, og mærk om den er tør. Planter der godt kan lide at tørre ud, skal måske være tørre længere nede.</string>
     <string name="today_soil_check_skewer">I en dyb potte kan du stikke en træpind ned og trække den op igen. Sidder der jord på pinden, er der stadig fugt.</string>
     <string name="today_soil_check_lift">Løft potten. En tør potte føles meget lettere end lige efter vanding.</string>
-    <string name="today_soil_check_meter">En fugtmåler giver et tal. Log målingen med \"Stadig fugtig\", så lærer påmindelsen af den.</string>
+    <string name="today_soil_check_meter">Vælg Fugtmåler under Vand planter, og angiv målingen fra 0 til 10.</string>
 </resources>
