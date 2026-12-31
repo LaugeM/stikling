@@ -18,10 +18,15 @@ import argparse
 import datetime
 import functools
 import json
+import os
 import pathlib
+import queue
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -178,7 +183,92 @@ def other_app_hangs(screen):
     return next((n for n in others if "Wait" in n["texts"]), None)
 
 
+def newest(folder, pattern):
+    """The file in the newest version of a part of the Android SDK, such as platforms/android-37.0/android.jar."""
+    found = [(tuple(map(int, re.findall(r"\d+", file.relative_to(folder).parts[0]))), file)
+             for file in folder.glob(pattern)]
+    if not found:
+        raise OSError(f"{folder} has no {pattern}")
+    return max(found)[1]
+
+
+class ScreenReader:
+    """ScreenReader.java running on the emulator. It gives the same as uiautomator dump, which takes seconds to
+    start each time, while this one answers at once."""
+
+    JAR = "/data/local/tmp/stikling-screen.jar"
+
+    def __init__(self, serial):
+        self.device = ["adb", "-s", serial]
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([*self.device, "push", self.build(pathlib.Path(folder)), self.JAR],
+                           check=True, capture_output=True, timeout=60)
+        self.process = subprocess.Popen(
+            [*self.device, "shell", "-T", f"CLASSPATH={self.JAR}:/system/framework/uiautomator.jar "
+                                          "exec app_process / ScreenReader 2>&1"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.lines = queue.Queue()
+        threading.Thread(target=self.listen, daemon=True).start()
+        try:
+            said = []
+            while (line := self.next(60)) != "ready":
+                said.append(line)
+        except OSError:
+            self.close()
+            raise OSError("it didn't start: " + " ".join(said)[-300:]) from None
+
+    @staticmethod
+    def build(folder):
+        sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+        java, javac = shutil.which("java"), shutil.which("javac")
+        if not (sdk and java and javac):
+            raise OSError("ANDROID_HOME, java and javac are needed to build it")
+        android = newest(pathlib.Path(sdk) / "platforms", "android-*/android.jar")
+        d8 = newest(pathlib.Path(sdk) / "build-tools", "*/lib/d8.jar")
+        source = pathlib.Path(__file__).with_name("ScreenReader.java")
+        jar = folder / "reader.jar"
+        for command in ([javac, "--release", "11", "-cp", android, "-d", folder, source],
+                        [java, "-cp", d8, "com.android.tools.r8.D8", "--min-api", "26", "--lib", android,
+                         "--output", jar, folder / "ScreenReader.class"]):
+            done = subprocess.run(command, capture_output=True, timeout=120)
+            if done.returncode:
+                raise OSError(done.stderr.decode("utf-8", "replace")[-300:])
+        return jar
+
+    def listen(self):
+        for line in self.process.stdout:
+            self.lines.put(line.decode("utf-8", "replace").strip())
+        self.lines.put(None)
+
+    def next(self, seconds):
+        try:
+            line = self.lines.get(timeout=seconds)
+        except queue.Empty:
+            raise OSError(f"no answer in {seconds} s") from None
+        if line is None:
+            raise OSError("it stopped")
+        return line
+
+    def read(self):
+        self.process.stdin.write(b"\n")
+        self.process.stdin.flush()
+        return self.next(30)
+
+    def close(self):
+        """Ends it on the emulator too, since only one program at a time can read the screen."""
+        self.process.kill()
+        subprocess.run([*self.device, "shell", f"pkill -f '[S]creenReader'; rm -f {self.JAR}"],
+                       capture_output=True, timeout=60)
+
+
 class Emulator:
+    # How long the app gets to react to a tap before the screen is read, so it isn't the old screen
+    REACTS = 0.8
+    # A page that hasn't changed for this long has loaded, so what isn't on it has to be further down
+    STILL = 1.5
+    reader = None
+    acted = 0.0
+
     def __init__(self, serial, out):
         if not re.fullmatch(r"emulator-\d+", serial):
             raise SystemExit(f"{serial} is not an emulator. This check removes the app and its records.")
@@ -194,12 +284,40 @@ class Emulator:
         return answer
 
     def shell(self, command, **more):
-        return self.adb("shell", command, **more)
+        answer = self.adb("shell", command, **more)
+        if command.startswith(("input ", "am ")):
+            self.acted = time.monotonic()
+        return answer
+
+    def read_faster(self):
+        """Reads the screen with ScreenReader from here on, when it can be built and started."""
+        try:
+            self.reader = ScreenReader(self.serial)
+            print("The screen is read by ScreenReader")
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"The screen is read by uiautomator, which is slower. ScreenReader: {error}")
+
+    def close(self):
+        if self.reader:
+            self.reader.close()
+            self.reader = None
+
+    def read(self):
+        if self.reader:
+            time.sleep(max(0.0, self.acted + self.REACTS - time.monotonic()))
+            try:
+                return self.reader.read()
+            except OSError as error:
+                print(f"ScreenReader failed, so uiautomator reads the screen: {error}")
+                self.close()
+        return self.adb("exec-out", "uiautomator dump --compressed /dev/tty", check=False)
 
     def screen(self):
-        # It gives up while something moves, so it gets a few tries
-        for _ in range(8):
-            xml = self.adb("exec-out", "uiautomator dump --compressed /dev/tty", check=False)
+        # It gives up while something moves, so it gets a few tries. ScreenReader can answer at once, so it gets time too.
+        tries, end = 0, time.monotonic() + 25
+        while tries < 8 or self.reader and time.monotonic() < end:
+            tries += 1
+            xml = self.read()
             if "<?xml" in xml and "</hierarchy>" in xml:
                 self.last = nodes(xml)
                 wait = other_app_hangs(self.last)
@@ -241,14 +359,16 @@ class Emulator:
         start = time.monotonic()
         end = start + 30
         # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
-        if wait > 0:
-            try:
-                self.wait_for(text, whole, seconds=wait)
-            except CheckFailed:
-                pass
-            screen = self.last
-        else:
+        screen = self.screen()
+        still, seen = time.monotonic(), screen
+        while not matching(screen, text, whole):
+            now = time.monotonic()
+            if now >= start + wait or now >= still + self.STILL:
+                break
+            time.sleep(0.2)
             screen = self.screen()
+            if screen != seen:
+                still, seen = time.monotonic(), screen
         while True:
             found = matching(screen, text, whole)
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
@@ -405,7 +525,7 @@ class Walk:
         for page, row, expected in MORE:
             # Back keeps the place on More, and the rows are in order, so the next one is on the screen or further down
             try:
-                found = self.phone.find(self.text[row], whole=True, wait=1)
+                found = self.phone.find(self.text[row], whole=True, wait=0)
             except CheckFailed:
                 # The place can have been lost, so look again from the top
                 self.open_more_at_top()
@@ -576,9 +696,11 @@ def main():
     # adb also calls a phone emulator-5554 when it is reached through a forwarded port
     if phone.shell("getprop ro.hardware") not in ("ranchu", "goldfish"):
         raise SystemExit(f"{phone.serial} is not an emulator. This check removes the app and its records.")
+    phone.read_faster()
     try:
         problems = run(phone, args)
     finally:
+        phone.close()
         restore(phone)
     print(f"Pictures are in {args.out}")
     return 1 if problems else 0
