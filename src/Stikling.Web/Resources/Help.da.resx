@@ -1608,6 +1608,12 @@
   <data name="GrowLightsA1" xml:space="preserve">
     <value>Åbn rummet eller pladsen og tryk på &lt;em&gt;Tilføj et vækstlys&lt;/em&gt; under &lt;em&gt;Vækstlys&lt;/em&gt;. Giv det et navn, vælg det rum eller den plads det lyser på, og skriv watt og timer om dagen hvis du vil. Et lys på et rum lyser også på dets pladser, og på siden for en plads står rummets lys markeret som "Rummets". Tryk på et lys for at rette eller fjerne det. Når et lys bliver tilføjet, fjernet eller flyttet til et andet sted, får hver plante og stikling der står der en linje i sin historik med lysets navn. Ændrer du navn, watt eller timer, kommer der ingen linje. Flytter du en plante til et sted med et andet lys, får flytningen en ekstra linje, fx &lt;em&gt;Står nu under vækstlys&lt;/em&gt;. En plante under vækstlys vandes ikke efter årstiderne, og watt og timer er kun en note til dig.</value>
   </data>
+  <data name="LightMapQ" xml:space="preserve">
+    <value>Hvor højt skal en vækstlampe hænge?</value>
+  </data>
+  <data name="LightMapA1" xml:space="preserve">
+    <value>Åbn &lt;em&gt;Lyskort&lt;/em&gt; under &lt;em&gt;Mere&lt;/em&gt;. Vælg lampen, og skriv dens watt og hyldens mål. Så viser kortet hvor på hylden lyset er for lidt, svagt, middel, kraftigt eller meget kraftigt, og hvad der trives i det. Under &lt;em&gt;Bedste afstand&lt;/em&gt; står hvor højt lampen skal hænge til hver af dem. Lampen kan også sidde i siden, for eksempel i hjørnet af et skab. Det er et groft skøn over lyset fra lampen alene, så hvis du har en lysmåler, kan du trykke på &lt;em&gt;Jeg har målt&lt;/em&gt;. Så retter kortet sig efter din måling. Der gemmes ikke noget på dine planter. &lt;em&gt;Kopiér link&lt;/em&gt; giver et link der åbner det samme kort, også for en der ikke bruger Stikling.</value>
+  </data>
   <data name="WindowDirectionQ" xml:space="preserve">
     <value>Kan jeg skrive hvilken vej vinduerne vender?</value>
   </data>
@@ -1904,6 +1910,9 @@
   </data>
   <data name="OpenResults" xml:space="preserve">
     <value>Åbn Resultater for stiklinger</value>
+  </data>
+  <data name="OpenLightMap" xml:space="preserve">
+    <value>Åbn Lyskort</value>
   </data>
   <data name="OpenYourYear" xml:space="preserve">
     <value>Åbn "Dit år"</value>

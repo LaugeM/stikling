@@ -550,4 +550,7 @@
   <data name="Dec2026GuideLinks" xml:space="preserve">
     <value>Guiderne om plantegrupper linker nu til &quot;Sådan tager du en stikling&quot; og &quot;Sådan blander du jord&quot;, hvor de handler om nye planter eller jorden.</value>
   </data>
+  <data name="Dec2026LightMap" xml:space="preserve">
+    <value>Et lyskort viser hvor langt lyset fra din vækstlampe når på en hylde, og hvor højt den skal hænge. Det virker også for en lampe i siden af et skab, og du kan sende kortet til en der ikke bruger Stikling.</value>
+  </data>
 </root>

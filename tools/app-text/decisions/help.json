@@ -1366,6 +1366,10 @@
     },
     "light-guess": "same",
     "grow-lights": "same",
+    "light-map": {
+      "web": "7ee7b53d95a4",
+      "leave": "The app doesn't have this yet."
+    },
     "window-direction": {
       "web": "37098171290b",
       "answer": [

@@ -212,7 +212,8 @@ LANGUAGES = [
 TEXT_KEYS = (
     "title description ogImageAlt languageSuggest shellOpening shellStarting shellError shellReload "
     "shellClose shellStartFailed shellUnsupported shellTryAgain helpTitle helpDescription privacyTitle "
-    "privacyDescription deletionTitle deletionDescription guidesTitle guidesDescription"
+    "privacyDescription deletionTitle deletionDescription guidesTitle guidesDescription "
+    "light-mapTitle light-mapDescription"
 ).split()
 PAGE_TEXTS = {
     code: {**{key: f"{code} {key}" for key in TEXT_KEYS}, "openButton": label}
@@ -343,12 +344,26 @@ class PreparePages(unittest.TestCase):
                     self.assertEqual(f"{home}#open", opens.group(1))
                     self.assertEqual(PAGE_TEXTS[code]["openButton"], opens.group(2))
                     self.assertIn('class="language-links"', header.group(1))
-                    self.assertNotIn("application/ld+json", html)
+                    if name not in pages.TOOLS:
+                        self.assertNotIn("application/ld+json", html)
                     links = re.findall(r'<link\b[^>]*rel="stylesheet"[^>]*>', html)
                     for href in ("lib/bootstrap/dist/css/bootstrap.min.css", "css/app.css", "Stikling.Web.styles.css"):
                         self.assertIn(f'href="{href}"', "".join(links))
                     for link in links:
                         self.assertNotIn("media=", link)
+
+    def test_the_light_map_runs_on_its_own_page_in_each_language(self):
+        for code in ("en", "da"):
+            with self.subTest(language=code):
+                html = self.output(pages.prefix(code), "light-map.html")
+                self.assertEqual(1, html.count('<script type="module" src="js/cabinet/lightmap-page.js"></script>'))
+                data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))
+                self.assertEqual("WebApplication", data["@type"])
+                self.assertEqual(self.page_url(code, "light-map"), data["url"])
+                self.assertEqual(code, data["inLanguage"])
+        self.assertTrue((ROOT / "src" / "Stikling.Web" / "wwwroot" / pages.TOOLS["light-map"]).is_file())
+        self.assertNotIn("lightmap-page.js", self.output("help.html"))
+        self.assertNotIn("lightmap-page.js", self.output("404.html"))
 
     def test_404_is_only_the_app_shell(self):
         html = self.output("404.html")
@@ -402,7 +417,7 @@ class PreparePages(unittest.TestCase):
 
     def test_the_sitemap_lists_every_static_page_exactly_once(self):
         locs = re.findall(r"<loc>([^<]+)</loc>", self.output("sitemap.xml"))
-        self.assertEqual(52, len(locs))
+        self.assertEqual(54, len(locs))
         self.assertEqual(len(locs), len(set(locs)))
         for url in (
             "https://stikling.app/guides/",

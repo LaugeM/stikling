@@ -225,3 +225,17 @@ export const PPFD_STARTS = Object.fromEntries(Object.entries(STARTS)
 export const levelOf = ppfd => ppfd < PPFD_STARTS.medium ? "low"
     : ppfd < PPFD_STARTS.bright ? "medium"
     : ppfd < PPFD_STARTS.sun ? "bright" : "sun";
+
+/**
+ * The light of a whole day in mol where low, medium, bright and very bright start. Under the first there is too little.
+ * From Iowa State University, whose table is for plants under lamps. See docs/dev/light-map.md.
+ */
+export const DAY_STARTS = [3, 6, 11, 17];
+
+/** The band a day's light is in, from 0 (too little) to 4 (very bright). */
+export function bandOf(mol) {
+    let band = 0;
+    while (band < DAY_STARTS.length && mol >= DAY_STARTS[band])
+        band++;
+    return band;
+}

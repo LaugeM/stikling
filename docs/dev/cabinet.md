@@ -12,6 +12,8 @@ Everything is in `src/Stikling.Web/wwwroot/js/cabinet/`, as plain JavaScript wit
 - `checks.js`: what is worth looking at in a design, as codes and numbers without text.
 - `edit.js`: every change to a design, undo and redo.
 
+The light map (`lightmap*.js` and `contours.js`) uses the same light in a tool of its own, see [light-map.md](light-map.md).
+
 This is an exception to the rule that rules go in `Stikling.Core`. The planner has to work on a page that is opened from a link without loading the app, the light has to follow a finger while a lamp is dragged, and a drawing in 3D has to read the same design. The tests are `tests/js/cabinet-*.test.mjs`.
 
 ## A design

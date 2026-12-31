@@ -2893,6 +2893,11 @@ a.tag-label:hover {
     padding: 1rem;
 }
 
+/* A tool uses the room on a wide screen */
+.static-page:has(.light-map) {
+    max-width: 76rem;
+}
+
 .static-header,
 .static-actions {
     display: flex;

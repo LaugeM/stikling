@@ -1,0 +1,592 @@
+/* The light map. What lightmap-view.js draws has no scope of its own, so it is reached with ::deep. */
+.light-map {
+    --light-0: #87938a;
+    --light-1: #b1b797;
+    --light-2: #ddcd80;
+    --light-3: #f7e07a;
+    --light-4: #fff7cf;
+    --light-line: #1d2520;
+    /* Lines over the light, words on the two darkest bands, and the glow-free edge that keeps a line apart from the light */
+    --lm-ink: #1d2520;
+    --lm-dark-word: #1d2520;
+    --lm-edge: transparent;
+    --lm-paper: #fffef8;
+    container-type: inline-size;
+}
+
+:root[data-bs-theme="dark"] .light-map {
+    --light-0: #2b342e;
+    --light-1: #59634a;
+    --light-2: #a09450;
+    --light-3: #dfc45a;
+    --light-4: #ffefa6;
+    --light-line: #0c110e;
+    --lm-ink: #f2f6f1;
+    --lm-dark-word: #f2f6f1;
+    --lm-edge: #0c110e;
+    --lm-paper: #121814;
+}
+
+.lm-lead {
+    max-width: 65ch;
+    margin-bottom: 1rem;
+}
+
+.light-map h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+.light-map h2.lm-say {
+    margin-top: 0.75rem;
+    font-size: 1.375rem;
+    line-height: 1.25;
+}
+
+.lm-quiet {
+    margin: 0;
+    max-width: 65ch;
+    color: var(--pa-muted);
+}
+
+.lm-slides > .lm-quiet {
+    font-size: 0.875rem;
+}
+
+/* The settings */
+.lm-settings {
+    display: grid;
+    align-items: start;
+    gap: 0.75rem 1.75rem;
+    margin-bottom: 1rem;
+}
+
+.lm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.625rem;
+}
+
+.lm-field,
+.lm-field legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--pa-muted);
+}
+
+.lm-field .form-select,
+.lm-field .form-control,
+.lm-field .segmented {
+    min-height: 2.75rem;
+    margin-top: 0.1875rem;
+}
+
+.lm-grow {
+    flex: 1;
+    min-width: 8rem;
+}
+
+.lm-watts .form-control {
+    width: 4.75rem;
+}
+
+.lm-many .form-select {
+    width: 4.5rem;
+}
+
+.lm-tick {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+}
+
+.lm-tick .form-check-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+}
+
+/* The drawing. It stops growing where a deep and narrow shelf would be taller than the screen. */
+.lm-stage {
+    position: relative;
+    max-width: max(18rem, calc(50rem / var(--lm-tall, 1.4)));
+    margin-inline: auto;
+}
+
+.lm-stage canvas {
+    display: block;
+    width: 100%;
+}
+
+.lm-stage svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The size of the shelf, in the gap between the two drawings */
+.lm-size {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    height: 60px;
+}
+
+.light-map .lm-size h2 {
+    margin: 0 auto 0 0;
+    font-size: 0.9375rem;
+}
+
+.lm-size .form-control {
+    width: 3.875rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    text-align: center;
+    appearance: textfield;
+}
+
+.lm-size .form-control::-webkit-inner-spin-button {
+    display: none;
+}
+
+.lm-size .form-select {
+    width: 4.75rem;
+    min-height: 2.75rem;
+}
+
+.lm-slide {
+    display: grid;
+    grid-template-columns: minmax(5.75rem, auto) minmax(5rem, 1fr) 5rem;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+}
+
+.lm-slide output {
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.lm-slide input {
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    accent-color: var(--pa-green);
+}
+
+/* One step at a time for the lamp or the cross that is picked */
+.lm-nudge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 0.25rem 0.5rem;
+}
+
+.lm-nudge[hidden] {
+    display: none;
+}
+
+.lm-nudge > span {
+    min-width: 5.75rem;
+    font-weight: 600;
+}
+
+.lm-nudge .btn {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+}
+
+.lm-nudge svg {
+    width: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.lm-up {
+    rotate: -90deg;
+}
+
+.lm-down {
+    rotate: 90deg;
+}
+
+.lm-missing {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+}
+
+/* The bands of light and what suits them */
+.lm-bands {
+    width: 100%;
+    margin-top: 0.875rem;
+    border-collapse: collapse;
+}
+
+.lm-bands :is(td, th) {
+    padding: 0.5rem 0.5rem 0.5rem 0;
+    border-block: 1px solid var(--pa-border);
+    font-weight: 400;
+    vertical-align: middle;
+}
+
+.lm-bands thead th {
+    border-top: 0;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--pa-muted);
+    vertical-align: bottom;
+}
+
+.lm-bands thead th:nth-child(2) {
+    text-align: right;
+}
+
+.lm-bands thead th:last-child {
+    padding-right: 0;
+    text-align: center;
+}
+
+.lm-bands td:first-child {
+    width: 2.25rem;
+}
+
+.lm-swatch {
+    display: block;
+    width: 1.625rem;
+    height: 2.125rem;
+    border: 1px solid var(--lm-ink);
+}
+
+.lm-swatch0 { background: var(--light-0); }
+.lm-swatch1 { background: var(--light-1); }
+.lm-swatch2 { background: var(--light-2); }
+.lm-swatch3 { background: var(--light-3); }
+.lm-swatch4 { background: var(--light-4); }
+
+.lm-bands b {
+    display: block;
+    font-family: var(--pa-font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.lm-bands tbody th span {
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--pa-muted);
+}
+
+.lm-share {
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.lm-most .lm-share {
+    color: var(--pa-green-dark);
+}
+
+.lm-bands .lm-best {
+    width: 1%;
+    padding-right: 0;
+}
+
+.lm-best .btn {
+    width: 100%;
+    min-width: 5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+}
+
+.lm-best .btn[aria-pressed="true"] {
+    color: var(--pa-green-dark);
+    background: var(--pa-green-soft);
+}
+
+.lm-best .btn:disabled {
+    border-color: transparent;
+    color: var(--pa-muted);
+    opacity: 1;
+}
+
+/* Under the map */
+.lm-main {
+    display: grid;
+    gap: 0.5rem 1.75rem;
+    margin-bottom: 1.75rem;
+}
+
+.lm-main > *,
+.lm-more > * {
+    min-width: 0;
+}
+
+.lm-more {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.5rem 1.75rem;
+}
+
+.lm-more p {
+    max-width: 65ch;
+    margin-bottom: 0.5rem;
+}
+
+.lm-more .btn {
+    min-height: 2.75rem;
+}
+
+.lm-lux {
+    width: 9rem;
+}
+
+.lm-corrected:not(:empty),
+.lm-note-line:not(:empty) {
+    margin-top: 0.75rem;
+}
+
+.lm-corrected:empty,
+.lm-note-line:empty {
+    margin: 0;
+}
+
+.lm-power {
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.lm-how {
+    max-width: 65ch;
+    margin-top: 1.5rem;
+}
+
+.lm-how summary {
+    min-height: 2.75rem;
+    padding-block: 0.625rem;
+    font-weight: 600;
+}
+
+.lm-from {
+    max-width: 65ch;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+/* Only seen when the script never came, say in an old browser */
+.lm-failed {
+    display: none;
+    animation: lm-late 0s 6s both;
+}
+
+.light-map:not(.lm-ready) .lm-failed {
+    display: block;
+}
+
+@keyframes lm-late {
+    from {
+        visibility: hidden;
+    }
+
+    to {
+        visibility: visible;
+    }
+}
+
+/* What is drawn. The text on the light is dark in both themes, except on the two darkest bands. */
+.light-map ::deep svg text {
+    font-family: var(--pa-font-display);
+    fill: var(--lm-ink);
+}
+
+.light-map ::deep :is(.lm-shelf, .lm-tick) {
+    fill: var(--lm-ink);
+}
+
+.light-map ::deep :is(.lm-line, .lm-frame, .lm-cord, .lm-leaves, .lm-tick) {
+    fill: none;
+    stroke: var(--lm-ink);
+    stroke-width: 1.2;
+}
+
+.light-map ::deep .lm-frame,
+.light-map ::deep .lm-word,
+.light-map ::deep .lm-note,
+.light-map ::deep .lm-cut {
+    pointer-events: none;
+}
+
+.light-map ::deep .lm-tick {
+    stroke-width: 1.8;
+}
+
+.light-map ::deep .lm-leaves {
+    stroke-width: 1.6;
+    stroke-dasharray: 9 4;
+}
+
+.light-map ::deep .lm-halo {
+    fill: none;
+    stroke: var(--lm-edge);
+    stroke-width: 4.5;
+    opacity: 0.75;
+}
+
+.light-map ::deep .lm-lamp {
+    fill: #fffef8;
+    stroke: var(--lm-ink);
+    stroke-width: 1.6;
+}
+
+.light-map ::deep .lm-tag {
+    fill: var(--lm-paper);
+    stroke: var(--lm-ink);
+    stroke-width: 1.2;
+}
+
+.light-map ::deep .lm-number {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.light-map ::deep .lm-word {
+    font-size: 13px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.light-map ::deep .lm-note {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.light-map ::deep svg text:is(.lm-on0, .lm-on1) {
+    fill: var(--lm-dark-word);
+}
+
+.light-map ::deep svg text:is(.lm-on2, .lm-on3, .lm-on4) {
+    fill: #1d2520;
+}
+
+.light-map ::deep .lm-cut {
+    fill: var(--light-line);
+}
+
+.light-map ::deep .lm-grip {
+    fill: transparent;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.light-map ::deep :is(.lm-move, .lm-pin) {
+    cursor: grab;
+    touch-action: none;
+}
+
+.light-map ::deep .lm-outline {
+    fill: none;
+    stroke: var(--light-line);
+    stroke-width: 1.6;
+    stroke-dasharray: 6 3;
+}
+
+.light-map ::deep .lm-solid {
+    fill: #fffef8;
+    stroke-dasharray: none;
+}
+
+.light-map ::deep .lm-way {
+    fill: none;
+    stroke: var(--light-line);
+    stroke-width: 1.8;
+}
+
+.light-map ::deep :is(.lm-move, .lm-pin):focus {
+    outline: none;
+}
+
+.light-map ::deep .lm-move:is(.lm-picked, :focus-visible) .lm-outline {
+    stroke-width: 3;
+    stroke-dasharray: none;
+}
+
+.light-map ::deep .lm-picked .lm-outline {
+    fill: rgb(255 254 248 / 0.75);
+}
+
+.light-map ::deep .lm-dot {
+    fill: #fffef8;
+    stroke: #1d2520;
+    stroke-width: 1.6;
+}
+
+.light-map ::deep .lm-pin path {
+    stroke: #1d2520;
+    stroke-width: 1.6;
+}
+
+.light-map ::deep .lm-pin:is(.lm-picked, :focus-visible) .lm-dot {
+    stroke-width: 4;
+}
+
+@container (min-width: 40rem) {
+    .lm-settings {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* The sliders stand beside the drawing, so the light is in view while they move */
+    .lm-main {
+        grid-template: "map slides" auto "map result" 1fr / minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+
+    .lm-map {
+        grid-area: map;
+    }
+
+    .lm-stage {
+        margin-inline: 0;
+    }
+}
+
+@container (min-width: 60rem) {
+    .lm-main {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        column-gap: 2.5rem;
+    }
+}

@@ -7,7 +7,7 @@ hash doesn't match service-worker-assets.js, so the hash is updated there too (a
 
 It also writes the pages search engines and AI tools read without running the app. For each ready language
 (English at the root, the others under /<code>/, like /da/) that is the front page, help.html, privacy.html,
-deletion.html, the list of guides in guides/index.html and each guide in guides/<id>.html, made from the folder
+deletion.html, light-map.html, the list of guides in guides/index.html and each guide in guides/<id>.html, made from the folder
 tools/static-pages/render.cs renders them to. Every page links to the same page in the other languages, and the
 sitemap lists them all. llms.txt is the short description of Stikling next to this script, and llms-full.txt adds
 the English Help to it.
@@ -25,7 +25,9 @@ import sys
 from html.parser import HTMLParser
 
 SITE = "https://stikling.app/"
-PAGES = ("help", "privacy", "deletion")
+PAGES = ("help", "privacy", "deletion", "light-map")
+# Pages that are tools and not reading. Each has a script that runs it without the app, and data on what it is.
+TOOLS = {"light-map": "js/cabinet/lightmap-page.js"}
 # The list of guides is a folder's index page, since the guides are in a folder of the same name. GitHub Pages sends
 # /guides on to /guides/, so that is the address every link and the sitemap use.
 GUIDES = "guides/"
@@ -44,7 +46,7 @@ def prefix(code):
     return "" if code == "en" else f"{code}/"
 
 
-# The address of a page, relative to the base href. name is "" for the front page, else help, privacy, deletion,
+# The address of a page, relative to the base href. name is "" for the front page, else help, privacy, deletion, light-map,
 # guides/ or guides/<id>.
 def local_href(code, name):
     return (prefix(code) + name) or "."
@@ -184,6 +186,25 @@ def structured_data(code, url, description):
 def json_ld(data):
     encoded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script type="application/ld+json">{encoded}</script>'
+
+
+# A tool people can use on the page itself, and the script that runs it
+def tool(code, url, title, description, script):
+    data = {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": title,
+        "url": url,
+        "description": description,
+        "inLanguage": code,
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+        "isPartOf": {"@type": "WebSite", "name": "Stikling", "url": SITE},
+    }
+    return f'{json_ld(data)}\n    <script type="module" src="{script}"></script>'
 
 
 # A guide is an article. It has no HowTo or FAQPage data, which search engines no longer show for sites like this.
@@ -498,7 +519,7 @@ def main(argv):
     CLERK = origin(settings["Clerk"]["FrontendApi"])
     API = origin(settings["Api"]["Address"])
 
-    # The front page and the three static pages, in each language. Help and Privacy are rendered from the app's own
+    # The front page and the static pages, in each language. Help and Privacy are rendered from the app's own
     # pages by tools/static-pages/render.cs, and so is the page on deleting your data, which Facebook's data deletion
     # setting links to. Privacy is linked from Google's, Facebook's and Discord's sign-in setup.
     for code in codes:
@@ -507,7 +528,9 @@ def main(argv):
         write_page(code, "", make_page(code, "", text["title"], text["description"], front))
         for name in PAGES:
             body = (rendered / code / f"{name}.html").read_text(encoding="utf-8")
-            write_page(code, name, make_page(code, name, f'{text[name + "Title"]} · Stikling', text[name + "Description"], body))
+            title, description = text[name + "Title"], text[name + "Description"]
+            data = tool(code, full_url(code, name), title, description, TOOLS[name]) if name in TOOLS else ""
+            write_page(code, name, make_page(code, name, f"{title} · Stikling", description, body, data))
 
         # The guides, rendered from the app's own pages. Each has a title written for search results.
         body = (rendered / code / "guides.html").read_text(encoding="utf-8")
