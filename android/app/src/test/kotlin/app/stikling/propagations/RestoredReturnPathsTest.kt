@@ -121,8 +121,8 @@ class RestoredReturnPathsTest {
         val second = first.copy(collectionId = "west")
         val owner = mutableStateOf(first)
         seed(cutting(1, "East mint", "Done", "In the east tray", first.space),
-            cutting(2, "Amber beacon", "Rooting", "Behind the blue stick", first.space),
-            cutting(1, "West basil", "Rooting", "In the west tray", second.space),
+            cutting(2, "Amber beacon", "Rooting", "Behind the blue stick", first.space))
+        seed(cutting(1, "West basil", "Rooting", "In the west tray", second.space),
             cutting(2, "West thyme", "Rooting", "Behind the yellow stick", second.space))
         val restart = start { owner.value }
         ui.onNodeWithText("Propagate").performClick()
