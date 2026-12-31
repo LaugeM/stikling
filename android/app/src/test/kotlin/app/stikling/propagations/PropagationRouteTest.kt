@@ -460,6 +460,7 @@ class PropagationRouteTest {
         waitFor("By the window")
         ui.onAllNodesWithText("First green").onFirst().assertExists()
         ui.onNodeWithText("Back").performClick()
+        waitFor("Search propagations")
         ui.onNodeWithText("Bas").assertExists()
         assertEquals(saved, runBlocking { app.records.open().find(saved.key) })
     }
