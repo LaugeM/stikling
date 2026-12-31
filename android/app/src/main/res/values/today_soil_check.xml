@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_soil_check_title">How to tell if it needs water</string>
+    <string name="today_soil_check_bottom">Watered from the bottom: the top of the soil dries first and says little. Feel further down or lift the pot, and see if water is still standing in the saucer or outer pot.</string>
+    <string name="today_soil_check_top">Watered from the top: the surface dries long before the roots do, so feel further down than the top of the soil.</string>
+    <string name="today_soil_check_soak">Soaked: the whole root ball takes up water at once, so the pot gets much lighter as it dries. Lifting it tells you the most.</string>
+    <string name="today_soil_check_finger">Push a finger 2 to 3 cm into the soil and feel whether it\'s dry. Plants that like to dry out may want it drier further down.</string>
+    <string name="today_soil_check_finger_inches">Push a finger about an inch into the soil and feel whether it\'s dry. Plants that like to dry out may want it drier further down.</string>
+    <string name="today_soil_check_skewer">For a deep pot, push in a wooden skewer and pull it out. Soil sticking to it means it\'s still wet.</string>
+    <string name="today_soil_check_lift">Lift the pot. A dry one feels much lighter than right after watering.</string>
+    <string name="today_soil_check_meter">A moisture meter gives a number. Log the reading with Still wet, and the reminder learns from it.</string>
+</resources>

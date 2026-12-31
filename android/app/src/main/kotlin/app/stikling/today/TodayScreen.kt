@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import app.stikling.Announced
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
+import app.stikling.plantform.FoldRow
 import app.stikling.FirstRunCard
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -668,6 +669,14 @@ private fun LazyListScope.section(
             section.action?.let { action ->
                 if (action.round == RoundRequest.Due && water != null) RoundButton(action, { water() }, Modifier.padding(top = 10.dp))
                 else if (onStartRound != null) RoundButton(action, onStartRound, Modifier.padding(top = 10.dp))
+            }
+        }
+    }
+    if (section.soilChecks.isNotEmpty()) item(key = "water:soil-check") {
+        val open = expanded["water:soil-check"] == true
+        Column {
+            FoldRow(stringResource(R.string.today_soil_check_title), "", open, { expanded["water:soil-check"] = !open }) {
+                section.soilChecks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_soil_check_title">Sådan kan du se, om den skal have vand</string>
+    <string name="today_soil_check_bottom">Vandes fra bunden: Jorden tørrer først i toppen, så overfladen siger ikke meget. Mærk længere nede, eller løft potten, og se om der stadig står vand i underfadet eller yderpotten.</string>
+    <string name="today_soil_check_top">Vandes fra toppen: Overfladen tørrer længe før rødderne, så mærk længere nede end det øverste af jorden.</string>
+    <string name="today_soil_check_soak">Lægges i blød: Hele rodklumpen suger vand på én gang, så potten bliver meget lettere, når den tørrer. Du får mest at vide ved at løfte den.</string>
+    <string name="today_soil_check_finger">Stik en finger 2 til 3 cm ned i jorden, og mærk om den er tør. Planter der godt kan lide at tørre ud, skal måske være tørre længere nede.</string>
+    <string name="today_soil_check_finger_inches">Stik en finger cirka en tomme ned i jorden, og mærk om den er tør. Planter der godt kan lide at tørre ud, skal måske være tørre længere nede.</string>
+    <string name="today_soil_check_skewer">I en dyb potte kan du stikke en træpind ned og trække den op igen. Sidder der jord på pinden, er der stadig fugt.</string>
+    <string name="today_soil_check_lift">Løft potten. En tør potte føles meget lettere end lige efter vanding.</string>
+    <string name="today_soil_check_meter">En fugtmåler giver et tal. Log målingen med \"Stadig fugtig\", så lærer påmindelsen af den.</string>
+</resources>
