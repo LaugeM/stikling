@@ -231,11 +231,10 @@ class SearchScreenTest {
         prefs.write(b.person.id, listOf("private-b"))
         val application = app
         runBlocking {
-            application.records.open().saveLocal(listOf(
-                RawRecord.read(a.space, "plants", """{"id":"${id(2)}","nickname":"Garden alpha"}"""),
-                RawRecord.read(b.space, "plants", """{"id":"${id(2)}","nickname":"Garden beta"}"""),
-                RawRecord.read(c.space, "plants", """{"id":"${id(2)}","nickname":"Garden gamma"}"""),
-            ))
+            val store = application.records.open()
+            for ((owner, name) in listOf(a to "Garden alpha", b to "Garden beta", c to "Garden gamma")) {
+                store.saveLocal(listOf(RawRecord.read(owner.space, "plants", """{"id":"${id(2)}","nickname":"$name"}""")))
+            }
         }
         var active by mutableStateOf(a)
         var view by mutableStateOf(CollectionView(a.space))

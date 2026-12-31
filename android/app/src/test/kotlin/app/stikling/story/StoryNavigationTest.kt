@@ -389,7 +389,9 @@ class StoryNavigationTest {
         fun note(space: RecordSpace, words: String) = RawRecord.read(space, "timeline",
             """{"id":"${id(151)}","subjectId":"${id(101)}","subjectType":"Plant","kind":"Note","occurredAt":"2026-03-01T10:00:00Z","text":"$words"}""")
         runBlocking {
-            app.records.open().saveLocal(listOf(note(first.space, "North note"), note(second, "South note"),
+            val store = app.records.open()
+            store.saveLocal(listOf(note(first.space, "North note")))
+            store.saveLocal(listOf(note(second, "South note"),
                 RawRecord.read(second, "plants", """{"id":"${id(101)}","nickname":"South fern"}""")))
         }
         app.collectionView.value = CollectionView(first.space, app.collectionView.value.revision + 1)

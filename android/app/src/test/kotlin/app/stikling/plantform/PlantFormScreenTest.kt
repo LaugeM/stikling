@@ -271,7 +271,7 @@ class PlantFormScreenTest {
         awaitDescription("Light where it stands: Some direct sun")
         box("Genus").assertTextContains("Hoya")
         tap("Save")
-        await("About this plant")
+        await(hasContentDescription("Edit plant"))
         val kept = plants().single()
         assertEquals(id(5), kept.text("placeId"))
         assertEquals("DirectSun", kept.text("light"))
