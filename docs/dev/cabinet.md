@@ -67,6 +67,15 @@ Growers set the limits higher under lamps. The University of Minnesota gives 50 
 
 Ordinary values without a source for the exact thing have `guess: true` in `catalogue.js`. When a source turns up, change the number, remove the mark and add it to the table.
 
+### Reasons for the lines without a number
+
+The text for these isn't written yet. Use these sources for the reason each line gives, and promise nothing they don't say:
+
+- **Fix it to the wall:** all furniture with doors and shelves should be fastened to the wall ([Anchor It](https://www.anchorit.gov/)). The line shows for a cabinet that is over 60 cm high and more than twice as high as it is deep. Those two limits are a guess.
+- **Moving air:** good air around the plants helps against leaf diseases ([Clemson](https://hgic.clemson.edu/factsheet/houseplant-diseases-disorders/), [Penn State](https://extension.psu.edu/pest-and-disease-problems-of-indoor-plants)). No source was found for how large a fan a cabinet needs, so the planner doesn't say.
+- **Damp wood:** wood swells and shrinks with the air, and much more when it stays over 85% humidity ([The Wood Database](https://www.wood-database.com/wood-and-moisture/)).
+- **Cords:** sockets should be at least 30 cm from water where possible, and extension cords aren't a lasting solution ([Electrical Safety First](https://www.electricalsafetyfirst.org.uk/safety-advice/home-and-people/garden/), [ESFI](https://www.esfi.org/extension-cord-safety-tips/)). No source was found for which IP rating a lamp in a cabinet needs.
+
 ## The catalogue
 
 `wwwroot/data/cabinets.json` holds cabinets, lamps and plants. Each one has the pages its numbers are from in `sources` and the day they were read in `checked`. Addresses belong there and not in the JavaScript, where `GuardrailTests` takes them for services the browser talks to. `catalogueErrors` lists everything wrong with the file, and a test runs it.
