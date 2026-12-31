@@ -30,7 +30,7 @@ This is an exception to the rule that rules go in `Stikling.Core`. The planner h
 
 `Pages/Cabinet.razor` makes the page with all its text and is drawn once. After that the script owns it, and finds the parts by `data-part`. The text the script writes comes from `Cabinet.resx` as JSON in `data-texts`, together with the words for light from `LightMap.resx`, so both tools say the same about the same light.
 
-One design has three looks: Model, Sizes and Lifelike. Everything can be changed under the drawing without pulling at anything. In Sizes, shelves and lamps can be pulled too. Without WebGL the page shows Sizes and says why. The light of each shelf is written in a list next to the drawing in all three looks, and the list is read out when it changes. The number on Check only counts what is important, not the good advice.
+One design has three looks: Model, Sizes and Lifelike. Everything can be changed under the drawing without pulling at anything. In Sizes, shelves and lamps can be pulled too. Without WebGL the page shows Sizes and says why. The light of each shelf is written in a list next to the drawing in all three looks, and the list is read out when it changes. The number on Check only counts what is important, not the good advice. In Lifelike the lamps light the inside of the cabinet, so the drawing changes with them. That light is only for the picture, and the words come from `light.js`.
 
 The first cabinet has one lamp over each shelf, so every shelf gets light from the start. Two lamps in the front corners are one press away, but the middle of the shelves gets less light from them, and the list says so.
 

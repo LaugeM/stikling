@@ -1,5 +1,5 @@
 import * as T from "../../lib/three/three.js";
-import { clamp } from "./model.js";
+import { clamp, shelfBox, lampLine } from "./model.js";
 import { cabinetParts, shadeBox } from "./view-3d-parts.js";
 
 const vector = (...args) => new T.Vector3(...args);
@@ -91,9 +91,52 @@ function surfaces(fan) {
         metal: solid(0x36393b, .42, .25), mirror: solid(0xbcc6ca, .12, .32),
         other: solid(0x92928d), channel: solid(0xb3b6b5, .42, .25), hardware: solid(0x948671, .36, .34),
         glass: pane(0x99b9bb, .085), acrylic: pane(0xc9d7e2, .16), edge: pane(0x52847e, .82),
+        shelf: pane(0xd3e8e2, .3),
         led: new T.MeshBasicMaterial({ color: 0xfffce5 }),
         fan: new T.MeshStandardMaterial({ map: fan })
     };
+}
+
+// The lamps light the inside of the cabinet in Lifelike. Each is a row of points that shine one way, like in light.js, and
+// the light gets weaker with the distance. It stays inside the walls and between the shelves nobody can see through.
+const MOST_LAMPS = 16;
+const lampLight = `
+    vec3 lampNormal = inverseTransformDirection(normal, viewMatrix);
+    float lampSum = 0.;
+    if (all(greaterThan(vPlace, vec3(-.2))) && all(lessThan(vPlace, room + .2))) {
+        for (int i = 0; i < lampCount; i++) {
+            if (vPlace.z < lampReach[i].x || vPlace.z > lampReach[i].y) continue;
+            for (int j = 0; j < 7; j++) {
+                vec3 way = mix(lampFrom[i].xyz, lampTo[i].xyz, (float(j) + .5) / 7.) - vPlace;
+                float far = dot(way, way) + 12.;
+                way = normalize(way);
+                lampSum += lampFrom[i].w * max(dot(lampNormal, way), 0.) * max(dot(lampAim[i].xyz, -way) + .12, 0.) / far;
+            }
+        }
+    }
+    reflectedLight.directDiffuse += BRDF_Lambert(diffuseColor.rgb) * vec3(1., .94, .84) * min(lampSum, 5.);
+`;
+
+function lit(material, lamps) {
+    material.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, lamps);
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vPlace;")
+            .replace("#include <project_vertex>", `#include <project_vertex>
+                vec4 place = vec4(transformed, 1.);
+                #ifdef USE_INSTANCING
+                    place = instanceMatrix * place;
+                #endif
+                vPlace = (modelMatrix * place).xyz;`);
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>
+                varying vec3 vPlace;
+                uniform int lampCount;
+                uniform vec3 room;
+                uniform vec4 lampFrom[${MOST_LAMPS}], lampTo[${MOST_LAMPS}], lampAim[${MOST_LAMPS}], lampReach[${MOST_LAMPS}];`)
+            .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + lampLight);
+    };
+    return material;
 }
 
 function shadePlane(grid) {
@@ -143,6 +186,10 @@ export function open3d(host, design, options = {}) {
     horizontal.center.set(.5, .5);
     horizontal.rotation = Math.PI / 2;
     const materials = surfaces(fan);
+    const four = () => ({ value: new Float32Array(MOST_LAMPS * 4) });
+    const lamps = { lampCount: { value: 0 }, room: { value: vector() }, lampFrom: four(), lampTo: four(), lampAim: four(), lampReach: four() };
+    for (const name of ["wood", "cross", "white", "metal", "mirror", "other"])
+        lit(materials[name], lamps);
     const shapes = {
         box: new T.BoxGeometry(), ball: new T.SphereGeometry(.5, 16, 10),
         cylinder: new T.CylinderGeometry(.5, .5, 1, 16).rotateX(Math.PI / 2)
@@ -182,6 +229,26 @@ export function open3d(host, design, options = {}) {
         sky.intensity = dark ? 1.74 : 2.1;
         fill.intensity = real ? 1 : .65;
         key.intensity = real ? 1.85 : 1.55;
+    }
+
+    function shine(design) {
+        const real = options.look === "lifelike", { w, d, h } = design.cabinet.inside;
+        const shown = real ? design.lights.slice(0, MOST_LAMPS) : [];
+        const solid = design.shelves.filter(shelf => !["glass", "acrylic", "wire"].includes(shelf.kind)).map(shelf => shelfBox(design, shelf));
+        lamps.lampCount.value = shown.length;
+        lamps.room.value.set(w, d, h);
+        shown.forEach((lamp, i) => {
+            const { from, to, aim } = lampLine(design, lamp);
+            const middle = (from[2] + to[2]) / 2, upright = Math.abs(from[2] - to[2]) > 1;
+            const strength = 620 * Math.sqrt((lamp.watts || 20) / 20) * (options.dark ? .8 : 1);
+            lamps.lampFrom.value.set([...from, strength], i * 4);
+            lamps.lampTo.value.set([...to, 0], i * 4);
+            lamps.lampAim.value.set([...aim, 0], i * 4);
+            // An upright lamp can stand past a shelf, so nothing stops it
+            lamps.lampReach.value.set(upright ? [-1, h + 1, 0, 0] : [
+                Math.max(-1, ...solid.filter(box => box.z1 <= middle).map(box => box.z1 - .1)),
+                Math.min(h + 1, ...solid.filter(box => box.z0 >= middle).map(box => box.z0 + .1)), 0, 0], i * 4);
+        });
     }
 
     // One draw call per material and shape also keeps the instance ids available for picking.
@@ -257,12 +324,14 @@ export function open3d(host, design, options = {}) {
         design = next;
         options = settings;
         appearance(next.cabinet);
+        shine(next);
         const groups = new Map(), edges = [], selected = [];
         bounds.makeEmpty();
         for (const part of cabinetParts(next, options.doors === "open")) {
             const matrix = transform(part);
             const [w, d, h] = part.size;
-            const material = part.material === "wood" && Math.max(w, d) > h ? "cross" : part.material;
+            const clear = part.id !== null && options.look === "lifelike" && (part.material === "glass" || part.material === "acrylic");
+            const material = clear ? "shelf" : part.material === "wood" && Math.max(w, d) > h ? "cross" : part.material;
             const name = material + "/" + (part.shape ?? "box");
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push({ id: part.id, matrix });
