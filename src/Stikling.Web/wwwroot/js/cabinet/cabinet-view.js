@@ -12,7 +12,7 @@ import {
     lampOf, lampOnEachShelf, lampsInCorners, levels, moveShelf, plantRoom, putFan, putLamp, resize, resizeInside, setLampLength, shelfRange,
     shelfSuits, spotOf, spreadShelves
 } from "./planner.js";
-import { fromLink, keep, kept, toLink } from "./share.js";
+import { fromLink, keep, kept, placeOf, toLink } from "./share.js";
 import { drawFront } from "./view-front.js";
 
 const INCH = 2.54;
@@ -305,7 +305,7 @@ export function mount(root, unit = null) {
 
     // The boxes in the first tab are on the page all the time, so what someone is typing isn't touched
     function fields() {
-        const { cabinet, name } = design(), set = (part, value) => { if (document.activeElement !== $(part)) $(part).value = value; };
+        const { cabinet, name } = design(), set = (part, value) => { if (document.activeElement !== $(part) || $(part).matches("select")) $(part).value = value; };
         set("which", models.cabinets.has(cabinet.model) ? cabinet.model : "");
         for (const [side, part] of [["w", "W"], ["d", "D"], ["h", "H"]]) {
             set(`outside${part}`, shown(cabinet.outside[side]));
@@ -361,7 +361,8 @@ export function mount(root, unit = null) {
 
     // name joins changes in a row to one step back, like all of a drag
     function change(next, name = null, moving = false) {
-        if (next === design())
+        // A shelf that can't go higher gives a design like the one before, and that is no step to undo
+        if (next === design() || JSON.stringify(next) === JSON.stringify(design()))
             return moving || show();
         touched = true;
         history = record(history, next, name);
@@ -460,12 +461,17 @@ export function mount(root, unit = null) {
     // Everything in the lists. Each control says what it does, and the row it is in says to what.
     const rowOf = target => target.closest("[data-row]")?.dataset.row ?? null;
     const step = () => inches ? INCH / 2 : 1;
+    function takeAway(id) {
+        const name = nameOf(id);
+        change(remove(design(), kindOf(id), id));
+        say(`${text.remove}: ${name}`);
+    }
+
     const acts = {
         open: id => { selected = selected === id ? null : id; show(); },
         remove: id => {
-            const name = nameOf(id), list = root.querySelector(`[data-row="${id}"]`).parentElement;
-            change(remove(design(), kindOf(id), id));
-            say(`${text.remove}: ${name}`);
+            const list = root.querySelector(`[data-row="${id}"]`).parentElement;
+            takeAway(id);
             // The button is gone, so the keyboard goes on from the list
             requestAnimationFrame(() => requestAnimationFrame(() => (list.querySelector("button") ?? $(`panel-${tab}`).querySelector("button"))?.focus({ preventScroll: true })));
         },
@@ -544,7 +550,7 @@ export function mount(root, unit = null) {
     on($("turnRight"), "click", () => model3d?.turn(20));
     on($("openDoors"), "click", () => { doors = !doors; show(); });
     on($("showLight"), "click", () => { lit[look] = !lit[look]; setLook(look); });
-    const back = way => { history = way(history); touched = true; if (selected !== null && kindOf(selected) === null) selected = null; show(); };
+    const back = way => { if (way(history) === history) return; history = way(history); touched = true; if (selected !== null && kindOf(selected) === null) selected = null; show(); };
     on($("undo"), "click", () => back(undo));
     on($("redo"), "click", () => back(redo));
     on(root, "keydown", event => {
@@ -607,8 +613,12 @@ export function mount(root, unit = null) {
             return;
         event.preventDefault();
         event.stopPropagation();
-        if (event.key === "Delete")
-            return change(remove(design(), kindOf(id), id));
+        if (event.key === "Delete") {
+            takeAway(id);
+            // The part is gone, so the keyboard goes on from another one
+            requestAnimationFrame(() => requestAnimationFrame(() => (front.querySelector("[data-id][tabindex]") ?? $("undo")).focus({ preventScroll: true })));
+            return;
+        }
         if (press)
             return pick(id);
         const far = event.shiftKey ? 5 : 1;
@@ -619,28 +629,32 @@ export function mount(root, unit = null) {
 
     // --- The link, and what this browser keeps ---
 
-    let address = "", touched = false, foreign = false;
+    // place is where changes are kept: someone's own cabinet, or their copy of one from a link. openings counts the
+    // cabinets that have been opened, so a slow step for one of them never writes over the next.
+    let address = "", touched = false, place = "own", openings = 0;
     async function remember() {
         // A page nobody has touched keeps its plain address
         if (!touched)
             return;
-        const link = await toLink(design());
-        if (`#${link}` === address)
+        const at = place, opened = openings, link = await toLink(design());
+        if (opened === openings && `#${link}` === address)
+            return;
+        keep(at, link);
+        // Another cabinet can have been opened in the meantime, and then the address is its
+        if (gone || opened !== openings)
             return;
         address = `#${link}`;
-        keepLink(link);
-        if (gone)
-            return;
+        notices();
         window.history.replaceState(window.history.state, "", location.pathname + location.search + address);
         for (const other of document.querySelectorAll(".static-page .language-links a, .static-page .language-suggest a"))
             other.hash = address;
     }
 
-    // Changing a cabinet from a link puts one's own aside instead of writing over it
-    function keepLink(link) {
-        const { own, before } = kept();
-        keep({ own: link, before: foreign ? own : before });
-        foreign = false;
+    // Whichever of the two is open, the other one can be opened
+    function notices() {
+        const { own, copy } = kept();
+        $("foreign").hidden = place === "own" || own === null;
+        $("hasCopy").hidden = place === "copy" || copy === null || own === null;
     }
 
     const note = words => { $("note").textContent = words; clearTimeout(noted); noted = setTimeout(() => $("note").textContent = "", 6000); };
@@ -689,6 +703,8 @@ export function mount(root, unit = null) {
     });
 
     function start(next) {
+        openings++;
+        notices();
         history = startHistory(next);
         selected = null;
         $("newer").hidden = !isNewer(next);
@@ -696,32 +712,42 @@ export function mount(root, unit = null) {
     }
 
     async function open(hash) {
-        const { own } = kept(), linked = await fromLink(hash);
-        if (gone)
+        const saved = remember(), mine = ++openings;
+        await saved;
+        const linked = await fromLink(hash), links = kept();
+        if (gone || mine !== openings)
             return;
         const isLink = /^#(cabinet|plain)=/.test(hash);
         $("badLink").hidden = !isLink || linked !== null;
-        foreign = linked !== null && own !== null && hash !== `#${own}`;
-        $("foreign").hidden = !foreign;
         if (linked !== null) {
             address = hash;
             touched = false;
+            place = placeOf(hash, links);
             start(linked);
-        } else if (own !== null) {
-            const mine = await fromLink(own);
-            if (!gone && mine !== null)
-                start(mine);
-        }
+        } else
+            await openKept(links.last);
     }
-    on($("openOwn"), "click", async () => {
-        const { own, before } = kept(), mine = await fromLink((foreign ? own : before) ?? "");
-        if (mine === null)
+
+    async function openKept(which) {
+        const next = await fromLink(kept()[which] ?? "");
+        if (gone || next === null)
+            return false;
+        place = which;
+        touched = false;
+        start(next);
+        return true;
+    }
+    const swap = which => async () => {
+        await remember();
+        if (!await openKept(which))
             return;
-        $("foreign").hidden = true;
-        foreign = false;
+        // It is the one to open next time too, and the address follows
         touched = true;
-        start(mine);
-    });
+        // The button is gone with its line, so the keyboard goes on from the other one
+        (["openOwn", "openCopy"].map($).find(button => button.offsetParent !== null) ?? root.querySelector(`[data-tab="${tab}"]`)).focus({ preventScroll: true });
+    };
+    on($("openOwn"), "click", swap("own"));
+    on($("openCopy"), "click", swap("copy"));
 
     // --- Start ---
 
@@ -742,7 +768,7 @@ export function mount(root, unit = null) {
     on(window, "hashchange", () => { if (location.hash !== address) void open(location.hash); });
     // Someone who leaves right after a change still finds it again
     on(document, "visibilitychange", () => document.visibilityState === "hidden" && void remember());
-    const themes = new MutationObserver(() => show()), sizes = new ResizeObserver(() => look === "sizes" && show(true));
+    const themes = new MutationObserver(() => show()), sizes = new ResizeObserver(() => look === "sizes" && requestAnimationFrame(() => gone || draw()));
     sizes.observe($("stage"));
     themes.observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme", "data-contrast"] });
 

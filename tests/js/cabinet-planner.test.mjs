@@ -8,7 +8,7 @@ const { readCatalogue } = await import(at("catalogue"));
 const { update } = await import(at("edit"));
 const { check } = await import(at("checks"));
 const { lightField } = await import(at("light"));
-const { fromLink, keep, kept, toLink } = await import(at("share"));
+const { fromLink, keep, kept, placeOf, toLink } = await import(at("share"));
 const { drawFront } = await import(at("view-front"));
 const {
     BACKS, CORNERS, FAN_SPOTS, FINISHES, LAMPS, SHELF_KINDS, addFan, addLamp, addShelf, chooseCabinet, chooseLamp, fanSpot, finishOf, firstDesign,
@@ -205,22 +205,65 @@ test("the letters on the measured drawing are as large as asked", () => {
     assert.ok(large.markup.includes("8") && large.box[2] > small.box[2], "larger letters get more room around the cabinet");
 });
 
+test("a shelf with no room over or under it stays where it is", () => {
+    let design = { ...firstDesign(), shelves: [] };
+    for (let i = 0; i < 12; i++)
+        design = addShelf(design).design;
+    design = resize(design, { h: 30 });
+    for (const { id, z } of design.shelves)
+        for (const to of [z - 5, z + 5]) {
+            const heights = moveShelf(design, id, to).shelves;
+            assert.deepEqual(heights.map(shelf => shelf.id), design.shelves.map(shelf => shelf.id), `${id} to ${to}`);
+        }
+});
+
+test("a link someone wrote by hand gives a cabinet with everything inside it", async () => {
+    const { w, d, h } = firstDesign().cabinet.inside, design = firstDesign();
+    design.shelves[2] = { ...design.shelves[2], z: 390 };
+    design.lights[0] = { ...design.lights[0], x: 390, y: 390, z: 390 };
+    design.fans[0] = { ...design.fans[0], x: 390, y: 390, z: 390 };
+    const read = await fromLink(await toLink(design));
+    assert.ok(read.shelves.every(shelf => shelf.z <= h));
+    for (const thing of [...read.lights, ...read.fans])
+        assert.ok(thing.x <= w && thing.y <= d && thing.z <= h, thing.id);
+});
+
+test("lamps with far too many points don't hold the page up", () => {
+    const { lights } = firstDesign(), huge = { ...lights[0], length: 400, width: 100 };
+    const field = lightField(tidyDesign({ ...firstDesign(), lights: Array.from({ length: 40 }, (_, i) => ({ ...huge, id: `l${i + 1}` })) }));
+    const plain = lightField(tidyDesign({ ...firstDesign(), lights: Array.from({ length: 40 }, (_, i) => ({ ...huge, length: 1, width: 1, id: `l${i + 1}` })) }));
+    const points = ({ sources }) => sources.reduce((sum, source) => sum + source.points.length, 0);
+    assert.ok(points(field) <= points(plain) * 600 / 40);
+});
+
+test("changes to a cabinet from a link never take the place of someone's own", () => {
+    assert.equal(placeOf("#cabinet=a", { own: null }), "own");
+    assert.equal(placeOf("#cabinet=a", { own: "cabinet=a" }), "own");
+    assert.equal(placeOf("#cabinet=b", { own: "cabinet=a" }), "copy");
+});
+
 test("the browser keeps the last cabinet, and goes on when it can't", () => {
     const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage"), set = value => Object.defineProperty(globalThis, "localStorage", { value, configurable: true });
     try {
         const store = new Map();
         set({ getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) });
-        assert.deepEqual(kept(), { own: null, before: null });
-        keep({ own: "cabinet=a", before: null });
-        assert.deepEqual(kept(), { own: "cabinet=a", before: null });
-        for (const bad of ["{", "null", "7", '{"own":{"a":1},"before":3}']) {
+        const none = { own: null, copy: null, last: "own" };
+        assert.deepEqual(kept(), none);
+        keep("own", "cabinet=a");
+        assert.deepEqual(kept(), { own: "cabinet=a", copy: null, last: "own" });
+        keep("copy", "cabinet=b");
+        keep("copy", "cabinet=c");
+        assert.deepEqual(kept(), { own: "cabinet=a", copy: "cabinet=c", last: "copy" });
+        keep("own", "cabinet=d");
+        assert.deepEqual(kept(), { own: "cabinet=d", copy: "cabinet=c", last: "own" });
+        for (const bad of ["{", "null", "7", '{"own":{"a":1},"copy":3,"last":"copy"}']) {
             store.set("stikling-cabinet", bad);
-            assert.deepEqual(kept(), { own: null, before: null }, bad);
+            assert.deepEqual(kept(), none, bad);
         }
         const refuse = () => { throw new Error("Not allowed"); };
         set({ getItem: refuse, setItem: refuse });
-        keep({ own: "cabinet=a", before: null });
-        assert.deepEqual(kept(), { own: null, before: null });
+        keep("own", "cabinet=a");
+        assert.deepEqual(kept(), none);
     } finally {
         if (had)
             Object.defineProperty(globalThis, "localStorage", had);

@@ -274,7 +274,8 @@ export function shelfRange(design, id) {
     const at = design.shelves.findIndex(shelf => shelf.id === id), shelf = design.shelves[at];
     const under = design.shelves[at - 1]?.z ?? 0, over = design.shelves[at + 1];
     const low = Math.ceil(under + shelf.thick + 1), high = Math.floor((over ? over.z - over.thick : design.cabinet.inside.h) - 1);
-    return [low, Math.max(low, high)];
+    // Between two shelves this close it stays where it is
+    return low <= high ? [low, high] : [shelf.z, shelf.z];
 }
 
 export const moveShelf = (design, id, z) => {

@@ -14,6 +14,8 @@ import { outputOf, shelfKind, sideOf } from "./catalogue.js";
 const UP = [0, 0, 1];
 // Points on a lamp are this far apart. A leaf closer than NEAR gets the light it would at that distance.
 const APART = 2;
+// A design with more points than this on its lamps, which is far more lamps than a cabinet has, gets them further apart
+const MOST_POINTS = 600;
 const NEAR = 2;
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -32,13 +34,15 @@ export function spread(beam) {
     return cos => cos > 0 ? strength * cos ** power : 0;
 }
 
+const pointsAlong = (length, apart) => Math.max(1, Math.ceil(length / apart));
+const pointsAcross = (width, apart) => Math.max(1, Math.round(width / (2 * apart)));
+
 // The points of one lamp, spread over its length and its width
 function pointsOf(line, width, apart) {
     const along = [0, 1, 2].map(i => line.to[i] - line.from[i]);
     const length = Math.hypot(...along);
     const side = unit(cross(along, line.aim), [0, 0, 0]);
-    const across = Math.max(1, Math.round(width / (2 * apart)));
-    const many = Math.max(1, Math.ceil(length / apart));
+    const across = pointsAcross(width, apart), many = pointsAlong(length, apart);
     const points = [];
     for (let a = 0; a < many; a++) {
         for (let b = 0; b < across; b++) {
@@ -61,6 +65,8 @@ export function lightField(design, { apart = APART } = {}) {
     const sources = [];
     const unknown = [];
     let guess = false;
+    while (design.lights.length < MOST_POINTS && design.lights.reduce((sum, { length, width }) => sum + pointsAlong(length, apart) * pointsAcross(width, apart), 0) > MOST_POINTS)
+        apart *= 1.25;
     const mirrors = [
         { side: "left", axis: 0, at: 0 }, { side: "right", axis: 0, at: w },
         { side: "front", axis: 1, at: 0 }, { side: "back", axis: 1, at: d },

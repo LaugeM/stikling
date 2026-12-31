@@ -692,6 +692,14 @@
     <value>Open my own</value>
     <comment>Button beside the line about a cabinet from a link.</comment>
   </data>
+  <data name="HasCopy" xml:space="preserve">
+    <value>You have also changed a cabinet from a link.</value>
+    <comment>Shown over someone's own cabinet when they have changed one from a link too.</comment>
+  </data>
+  <data name="OpenCopy" xml:space="preserve">
+    <value>Open it</value>
+    <comment>Button beside the line that you have also changed a cabinet from a link.</comment>
+  </data>
   <data name="Newer" xml:space="preserve">
     <value>This cabinet was drawn in a newer version of Stikling, so some of it may be missing here.</value>
     <comment>Shown when a link holds something this version doesn't know.</comment>

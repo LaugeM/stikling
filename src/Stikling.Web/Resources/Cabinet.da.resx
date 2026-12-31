@@ -522,6 +522,12 @@
   <data name="OpenOwn" xml:space="preserve">
     <value>Åbn mit eget</value>
   </data>
+  <data name="HasCopy" xml:space="preserve">
+    <value>Du har også ændret et skab fra et link.</value>
+  </data>
+  <data name="OpenCopy" xml:space="preserve">
+    <value>Åbn det</value>
+  </data>
   <data name="Newer" xml:space="preserve">
     <value>Skabet er tegnet i en nyere version af Stikling, så noget af det mangler måske her.</value>
   </data>

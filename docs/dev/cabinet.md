@@ -38,7 +38,7 @@ While something moves, the light is worked out in fewer points and the lists wai
 
 The design is packed into what comes after `#`, which browsers don't send to the site. The address changes once someone has changed something. A link can come from anyone, so it is limited in size, also after it is unpacked, and goes through `tidyDesign`.
 
-The last cabinet is kept as a link in localStorage under `stikling-cabinet`, for the browser and not for a collection. It isn't in backups and isn't synced. `own` is the last cabinet the person changed. When they change a cabinet they opened from someone else's link, their own moves to `before`, so it can still be opened.
+The last cabinet is kept as a link in localStorage under `stikling-cabinet`, for the browser and not for a collection. It isn't in backups and isn't synced. `own` is their own cabinet. When they change one from someone else's link, their changes are kept in `copy` instead, so their own is never replaced. `last` says which of the two they changed last, which is the one the page opens with, and a line on the page opens the other. A change to a cabinet from another link replaces the copy.
 
 ### The plain page
 
