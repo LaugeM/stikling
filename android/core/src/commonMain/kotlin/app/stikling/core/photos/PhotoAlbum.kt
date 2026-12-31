@@ -26,7 +26,8 @@ data class Crop(val x: Double = .5, val y: Double = .5, val zoom: Double = 1.0) 
     /** A drag is a fraction of the scaled photo, including the part outside the preview, as in frame.js. */
     fun moved(boxWidth: Int, boxHeight: Int, aspect: Double?, dx: Double = 0.0, dy: Double = 0.0): Crop {
         if (boxWidth <= 0 || boxHeight <= 0) return this
-        val ratio = aspect ?: (4.0 / 3)
+        // Keep the chosen centre until the photo loads. Guessing its shape can shift a saved frame.
+        val ratio = aspect ?: return this
         val width = zoom * maxOf(boxWidth.toDouble(), boxHeight * ratio)
         val height = zoom * maxOf(boxHeight.toDouble(), boxWidth / ratio)
         fun centre(value: Double, delta: Double, side: Int, pixels: Double): Double {

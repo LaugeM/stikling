@@ -16,6 +16,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.ExifInterface
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -385,6 +387,11 @@ class AddPhotosScreenTest {
             .config[SemanticsProperties.ProgressBarRangeInfo].current
         assertEquals(saved.y.toFloat(), position("Vertical position"), .001f)
         assertEquals(2f, position("Zoom"), .001f)
+        waitForHeading("Camera portrait")
+        // The upward drag brings the blue lower half into the top third of the reopened preview.
+        val preview = compose.onNodeWithContentDescription("Camera portrait").captureToImage().asAndroidBitmap()
+        val pixel = preview.getPixel(preview.width / 2, preview.height / 3)
+        assertTrue(Color.blue(pixel) > 200 && Color.red(pixel) < 60)
         assertArrayEquals(full, bytes(PhotoSize.Full))
         assertArrayEquals(thumb, bytes(PhotoSize.Thumbnail))
     }
