@@ -169,7 +169,7 @@ internal fun PhotoViewer(
                         ComparePhotos(row, id, photos, name, text)
                     }
                     Tool.Frame -> if (info != null) tools.SaveableStateProvider(tool.name) {
-                        FramePhoto(picture, name, photos, info.frame, !busy && info.canChange, confirm) {
+                        FramePhoto(picture, name, photos, info.frame, info.aspect, !busy && info.canChange, confirm) {
                             save(PhotoAction.Frame(it))
                         }
                     }

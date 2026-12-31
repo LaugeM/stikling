@@ -17,9 +17,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.photos.*
@@ -37,28 +39,40 @@ private fun Position(label: Int, value: Double, range: ClosedFloatingPointRange<
 
 @Composable
 internal fun ColumnScope.FramePhoto(
-    photo: PlantPicture, name: String, photos: PagePhotos, initial: Crop, enabled: Boolean, confirm: Int, save: (Crop) -> Unit,
+    photo: PlantPicture, name: String, photos: PagePhotos, initial: Crop, aspect: Double?,
+    enabled: Boolean, confirm: Int, save: (Crop) -> Unit,
 ) {
     var x by rememberSaveable { mutableDoubleStateOf(initial.x) }
     var y by rememberSaveable { mutableDoubleStateOf(initial.y) }
     var zoom by rememberSaveable { mutableDoubleStateOf(initial.zoom) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    var decodedAspect by remember(photo.id) { mutableStateOf<Double?>(null) }
+    val ratio = aspect ?: decodedAspect
+    fun move(next: Crop, pan: Offset = Offset.Zero) {
+        val frame = next.moved(box.width, box.height, ratio, pan.x.toDouble(), pan.y.toDouble())
+        x = frame.x
+        y = frame.y
+        zoom = frame.zoom
+    }
+    LaunchedEffect(box, ratio) {
+        if (ratio != null) move(Crop(x, y, zoom))
+    }
     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-        photos.Show(photo.copy(crop = Crop(x, y, zoom)), name, Modifier.aspectRatio(1.5f).pointerInput(photo.id) {
-            detectTransformGestures { _, pan, scale, _ ->
-                zoom = (zoom * scale).coerceIn(1.0, 4.0)
-                x = (x - pan.x / (size.width * zoom)).coerceIn(0.0, 1.0)
-                y = (y - pan.y / (size.height * zoom)).coerceIn(0.0, 1.0)
-            }
-        }, large = true)
+        photos.Show(photo.copy(crop = Crop(x, y, zoom)), name, Modifier.aspectRatio(1.5f)
+            .onSizeChanged { box = it }.pointerInput(photo.id, ratio) {
+                detectTransformGestures { _, pan, scale, _ ->
+                    move(Crop(x, y, (zoom * scale).coerceIn(1.0, 4.0)), pan)
+                }
+            }, large = true, onAspect = { decodedAspect = it })
     }
     Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp)) {
         FlowRow {
             Button({ save(Crop.from(x, y, zoom)) }, enabled = enabled) { Text(stringResource(confirm)) }
             ViewerButton(R.string.viewer_centre) { x = .5; y = .5; zoom = 1.0 }
         }
-        Position(R.string.viewer_zoom, zoom, 1f..4f) { zoom = it }
-        Position(R.string.viewer_horizontal, x) { x = it }
-        Position(R.string.viewer_vertical, y) { y = it }
+        Position(R.string.viewer_zoom, zoom, 1f..4f) { move(Crop(x, y, it)) }
+        Position(R.string.viewer_horizontal, x) { move(Crop(it, y, zoom)) }
+        Position(R.string.viewer_vertical, y) { move(Crop(x, it, zoom)) }
     }
 }
 

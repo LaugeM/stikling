@@ -49,6 +49,7 @@ internal fun LocalPhoto(
     /** Shown in place of the default icon while there is no image. */
     instead: (@Composable () -> Unit)? = null,
     fitted: (@Composable BoxScope.() -> Unit)? = null,
+    onAspect: ((Double) -> Unit)? = null,
     /** Drawn on top of the image once it is there. */
     over: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -103,6 +104,7 @@ internal fun LocalPhoto(
             val background = if (behind) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
             Box(Modifier.background(background), contentAlignment = Alignment.Center) {
                 if (photo != null) {
+                    if (onAspect != null) androidx.compose.runtime.SideEffect { onAspect(photo.width.toDouble() / photo.height) }
                     val named = if (inRow) null else stringResource(R.string.plants_photo, name)
                     val frame = picture?.crop.takeIf { crop }
                     val label = picture?.description ?: named

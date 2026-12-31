@@ -292,6 +292,36 @@ class PhotoAlbumTest {
         assertEquals(0, store.commits)
     }
 
+    @Test fun draggingUsesTheUprightPhotoAndStopsAtItsEdges() = runTest {
+        val album = Store(plant, photo(2, ""","width":400,"height":800""")).album()
+        val aspect = album.details(id(2)).aspect
+        assertEquals(.5, aspect)
+        // The portrait fills the 300 by 200 preview at 300 by 600.
+        val opened = Crop(x = 0.0).moved(300, 200, aspect)
+        assertEquals(Crop(), opened)
+        assertEquals(.5, opened.copy(zoom = 2.0).moved(300, 200, aspect).x)
+        val loading = Crop(y = .2, zoom = 2.0)
+        assertEquals(loading, loading.moved(300, 200, null).moved(300, 200, aspect))
+        val bottom = Crop().moved(300, 200, aspect, dx = 100.0, dy = -900.0)
+        assertEquals(.5, bottom.x)
+        assertEquals(5.0 / 6, bottom.y, 1e-9)
+        assertEquals(.8, bottom.moved(300, 200, aspect, dy = 20.0).y, 1e-9)
+        val wide = Crop(zoom = 2.0).moved(300, 200, 3.0, dx = 120.0, dy = 400.0)
+        assertEquals(Crop(.4, .25, 2.0), wide)
+        assertEquals(Crop(.4, .5), wide.copy(zoom = 1.0).moved(300, 200, 3.0))
+    }
+
+    @Test fun aViewerCannotSaveAFrame() = runTest {
+        val store = Store(plant, photo(2))
+        val album = store.album(CollectionRole.Viewer)
+        val details = album.details(id(2))
+        assertFalse(details.canChange)
+        assertFailsWith<IllegalArgumentException> {
+            album.change(PhotoAction.Frame(Crop(zoom = 2.0)), details.frame.toString())
+        }
+        assertEquals(0, store.commits)
+    }
+
     @Test fun followsWebViewerExamples() = runTest {
         for (case in photoCases("photo-viewer")) {
             val input = case.obj("input")

@@ -12,6 +12,22 @@ import androidx.compose.runtime.setValue
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.jsonPrimitive
 import android.app.Activity
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.media.ExifInterface
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import app.stikling.core.photos.photoCrop
+import app.stikling.core.plants.PlantPicture
+import app.stikling.plants.DiaryText
+import app.stikling.plants.PagePhotos
+import app.stikling.plants.PhotoViewer
+import org.junit.Assert.assertArrayEquals
 import android.content.Intent
 import android.net.Uri
 import android.os.Looper
@@ -300,6 +316,84 @@ class AddPhotosScreenTest {
         val photo = all("photos").single()
         assertEquals("\"${id(1)}\"", photo.data["subjectId"].toString())
         assertNotNull(runBlocking { app.media.photo(MainSpaces.collection, photo.key.id, PhotoSize.Full) })
+    }
+
+    @Test
+    fun aRotatedCameraPhotoKeepsItsFrameWhenReopenedWithoutChangingEitherImage() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val space = MainSpaces.collection
+        takePhoto(PhotoTarget(space, SubjectType.Plant, id(1)))
+        scenario.onActivity {
+            val camera = shadowOf(it).nextStartedActivityForResult
+            val jpeg = TestPhotos.jpeg(800, 400, mapOf(ExifInterface.TAG_ORIENTATION to "6"))
+            File(app.filesDir, "photo-camera").listFiles()!!.single().writeBytes(jpeg)
+            it.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null)
+        }
+        waitUntil { app.photos.state.value.button?.added == 1 }
+        val photo = all("photos").single()
+        fun bytes(size: PhotoSize) = runBlocking { checkNotNull(app.media.photo(space, photo.key.id, size)) }
+        val full = bytes(PhotoSize.Full)
+        val thumb = bytes(PhotoSize.Thumbnail)
+        for (data in listOf(full, thumb)) {
+            val image = BitmapFactory.decodeByteArray(data, 0, data.size)
+            assertEquals(image.width * 2, image.height)
+            assertTrue(Color.red(image.getPixel(image.width / 2, image.height / 4)) > 200)
+            assertTrue(Color.blue(image.getPixel(image.width / 2, image.height * 3 / 4)) > 200)
+        }
+
+        val picture = PlantPicture(photo.key.id, null, "Camera portrait")
+        val photos = PagePhotos(app.media, space) { false }
+        val owner = all("plants").single().key
+        val restart = Restart(compose)
+        restart.show {
+            PhotoViewer(listOf(picture), picture.id, "Fern", DiaryText(app.resources, "en"), photos, owner = owner) {}
+        }
+        fun openFrame() {
+            waitFor("Frame photo")
+            compose.onNodeWithText("Frame photo").performScrollTo().performClick()
+            waitFor("Centre and reset")
+        }
+        openFrame()
+        waitForHeading("Camera portrait")
+        compose.onNodeWithContentDescription("Camera portrait").performTouchInput {
+            val radius = Offset(width * .12f, 0f)
+            down(0, center - radius)
+            down(1, center + radius)
+            for (step in 1..10) {
+                val spread = radius * (1f + step / 10f)
+                updatePointerTo(0, center - spread)
+                updatePointerTo(1, center + spread)
+                move()
+            }
+            up(1)
+            up(0)
+        }
+        assertTrue(compose.onNodeWithContentDescription("Zoom").fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo].current > 1f)
+        compose.onNodeWithContentDescription("Zoom").performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        waitForHeading("Camera portrait")
+        compose.onNodeWithContentDescription("Camera portrait").performTouchInput {
+            swipe(Offset(center.x, height * .75f), Offset(center.x, height * .25f))
+        }
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("Frame photo")
+        val saved = checkNotNull(all("photos").single().data.photoCrop())
+        assertEquals(2.0, saved.zoom, .001)
+        // The upright image at 2x is six preview heights tall. Allow for touch slop at the start.
+        assertEquals(.5 + .5 / 6, saved.y, .025)
+        restart.now()
+        openFrame()
+        fun position(label: String) = compose.onNodeWithContentDescription(label).fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo].current
+        assertEquals(saved.y.toFloat(), position("Vertical position"), .001f)
+        assertEquals(2f, position("Zoom"), .001f)
+        waitForHeading("Camera portrait")
+        // The upward drag brings the blue lower half into the top third of the reopened preview.
+        val preview = compose.onNodeWithContentDescription("Camera portrait").captureToImage().asAndroidBitmap()
+        val pixel = preview.getPixel(preview.width / 2, preview.height / 3)
+        assertTrue(Color.blue(pixel) > 200 && Color.red(pixel) < 60)
+        assertArrayEquals(full, bytes(PhotoSize.Full))
+        assertArrayEquals(thumb, bytes(PhotoSize.Thumbnail))
     }
 
     /** Takes a photo without camera access. Gives the number the answer to Android's question about it needs. */

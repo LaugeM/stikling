@@ -23,6 +23,20 @@ data class Crop(val x: Double = .5, val y: Double = .5, val zoom: Double = 1.0) 
         }
     }
 
+    /** A drag is a fraction of the scaled photo, including the part outside the preview, as in frame.js. */
+    fun moved(boxWidth: Int, boxHeight: Int, aspect: Double?, dx: Double = 0.0, dy: Double = 0.0): Crop {
+        if (boxWidth <= 0 || boxHeight <= 0) return this
+        // Keep the chosen centre until the photo loads. Guessing its shape can shift a saved frame.
+        val ratio = aspect ?: return this
+        val width = zoom * maxOf(boxWidth.toDouble(), boxHeight * ratio)
+        val height = zoom * maxOf(boxHeight.toDouble(), boxWidth / ratio)
+        fun centre(value: Double, delta: Double, side: Int, pixels: Double): Double {
+            val edge = side / (2 * pixels)
+            return (value - delta / pixels).coerceIn(edge, 1 - edge)
+        }
+        return Crop(centre(x, dx, boxWidth, width), centre(y, dy, boxHeight, height), zoom)
+    }
+
     internal fun stored(old: JsonElement?): JsonElement {
         val extra = (old as? JsonObject).orEmpty().filterKeys { key ->
             listOf("x", "y", "zoom").none { key.isWebField(it) }
@@ -85,6 +99,7 @@ fun MarkPoints.arrowHead(width: Double, height: Double, maxHead: Double): ArrowH
 data class PhotoDetails(
     val version: String, val cover: String?, val canChange: Boolean, val canRemove: Boolean,
     val reference: Boolean, val description: String?, val frame: Crop, val marks: List<PhotoMark>,
+    val aspect: Double?,
 )
 
 sealed interface PhotoAction {
@@ -139,9 +154,12 @@ class PhotoAlbum(
         val visibleMarks = marks(id).mapNotNull { raw ->
             mark(raw)?.let { timestamp(raw.data.webField("createdAt").string, zone) to it }
         }.sortedBy { it.first }.map { it.second }
+        val width = row.data.number("width")
+        val height = row.data.number("height")
+        val aspect = if (width != null && height != null && width > 0 && height > 0) width / height else null
         return PhotoDetails(row.data.text("updatedAt").orEmpty(), store.find(owner)?.data?.idAt("coverPhotoId"),
             change, change && row.data.idAt("receivedHistoryId") == null, row.data.bool("isReference") == true,
-            row.data.text("description"), row.data.photoCrop() ?: Crop(), visibleMarks)
+            row.data.text("description"), row.data.photoCrop() ?: Crop(), visibleMarks, aspect?.takeIf { it.isFinite() && it > 0 })
     }
 
     /** Read again under the same lock as a pull. Only the metadata and dependent history lines change. */
