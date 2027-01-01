@@ -205,6 +205,7 @@ private fun NamePage(
                 entry.family?.let { family ->
                     FactRow(stringResource(R.string.dictionary_fact_family)) { FactLink(family) { links.page(DictionaryPage.Family(family)) } }
                 }
+                if (entry.names != null) app.stikling.guides.GenusGuideFact(entry.genus, entry.family)
                 FactRow(stringResource(R.string.dictionary_fact_group)) { FactLink(text.group(entry.group)) { links.page(DictionaryPage.Group(entry.group)) } }
                 if (entry.names != null) {
                     FactRow(stringResource(R.string.dictionary_fact_species)) { Body(text.number(all.size)) }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_guide_species">About the species</string>
+    <string name="group_guide_read_more">Read more</string>
+    <string name="group_guide_aroids">Guide to aroids</string>
+    <string name="group_guide_begonias">Guide to begonias</string>
+    <string name="group_guide_bromeliads">Guide to bromeliads and air plants</string>
+    <string name="group_guide_succulents">Guide to cacti and succulents</string>
+    <string name="group_guide_carnivorous">Guide to carnivorous plants</string>
+    <string name="group_guide_ferns">Guide to ferns</string>
+    <string name="group_guide_hoyas">Guide to hoyas</string>
+    <string name="group_guide_orchids">Guide to orchids</string>
+    <string name="group_guide_prayer">Guide to prayer plants</string>
+    <string name="group_guide_back_to">Back to %1$s</string>
+    <string name="group_guide_fact">Guide</string>
+</resources>
