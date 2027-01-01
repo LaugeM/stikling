@@ -253,7 +253,7 @@
     <comment>Answer to "How do I move to a new phone?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MoveNewPhoneA5" xml:space="preserve">
-    <value>If you already have a collection here, Stikling first makes a copy with a name starting with stikling-before-restore. Stikling checks each file before sending it to the browser. It also reads back each file it saves in your folder. Check your downloads for any files sent there, including when Stikling couldn't save to the folder. If the copy is incomplete, nothing is restored. Try again or choose &lt;em&gt;Restore without saving first&lt;/em&gt;. If an item the restore would replace changes in the meantime, Stikling stops so you can try again. Restoring the copy can bring back deleted items, but it can't undo newer edits.</value>
+    <value>If you already have a collection here, Stikling first makes a copy with a name starting with stikling-before-restore. Stikling checks each file before sending it to the browser. It reads back only the files it saves in your folder. Check your downloads yourself, including when Stikling couldn't save to the folder. If the copy is incomplete, nothing is restored. Try again or choose &lt;em&gt;Restore without saving first&lt;/em&gt;. If an item the restore would replace changes in the meantime, Stikling stops so you can try again. Restoring the copy can bring back deleted items, but it can't undo newer edits.</value>
     <comment>Answer to "How do I move to a new phone?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="UseOnTwoDevicesQ" xml:space="preserve">

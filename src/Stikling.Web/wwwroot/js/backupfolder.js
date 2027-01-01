@@ -89,8 +89,8 @@ export async function requestPermission() {
 export async function write(fileName, bytes) {
     // All collections share the folder. If another tab is choosing a name or
     // writing it, take the usual download path instead of risking an overwrite.
-    if (!navigator.locks?.request) return null;
     try {
+        if (!navigator.locks?.request) return null;
         return await navigator.locks.request("stikling-backup-folder", { ifAvailable: true }, async lock => {
             if (!lock) return null;
             const folder = await handle();

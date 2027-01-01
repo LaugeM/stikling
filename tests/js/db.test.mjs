@@ -779,7 +779,7 @@ test("an unreadable queue time cannot expire an upload and free its bytes", asyn
     assert.equal(await db.hasFileBlob("file"), true);
 });
 
-test("an upload listed before the time was kept gets it, and queueing again keeps it", async () => {
+test("a legacy upload gets a time and relisting the whole collection keeps its orphan timeout", async () => {
     const fake = install();
     const db = await importFresh(DB, "unstamped");
 
@@ -788,7 +788,8 @@ test("an upload listed before the time was kept gets it, and queueing again keep
     const stamped = fake.storeData("stikling", "photoUploads").get("old").queuedAt;
     assert.equal(typeof stamped, "number");
 
-    await db.putPhotoImages("old", new Blob(["full"]), null);
+    await db.putPhotoImages("old", new Blob(["full"]), null, false);
+    await db.queueAll(["photos"]);
     assert.equal(fake.storeData("stikling", "photoUploads").get("old").queuedAt, stamped);
 });
 
@@ -1962,4 +1963,22 @@ test("the safety copy plans with the actual blob sizes and releases its lock if 
     const retry = await db.restoreSnapshot(["photos", "files"], null, true);
     assert.deepEqual(retry.mediaSizes(), { "photoBlobs/p": 4, "photoBlobs/p:thumb": 5, "fileBlobs/f": 7 });
     await retry.release();
+});
+
+test("a new image or file queued during upload survives the old acknowledgement in the same millisecond", async t => {
+    install();
+    t.mock.method(Date, "now", () => 12345);
+    const db = await importFresh(DB, "upload-again");
+    await db.put("photos", { id: "p" });
+    await db.put("files", { id: "f" });
+    await db.putPhotoImages("p", null, new Blob(["small"]));
+    await db.putFileBytes("f", new Blob(["first"]));
+    const photos = await db.getPhotoUploads(null, 10);
+    const files = await db.getFileUploads(null, 10);
+    await db.putPhotoImages("p", new Blob(["full"]), null);
+    await db.putFileBytes("f", new Blob(["second"]));
+    await db.removePhotoUploads(photos);
+    await db.removeFileUploads(files);
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["p"]);
+    assert.deepEqual(await db.getFileUploads(null, 10), ["f"]);
 });

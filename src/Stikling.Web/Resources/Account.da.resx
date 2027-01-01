@@ -448,10 +448,10 @@
     <value>En del af sikkerhedskopien er for stor til at blive gendannet. Intet blev gendannet. Du kan vælge Gendan uden at gemme først.</value>
   </data>
   <data name="BackupFilesBack_One" xml:space="preserve">
-    <value>{0} vedhæftet fil der manglede, er gendannet.</value>
+    <value>Stikling har gendannet {0} vedhæftet fil.</value>
   </data>
   <data name="BackupFilesBack_Other" xml:space="preserve">
-    <value>{0} vedhæftede filer der manglede, er gendannet.</value>
+    <value>Stikling har gendannet {0} vedhæftede filer.</value>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
     <value>Noget blev ændret mens Stikling gjorde klar til at gendanne det. Intet blev gendannet. Prøv igen.</value>

@@ -491,19 +491,23 @@ export const sessionLock = "stikling-session";
 export async function restoreSnapshot(kinds, collectionId = null, saveFirst = false) {
     const name = collectionId ? MAIN_DB + "-" + collectionId : MAIN_DB;
     if (openDatabaseName() !== name || onlyLooking()) throw new Error("RestoreSourceChanged");
-    if (!navigator.locks?.request) throw new Error("RestoreLocksUnavailable");
     const connection = openDb();
     const db = await connection;
     let release;
     const held = new Promise(done => { release = done; });
     let finished;
-    await new Promise((resolve, reject) => {
-        finished = navigator.locks.request(sessionLock, { ifAvailable: true }, lock => {
-            if (!lock) return reject(new Error("RestoreBusy"));
-            resolve();
-            return held;
-        }).catch(() => reject(new Error("RestoreLocksUnavailable")));
-    });
+    let acquired;
+    try {
+        acquired = await new Promise((resolve, reject) => {
+            finished = navigator.locks.request(sessionLock, { ifAvailable: true }, lock => {
+                resolve(!!lock);
+                if (lock) return held;
+            }).catch(reject);
+        });
+    } catch {
+        throw new Error("RestoreLocksUnavailable");
+    }
+    if (!acquired) throw new Error("RestoreBusy");
 
     const isCurrent = () => !!release && connection === dbPromise && name === openName && !onlyLooking();
     const close = () => {
@@ -604,7 +608,7 @@ async function commitRestore(db, rows, changes, photos, files, media) {
                     const id = photos[photo++];
                     restoreBlob("photoBlobs", id, id, "full", full => {
                         restoreBlob("photoBlobs", id, id + ":thumb", "thumbnail", thumb => {
-                            if (full || thumb) addUpload(tx, "photoUploads", id, true);
+                            if (full || thumb) addUpload(tx, "photoUploads", id);
                             if (full === "added" || thumb === "added") restored.photos++;
                             next();
                         });
@@ -612,7 +616,7 @@ async function commitRestore(db, rows, changes, photos, files, media) {
                 } else if (file < files.length) {
                     const id = files[file++];
                     restoreBlob("fileBlobs", id, id, "file", result => {
-                        if (result) addUpload(tx, "fileUploads", id, true);
+                        if (result) addUpload(tx, "fileUploads", id);
                         if (result === "added") restored.files++;
                         next();
                     });
@@ -662,14 +666,15 @@ export async function getPhotoBlobKeys() {
     return new Set(await run("photoBlobs", "readonly", store => store.getAllKeys()));
 }
 
-// Relisting the whole collection keeps the original orphan timeout. A restore
-// needs a fresh stamp even when it reuses bytes already waiting for upload.
-function addUpload(tx, storeName, id, renewed = false) {
+// New media and restores get a fresh stamp even within the same millisecond.
+// Relisting the whole collection keeps the original orphan timeout.
+function addUpload(tx, storeName, id, relisting = false) {
     const store = tx.objectStore(storeName);
     const request = store.get(id);
     request.onsuccess = () => {
         const previous = request.result?.queuedAt;
-        const queuedAt = renewed && Number.isFinite(previous) ? Math.max(Date.now(), previous + 1) : previous ?? Date.now();
+        if (relisting && Number.isFinite(previous)) return;
+        const queuedAt = Number.isFinite(previous) ? Math.max(Date.now(), previous + 1) : Date.now();
         store.put({ id, queuedAt });
     };
 }
@@ -1458,7 +1463,7 @@ function queuePhotos(tx) {
     keys.onsuccess = () => {
         // A photo from another device, or from a small backup, may only have its thumbnail here
         const ids = new Set(keys.result.map(key => String(key).replace(/:thumb$/, "")));
-        for (const id of ids) addUpload(tx, "photoUploads", id);
+        for (const id of ids) addUpload(tx, "photoUploads", id, true);
     };
 
     const photos = tx.objectStore("photos").getAll();
@@ -1472,7 +1477,7 @@ function queuePhotos(tx) {
 function queueFiles(tx) {
     const keys = tx.objectStore("fileBlobs").getAllKeys();
     keys.onsuccess = () => {
-        for (const key of keys.result) addUpload(tx, "fileUploads", key);
+        for (const key of keys.result) addUpload(tx, "fileUploads", key, true);
     };
 }
 

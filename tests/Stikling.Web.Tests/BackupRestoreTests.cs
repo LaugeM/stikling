@@ -376,6 +376,11 @@ public class BackupRestoreTests
             Assert.Contains("My plants", message);
             Assert.Contains("downloads", message);
         }
+
+        // Ordinary backups still keep one plant together for its readable page.
+        var ordinary = await BackupOn(device).ExportAsync();
+        Assert.Equal(1, ordinary.Parts);
+        Assert.Equal(0, ordinary.MissingPhotos);
     }
 
     private sealed class OversizedPart : MemoryStream

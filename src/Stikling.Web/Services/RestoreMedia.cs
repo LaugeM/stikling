@@ -10,8 +10,8 @@ public sealed class RestoreMedia(ZipArchive zip)
 {
     public sealed record Entry(byte[] Bytes, string ContentType);
 
-    internal const long PhotoMaxBytes = 32L * 1024 * 1024;
-    internal const long FileMaxBytes = FileRules.MaxFileBytes + 1024L * 1024;
+    private const long PhotoMaxBytes = 32L * 1024 * 1024;
+    private const long FileMaxBytes = FileRules.MaxFileBytes + 1024L * 1024;
 
     private ZipArchiveEntry? Find(Guid id, string size)
     {

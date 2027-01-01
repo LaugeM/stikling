@@ -15,7 +15,7 @@ namespace Stikling.Web.Services;
 /// <param name="Files">Attachments whose bytes were missing here.</param>
 public sealed record ImportSummary(int Added, int Updated, int BroughtBack, int Kept, int Photos, int Files)
 {
-    /// <summary>True when any records changed. Photos alone can come back without one.</summary>
+    /// <summary>True when any records changed. Media alone can come back without one.</summary>
     public bool ChangedRecords => Added > 0 || Updated > 0 || BroughtBack > 0;
 }
 
@@ -102,8 +102,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var plan = safetyCopy is { } copy
             ? SafetyParts(data, await copy.Snapshot.MediaSizesAsync())
             : small
-            ? BackupParts.Plan(data, places, SmallPartBytes, _ => SmallPhotoBytes, culture)
-            : BackupParts.Plan(data, places, culture: culture);
+                ? BackupParts.Plan(data, places, SmallPartBytes, _ => SmallPhotoBytes, culture)
+                : BackupParts.Plan(data, places, culture: culture);
         var covers = options.Readable ? await ThumbnailUrisAsync(ReadableIndex.CoverPhotoIds(data).Values) : new Dictionary<Guid, string>();
         var today = time.Today();
         var missingPhotos = 0;
@@ -232,8 +232,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     }
 
     // A safety copy has no readable pages to keep together. Split even a single
-    // plant across ZIPs, using the sizes on this device. Allow the full restore
-    // limit for each missing image or file that may still come from the server.
+    // plant across ZIPs, using the sizes on this device. For missing media,
+    // reserve the most the server accepts in case it can be fetched.
     private static BackupPlan SafetyParts(BackupData data, Dictionary<string, long> sizes)
     {
         var parts = new List<BackupPart>();
@@ -259,13 +259,13 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
 
         foreach (var photo in data.Photos.Where(p => !p.IsDeleted))
         {
-            Reserve(sizes.GetValueOrDefault($"photoBlobs/{photo.Id}", RestoreMedia.PhotoMaxBytes)
-                + sizes.GetValueOrDefault($"photoBlobs/{photo.Id}:thumb", RestoreMedia.PhotoMaxBytes));
+            Reserve(sizes.GetValueOrDefault($"photoBlobs/{photo.Id}", PhotoRules.MaxImageBytes)
+                + sizes.GetValueOrDefault($"photoBlobs/{photo.Id}:thumb", PhotoRules.MaxImageBytes));
             photos.Add(photo.Id);
         }
         foreach (var file in data.Files.Where(f => !f.IsDeleted))
         {
-            Reserve(sizes.GetValueOrDefault($"fileBlobs/{file.Id}", RestoreMedia.FileMaxBytes));
+            Reserve(sizes.GetValueOrDefault($"fileBlobs/{file.Id}", FileRules.MaxFileBytes));
             files.Add(file.Id);
         }
         Close();
@@ -279,7 +279,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             throw new IncompleteSafetyCopyException(tooLarge: true);
         stream.Position = 0;
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-        if (zip.GetEntry(DataFile) is not { } entry || entry.Length != expected.Length || entry.Length > DataMaxBytes)
+        if (zip.GetEntry(DataFile) is not { } entry || entry.Length != expected.Length)
             throw new IncompleteSafetyCopyException();
         await using (var saved = entry.Open())
         {
