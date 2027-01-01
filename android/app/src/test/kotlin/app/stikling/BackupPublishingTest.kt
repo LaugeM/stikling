@@ -283,6 +283,15 @@ class BackupPublishingTest {
         assertArrayEquals(part.readBytes(), docs.files["collection-part-1-of-2.zip"])
     }
 
+    @Test fun aZipOfPhotosCanHaveANameThatLooksLikeAPart() = withExport { file ->
+        val photos = File(file.parentFile, "photos.zip").apply { writeText("photos") }
+        val docs = Documents().apply {
+            renameAnswer = { name -> if (name.endsWith(".zip")) "photos-part-1-of-2.zip" else name }
+        }
+        assertTrue(publishBackupParts(docs, null, listOf(photos), restorable = false) {})
+        assertArrayEquals(photos.readBytes(), docs.files["photos-part-1-of-2.zip"])
+    }
+
     @Test fun aProviderThatAnswersTheFinalRenameWithAnotherNameSucceeds() = withExport { file ->
         val docs = Documents().apply { renameAnswer = { name -> name.replace(".csv", " (1).csv") } }
         assertTrue(publishBackupParts(docs, null, listOf(file)) {})
