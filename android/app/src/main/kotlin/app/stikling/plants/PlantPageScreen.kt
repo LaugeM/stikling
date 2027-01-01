@@ -551,7 +551,7 @@ private fun Ready(
             // Keep the opening independent of the current civil day. A deliberately edited draft is a new entry.
             val careOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             val form = drafts.care ?: CareForm.new(page, language == "da")
-            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close, actions.addCareKind) {
                 send {
                     val submitted = form.submissionTicket(careOpening)
                     val level = form.level

@@ -101,6 +101,7 @@ internal class PlantPageViewModel(
 
     fun left() { session?.left() }
 
+    override val addCareKind = app.careKindAdder(active, language, clock)
     override val question = FormQuestion()
 
     override suspend fun describe() = withContext(Dispatchers.IO) {
@@ -133,6 +134,7 @@ internal class PlantPageViewModel(
 
 /** What the page can ask for. */
 internal interface PlantPageActions {
+    val addCareKind: AddCareKind? get() = null
     suspend fun describe(): PlantDescribeFacts? = null
     fun retry()
     fun messageSeen()

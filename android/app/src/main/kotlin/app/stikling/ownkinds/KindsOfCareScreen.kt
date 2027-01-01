@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
+import app.stikling.LocalMenuLabel
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -52,12 +50,16 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.storage.RecordSpace
 import app.stikling.edits.NewerVersion
 import app.stikling.plantform.GuardForm
+import app.stikling.problems.BackButton
+import app.stikling.problems.Muted
+import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Title
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.MainButton
 import app.stikling.rooms.Message
-import app.stikling.rooms.PickChip
 import app.stikling.rooms.PlaceSheet
 
 private val PageWidth = 600.dp
@@ -207,17 +209,13 @@ internal fun KindsOfCareScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         ) {
             item(key = "back") {
-                LinkButton(stringResource(R.string.back), onBack)
+                BackButton(stringResource(LocalMenuLabel.current), onBack)
             }
             item(key = "heading") {
-                Text(
-                    stringResource(R.string.own_kinds_care_title),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineLarge,
-                )
+                Title(stringResource(R.string.own_kinds_care_title))
             }
             item(key = "hint") {
-                Hint(stringResource(R.string.own_kinds_care_hint))
+                Muted(stringResource(R.string.own_kinds_care_hint))
             }
             when {
                 model.failed -> item(key = "failed") {
@@ -239,15 +237,15 @@ internal fun KindsOfCareScreen(
                         )
                         Hint(stringResource(R.string.own_kinds_care_empty_text))
                         if (canEdit) {
-                            MainButton(stringResource(R.string.own_kinds_care_add), ::openNew)
+                            PrimaryButton(stringResource(R.string.own_kinds_care_add), true, ::openNew)
                         }
                     }
                 }
                 else -> {
                     if (canEdit) {
                         item(key = "add") {
-                            MainButton(
-                                stringResource(R.string.own_kinds_care_add_plus),
+                            PrimaryButton(
+                                stringResource(R.string.own_kinds_care_add_plus), true,
                                 ::openNew,
                                 Modifier.padding(top = 8.dp, bottom = 12.dp),
                             )
@@ -262,7 +260,7 @@ internal fun KindsOfCareScreen(
                     }
                     for (kind in careKinds) {
                         item(key = "kind:${kind.id}") {
-                            KindRow(kind, danish, onClick = if (canEdit) ({ openEdit(kind) }) else null)
+                            Panel { KindRow(kind, danish, onClick = if (canEdit) ({ openEdit(kind) }) else null) }
                         }
                     }
                     // The message about changed entries stays after the sheet closes
@@ -309,15 +307,7 @@ internal fun KindsOfCareScreen(
                     LinkButton(stringResource(R.string.cancel), { confirmingRemove = false }, enabled = !model.busy)
                 }
             } else {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = withinLetters(name, it) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.own_kinds_care_name)) },
-                    placeholder = { Text(stringResource(R.string.own_kinds_care_name_placeholder)) },
-                    singleLine = true,
-                    enabled = !model.busy,
-                )
+                OwnKindNameField(name, { name = it }, !model.busy)
 
                 if (gone && openedRow == null && result !is OwnKindsResult.Gone) {
                     Message(stringResource(R.string.own_kinds_care_gone), error = true)
@@ -326,57 +316,7 @@ internal fun KindsOfCareScreen(
                     Message(stringResource(R.string.own_kinds_care_newer_version), error = true)
                 }
 
-                Text(
-                    stringResource(R.string.own_kinds_care_counts_as),
-                    Modifier.padding(top = 12.dp, bottom = 4.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                val countsAsGroup = stringResource(R.string.own_kinds_care_counts_as)
-                FlowRow(
-                    Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = countsAsGroup },
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    PickChip(
-                        stringResource(R.string.own_kinds_care_neither),
-                        countsAsCode == null,
-                        { countsAsCode = null },
-                        enabled = !model.busy,
-                    )
-                    PickChip(
-                        stringResource(R.string.own_kinds_care_watering),
-                        countsAsCode == CareKind.Watered.ordinal,
-                        { countsAsCode = CareKind.Watered.ordinal },
-                        enabled = !model.busy,
-                    )
-                    PickChip(
-                        stringResource(R.string.own_kinds_care_feed),
-                        countsAsCode == CareKind.Fertilised.ordinal,
-                        { countsAsCode = CareKind.Fertilised.ordinal },
-                        enabled = !model.busy,
-                    )
-                }
-                Hint(stringResource(R.string.own_kinds_care_counts_as_hint))
-
-                Row(
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .toggleable(
-                            value = onHistory,
-                            enabled = !model.busy,
-                            role = Role.Switch,
-                            onValueChange = { onHistory = it },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.own_kinds_care_on_history),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Switch(checked = onHistory, onCheckedChange = null, enabled = !model.busy)
-                }
+                OwnKindUseFields(countsAsCode, { countsAsCode = it?.ordinal }, onHistory, { onHistory = it }, !model.busy)
 
                 if (showAlsoChange) {
                     Row(
