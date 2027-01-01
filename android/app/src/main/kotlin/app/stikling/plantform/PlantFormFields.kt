@@ -128,7 +128,7 @@ internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
         Sureness(ui, openSure)
         PlainBox(ui, "nickname", R.string.plant_form_nickname, R.string.plant_form_nickname_example, R.string.plant_form_name_hint)
         if (numberOnTop) NumberOnPot(ui)
-        if (draft.isNew && !ui.isYoung) Others(ui)
+        if (draft.isNew && !ui.isYoung && draft.copyOf == null) Others(ui)
     }
 }
 
@@ -490,6 +490,7 @@ private fun AcquiredOn(ui: FormUi) {
         Hint(stringResource(R.string.plant_form_when_from_photos))
         LinkButton(stringResource(R.string.plant_form_when_use_today), { ui.update { it.keepToday(ui.today) } })
     }
+    CopiedPlantDate(ui)
     if (!ui.draft.isNew && stored != null) LinkButton(stringResource(R.string.plant_form_clear), { set(null) })
 }
 

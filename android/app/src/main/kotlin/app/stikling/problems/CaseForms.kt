@@ -486,6 +486,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         words.text(R.string.problems_case_edit_found_on), started, words.date(started), { day = it.toString() },
         max = book.today,
     )
+    PestCaseGuide(pest, words.text(if (old == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
     if (old != null) {
         Label(words.text(R.string.problems_case_edit_how_it_stands))
         Chips(PestCaseStatus.entries.map { it to words.status(it) }, { status == it }, { statusName = it.name })

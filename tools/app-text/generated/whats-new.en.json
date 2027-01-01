@@ -54,6 +54,10 @@
           "text": "Taking back a watering in a round now also takes back the feed that was logged with it."
         },
         {
+          "text": "Help has a page for each topic, a search that puts the best answers first, and a few answers to start with.",
+          "page": "help"
+        },
+        {
           "text": "For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page."
         },
         {
@@ -71,6 +75,15 @@
         {
           "text": "A new Stocktake page walks your rooms once or twice a year and marks each plant Here, Can't find it or Label lost. An answer only confirms the plant is still there, and the results gather the plants to look at afterwards, with a way to mark them as gone.",
           "page": "stocktake"
+        },
+        {
+          "text": "If you can edit the collection, you can make and start a treatment plan from an active pest case that has no plan running."
+        },
+        {
+          "text": "In Quick add, choose one room for all the plants you're adding."
+        },
+        {
+          "text": "When you can edit an active cutting, the stage button shows the next step. Open it to change the date of the first root or first leaf. For seeds, you can change the first seedling date there."
         },
         {
           "text": "On Propagate, open Crosses and seeds to switch between crosses, seed lots and pollen. The batches of an experiment say what sets them apart, like Corm · Living room.",
@@ -122,7 +135,7 @@
           "text": "A problem now lists what changed for the plant in the 30 days before it started."
         },
         {
-          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count."
+          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count. You can correct the dates of the latest period on the plant’s page."
         },
         {
           "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
@@ -185,6 +198,9 @@
           "page": "settings/tidy-up/removed"
         },
         {
+          "text": "Choose Report a problem under More or on the Help page to describe what went wrong. You can open an email draft and decide whether to send it."
+        },
+        {
           "text": "Mix a dated batch of soil from a mix and top it up as it runs low, and pick the batch a plant was potted in. Mixing a batch of soil or a can of feed can take what went into it off your stock, once you have checked the amounts.",
           "page": "soil-mixes"
         },
@@ -236,13 +252,13 @@
           "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
         },
         {
-          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on Water plants and on the plant-sitter sheet."
+          "text": "Say what water a plant gets: tap, demineralised or rain. Your choice is shown on the plant's page. Water plants and the plant-sitter sheet can also remind you to use rain or demineralised water."
         },
         {
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
         },
         {
-          "text": "Note how much you harvested, in grams or pieces."
+          "text": "Note how much you harvested, in grams or pieces, and see the year's total on the plant."
         },
         {
           "text": "A cutting in water can remind you to change the water every few days, and the results page compares how often you changed it."
@@ -302,7 +318,7 @@
           "page": "pests"
         },
         {
-          "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
+          "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from. If you can edit the collection, the empty cuttings list links to the cutting guide and the pot form's self-watering section links to the wick-watering guide.",
           "page": "guides"
         },
         {
@@ -353,6 +369,9 @@
           "text": "An experiment can be shared as a picture: each medium with how many rooted and how long it took."
         },
         {
+          "text": "When you mark a cutting's first root or first leaf, its page shows how many days it took. The first time you pot it up as a new plant, you can open the plant from the confirmation."
+        },
+        {
           "text": "Plants in LECA or PON can have a fill line, a note of how full the reservoir is when you check, and a flush reminder that covers all of them."
         },
         {
@@ -364,11 +383,15 @@
           "page": "settings?section=look"
         },
         {
+          "text": "Help explains how to delete a plant you added by mistake.",
+          "page": "help"
+        },
+        {
           "text": "A pot is now measured on the outside, the same way pots are sold, outer pots too. Add how wide the rim or wall is, and the Pots page shows how wide the pot is inside.",
           "page": "pots"
         },
         {
-          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is.",
+          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is. The photo also shows on the history of each plant in it.",
           "page": "shelf"
         },
         {
@@ -403,7 +426,7 @@
           "page": "orders"
         },
         {
-          "text": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera."
+          "text": "When a plant or cutting has a known grandparent, you can see its generation under its name. For plants, you can also find it in the family tree, the plant table and the printed story."
         },
         {
           "text": "Take a five-step tour with an example coleus, from Today or Settings."

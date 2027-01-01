@@ -70,6 +70,10 @@ data class PlantFormDraft(
      * Nothing says what that save held, so it can differ from both what is typed and what is stored.
      */
     val madeFrom: JsonObject? = null,
+    /** Template context is saved with the draft, never in the new plant's record. */
+    val copyOf: String? = null,
+    val copyDate: String? = null,
+    val fromInbox: Boolean = false,
 ) : FormDraft<PlantFormDraft> {
     private val row get() = PlantRow(values)
     private val before get() = PlantRow(opened)

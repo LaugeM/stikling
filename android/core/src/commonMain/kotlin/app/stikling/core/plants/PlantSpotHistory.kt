@@ -3,6 +3,7 @@ package app.stikling.core.plants
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.timeline.HistoryText
 import app.stikling.core.today.Places
@@ -136,9 +137,16 @@ private fun move(line: JsonObject): Pair<String?,String?>? {
         else -> null
     }
 }
+
+// StoredJson reads a null slot as a blank HistoryLine: no move and no status change.
+// A present list still takes precedence over legacy text, even when every line is blank.
+private fun JsonObject.structuredSpotLines(): Sequence<JsonObject>? {
+    val stored = webField("lines")?.takeUnless { it == JsonNull } ?: return null
+    return stored.jsonArray.asSequence().filterNot { it == JsonNull }.map { it.jsonObject }
+}
+
 private fun JsonObject.moves(names: PlaceNames): List<Pair<String?,String?>> {
-    val lines=this["lines"] as? JsonArray
-    if (lines != null) return lines.mapNotNull { move(it.jsonObject) }
+    structuredSpotLines()?.let { return it.mapNotNull(::move).toList() }
     return storyString("text").orEmpty().lines().mapNotNull { text ->
         if (!text.startsWith("Moved ") && !text.startsWith("Placed in ") && !text.startsWith("Removed from ")) return@mapNotNull null
         val parsed=HistoryText.parse(text).firstOrNull() ?: return@mapNotNull null
@@ -146,11 +154,9 @@ private fun JsonObject.moves(names: PlaceNames): List<Pair<String?,String?>> {
         if (m.first != null && m.second != null) names.best(m.first!!,m.second!!) else m
     }
 }
-private fun JsonObject.statusLine(): Boolean {
-    val lines=this["lines"] as? JsonArray
-    return lines?.any { it.jsonObject.lineField("key")?.jsonPrimitive?.contentOrNull=="StatusChanged" }
+private fun JsonObject.statusLine(): Boolean =
+    structuredSpotLines()?.any { it.lineField("key")?.jsonPrimitive?.contentOrNull == "StatusChanged" }
         ?: storyString("text").orEmpty().lines().any { it.startsWith("Status: ") }
-}
 
 internal fun PlantHistorySnapshot.spot(id: String): PlantSpotHistory? {
     val reader=RecordReader(zone)

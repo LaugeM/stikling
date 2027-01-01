@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.guides.CuttingGuideLink
 import app.stikling.core.shelves.ShelfHistoryRow
 import app.stikling.core.shelves.mergeShelfHistory
 import app.stikling.shelves.HistoryShelfRow
@@ -76,6 +77,7 @@ internal fun BatchProfile(
     list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
     openPhoto: String? = null,
+    files: app.stikling.orders.ProfileFiles? = null,
     rooting: @Composable () -> Unit = {},
 ) = Column(Modifier.fillMaxSize()) {
     val mentionedIn = mentionedInRows()
@@ -204,14 +206,25 @@ internal fun BatchProfile(
                 OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
             }
         }
+        item(key = "medium") {
+            Column {
+                Text(stringResource(R.string.act_potup_grows_in), style = MaterialTheme.typography.labelLarge)
+                Text(text.medium(batch.propagation.medium))
+                CuttingGuideLink(batch.propagation, batch.displayName)
+            }
+        }
         items(details) { (label, value) ->
             Column {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(value)
             }
         }
+        if (!batch.propagation.genus.isNullOrBlank()) item(key = "species-care") {
+            app.stikling.plantcare.ProfilePetCare(batch.propagation)
+        }
         if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
+        if (files != null) item(key = "profile-files") { files.card() }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)

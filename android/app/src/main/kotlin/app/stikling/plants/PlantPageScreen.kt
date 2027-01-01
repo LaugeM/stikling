@@ -48,6 +48,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.core.moving.FileSubject
+import app.stikling.guides.CareGuideLink
+import app.stikling.orders.LocalProfileFiles
+import app.stikling.orders.rememberProfileFiles
 import app.stikling.StiklingApplication
 import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
@@ -74,6 +79,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
 import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.closedProblemRows
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
@@ -127,9 +133,10 @@ internal class PlantLinks(
     /** The calendar of when plants flower. */
     val flowering: (() -> Unit)? = null,
     val mentionPage: (String) -> Unit = {},
+    val copyPlant: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage, copyPlant)
 }
 
 @Composable
@@ -167,8 +174,11 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
     val addPhoto = profilePhoto(PhotoTarget(active.space, SubjectType.Plant, plantId))
     WithNoteLinks(mentions, outgoing, active.canEdit, links.mentionPage) {
-        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-            growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
+        CompositionLocalProvider(LocalProfileFiles provides files) {
+            PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
+                growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        }
     }
 }
 
@@ -298,6 +308,7 @@ private fun Ready(
     val names = remember(resources, language) { SubjectNames(resources) }
     val name = names.plant(page.row.plant).text
     val today = state.today
+    val harvest = remember(page, today) { page.harvestOn(today) }
 
     val large = largeText()
 
@@ -426,6 +437,13 @@ private fun Ready(
     } else null
 
     val reference = stringResource(R.string.plant_page_reference)
+    val careYear = remember(page, today) { careCalendar(page.diary, today) }
+    fun LazyListScope.careCalendarRow() {
+        if (careYear != null) item(key = "care-calendar") {
+            PlantCareYear(careYear, "${space?.id}|${page.row.plant.id}|$opening")
+        }
+    }
+
     fun LazyListScope.references() {
         if (page.row.references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(page.row.references, reference, name, photos, Modifier.padding(top = 16.dp)) { viewer = it }
@@ -444,17 +462,20 @@ private fun Ready(
         }
     }
 
+    val pastProblems = closedProblemRows(page, space?.id)
     val mentionedIn = mentionedInRows()
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                profile(page, today, harvest, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
             }
             LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
@@ -465,20 +486,24 @@ private fun Ready(
                     }
                 }
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                profile(page, today, harvest, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
@@ -503,6 +528,11 @@ private fun Ready(
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return
+    which.notLoggedTarget()?.let { period ->
+        NotLoggedPeriodSheet(period, page.row.plant.id, space?.id.orEmpty(), opening, today,
+            canEdit = canMeasure && links.edit != null, close = close, write = actions::changeNotLogged)
+        return
+    }
     val id = which.substringAfter(':', "")
     val here = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
     // One that was deleted elsewhere stays while something is typed in it, and saving asks whether it is to come back
@@ -551,7 +581,7 @@ private fun Ready(
             // Keep the opening independent of the current civil day. A deliberately edited draft is a new entry.
             val careOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             val form = drafts.care ?: CareForm.new(page, language == "da")
-            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close, actions.addCareKind) {
                 send {
                     val submitted = form.submissionTicket(careOpening)
                     val level = form.level
@@ -923,7 +953,7 @@ private fun Place(row: PlantRow, links: PlantLinks, modifier: Modifier) {
 }
 
 private fun LazyListScope.profile(
-    page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
+    page: PlantPage, today: LocalDate, harvest: PlantHarvest?, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
     large: Boolean, wide: Boolean, doing: PlantDoing, addPhoto: @Composable (Modifier) -> Unit,
     identify: (@Composable () -> Unit)?, checks: NameCheckHistory?, openCheck: () -> Unit, growing: Growing,
     openPhoto: (String) -> Unit,
@@ -960,6 +990,10 @@ private fun LazyListScope.profile(
             WaterLine(page, today, text, Modifier)
             page.wateringSeasons?.let { Text(seasonalWateringText(it, page.form), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+    }
+    if (harvest != null) item(key = "harvest") { HarvestLine(harvest, today, text) }
+    if (page.notLogged.isNotEmpty()) item(key = "not-logged") {
+        NotLoggedPeriodLine(page.notLogged, links.edit != null) { doing.open(it) }
     }
     if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
         WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())
@@ -1151,6 +1185,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
                     row.source?.let { Fact(R.string.plants_source, it) }
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    if (page.wickInOuterPot) CareGuideLink(CareGuide.Wick, doing.name, row.medium)
                     page.waterType?.let { water ->
                         Fact(R.string.plant_water_detail, stringResource(when (water) {
                             PlantWater.Tap -> R.string.plant_water_gets_tap
@@ -1158,22 +1193,27 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                             PlantWater.Rain -> R.string.plant_water_gets_rain
                         }))
                     }
+                    page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
                             else stringResource(R.string.plant_page_last_taken, ago))
                     }
+                    if (row.plant.quarantinedSince != null) CareGuideLink(CareGuide.CheckingForPests, doing.name)
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
                             else "${text.fullDate(day)} · ${text.ago(day, today)}")
                     }
                     doing.standing?.let { movedLine(it, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                    PlantOwnFieldFacts(page.ownFields)
                 }
                 if (page.hasFamily) links.family?.let {
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 links.names?.let { DictionaryLink(row.plant, it.open) }
+                app.stikling.speciesfacts.SpeciesFactsLink(row.plant.id, row.plant.genus, row.plant.species,
+                    row.plant.cultivar, row.plant.nameQualifier?.name)
                 Family(page, names, links)
                 CollectorRelatives(page.collectorOrigin, names, links.plant)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }

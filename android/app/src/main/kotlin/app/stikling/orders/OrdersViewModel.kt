@@ -18,7 +18,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.edits.AskFirst
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.photos.covers
-import app.stikling.core.sync.FileRules
+import app.stikling.core.moving.FileSubject
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.orders.OpenOrder
@@ -26,7 +26,6 @@ import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.RecordStore
 import app.stikling.edits.FormQuestion
-import app.stikling.edits.sheetOwner
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -58,12 +57,10 @@ internal class OrdersViewModel(
     private val open: suspend () -> RecordStore = { app.records.open() },
     private val currentRecords: () -> ActiveRecords? = { app.sync.state.value.active },
 ) : ViewModel() {
-    internal val fileCopies = OrderFileCopies()
-    internal val fileOwner get() = active.sheetOwner
+    val attachments = AttachmentModel(app, active, language, FileSubject.Order,
+        viewModelScope, open, currentRecords) { clock.now().toLocalDateTime(zone()).date }
     internal val media get() = app.media
     internal fun current() = currentRecords() == active
-    internal suspend fun files() = OrderFiles(open(), media, active, ::current, { app.sync.localWrite(active) }, language)
-    internal suspend fun fetchFile(id: String) = app.sync.fetchOrderFile(active, id)
 
     internal suspend fun covers(plants: List<String>, cuttings: List<String> = emptyList()): Map<String, String> {
         val subjects = plants.map { Plant(it) } + cuttings.map { Propagation(it) }
@@ -72,45 +69,6 @@ internal class OrdersViewModel(
 
     var revision by mutableStateOf(0L)
         private set
-    var addingTo by mutableStateOf<String?>(null)
-        private set
-    var addError by mutableStateOf<Pair<String, Int>?>(null)
-        private set
-
-    /** The picker can return several files. Keep the whole selection through a rotation. */
-    fun addFiles(order: String, chosen: List<android.net.Uri>) {
-        if (addingTo != null || chosen.isEmpty() || !active.canEdit || !current()) return
-        addingTo = order
-        addError = null
-        viewModelScope.launch {
-            try {
-                for (uri in chosen.distinct()) {
-                    if (!current()) break
-                    try {
-                        val full = withContext(Dispatchers.IO) {
-                            val files = files()
-                            val noRoom = files.list(order).size >= FileRules.MAX_FILES_PER_RECORD
-                            if (!noRoom) addFile(app, files, order, uri)
-                            noRoom
-                        }
-                        if (full) {
-                            addError = order to R.string.order_file_full
-                            break
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        addError = order to R.string.order_file_failed
-                    }
-                }
-            } finally {
-                addingTo = null
-            }
-        }
-    }
-
-    fun clearAddError() { addError = null }
-
     val space get() = active.space
     var data by mutableStateOf<OrderPageData?>(null)
         private set
@@ -167,11 +125,6 @@ internal class OrdersViewModel(
         run(from, OrderWork.Save) { it.save(form, answers); 0 }
     }
 
-    fun renameFile(from: String, order: String, file: String, openedName: String, draft: String) {
-        val answers = question.answers
-        run(from, OrderWork.RenameFile) { files().rename(order, file, openedName, draft, answers); 0 }
-    }
-
     fun delete(from: String, id: String) = run(from, OrderWork.Delete) { it.delete(id); 0 }
 
     fun unpack(from: String, id: String, choices: List<ParcelChoice>, day: LocalDate, place: String?) =
@@ -204,7 +157,7 @@ internal class OrdersViewModel(
                 started.copy(state = OrderWorkState.Failed)
             }
             if (done.state == OrderWorkState.Gone) job = done
-            if (done.state == OrderWorkState.Done && (work == OrderWork.Save || work == OrderWork.RenameFile)) question.clear()
+            if (done.state == OrderWorkState.Done && (work == OrderWork.Save)) question.clear()
             // The page behind the form shows what was saved as soon as the form is gone
             if (done.state != OrderWorkState.Failed) {
                 loading?.cancel()

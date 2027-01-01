@@ -444,6 +444,21 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun readingTheMoveGuideKeepsTheUnsavedFormWithoutStartingTracking() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        ui.onNode(hasSetTextAction()).performTextReplacement("11")
+        tap("How to move to semi-hydro")
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText("Moving a plant to semi-hydro").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.pressBackInSheet()
+        ui.onNode(hasSetTextAction()).assertTextContains("11")
+        tappable("Start tracking").assertIsEnabled()
+        assertNull(plant().text("transitionSince"))
+    }
+
+    @Test
     fun theMoveToSemiHydroIsTickedCorrectedAndStopped() {
         show()
         menu("Pot", "Moving to semi-hydro")

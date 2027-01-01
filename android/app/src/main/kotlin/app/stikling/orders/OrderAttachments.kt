@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -30,12 +31,12 @@ import app.stikling.Announced
 import app.stikling.FormSheet
 import app.stikling.R
 import app.stikling.core.moving.OrderFile
-import app.stikling.core.orders.OrderPageData
-import app.stikling.core.orders.Parcel
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
+import app.stikling.photos.PhotoException
+import app.stikling.photos.PhotoProblem
 import app.stikling.photos.PhotoConverter
 import app.stikling.photos.PhotoInbox
 import app.stikling.plants.MenuRow
@@ -46,23 +47,23 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.*
 
 @Composable
-internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: OrderPageData, copy: OrderFileSave, rename: (OrderFile) -> Unit) {
-    val canEdit = data.canEdit
+internal fun OrderAttachments(model: AttachmentModel, subjectId: String, canEdit: Boolean, revision: Long, copy: OrderFileSave,
+    profilePicker: (() -> Unit)? = null, rename: (OrderFile) -> Unit) {
     val days = orderText().days
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var files by remember { mutableStateOf(emptyList<OrderFile>()) }
     var previewRevision by remember { mutableIntStateOf(0) }
     var working by remember { mutableStateOf(false) }
-    val adding = model.addingTo == order.id
+    val adding = model.addingTo == subjectId
     val busy = working || adding || copy.busy
-    var menu by rememberSaveable(model.fileOwner, order.id) { mutableStateOf<String?>(null) }
+    var menu by rememberSaveable(model.fileOwner, subjectId) { mutableStateOf<String?>(null) }
     var error by remember { mutableIntStateOf(0) }
-    var deleting by rememberSaveable(model.space.id, order.id) { mutableStateOf<String?>(null) }
+    var deleting by rememberSaveable(model.space.id, subjectId) { mutableStateOf<String?>(null) }
     suspend fun reload() {
-        files = withContext(Dispatchers.IO) { model.files().list(order.id) }
+        files = withContext(Dispatchers.IO) { model.files().list(subjectId) }
     }
-    LaunchedEffect(model.revision, adding) {
+    LaunchedEffect(model, subjectId, revision, model.revision, adding) {
         try {
             reload()
         } catch (e: CancellationException) {
@@ -90,21 +91,20 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
             }
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
-        model.addFiles(order.id, chosen)
-    }
+    val launchPicker = profilePicker ?: rememberAddPicker(model, subjectId)
 
-    if (files.isNotEmpty()) Heading(stringResource(R.string.order_file_heading))
+    if (files.isNotEmpty()) Heading(if (profilePicker == null) stringResource(R.string.order_file_heading)
+        else stringResource(R.string.profile_files_count, stringResource(R.string.order_file_heading), files.size))
     for (file in files) key(file.id) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val label = stringResource(R.string.order_file_open, file.name)
             Row(Modifier.weight(1f).clickable(enabled = !busy, role = Role.Button, onClickLabel = label) {
                 run(R.string.order_file_unavailable) {
                     val copy = withContext(Dispatchers.IO) {
-                        val bytes = model.files().read(order.id, file.id) { model.fetchFile(file.id) }
+                        val bytes = model.files().read(subjectId, file.id) { model.fetchFile(file.id) }
                         bytes?.let { viewerCopy(context, it) }
                     }
-                    if (copy == null) error = R.string.order_file_unavailable
+                    if (copy == null) error = R.string.order_file_not_here
                     else try {
                         check(model.current())
                         previewRevision++
@@ -121,7 +121,7 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
                 }
             }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (file.contentType != ImageFormat.Pdf.contentType) Preview(model, file.id, data, previewRevision)
+                if (file.contentType != ImageFormat.Pdf.contentType) Preview(model, file.id, revision, previewRevision)
                 Column {
                     Text(file.name)
                     val type = stringResource(if (file.contentType == ImageFormat.Pdf.contentType) R.string.order_file_pdf else R.string.order_file_image)
@@ -135,10 +135,10 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
             }
         }
     }
-    if (canEdit && files.size < FileRules.MAX_FILES_PER_RECORD) {
+    if (canEdit && files.size < FileRules.MAX_FILES_PER_RECORD && (profilePicker == null || files.isNotEmpty())) {
         SecondaryButton(stringResource(R.string.order_file_add), !busy && model.addingTo == null, {
             error = 0
-            picker.launch(arrayOf("application/pdf", "image/*"))
+            launchPicker()
         })
     }
     files.firstOrNull { it.id == menu }?.let { file ->
@@ -162,8 +162,19 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
             }
         }
     }
+    if (profilePicker != null) model.report?.takeIf { it.first == subjectId }?.second?.let { result ->
+        Announced {
+            Column {
+                for ((count, label) in listOf(result.added to R.plurals.profile_files_added,
+                    result.unsupported to R.plurals.profile_files_unsupported, result.tooLarge to R.plurals.profile_files_too_large,
+                    result.noRoom to R.plurals.profile_files_no_room)) {
+                    if (count > 0) Text(pluralStringResource(label, count, count))
+                }
+            }
+        }
+    }
     if (busy) app.stikling.Loading(Modifier.padding(8.dp))
-    val problem = model.addError?.takeIf { it.first == order.id }?.second ?: error
+    val problem = model.addError?.takeIf { it.first == subjectId }?.second ?: error
     if (problem != 0) ProblemLine(stringResource(problem))
     copy.message?.let { message ->
         if (message == R.string.order_file_copied) Announced { Text(stringResource(message)) }
@@ -172,10 +183,21 @@ internal fun OrderAttachments(model: OrdersViewModel, order: Parcel, data: Order
     if (canEdit) files.firstOrNull { it.id == deleting }?.let { file ->
         Confirm(file.name + "\n" + stringResource(R.string.order_file_ask), stringResource(R.string.problems_app_delete), {
             deleting = null
-            run(R.string.order_file_delete_failed) { withContext(Dispatchers.IO) { model.files().delete(order.id, file.id) } }
+            run(R.string.order_file_delete_failed) { withContext(Dispatchers.IO) { model.files().delete(subjectId, file.id) } }
         }) { deleting = null }
     }
 }
+
+@Composable
+internal fun rememberAddPicker(model: AttachmentModel, subjectId: String): () -> Unit {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
+        if (model.current()) model.addFiles(subjectId, chosen)
+    }
+    return { if (model.current() && model.canEdit && model.addingTo == null) picker.launch(arrayOf("application/pdf", "image/*")) }
+}
+
+internal class AttachmentTooLarge : Exception()
+internal class AttachmentUnreadableImage(cause: PhotoException) : Exception(cause)
 
 internal suspend fun addFile(context: Context, files: OrderFiles, order: String, uri: Uri) {
     val source = PhotoInbox(context.applicationContext).fetch(Uuid.random().toString(), uri)
@@ -183,13 +205,25 @@ internal suspend fun addFile(context: Context, files: OrderFiles, order: String,
         val header = ByteArray(5)
         source.copy.inputStream().use { it.read(header) }
         val bytes = if (FileRules.formatOf(header) == ImageFormat.Pdf) {
-            require(source.copy.length() <= FileRules.MAX_FILE_BYTES)
+            if (source.copy.length() > FileRules.MAX_FILE_BYTES) throw AttachmentTooLarge()
             source.copy.readBytes()
-        } else PhotoConverter.attachment(source.copy)
+        } else attachmentImage(source.copy)
+        if (bytes.size > FileRules.MAX_FILE_BYTES) throw AttachmentTooLarge()
         files.add(order, source.name, bytes)
     } finally {
         source.copy.delete()
     }
+}
+
+/** Classify a failed conversion of an already copied file, not failures to obtain or store the copy. */
+internal fun attachmentImage(source: File): ByteArray = try {
+    PhotoConverter.attachment(source)
+} catch (e: PhotoException) {
+    // Invalid image content is an unsupported attachment on web; keep access and resource failures separate.
+    if (e.problem == PhotoProblem.Unreadable && source.canRead() &&
+        e.cause !is java.io.FileNotFoundException && e.cause !is SecurityException &&
+        e.cause !is OutOfMemoryError) throw AttachmentUnreadableImage(e)
+    throw e
 }
 
 /** A viewer can pass the URI to another activity before returning. Let the copy outlive that handoff. */
@@ -212,7 +246,7 @@ private fun viewerCopy(context: Context, bytes: ByteArray): File {
 }
 
 @Composable
-private fun Preview(model: OrdersViewModel, id: String, data: OrderPageData, revision: Int) {
+private fun Preview(model: AttachmentModel, id: String, data: Long, revision: Int) {
     val image by produceState<android.graphics.Bitmap?>(null, data, id, revision) {
         value = withContext(Dispatchers.IO) {
             try {

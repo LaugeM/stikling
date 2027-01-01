@@ -59,7 +59,7 @@ class CardScreenTest {
         val previous = access.app.look.state.value
         try {
             previous.copy(dates = DateStyle.YearFirst).applyFormats()
-            val source = readCard(app.activity, access, owner.space, plant, propagation = false)
+            val source = readCard(app.activity, access, owner, plant, propagation = false)
             assertEquals("2026-12-09", source.photos.single().date)
         } finally {
             previous.applyFormats()

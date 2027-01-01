@@ -39,7 +39,7 @@ internal inline fun <reified T : Any> jsonSaver() = Saver<T, String>(
 
 private enum class Action(val label: Int, val logKind: String? = null) {
     Care(R.string.list_care, RecordKinds.careLogs.name), Note(R.string.list_note, RecordKinds.timeline.name), Tags(R.string.list_tagsadd),
-    Field(R.string.list_field), Move(R.string.list_move), Status(R.string.list_setstatus),
+    Spare(R.string.plantlist_extra_forswap), Field(R.string.list_field), Move(R.string.list_move), Status(R.string.list_setstatus),
 }
 
 @Composable
@@ -148,6 +148,10 @@ internal fun PlantBatchSheet(
                 }
             }
         }
+        chosen == Action.Spare -> {
+            if (guard.paused(changed = false)) return
+            SpareBatchSheet(versions.size, busy, problem, close) { write(PlantBatch.Spare(it)) }
+        }
         chosen == Action.Care -> {
             var failed by remember { mutableStateOf(false) }
             val options by produceState<Pair<WateringForm, CareChoices>?>(null, list) {
@@ -169,7 +173,8 @@ internal fun PlantBatchSheet(
             val changed = form != initial
             if (guard.paused(changed)) return
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
-                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed)
+                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed,
+                addOwn = remember(app, active, language) { app.careKindAdder(active, language) })
         }
         else -> BatchFields(chosen, list, rows, selection.companions, guard, problem, close) { write(it) }
     }
@@ -214,7 +219,7 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
             .takeIf { (fieldId == null || field != null) && (clear || text.isNotBlank()) }
         Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None", companions) }.takeIf { !askPots || pots != null }
         Action.Move -> if (newPlace.isNotBlank()) PlantBatch.Move(newPlace, typed = true) else PlantBatch.Move(text).takeIf { list.places.find(text) != null }
-        Action.Care -> error("care form")
+        Action.Care, Action.Spare -> error("separate action sheet")
     }
     val changed = pickedTags.isNotEmpty() || text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null || fieldId != null
     if (guard.paused(changed)) return

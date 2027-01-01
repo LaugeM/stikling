@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.Announced
 import app.stikling.CollectionView
-import app.stikling.FirstRunCard
 import app.stikling.Loading
 import app.stikling.problems.BackButton
 import app.stikling.PickedItem
@@ -128,7 +127,7 @@ internal fun PlantsScreen(
         var pickLost by picks.lost
         var batch by picks.batch
         var cold by rememberSaveable { mutableStateOf(false) }
-        var updated by remember { mutableStateOf<Int?>(null) }
+        var updated by remember { mutableStateOf<BatchResult?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
         var shareSelection by picks.share
@@ -204,6 +203,16 @@ internal fun PlantsScreen(
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort, query)
                 }
+                val cleared = remember(query, linkedCode) { query.clearFiltersTarget(hasCollectorCode = linkedCode != null) }
+                val clearFilters: (() -> Unit)? = cleared?.let { target ->
+                    {
+                        linkedCode = null
+                        changeFilters(target)
+                    }
+                }
+                val sections = remember(visible, display.sort, display.layout, language) {
+                    plantListSections(visible, display.sort, display.layout, language)
+                }
                 val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
                 val hasSavedAwayView = remember(list, loaded.views) {
                     list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
@@ -233,6 +242,7 @@ internal fun PlantsScreen(
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
                 Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
+                    if (sections.showLetters) PlantListJump(sections, scroll)
                     LazyVerticalGrid(
                         columns = if (table) GridCells.Fixed(1) else GridCells.Adaptive(if (grid) tile else 320.dp),
                         state = scroll,
@@ -325,7 +335,7 @@ internal fun PlantsScreen(
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
                         if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
+                                EmptyPlantCollection(sync.value, view.space)
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -333,6 +343,7 @@ internal fun PlantsScreen(
                                     Filters(list, query, month, expanded, { expanded = !expanded }, ::changeFilters)
                                     linkedCode?.let { code -> CollectorCodeChip(code) { linkedCode = null } }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (visible.isNotEmpty() && clearFilters != null) ClearPlantFilters(clearFilters)
                                         if (!table && (expanded || display.sort != PlantSort.Name)) {
                                             val labels = listOf(R.string.list_sortname, R.string.list_sortnewest,
                                                 R.string.list_sortroom, R.string.list_sortgenus, R.string.list_sortactivity)
@@ -372,19 +383,22 @@ internal fun PlantsScreen(
                                 }
                             }
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column {
-                                    Text(stringResource(R.string.plants_no_match))
-                                    TextButton(onClick = { linkedCode = null; changeFilters(PlantQuery(status = PlantGroup.All)) }) {
-                                        Text(stringResource(R.string.plants_clear))
-                                    }
-                                }
+                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space)
+                                else EmptyPlantResults(query, clearFilters)
                             }
                             if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 TableLine(cells, horizontal, checked = false.takeIf { selecting }) {
                                     display = display.with(settings.tap(it))
                                 }
                             }
-                            items(visible, key = { it.plant.id }) { row ->
+                            items(sections.lines, key = { it.key }, span = { line ->
+                                GridItemSpan(if (line is PlantListLine.Heading) maxLineSpan else 1)
+                            }) { line ->
+                                if (line is PlantListLine.Heading) {
+                                    PlantSectionHeading(line, display.sort)
+                                    return@items
+                                }
+                                val row = (line as PlantListLine.Entry).row
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
@@ -447,9 +461,9 @@ internal fun PlantsScreen(
                             }
                         }
                     }
-                    updated?.let { count ->
-                        LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
-                        Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
+                    updated?.let { result ->
+                        LaunchedEffect(result) { kotlinx.coroutines.delay(3500); updated = null }
+                        Announced { Text(batchResultText(result), Modifier.padding(16.dp)) }
                     }
                     if (pickLost) Announced { Text(stringResource(R.string.list_selection_lost)) }
                     if (selecting && picked.isNotEmpty()) Button({
@@ -489,7 +503,7 @@ internal fun PlantsScreen(
                     pickLost = false
                     selecting = false
                 }
-                updated = result.changed
+                updated = result.copy(writes = emptyList(), cameInside = emptyMap())
                 batch = PlantSelection(result.cameInside, inside = true)
             }
         }
@@ -611,7 +625,7 @@ private fun Filters(
                     PlantGroup.Gone -> R.string.plants_gone
                     PlantGroup.All -> R.string.plants_all
                 }
-                Choice(query.status == group, { update(query.copy(status = group, goneAs = null)) },
+                Choice(query.status == group, { update(query.copy(status = group)) },
                     stringResource(label), Modifier.semantics { role = Role.RadioButton })
             }
         }

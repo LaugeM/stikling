@@ -373,6 +373,19 @@ class ProblemsScreenTest {
     }
 
     @Test
+    fun anEmptySharedListOpensTheLocalCheckingGuideWithoutOfferingAnEdit() {
+        val viewer = ActiveRecords(Login(null), id(98), id(97), CollectionRole.Viewer)
+        show(model(active = viewer))
+        waitFor("How to check for pests")
+        app.onNodeWithText("Open a case").assertDoesNotExist()
+        tap("How to check for pests")
+        waitFor("Checking for pests")
+        tap("Back to Pests and problems")
+        waitFor("How to check for pests")
+        app.onNodeWithText("Open a case").assertDoesNotExist()
+    }
+
+    @Test
     fun aViewerSeesTheCaseAndTheProblemButNoButtonsThatWrite() {
         val viewer = ActiveRecords(Login(null), id(98), id(97), CollectionRole.Viewer)
         runBlocking {

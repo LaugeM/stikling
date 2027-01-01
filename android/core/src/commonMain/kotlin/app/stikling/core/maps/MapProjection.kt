@@ -18,6 +18,7 @@ data class Shape(
     val paint:MapPaint=MapPaint.Plants, val light:Int?=null, val lampSign:MapLamp?=null,
     val target:Boolean=false, val origin:Boolean=false,
     val touch:List<MapPoint>?=null, val cords:List<MapPoint> = emptyList(), val wallFace:Boolean=false,
+    val hit: MapHit = MapHit(id),
 ) {
     val lamp get() = lampSign != null
 
@@ -34,14 +35,14 @@ data class MapProjection(val faces:List<Shape>, val ink:List<Ink>, val density:F
     /** Paint these over the objects, as the web does, so a later plant cannot cover its light. */
     val lamps: List<MapLamp> get() = faces.mapNotNull { it.lampSign }
 
-    fun pick(x:Float,y:Float):String? {
+    fun hitAt(x:Float,y:Float):MapHit? {
         val p=MapPoint(x,y)
-        faces.lastOrNull { it.id.isNotEmpty() && it.contains(p) }?.let { return it.id }
+        faces.lastOrNull { it.id.isNotEmpty() && it.contains(p) }?.let { return it.hit }
 
         // In wall view a named spot's front is a rectangle, or just a line for a mat.
         // Like homemap.js reach/distance: allow a 44 dp finger target across its thinnest axis.
         // Real hits win; otherwise choose the nearest front, not the last padded rectangle.
-        var nearest: String? = null
+        var nearest: MapHit? = null
         var best = Float.POSITIVE_INFINITY
         for (face in faces) {
             if (!face.wallFace || face.id.isEmpty()) continue
@@ -51,11 +52,14 @@ data class MapProjection(val faces:List<Shape>, val ink:List<Ink>, val density:F
             val dx = maxOf(left-x, x-right, 0f); val dy = maxOf(top-y, y-bottom, 0f)
             val distance = dx*dx + dy*dy
             if (distance <= reach*reach && distance <= best) {
-                best=distance; nearest=face.id
+                best=distance; nearest=face.hit
             }
         }
         return nearest
     }
+
+    /** Id-only geometry convenience; navigation and highlighting use the full hit. */
+    fun pick(x:Float, y:Float):String? = hitAt(x, y)?.let { it.subject?.id ?: it.place }
 }
 
 /** extentsBySpot/drawSpotSigns: one lamp just above the left side of everything visible on this
@@ -160,7 +164,8 @@ fun projectMap(tiles:List<MapTile>,w:Double,d:Double,h:Double,view:MapView,turn:
                     else->listOf(-.86f to -.65f,.86f to -.65f,.5f to .65f,-.5f to .65f)
                 }
                 val poly=outline.map{(dx,dy)->MapPoint(q.x+r*dx,q.y+r*dy)}
-                add(Shape(dot.id,poly,true,dot.group,paint=tile.paint,target=hanging&&tile.target,origin=hanging&&tile.origin))
+                add(Shape(dot.id,poly,true,dot.group,paint=tile.paint,target=hanging&&tile.target,origin=hanging&&tile.origin,
+                    hit=MapHit(tile.id, MapSubject(dot.id, dot.cutting))))
                 dot.name?.let {ink.add(Ink(it,MapPoint(q.x,poly.minOf{p->p.y}-10f),width*.92f,InkKind.Subject,tile.id))}
                 dot.tag?.let {ink.add(Ink(it,MapPoint(q.x,poly.maxOf{p->p.y}+10f),width*.7f,InkKind.Tag,tile.id))}
             }
