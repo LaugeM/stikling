@@ -26,7 +26,7 @@ import kotlin.time.Instant
 data class PlantYield(val cost: String?, val broughtIn: String?)
 
 /** The plant's own diary entries and the subtotal of its priced cutting handovers, from one timeline read. */
-internal class YieldHistory(val changes: List<RawRecord>, val handovers: String)
+internal class YieldHistory(val changes: List<RawRecord>, val handovers: String?)
 
 private data class Handover(val occurred: Instant, val created: Instant, val price: String)
 
@@ -52,18 +52,26 @@ internal suspend fun RecordStore.yieldHistory(
     }
     // PlantDetail passes all qualifying entries in TimelineOrder.NewestFirst order, across batches.
     sales.sortWith(compareByDescending<Handover> { it.occurred }.thenByDescending { it.created })
-    return YieldHistory(changes, sales.fold("0") { sum, sale -> plusAmount(sum, sale.price) })
+    return YieldHistory(changes, sales.asSequence().map { it.price }.incomeTotal())
 }
 
-internal fun plantYield(id: String, plant: JsonObject, liveChildren: List<RawRecord>, handovers: String): PlantYield? {
+internal fun plantYield(id: String, plant: JsonObject, liveChildren: List<RawRecord>, handovers: String?): PlantYield? {
     val cost = plant.amount("pricePaid")?.positive()
     // PlantLineage.Given first sums the direct, sold children and the handovers separately. Decimal addition
     // can round at its precision limit, so adding every price to one running total is not equivalent.
     val children = liveChildren.asSequence()
         .filter { it.key.id != id && it.data.matches("status", PlantStatus.Sold) }
-        .mapNotNull { it.data.amount("soldPrice") }.fold("0", ::plusAmount)
-    val income = plusAmount(children, handovers).positive()
+        .mapNotNull { it.data.amount("soldPrice") }.incomeTotal()
+    val income = if (children == null || handovers == null) null
+        else sequenceOf(children, handovers).incomeTotal()?.positive()
     return if (cost == null && income == null) null else PlantYield(cost, income)
+}
+
+// A subtotal outside the decimal range invalidates the whole income, never the purchase cost.
+private fun Sequence<String>.incomeTotal(): String? = try {
+    fold("0", ::plusAmount)
+} catch (_: IllegalArgumentException) {
+    null
 }
 
 private inline fun <reified E : Enum<E>> JsonObject.matches(field: String, expected: E): Boolean {

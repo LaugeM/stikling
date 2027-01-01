@@ -87,6 +87,21 @@ class PlantYieldTest {
     }
 
     @Test
+    fun overflowingEitherSubtotalOrTheirSumKeepsTheProfileAndPurchasePrice() = runTest {
+        val maximum = "79228162514264337593543950335"
+        for (soldChildren in 0..2) {
+            rows.clear()
+            plant(1, ""","pricePaid":8.05""")
+            batch(11, 1)
+            for ((index, amount) in listOf(maximum, "1").withIndex()) {
+                if (index < soldChildren) child(2 + index, 1, amount = amount)
+                else hand(20 + index, 11, amount)
+            }
+            assertEquals(PlantYield("8.05", null), page()!!.yieldMoney)
+        }
+    }
+
+    @Test
     fun signedStoredPricesAreSummedBeforeChoosingWhetherThereIsIncome() = runTest {
         plant(1); child(2, 1, amount = "4.5"); batch(3, 1); hand(4, 3, "-4.50")
         assertNull(page()!!.yieldMoney)
