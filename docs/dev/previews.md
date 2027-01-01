@@ -2,6 +2,8 @@
 
 A pull request that changes `src/Stikling.Web` or `src/Stikling.Core` gets a preview of the web app at `https://pr-<number>.stikling-previews.pages.dev`. `.github/workflows/preview.yml` builds it, puts it on Cloudflare Pages and writes the link in a comment on the pull request. Each push updates the same address, and the preview is deleted when the pull request is closed.
 
+GitHub sends the comment as a mail the first time, so write what to try in the description before you open the pull request. Put it under the heading `## What to try`, with the pages to open and what should be different there. A page written as `` `/light-map` `` becomes a link to it in the preview. Without the heading the comment has the description's first paragraph. A later push updates the comment without a new mail.
+
 - Anyone with the link can open it. Never put real data in a build.
 - There is no sign-in, sync or Google Photos. `.github/scripts/prepare-preview.py` empties the settings, so a preview can't reach the real API. Try changes to those as described in [sign-in.md](sign-in.md).
 - It doesn't work offline, and a change to `service-worker.published.js` can't be seen in it. The preview uses the service worker from development, so a reload always shows the newest version.

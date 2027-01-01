@@ -10,6 +10,7 @@ on:
       - 'src/Stikling.Core/**'
       - '.github/workflows/preview.yml'
       - '.github/scripts/prepare-preview.py'
+      - '.github/scripts/preview-comment.py'
 
 permissions:
   contents: read
@@ -61,6 +62,21 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+      # Written here and only posted by the next job, which has the secrets and so runs nothing from the pull request.
+      # The title and description come in as variables, since anything can be written in them.
+      - name: Write the comment
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/preview-comment.py "https://$BRANCH.$PROJECT.pages.dev" > preview-comment.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-comment
+          path: preview-comment.md
+          retention-days: 1
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -72,7 +88,9 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Get the site
-        run: gh run download ${{ github.run_id }} --name preview --dir site
+        run: |
+          gh run download ${{ github.run_id }} --name preview --dir site
+          gh run download ${{ github.run_id }} --name preview-comment --dir comment
 
       - name: Put it on Cloudflare Pages
         env:
@@ -83,11 +101,9 @@ jobs:
           --commit-hash "${{ github.event.pull_request.head.sha }}" --commit-dirty=true
 
       - name: Put the link in the pull request
-        run: |
-          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body \
-            "Preview: https://$BRANCH.$PROJECT.pages.dev
-
-          It shows commit ${{ github.event.pull_request.head.sha }}. It has no sign-in or sync, and what you add stays in your browser."
+        run: >
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none
+          --body-file comment/preview-comment.md
 
   # When the pull request is merged or closed
   remove:

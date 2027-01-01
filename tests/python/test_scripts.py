@@ -28,6 +28,7 @@ def load(name, path):
 
 pages = load("prepare_pages", ".github/scripts/prepare-pages.py")
 preview = load("prepare_preview", ".github/scripts/prepare-preview.py")
+comments = load("preview_comment", ".github/scripts/preview-comment.py")
 merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
 phone = load("phone", "tools/phone/phone.py")
 authors = load("check_commit_authors", ".github/scripts/check-commit-authors.py")
@@ -245,6 +246,37 @@ class PreparePreview(unittest.TestCase):
     def test_it_stops_when_the_settings_are_missing(self):
         with self.assertRaises(SystemExit):
             preview.main(["prepare-preview.py", str(self.site())])
+
+
+class PreviewComment(unittest.TestCase):
+    """The comment is sent as a mail, so it has to say what to look at."""
+
+    ADDRESS = "https://pr-7.stikling-previews.pages.dev"
+
+    def comment(self, body):
+        return comments.comment("Add a light map", body, "abc123", self.ADDRESS)
+
+    def test_it_has_the_title_the_link_and_only_the_section_on_what_to_try(self):
+        text = self.comment(
+            "A new page.\r\n\r\n## What to try\r\n\r\n- Open `/light-map` and move a lamp.\r\n\r\n## How it was checked\r\n\r\nTests.")
+        self.assertIn("**Add a light map**", text)
+        self.assertIn(f"Open the preview: {self.ADDRESS}\n", text)
+        self.assertIn(f"- Open [/light-map]({self.ADDRESS}/light-map) and move a lamp.", text)
+        self.assertIn("abc123", text)
+        self.assertNotIn("A new page.", text)
+        self.assertNotIn("Tests.", text)
+
+    def test_without_the_section_it_has_the_first_paragraph(self):
+        for body in ("## Summary\n\nA new page.\n\nMore.", "A new page.\n\n## What to try\n\n<!-- Pages to open -->\n"):
+            text = self.comment(body)
+            self.assertIn("**What to try**\n\nA new page.\n", text)
+            self.assertNotIn("More.", text)
+            self.assertNotIn("<!--", text)
+
+    def test_an_empty_description_gives_just_the_link(self):
+        text = self.comment("")
+        self.assertIn(self.ADDRESS, text)
+        self.assertNotIn("What to try", text)
 
 
 class PreparePages(unittest.TestCase):
