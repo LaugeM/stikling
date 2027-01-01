@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.Restart
+import app.stikling.core.storage.webField
+import kotlinx.serialization.json.jsonPrimitive
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.propagations.PropagationLoader
@@ -41,7 +44,7 @@ class BatchLinksScreenTest {
         RawRecord.read(MainSpaces.collection, kind, """{"id":"${id(n)}",$fields}""")
     private var opened = ""
 
-    private fun show(role: CollectionRole, mother: Boolean) {
+    private fun show(role: CollectionRole, mother: Boolean, guess: Boolean = false) {
         val store = MemoryRecordStore()
         val loader = PropagationLoader(store, MainSpaces.collection, TimeZone.UTC)
         val language = app.getString(R.string.today_language)
@@ -49,7 +52,7 @@ class BatchLinksScreenTest {
         val (batch, history) = runBlocking {
             store.saveLocal(listOf(
                 row("propagations", 1, """"stage":"Done","type":"Seed","startedOn":"2026-03-01","finishedOn":"2026-03-11",
-                    "firstGerminatedOn":"2026-03-04","parentPlantId":$parent,"experiment":"Trial X","collectionNumber":"12",
+                    "firstGerminatedOn":"2026-03-04","parentPlantId":$parent,"parentIsGuess":$guess,"experiment":"Trial X","collectionNumber":"12",
                     "placeId":"${id(3)}","sellerId":"${id(6)}""""),
                 row("plants", 2, """"nickname":"Mother","collectionNumber":"12""""),
                 row("places", 3, """"name":"Hall","windows":["South"]"""),
@@ -97,5 +100,81 @@ class BatchLinksScreenTest {
         ui.onNodeWithText("Første kimplante på dag 3").assertExists()
         tap("Nursery", "batch-seller:${id(6)}")
         tap("Hvor den står", "room:${id(3)}")
+    }
+
+    @Test @Config(qualifiers = "da-rDK-w320dp-h740dp", fontScale = 2f)
+    fun guessedMotherStaysUncertainOnTheLink() {
+        show(CollectionRole.Editor, true, guess = true)
+        ui.onNodeWithText("Taget fra").assertDoesNotExist()
+        tap("Sandsynligvis fra Mother", "plant:${id(2)}")
+    }
+
+    private fun seedPair() {
+        val records = listOf(
+            row("sellers", 1, """"name":"Aster Nursery""""),
+            row("sellers", 2, """"name":"Birch Nursery""""),
+            row("propagations", 3, """"nickname":"Amber","sellerId":"${id(1)}","collectionNumber":"12","startedOn":"2026-03-01""""),
+            row("propagations", 4, """"nickname":"Blue","sellerId":"${id(2)}","collectionNumber":"12","startedOn":"2026-03-02""""),
+        )
+        runBlocking { app.records.open().saveLocal(records) }
+    }
+
+    private fun findRow(label: String) {
+        val target = hasText(label, substring = true) and hasClickAction()
+        ui.waitUntil(15_000) {
+            runCatching { ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(target) }.isSuccess
+        }
+        ui.onNode(target).performScrollTo().performClick()
+    }
+
+    private fun await(label: String) {
+        ui.waitUntil(15_000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun back() = ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+    @Test fun noteOnSecondCuttingSurvivesRecreationAndSavesOnThatCutting() {
+        seedPair()
+        ui.onNodeWithText("Propagate").performClick()
+        await("Search propagations")
+        findRow("Amber")
+        findRow("Blue also has #12")
+        await("Note")
+        ui.onNodeWithText("Note").performClick()
+        await("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Two new roots")
+        ui.activityRule.scenario.recreate()
+        await("Two new roots")
+        ui.onNodeWithText("Add note").performScrollTo().performClick()
+        ui.waitUntil(15_000) { ui.onAllNodesWithText("Add a note").fetchSemanticsNodes().isEmpty() }
+        val note = runBlocking { app.records.open().list(MainSpaces.collection, "timeline").single() }
+        assertEquals(id(4), note.data.webField("subjectId")?.jsonPrimitive?.content)
+        assertEquals("Two new roots", note.data.webField("text")?.jsonPrimitive?.content)
+        back()
+        findVisible("Blue also has #12")
+    }
+
+    @Test fun backThroughTwoCuttingsReturnsToTheFirstSellerAfterATurn() {
+        seedPair()
+        val restart = Restart(ui)
+        restart.show(app, listOf("batch-seller:${id(1)}"))
+        findRow("Amber")
+        findRow("Blue also has #12")
+        findRow("Birch Nursery")
+        await("Birch Nursery")
+        restart.turn()
+        await("Birch Nursery")
+        back()
+        findVisible("Amber also has #12")
+        back()
+        findVisible("Blue also has #12")
+        back()
+        findVisible("Aster Nursery")
+    }
+
+    private fun findVisible(label: String) {
+        ui.waitUntil(15_000) {
+            runCatching { ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText(label, substring = true)) }.isSuccess
+        }
     }
 }
