@@ -50,6 +50,7 @@ class PlantPage internal constructor(
     val wateringSeasons: WateringSeasons? = null,
     val waterType: PlantWater? = null,
     val generation: ProfileGeneration? = null,
+    val notLogged: List<NotLoggedStretch> = emptyList(),
     val collectorOrigin: PlantCollectorOrigin? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
@@ -240,6 +241,7 @@ private suspend fun PlantReader.read(
     val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, changes, places)
     return PlantPage(
         row = row,
+        notLogged = reader.profilePeriods(fields),
         collectorOrigin = PlantCollectorOrigin.read(this, row, rows, language),
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
