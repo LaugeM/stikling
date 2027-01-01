@@ -65,7 +65,7 @@ class CaseNeighbourSessionTest {
         assertEquals(2, store.list(space, "pestTreatments").size)
     }
 
-    @Test fun changedDatesOtherPlantsAndDeletedReceiptsAreNeverReplaced() = runBlocking {
+    @Test fun aChangedOrDeletedCheckIsKeptAndTheNextClickSavesOneNewCheck() = runBlocking {
         store.collection()
         val click = id(1235)
         session.neighbour(case, fig, click)
@@ -76,11 +76,12 @@ class CaseNeighbourSessionTest {
         )) {
             val changed = JsonObject(own.data + (key to JsonPrimitive(value)))
             store.put("pestTreatments", changed.toString())
-            assertThrows(IllegalArgumentException::class.java) {
-                runBlocking { session.neighbour(case, fig, click) }
-            }
+            session.neighbour(case, fig, click)
+            session.neighbour(case, fig, click)
             assertEquals(changed, store.find(own.key)!!.data)
-            assertEquals(1, store.list(space, "pestTreatments").size)
+            val new = store.list(space, "pestTreatments").single { it.key != own.key }.data
+            assertEquals(fig, new.getValue("plantId").jsonPrimitive.content)
+            assertEquals(own.data.getValue("occurredOn"), new.getValue("occurredOn"))
         }
     }
 

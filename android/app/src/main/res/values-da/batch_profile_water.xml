@@ -10,6 +10,6 @@
         <item quantity="one">Hver dag</item>
         <item quantity="other">Hver %1$d. dag</item>
     </plurals>
-    <string name="germination_changed">Spireprøven er ændret eller slettet. Din kladde er her stadig.</string>
-    <string name="germination_new">Brug kladden til en ny spireprøve</string>
+    <string name="germination_changed">Spiretesten er ændret eller slettet. Din kladde er her stadig.</string>
+    <string name="germination_new">Brug kladden til en ny spiretest</string>
 </resources>
