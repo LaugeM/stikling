@@ -336,6 +336,7 @@ private fun ListPage(nav: ProblemNav, book: ProblemBook) {
     Title(words.text(R.string.problems_pests_title))
     if (open.isNotEmpty()) Muted(words.plural(R.plurals.problems_open_case, open.size))
     CareGuideLink(CareGuide.CheckingForPests, words.text(R.string.problems_pests_title))
+    app.stikling.guides.ReadGuidesAhead()
     if (book.cases.isEmpty() && problems.isEmpty()) {
         Muted(words.text(R.string.problems_pests_empty))
         if (nav.canEdit) {
