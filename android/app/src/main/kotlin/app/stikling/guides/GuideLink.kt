@@ -29,7 +29,11 @@ import app.stikling.rooms.LinkButton
 
 /** A quiet link that opens a [guide] in a sheet, from the place it is about. The page or form stays under it. */
 @Composable
-internal fun GuideLink(guide: String, text: String) {
+internal fun GuideLink(guide: String, text: String) = GuideLink(guide, text, null)
+
+/** A source page can name itself on the first guide's back button. Nested guides still lead back one step. */
+@Composable
+internal fun GuideLink(guide: String, text: String, backToSource: String?) {
     // The guides opened from each other, with the one that is shown last. Empty while the sheet is closed.
     var guides by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val focus = LocalFocusManager.current
@@ -37,12 +41,12 @@ internal fun GuideLink(guide: String, text: String) {
         focus.clearFocus(force = true)
         guides = listOf(guide)
     })
-    if (guides.isNotEmpty()) GuideSheet(guides, { guides = it })
+    if (guides.isNotEmpty()) GuideSheet(guides, backToSource) { guides = it }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GuideSheet(guides: List<String>, show: (List<String>) -> Unit) {
+private fun GuideSheet(guides: List<String>, backToSource: String?, show: (List<String>) -> Unit) {
     // Keeps the place in a guide and the way that was picked while another guide is open on top of it
     val kept = rememberSaveableStateHolder()
     ModalBottomSheet(
@@ -56,10 +60,11 @@ private fun GuideSheet(guides: List<String>, show: (List<String>) -> Unit) {
         }
         // Back closes the sheet from the first guide, and goes to the guide before from the others
         BackHandler(enabled = guides.size > 1, onBack = back)
-        WhenRead(AppText.Guides, { state -> SheetColumn { BackButton(stringResource(R.string.back), back); state() } }) { shelf ->
+        val label = backToSource?.takeIf { guides.size == 1 } ?: stringResource(R.string.back)
+        WhenRead(AppText.Guides, { state -> SheetColumn { BackButton(label, back); state() } }) { shelf ->
             kept.SaveableStateProvider(guides.key()) {
                 SheetColumn {
-                    BackButton(stringResource(R.string.back), back)
+                    BackButton(label, back)
                     shelf.guide(guides.last())?.let { guide -> GuideText(guide, shelf) { show(guides + it) } }
                 }
             }

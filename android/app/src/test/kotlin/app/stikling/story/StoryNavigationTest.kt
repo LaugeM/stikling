@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -290,7 +291,8 @@ class StoryNavigationTest {
         ui.waitUntil("Shows $label", 15_000) {
             runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(match) }.isSuccess
         }
-        if (clickable) ui.onNode(match).performClick() else ui.onNode(match).assertExists()
+        if (clickable) ui.onNode(match).performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        else ui.onNode(match).assertExists()
     }
 
     @Test @Config(application = PotViewerApplication::class)
