@@ -9,4 +9,7 @@
     <string name="import_kind">Hvad vil du importere</string>
     <string name="import_plants">Planter</string>
     <string name="import_cuttings">Stiklinger</string>
+    <string name="backup_changed">Din samling eller dine indstillinger blev ændret undervejs. Intet blev gendannet. Vælg sikkerhedskopien igen for at starte forfra.</string>
+    <string name="backup_unreadable">Intet blev gendannet fordi denne version af Stikling ikke kan læse sikkerhedskopien af det der er på enheden.</string>
+    <string name="backup_unchanged">Intet blev ændret. Det der er her, var allerede det samme eller nyere.</string>
 </resources>

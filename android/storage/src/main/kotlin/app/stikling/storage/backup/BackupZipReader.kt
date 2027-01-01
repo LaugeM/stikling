@@ -78,6 +78,9 @@ object BackupZipReader {
     private val marker = Regex("""-part-([0-9]+)-of-([0-9]+)""", RegexOption.IGNORE_CASE)
 
     fun checkPartNames(names: List<String>) {
+        // A stopped folder save can leave a whole ZIP with only one part's images. Older
+        // provisional names have just a random id, with no part number to check.
+        if (names.any { it.endsWith(".partial", ignoreCase = true) }) throw IncompleteBackup()
         val marks = names.mapNotNull { marker.find(it) }
         if (marks.isEmpty()) return
         val numbers = mutableSetOf<Int>()
@@ -100,6 +103,17 @@ object BackupZipReader {
             }
         }
         return first
+    }
+
+    /** Check the finished safety copy against the same record, size and CRC rules as a restore. */
+    suspend fun verify(parts: List<File>, zone: TimeZone) {
+        val file = read(parts, zone)
+        val photos = liveNewest(file, BackupLists.photos, zone)
+        val files = liveNewest(file, BackupLists.files, zone)
+        for (part in parts) {
+            currentCoroutineContext().ensureActive()
+            open(part).use { checkSizes(it, photos, files) }
+        }
     }
 
     suspend fun restore(

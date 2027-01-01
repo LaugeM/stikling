@@ -1,5 +1,7 @@
 package app.stikling.storage
 
+import app.stikling.core.backup.BackupLists
+import app.stikling.core.backup.space
 import app.stikling.core.storage.KindSnapshot
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.PendingChange
@@ -28,6 +30,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+
+class RestoreSourceChanged : Exception()
 
 /**
  * A [RecordStore] in a caller-owned SQLite database, through SQLDelight. Every write call is
@@ -164,10 +168,34 @@ class SqlRecordStore(
 
     override suspend fun committedRestore(space: RecordSpace) = transactions.read { restoreId(space) }
 
+    /**
+     * Start before checking for an empty collection. Sync and edits can run while the picker
+     * is open. Compare both spaces before the first write, in the restore transaction itself.
+     */
+    suspend fun forRestore(collection: RecordSpace, person: RecordSpace): RecordStore {
+        val start = transactions.read { version }
+        return object : RecordStore by this@SqlRecordStore, SelectiveStore by this@SqlRecordStore {
+            override suspend fun saveRestore(
+                records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+                batch: RestoreBatch?, checkActive: () -> Unit,
+            ) = commitRestore(records, originals, batch, checkActive) {
+                if (version != start && BackupLists.all.any { list ->
+                    writtenSince(list.space(collection, person), list.kind.name, start)?.isEmpty() != true
+                }) throw RestoreSourceChanged()
+            }
+        }
+    }
+
     override suspend fun saveRestore(
         records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
         batch: RestoreBatch?, checkActive: () -> Unit,
+    ) = commitRestore(records, originals, batch, checkActive) {}
+
+    private suspend fun commitRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch?, checkActive: () -> Unit, checkSource: RecordReader.() -> Unit,
     ) = transactions.write {
+        checkSource()
         // Compare the exact stored text in batches inside the same transaction as the writes.
         for ((group, changes) in records.groupBy { it.key.space to it.key.kind }) {
             val (space, kind) = group

@@ -18,16 +18,16 @@ suspend fun RecordStore.hasRestoreContent(collection: RecordSpace): Boolean {
 
 /** Nothing reaches the merge on cancel or on an unreadable source. An incomplete or unverified
  * published copy requires a separate, explicit decision; the safe default is always to retry. */
-suspend fun protectRestore(
+suspend fun <T> protectRestore(
     hasContent: suspend () -> Boolean,
     saveWholeCopy: suspend () -> Boolean,
     retryRatherThanSkip: suspend () -> Boolean,
-    restore: suspend () -> Unit,
-) {
+    restore: suspend () -> T,
+): T {
     if (hasContent()) {
         while (!saveWholeCopy()) {
             if (!retryRatherThanSkip()) break
         }
     }
-    restore()
+    return restore()
 }

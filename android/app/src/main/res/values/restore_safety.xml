@@ -9,4 +9,7 @@
     <string name="import_kind">What to import</string>
     <string name="import_plants">Plants</string>
     <string name="import_cuttings">Propagations</string>
+    <string name="backup_changed">Your collection or settings changed while the backup was being prepared. Nothing was restored. Choose the backup again to start over.</string>
+    <string name="backup_unreadable">Nothing was restored because this version of Stikling can’t read the backup of what’s on this device.</string>
+    <string name="backup_unchanged">Nothing changed. The items here were already the same or newer.</string>
 </resources>

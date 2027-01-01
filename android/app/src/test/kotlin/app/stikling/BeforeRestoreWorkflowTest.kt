@@ -4,15 +4,21 @@ import android.net.Uri
 import android.os.Looper
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.sync.PhotoSize
+import app.stikling.storage.backup.BackupZipReader
+import app.stikling.storage.contract.MemoryMediaStore
+import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.*
@@ -36,9 +42,9 @@ class BeforeRestoreWorkflowTest {
 
     private fun nickname() = runBlocking { app.records.open().find(key)?.data?.get("nickname")?.jsonPrimitive?.content }
 
-    private fun start(): BackupViewModel {
+    private fun review(updatedAt: String = "2025-01-01T00:00:00Z"): BackupViewModel {
         runBlocking {
-            app.records.open().put("plants", """{"id":"${id(31)}","nickname":"First","futureHint":true,"updatedAt":"2025-01-01T00:00:00Z"}""")
+            app.records.open().put("plants", """{"id":"${id(31)}","nickname":"First","futureHint":true,"updatedAt":"$updatedAt"}""")
         }
         val archive = folder.newFile("stikling-backup-2030-01-01.zip")
         ZipOutputStream(archive.outputStream()).use {
@@ -52,7 +58,12 @@ class BeforeRestoreWorkflowTest {
         model.read(listOf(Uri.fromFile(archive)))
         val confirm = model.await<BackupState.Confirm>()
         assertTrue(confirm.summary.saveFirst)
-        confirm.confirmed.complete(Unit)
+        return model
+    }
+
+    private fun start(): BackupViewModel {
+        val model = review()
+        model.await<BackupState.Confirm>().confirmed.complete(Unit)
         val destination = model.await<BackupState.Destination>()
         assertTrue(destination.names.single().startsWith("stikling-before-restore"))
         assertEquals("First", nickname())
@@ -70,6 +81,54 @@ class BeforeRestoreWorkflowTest {
         return state.value as T
     }
 
+    @Test fun anEditWhileChoosingTheDestinationCannotBeReplacedByANewerBackup() {
+        val model = start()
+        runBlocking {
+            app.records.open().put("plants", """{"id":"${id(31)}","nickname":"In between","updatedAt":"2026-01-01T00:00:00Z"}""")
+        }
+        model.picked(Uri.fromFile(folder.newFile("first.zip")))
+        assertEquals(R.string.backup_changed, model.await<BackupState.Idle>().outcome?.message)
+        assertEquals("In between", nickname())
+    }
+
+    @Test fun anUnreadableLocalDateStopsBeforePublicationOrSkip() {
+        val model = review("bad")
+        model.await<BackupState.Confirm>().confirmed.complete(Unit)
+        assertEquals(R.string.backup_unreadable, model.await<BackupState.Idle>().outcome?.message)
+        assertEquals("First", nickname())
+        assertNull(app.backupDays.read(MainSpaces.collection))
+    }
+
+    @Test fun aCacheWriteFailureOffersRetryAndKeepsTheReviewedZip() {
+        val model = review()
+        // Fail the first cache allocation for the safety copy, after the incoming ZIP was read.
+        val work = app.cacheDir.listFiles()!!.single { it.name.startsWith("backup-") && File(it, "0.zip").isFile }
+        val blocked = File(work, "safety")
+        assertTrue(blocked.createNewFile())
+        model.await<BackupState.Confirm>().confirmed.complete(Unit)
+        val choice = model.await<BackupState.SafetyChoice>()
+        assertEquals("First", nickname())
+        assertNull(app.backupDays.read(MainSpaces.collection))
+        choice.retry.complete(true)
+        model.await<BackupState.Destination>()
+        model.picked(Uri.fromFile(folder.newFile("after-retry.zip")))
+        assertEquals(R.string.backup_restored, model.await<BackupState.Idle>().outcome?.message)
+        assertEquals("Second", nickname())
+    }
+
+    @Test fun aPhotoLiveUnderTheLastSpellingNeedsItsBytesOrAnExplicitSkip() {
+        runBlocking {
+            app.records.open().put("photos", """{"id":"${id(4)}","updatedAt":"2025-01-01T00:00:00Z","deletedAt":"2025-01-01T00:00:00Z","DeletedAt":null}""")
+        }
+        val model = review()
+        model.await<BackupState.Confirm>().confirmed.complete(Unit)
+        val choice = model.await<BackupState.SafetyChoice>()
+        assertEquals("First", nickname())
+        choice.retry.complete(false)
+        assertEquals(R.string.backup_restored, model.await<BackupState.Idle>().outcome?.message)
+        assertNull(app.backupDays.read(MainSpaces.collection))
+    }
+
     @Test fun anExistingDestinationIsNeverOverwrittenAndCancelLeavesTheLocalPlant() {
         val model = start()
         val previous = folder.newFile("already.zip").apply { writeText("existing bytes") }
@@ -83,6 +142,12 @@ class BeforeRestoreWorkflowTest {
     }
 
     @Test fun theFullCheckedCopyKeepsTheOriginalAndFutureFieldsBeforeMerging() {
+        val full = "RIFF\u0004\u0000\u0000\u0000WEBPfull".encodeToByteArray()
+        val thumb = "RIFF\u0004\u0000\u0000\u0000WEBPthumb".encodeToByteArray()
+        runBlocking {
+            app.records.open().put("photos", """{"id":"${id(4)}","subjectId":"${id(31)}","updatedAt":"2025-01-01T00:00:00Z"}""")
+            app.media.putPhoto(MainSpaces.collection, id(4), full, thumb, queue = false)
+        }
         val model = start()
         val saved = folder.newFile("safety.zip")
         model.picked(Uri.fromFile(saved))
@@ -96,13 +161,23 @@ class BeforeRestoreWorkflowTest {
         }
         assertNotNull(app.backupDays.read(MainSpaces.collection))
 
+        runBlocking {
+            val empty = MemoryRecordStore()
+            val media = MemoryMediaStore { Clock.System.now() }
+            BackupZipReader.restore(saved, empty, media, MainSpaces.collection, MainSpaces.person, Clock.System.now(), TimeZone.UTC)
+            assertEquals("First", empty.find(key)?.data?.get("nickname")?.jsonPrimitive?.content)
+            assertEquals("true", empty.find(key)?.data?.get("futureHint")?.jsonPrimitive?.content)
+            assertArrayEquals(full, media.photo(MainSpaces.collection, id(4), PhotoSize.Full))
+            assertArrayEquals(thumb, media.photo(MainSpaces.collection, id(4), PhotoSize.Thumbnail))
+        }
+
         // The safety copy contains the old data, not a forced undo of a newer living record.
         val old = BackupViewModel(app, runBlocking { app.sync.active() })
         old.read(listOf(Uri.fromFile(saved)))
         old.await<BackupState.Confirm>().confirmed.complete(Unit)
         old.await<BackupState.Destination>()
         old.picked(Uri.fromFile(folder.newFile("second-safety.zip")))
-        assertEquals(R.string.backup_restored, old.await<BackupState.Idle>().outcome?.message)
+        assertEquals(R.string.backup_unchanged, old.await<BackupState.Idle>().outcome?.message)
         assertEquals("Second", nickname())
     }
 
