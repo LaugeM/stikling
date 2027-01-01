@@ -25,7 +25,7 @@ internal fun intValue(o: JsonObject, key: String): Int? =
 
 // Keep the stored scale when possible. For an overprecise input the web converter rounds
 // its coefficient to nearest-even, then the service may round the temperature a second time.
-private fun webAmount(token: JsonPrimitive): MeasurementAmount {
+internal fun webAmount(token: JsonPrimitive): MeasurementAmount {
     try {
         return MeasurementAmount.readStored(token)
     } catch (_: IllegalArgumentException) {
