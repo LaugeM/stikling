@@ -1,0 +1,11 @@
+# Previews of pull requests
+
+A pull request that changes `src/Stikling.Web` or `src/Stikling.Core` gets a preview of the web app at `https://pr-<number>.stikling-previews.pages.dev`. `.github/workflows/preview.yml` builds it, puts it on Cloudflare Pages and writes the link in a comment on the pull request. Each push updates the same address, and the preview is deleted when the pull request is closed.
+
+- Anyone with the link can open it. Never put real data in a build.
+- There is no sign-in, sync or Google Photos. `.github/scripts/prepare-preview.py` empties the settings, so a preview can't reach the real API. Try changes to those as described in [sign-in.md](sign-in.md).
+- It doesn't work offline, and a change to `service-worker.published.js` can't be seen in it. The preview uses the service worker from development, so a reload always shows the newest version.
+- What you add is stored in the browser for that address only. Each pull request starts empty.
+- Pull requests from forks and from Dependabot have no preview, since they get no secrets.
+
+The project on Cloudflare is `stikling-previews`, on the free plan. The workflow uses the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The token may only edit Cloudflare Pages and expires on 1 January 2028. Make a new one under API Tokens in Cloudflare with an account policy for Cloudflare Pages, and replace the secret.
