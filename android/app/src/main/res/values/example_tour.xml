@@ -38,7 +38,11 @@
     <string name="tour_done">Done</string>
     <string name="tour_loading">Loading the example…</string>
     <string name="tour_example_is">%1$s and its cuttings are an example.</string>
-    <string name="tour_keep">The coleus stays in your collection.</string>
+    <string name="tour_keep">The coleus stays as an example until you remove it.</string>
+    <string name="tour_remove">Remove</string>
+    <string name="tour_remove_it">Remove it</string>
+    <string name="tour_remove_confirm">Remove the example plants, their cuttings, and any notes, photos and care added to them? Plants you made from them stay.</string>
+    <string name="tour_remove_failed">Couldn\'t remove all of the example. Try Remove again.</string>
     <string name="tour_failed">Couldn’t open the example. Your plants haven’t been changed.</string>
     <string name="tour_images_pending">The example is saved. Restart the app to finish saving its photos.</string>
 </resources>

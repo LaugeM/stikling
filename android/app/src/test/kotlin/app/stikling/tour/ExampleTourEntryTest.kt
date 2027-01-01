@@ -103,6 +103,54 @@ class ExampleTourEntryTest {
         assertEquals(before, snapshot())
     }
 
+    @Test fun todayAsksBeforeRemovingAndShowMeAroundAddsTheExampleAgain() {
+        click(R.string.tour_show)
+        count(1)
+        click(R.string.tour_skip, true)
+        click(R.string.tour_remove)
+        visible(word(R.string.tour_remove_confirm))
+        click(R.string.cancel)
+        assertTrue(snapshot().all { it.isLiveForLinks() })
+        click(R.string.tour_remove)
+        visible(word(R.string.tour_remove_confirm))
+        ui.onNode(hasText(word(R.string.tour_remove)) and hasAnyAncestor(isDialog())).performClick()
+        visible(word(R.string.tour_show))
+        assertTrue(snapshot().all { it.isDeleted() })
+        click(R.string.tour_show)
+        count(1)
+        assertEquals(22, snapshot().count { it.isLiveForLinks() })
+        repeat(5) { click(R.string.tour_next, true) }
+        click(R.string.tour_remove_it, true)
+        visible(word(R.string.tour_remove_confirm))
+        ui.onNode(hasText(word(R.string.tour_remove)) and hasAnyAncestor(isDialog())).performClick()
+        visible(word(R.string.tour_show))
+        assertTrue(snapshot().all { it.isDeleted() })
+    }
+
+    @Test fun failedRemovalCanBeRetriedAndChangingAccessClosesTheQuestion() {
+        val active = mutableStateOf(ActiveRecords())
+        var tries = 0
+        Restart(ui).show {
+            StiklingTheme {
+                val ask = rememberExampleRemoval(active.value, { if (++tries == 1) error("Write failed") }) {}
+                if (ask != null) androidx.compose.material3.Button(onClick = ask) {
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.tour_remove_it))
+                }
+            }
+        }
+        click(R.string.tour_remove_it)
+        click(R.string.tour_remove)
+        visible(word(R.string.tour_remove_failed))
+        click(R.string.tour_remove)
+        ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
+        assertEquals(2, tries)
+        click(R.string.tour_remove_it)
+        visible(word(R.string.tour_remove_confirm))
+        ui.runOnIdle { active.value = ActiveRecords(login = Login("Synthetic"), role = CollectionRole.Helper) }
+        ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
+        ui.onNodeWithText(word(R.string.tour_remove_it)).assertDoesNotExist()
+    }
+
     @Test fun replaySkipsTheDeletedCuttingInBothDirectionsAfterRecreation() {
         click(R.string.tour_show)
         count(1)

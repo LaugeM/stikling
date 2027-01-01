@@ -121,7 +121,7 @@ private fun MoreLinks(go: (TourLink) -> Unit) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit) {
+internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit, remove: (() -> Unit)? = null) {
     val index = route.stops.indexOf(stop)
     val (title, body) = when (stop) {
         TourStop.Today -> R.string.tour_today_title to R.string.tour_today_text
@@ -144,7 +144,10 @@ internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, 
                 if (body != null) Text(stringResource(body))
                 else {
                     MoreLinks(link)
-                    Text(stringResource(R.string.tour_keep))
+                    if (remove != null) {
+                        Text(stringResource(R.string.tour_keep))
+                        OutlineButton(stringResource(R.string.tour_remove_it), remove)
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { link(TourLink.Add) }) { Text(stringResource(R.string.tour_add_plant)) }
                         OutlineButton(stringResource(R.string.tour_import), { link(TourLink.Import) })
@@ -157,5 +160,54 @@ internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, 
                 }
             }
         }
+    }
+}
+
+/** Both buttons ask about the same collection. Switching owner closes the question. */
+@Composable
+internal fun rememberExampleRemoval(
+    owner: ActiveRecords?, remove: (suspend (ActiveRecords) -> Unit)?, done: () -> Unit,
+): (() -> Unit)? {
+    if (owner == null || !owner.canEdit || remove == null) return null
+    return key(owner) {
+        var asking by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        val dismiss = { if (!busy) { asking = false; failed = false } }
+        if (asking) AlertDialog(
+            onDismissRequest = dismiss,
+            text = {
+                Column {
+                    Text(stringResource(R.string.tour_remove_confirm))
+                    if (failed) Text(stringResource(R.string.tour_remove_failed),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    if (!busy) {
+                        busy = true
+                        failed = false
+                        scope.launch {
+                            try {
+                                remove(owner)
+                                asking = false
+                                done()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                failed = true
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                }) { Text(stringResource(R.string.tour_remove), color = MaterialTheme.colorScheme.error) }
+            },
+        )
+        val ask: () -> Unit = { asking = true }
+        ask
     }
 }
