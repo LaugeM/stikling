@@ -1156,6 +1156,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                             PlantWater.Rain -> R.string.plant_water_gets_rain
                         }))
                     }
+                    page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
@@ -1167,6 +1168,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     }
                     doing.standing?.let { movedLine(it, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                    PlantOwnFieldFacts(page.ownFields)
                 }
                 if (page.hasFamily) links.family?.let {
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)

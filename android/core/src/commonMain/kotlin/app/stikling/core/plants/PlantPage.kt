@@ -13,7 +13,6 @@ import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
-import app.stikling.core.storage.forSubject
 import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
@@ -50,6 +49,9 @@ class PlantPage internal constructor(
     val wateringSeasons: WateringSeasons? = null,
     val waterType: PlantWater? = null,
     val generation: ProfileGeneration? = null,
+    val ownFields: List<PlantFieldValue> = emptyList(),
+    /** Prices for the private profile only. Never include these in a printed or shared story. */
+    val yieldMoney: PlantYield? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -232,11 +234,13 @@ private suspend fun PlantReader.read(
     val cases = liveCases.filter { PestService.covers(it, plant, places) }
     val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
-    val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
+    val children = stored.filter { guid(it.data.text("parentPlantId")) == id }
+    val childIds = children.mapTo(mutableSetOf()) { it.key.id }
+    val ownBatches = batches.filter { it.parentId == id }
+    val history = all.yieldHistory(space, id, ownBatches.mapTo(mutableSetOf()) { it.id }, zone)
     val ownNames = careNames(reader)
     val careRows = all.mentioning(space, RecordKinds.careLogs.name, id)
-    val changes = all.forSubject(space, RecordKinds.timeline.name, id)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, changes, places)
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, history.changes, places)
     return PlantPage(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -251,8 +255,9 @@ private suspend fun PlantReader.read(
             .filter { it.subjectId == id && it.closedOn == null }.sortedBy { it.startedOn },
         pests = cases.filter { it.isOpen }.sortedBy { it.startedOn },
         lastChecked = PestService.lastChecked(plant, cases, treatments, places),
-        propagations = batches.filter { it.parentId == id },
-        youngPlants = rows.filter { it.plant.id in children },
+        propagations = ownBatches,
+        yieldMoney = plantYield(id, fields, children, history.handovers),
+        youngPlants = rows.filter { it.plant.id in childIds },
         parent = plant("parentPlantId"),
         generation = plantProfileGeneration(id, link("parentPlantId"), stored, language),
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
@@ -262,6 +267,7 @@ private suspend fun PlantReader.read(
                 guid(cross.data.text("pollenParentPlantId")) == id)
         },
         choices = careChoices(reader, language, cases.map { it.id }.toSet(), treatments),
+        ownFields = profileFieldValues(row.fields, language),
         ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), isDanish(language)),
     )
 }

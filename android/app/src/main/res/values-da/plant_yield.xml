@@ -1,0 +1,5 @@
+<resources>
+    <string name="plant_yield_both">Kostede %1$s · har indbragt %2$s</string>
+    <string name="plant_yield_cost">Kostede %1$s</string>
+    <string name="plant_yield_income">Har indbragt %1$s</string>
+</resources>

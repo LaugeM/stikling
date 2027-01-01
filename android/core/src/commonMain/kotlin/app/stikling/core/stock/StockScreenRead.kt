@@ -45,7 +45,7 @@ internal fun useBy(day: LocalDate?, months: Int?) = if (day == null || months ==
     else day.plus(months, DateTimeUnit.MONTH)
 
 /** The exact sum of two signed decimal strings. The result is rounded only to System.Decimal's representable range. */
-private fun plusAmount(left: String, right: String): String {
+internal fun plusAmount(left: String, right: String): String {
     val places = maxOf(left.substringAfter('.', "").length, right.substringAfter('.', "").length)
     fun digits(s: String) = (s.removePrefix("-").substringBefore('.') + s.substringAfter('.', "").padEnd(places, '0')).trimStart('0').ifEmpty { "0" }
     val a = digits(left); val b = digits(right)
