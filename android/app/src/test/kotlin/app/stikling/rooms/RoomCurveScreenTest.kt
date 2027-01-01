@@ -13,6 +13,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.lights.RoomMeasure
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.rooms.RoomReader
