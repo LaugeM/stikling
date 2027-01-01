@@ -77,6 +77,7 @@ internal fun BatchProfile(
     list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
     openPhoto: String? = null,
+    files: app.stikling.orders.ProfileFiles? = null,
     rooting: @Composable () -> Unit = {},
 ) = Column(Modifier.fillMaxSize()) {
     val mentionedIn = mentionedInRows()
@@ -223,6 +224,7 @@ internal fun BatchProfile(
         }
         if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
+        if (files != null) item(key = "profile-files") { files.card() }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)

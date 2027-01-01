@@ -49,7 +49,10 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.guides.CareGuide
+import app.stikling.core.moving.FileSubject
 import app.stikling.guides.CareGuideLink
+import app.stikling.orders.LocalProfileFiles
+import app.stikling.orders.rememberProfileFiles
 import app.stikling.StiklingApplication
 import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
@@ -170,8 +173,11 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
     val addPhoto = subjectPhotoButton(PhotoTarget(active.space, SubjectType.Plant, plantId))
     WithNoteLinks(mentions, outgoing, active.canEdit, links.mentionPage) {
-        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-            growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
+        CompositionLocalProvider(LocalProfileFiles provides files) {
+            PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
+                growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        }
     }
 }
 
@@ -461,6 +467,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
             }
             LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
@@ -484,6 +491,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
                 references()
                 growthCurve()

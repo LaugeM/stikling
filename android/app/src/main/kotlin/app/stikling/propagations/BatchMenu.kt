@@ -128,7 +128,7 @@ internal fun BatchMissing(doing: BatchDoing?) {
 }
 
 @Composable
-internal fun BatchMenuSheets(doing: BatchDoing, printLabel: (String) -> Unit = {}) {
+internal fun BatchMenuSheets(doing: BatchDoing, files: app.stikling.orders.ProfileFiles? = null, printLabel: (String) -> Unit = {}) {
     val which = doing.sheet ?: return
     // Someone who became a helper or a viewer has nothing to do here any more
     if (!doing.canEdit) {
@@ -137,7 +137,10 @@ internal fun BatchMenuSheets(doing: BatchDoing, printLabel: (String) -> Unit = {
     }
     // After the app was stopped the propagation is read again before its sheet can be shown
     if (which != "menu" && doing.state.reading == BatchReading.Loading) return
-    if (which == "menu") MenuSheet(which, R.string.batch_end_propagations_det_more_label, doing) { Rows(doing, printLabel) }
+    if (which == "menu") MenuSheet(which, R.string.batch_end_propagations_det_more_label, doing) {
+        Rows(doing, printLabel)
+        if (doing.standing != null) app.stikling.orders.ProfileFileMenu(files, doing.close)
+    }
     else ActionSheets(which, doing)
 }
 

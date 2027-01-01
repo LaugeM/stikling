@@ -51,6 +51,8 @@ import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
 import app.stikling.shelves.markedShelfRoute
 import app.stikling.R
+import app.stikling.core.moving.FileSubject
+import app.stikling.orders.rememberProfileFiles
 import app.stikling.rooms.SectionLabel
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
@@ -210,7 +212,8 @@ internal fun PropagationRoute(
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
                 CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
             }
-            doing?.let { d -> BatchMenuSheets(d) { id -> pages = listOf(labelsPage(cuttings = id)) } }
+            val profileFiles = rememberProfileFiles(app, active, FileSubject.Propagation, selected ?: start, view.revision)
+            doing?.let { d -> BatchMenuSheets(d, profileFiles) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -410,7 +413,7 @@ internal fun PropagationRoute(
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                                ), growth = growth, openPhoto = startPhoto,
+                                                ), growth = growth, openPhoto = startPhoto, files = profileFiles,
                                                     rooting = { FirstRootIntervalLine(list, batch, text) })
                                             }
                                         }

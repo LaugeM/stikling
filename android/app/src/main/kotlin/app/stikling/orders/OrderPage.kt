@@ -48,8 +48,8 @@ internal fun OrderPage(
 ) {
     val data = model.data
     val order = data?.parcel(id)
-    val fileSave = rememberOrderFileSave(model, id)
-    var renaming by rememberSaveable(model.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
+    val fileSave = rememberOrderFileSave(model.attachments, id)
+    var renaming by rememberSaveable(model.attachments.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
     var asked by rememberSaveable { mutableStateOf(unpackNow) }
     var unpacking by rememberSaveable(stateSaver = unpackSaver) { mutableStateOf(null) }
     // The items another device had changed, from the last time this box was unpacked
@@ -110,14 +110,14 @@ internal fun OrderPage(
         }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        key(model.fileOwner, id) {
-            OrderAttachments(model, order, data, fileSave) { file ->
-                renaming = RenameFile.open(model.fileOwner, id, file)
+        key(model.attachments.fileOwner, id) {
+            OrderAttachments(model.attachments, id, data.canEdit, model.revision, fileSave) { file ->
+                renaming = RenameFile.open(model.attachments.fileOwner, id, file)
             }
         }
     }
-    renaming?.takeIf { data.canEdit && it.owner == model.fileOwner && it.order == id }?.let { input ->
-        key(input.form) { RenameFileSheet(model, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
+    renaming?.takeIf { data.canEdit && it.owner == model.attachments.fileOwner && it.order == id }?.let { input ->
+        key(input.form) { RenameFileSheet(model.attachments, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
