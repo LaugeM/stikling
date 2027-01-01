@@ -98,13 +98,14 @@ suspend fun PropagationLoader.history(
             data.value("kind", PropagationCareKind.Watered), data.int("moisture"), data.text("feedName"))
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })
     val language = if (danish) "da" else "en"
+    val profile = profileFacts(batch, language)
     return BatchHistory(
         entries, care,
         failedComparison = batch.failedGroup?.comparison(careRows),
         shelfPhotos = shelfHistory(store, space, zone, app.stikling.core.care.SubjectType.Propagation, batch.id),
         generation = batchProfileGeneration(batch, language),
-        children = childLinks(batch, language),
-        profile = profileFacts(batch, language),
+        children = profile.children,
+        profile = profile,
         origin = if (batch.parentId == null) null else LineageNotes.read(store, space, language).propagation(batch.id).fact,
     )
 }

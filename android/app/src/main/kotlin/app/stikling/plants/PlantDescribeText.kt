@@ -58,11 +58,7 @@ internal fun describeSections(
         "DirectSun" -> R.string.plant_form_light_direct
         else -> null
     }?.let(r::getString)
-    val standing = facts.conditions?.let { c ->
-        // Climate.TemperatureShort: only the degree sign in this compact line, even in Fahrenheit.
-        val values = c.values.labels(units).map { if (it.endsWith(" °F") || it.endsWith(" °C")) it.dropLast(3) + "°" else it }
-        s(R.string.plant_describe_conditions, values.joinToString(", "), text.shortDay(c.day))
-    }
+    val standing = facts.conditions?.let { standingReading(it, units, text, r) }
     addPart(DescribePart.Light, light(facts.light)?.let { s(R.string.plant_describe_light, it) },
         listOfNotNull(standing, windows).joinToString(" · "))
     val likes = listOfNotNull(light(facts.likesLight), water[facts.likesWater]?.let(r::getString),
@@ -121,3 +117,9 @@ private val season = mapOf("Summer" to R.string.plant_describe_season_summer, "W
     "NoRest" to R.string.plant_describe_season_year)
 private val rest = mapOf("Cooler" to R.string.plant_describe_rest_cooler, "Drier" to R.string.plant_describe_rest_drier,
     "CoolerAndDrier" to R.string.plant_describe_rest_both, "DiesBack" to R.string.plant_describe_rest_back)
+
+internal fun standingReading(c: DescribeConditions, units: PlantFormUnits, text: DiaryText, r: Resources): String {
+    // The compact line uses just the degree sign, even in Fahrenheit.
+    val values = c.values.labels(units).map { if (it.endsWith(" °F") || it.endsWith(" °C")) it.dropLast(3) + "°" else it }
+    return r.getString(R.string.plant_describe_conditions, values.joinToString(", "), text.shortDay(c.day))
+}

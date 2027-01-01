@@ -44,11 +44,11 @@ private fun conditions(own: List<RoomMeterRow>, room: List<RoomMeterRow>): Descr
     return DescribeConditions(RoomReadingValues(light?.values?.lux, temperature?.values?.temperatureC, humidity?.values?.humidity), day)
 }
 
-internal suspend fun PlantReader.describePlace(id: String?): Pair<DescribeConditions?, List<WindowDirection>> {
+internal suspend fun PlantReader.describePlace(id: String?, loaded: List<RawRecord>? = null): Pair<DescribeConditions?, List<WindowDirection>> {
     if (id == null) return null to emptyList()
     // Reuse the room page's local parser, decimal precision, ordering and merge resolution. No saves.
     val read = WriteContext(space, MIN_INSTANT, zone, null) { error("Read only") }
-    val raw = store.list(space, "places")
+    val raw = loaded ?: store.list(space, "places")
     val places = RoomReadingsLoader.knownPlaces(raw, read)
     val spot = places.find(id) ?: return null to emptyList()
     val room = places.find(spot.roomId)?.takeIf { it.id != spot.id }

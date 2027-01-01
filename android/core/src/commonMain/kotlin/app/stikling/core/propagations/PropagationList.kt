@@ -1,6 +1,9 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.photos.Crop
+import app.stikling.core.plantform.FormBatch
+import app.stikling.core.plantform.PlantFormChecks
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.care.SubjectType
 import app.stikling.core.PropagationAge
 import app.stikling.core.crosses.BreedingPages
@@ -64,6 +67,8 @@ class Batch internal constructor(
     internal val experimentPlaceId: String? = null,
     internal val failedGroup: FailedBatchGroup? = null,
     internal val places: Places? = null,
+    internal val placeRows: List<RawRecord>? = null,
+    internal val sameNumber: List<FormBatch> = emptyList(),
 ) {
     val id = propagation.id
     // Unknown wire values are displayed as Other in the list, but must not be used as evidence for a known group.
@@ -78,7 +83,7 @@ class Batch internal constructor(
     val parentId = fields.id("parentPlantId")
     internal val sellerId = fields.id("sellerId")
     val standingId get() = places?.find(propagation.placeId)?.id
-    val number = fields.text("collectionNumber")?.let(::normalize)
+    val number = PlantFormChecks.number(fields.text("collectionNumber"))
     val stage = fields.value("stage", PropagationStage.Started)
     val started = propagation.startedOn.takeUnless { it == MIN_DAY }
     val rooted = fields.day("rootedOn")
@@ -200,7 +205,8 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             }
         }.toMap()
         val crossOfLot = lots.mapNotNull { lot -> lot.data.id("crossId")?.let { lot.key.id to it } }.toMap()
-        val places = Places(store.list(space, RecordKinds.places.name).mapNotNull { reader.read<Place>(it.data, true) })
+        val placeRows = store.list(space, RecordKinds.places.name)
+        val places = Places(placeRows.mapNotNull { reader.read<Place>(it.data, true) })
         val photos = store.select(space, RecordKinds.photos.name) { raw ->
             val data = raw.data
             val subject = data.id("subjectId") ?: return@select null
@@ -208,13 +214,18 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             (subject to data.flag("isReference")) to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"),
                 (data.webField("frame") as? JsonObject)?.let { yearPhotoFrame(raw.key.id, it) })
         }.groupBy({ it.first }, { it.second })
+        val numbered = batches.mapNotNull { (p, fields) ->
+            val number = PlantFormChecks.number(fields.text("collectionNumber")) ?: return@mapNotNull null
+            FormBatch(p.id, p.displayName(language), number)
+        }.groupBy { it.number }
         val failedGroups = FailedBatchGroup.from(batches)
         return PropagationList(batches.map { (p, fields) ->
             val plant = names[fields.id("parentPlantId")]
             val cross = fields.id("seedLotId")?.let(crossOfLot::get)?.let(crossNames::get)
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
                 photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
-                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id, failedGroups[p.id], places)
+                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id, failedGroups[p.id], places,
+                placeRows, numbered[PlantFormChecks.number(fields.text("collectionNumber"))].orEmpty())
         }, language)
     }
 }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="batch_taken_from">Taget fra</string>
+    <string name="batch_first_seedling_day">Første kimplante på dag %1$s</string>
+    <plurals name="batch_ran_for">
+        <item quantity="one">Varede i %1$d dag</item>
+        <item quantity="other">Varede i %1$d dage</item>
+    </plurals>
+</resources>

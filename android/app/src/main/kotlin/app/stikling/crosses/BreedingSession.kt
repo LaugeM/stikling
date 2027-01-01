@@ -2,6 +2,7 @@ package app.stikling.crosses
 
 import app.stikling.ActiveRecords
 import app.stikling.core.compare.CrossComparisonLoader
+import app.stikling.core.names.namesInUse
 import app.stikling.core.crosses.*
 import app.stikling.core.edits.*
 import app.stikling.core.storage.*
@@ -26,6 +27,7 @@ internal class BreedingSession(
     private val clock: Clock = Clock.System, internal val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
     val space get() = active.space
+    suspend fun lotNames() = store.namesInUse(space)
     val today get() = clock.now().toLocalDateTime(zone).date
     private val role = if(active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private fun fresh() { if (!current()) throw RowGone() }

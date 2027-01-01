@@ -1,6 +1,9 @@
 package app.stikling.crosses
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -60,7 +63,13 @@ import kotlinx.datetime.LocalDate
         for(c in selection.columns){
             Panel {
                 Heading(c.name)
-                if(c.photoId==null)Text(t("CompareNoPhoto")) else LocalPhoto(app.media,p.space,PlantPicture(c.photoId!!,null,null),c.name,Modifier.fillMaxWidth().height(192.dp),large=true)
+                val photo = c.photoId
+                if (photo == null) Text(t("CompareNoPhoto")) else {
+                    val label = stringResource(R.string.plants_photo, c.name)
+                    LocalPhoto(app.media, p.space, PlantPicture(photo, null, null), c.name,
+                        Modifier.fillMaxWidth().height(192.dp).clickable(role = Role.Button) { open(c.href) }
+                            .semantics { contentDescription = label }, large = true, inRow = true)
+                }
                 Command(c.name){open(c.href)}
                 Text(t(if(c.propagation)"CompareKindSeedling" else "CompareKindPlant"))
                 Fact(t("TraitsHeading"),c.traits.joinToString(" · ").ifBlank{t("NoTraits")})

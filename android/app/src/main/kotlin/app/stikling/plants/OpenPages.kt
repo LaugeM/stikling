@@ -329,6 +329,7 @@ internal fun OpenPages(
                     close(if (isNew) "propagation:$formId" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
+            "batch-seller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id, detailBackLabel = label)
             "order-seller", "breedingSeller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id,
                 detailBackLabel = if (page.startsWith("order-seller:")) R.string.orders_form_the_order else R.string.breeding_nav_seed_lot)
             "breeding" -> {
