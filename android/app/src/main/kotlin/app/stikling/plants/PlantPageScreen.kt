@@ -969,6 +969,7 @@ private fun LazyListScope.profile(
         Card(Modifier.padding(top = 16.dp)) {
             Status(page, today, text, doing)
             About(page, today, text, names, links, wide, doing)
+            app.stikling.guides.PlantSpeciesSection(row.plant)
         }
     }
     item(key = "report") {
