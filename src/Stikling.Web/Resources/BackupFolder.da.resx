@@ -58,12 +58,12 @@
     <value>Den kunne ikke gemmes i mappen, så den er lagt i dine downloads i stedet.</value>
   </data>
   <data name="SavedAsFolder" xml:space="preserve">
-    <value>Det der var her før, er gemt som {0} i mappen {1}.</value>
+    <value>Det der var her før, er gemt og tjekket som {0} i mappen {1}.</value>
   </data>
   <data name="SavedAsParts" xml:space="preserve">
-    <value>Det der var her før, er gemt i {0} filer, den første hedder {1}. Se i dine downloads.</value>
+    <value>Hver af de {0} sikkerhedskopifiler blev tjekket før den blev sendt til browseren. De starter med {1}. Se i dine downloads.</value>
   </data>
   <data name="SavedAsPartsFolder" xml:space="preserve">
-    <value>Det der var her før, er gemt i {0} filer i mappen {1}, den første hedder {2}.</value>
+    <value>Hver af de {0} sikkerhedskopifiler blev gemt og tjekket i mappen {1}, med {2} først.</value>
   </data>
 </root>

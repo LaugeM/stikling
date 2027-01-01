@@ -115,6 +115,38 @@ export async function write(fileName, bytes) {
     }
 }
 
+export async function matches(fileName, expected) {
+    const folder = await handle();
+    if (!folder) return false;
+    let reader;
+    let finished = false;
+    try {
+        const file = await (await folder.getFileHandle(fileName)).getFile();
+        if (file.size !== expected.byteLength) return false;
+        reader = file.stream().getReader();
+        let offset = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+                finished = true;
+                return offset === expected.byteLength;
+            }
+            if (offset + value.length > expected.byteLength) return false;
+            for (let index = 0; index < value.length; index++) {
+                if (value[index] !== expected[offset + index]) return false;
+            }
+            offset += value.length;
+        }
+    } catch {
+        return false;
+    } finally {
+        if (reader) {
+            if (!finished) await reader.cancel().catch(() => {});
+            reader.releaseLock();
+        }
+    }
+}
+
 async function exists(folder, name) {
     try {
         await folder.getFileHandle(name);

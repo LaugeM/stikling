@@ -478,6 +478,78 @@ export async function putMany(storeName, values) {
     });
 }
 
+function sameRestoreValue(actual, expected) {
+    if (expected === null || typeof expected !== "object")
+        return actual === expected;
+    if (!actual || typeof actual !== "object")
+        return false;
+    if (Array.isArray(expected))
+        return Array.isArray(actual) && actual.length === expected.length
+            && expected.every((value, index) => sameRestoreValue(actual[index], value));
+    return !Array.isArray(actual) && Object.entries(expected).every(([key, value]) =>
+        !Object.prototype.hasOwnProperty.call(actual, key) || sameRestoreValue(actual[key], value));
+}
+
+function sameRestoreRecord(actual, expected) {
+    if (expected === null)
+        return actual === undefined;
+    if (!actual)
+        return false;
+
+    const expectedDateKey = Object.keys(expected).findLast(name => webName(name) === "UPDATEDAT");
+    const actualDateKey = Object.keys(actual).findLast(name => webName(name) === "UPDATEDAT");
+    const expectedDate = moment(expectedDateKey ? expected[expectedDateKey] : "0001-01-01T00:00:00Z");
+    const actualDate = moment(actualDateKey ? actual[actualDateKey] : "0001-01-01T00:00:00Z");
+    if (expectedDate === null || actualDate !== expectedDate)
+        return false;
+
+    const actualByName = new Map(Object.keys(actual).map(name => [webName(name), name]));
+    return Object.entries(expected).every(([name, value]) => {
+        const key = webName(name);
+        if (key === "UPDATEDAT" || !actualByName.has(key))
+            return true;
+        return sameRestoreValue(actual[actualByName.get(key)], value);
+    });
+}
+
+// Checks every record a restore would replace, then writes all kinds together. A failure
+// aborts the transaction, so neither another tab nor sync can slip between check and write.
+export async function commitRestore(expected, changes) {
+    if (onlyLooking()) throw new Error("This copy is only open to look at");
+    const kinds = Object.keys(changes).filter(kind => changes[kind]?.length);
+    if (kinds.length === 0) return;
+    const files = kinds.includes("files");
+    const stores = [...kinds, "changes", ...(files ? ["fileBlobs", "fileUploads"] : [])];
+
+    await new Promise((resolve, reject) => {
+        const tx = openDb().then(db => {
+            const transaction = db.transaction(stores, "readwrite");
+            let sourceChanged = false;
+            for (const kind of kinds) {
+                const baseline = new Map((expected[kind] ?? []).map(record => [record.id, record]));
+                const store = transaction.objectStore(kind);
+                for (const value of changes[kind]) {
+                    const request = store.get(value.id);
+                    request.onsuccess = () => {
+                        const original = baseline.has(value.id) ? baseline.get(value.id) : null;
+                        if (!sameRestoreRecord(request.result, original)) {
+                            sourceChanged = true;
+                            transaction.abort();
+                            return;
+                        }
+                        writeRecord(transaction, kind, value, request.result);
+                    };
+                }
+            }
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB restore transaction failed"));
+            transaction.onabort = () => reject(sourceChanged
+                ? new Error("RestoreSourceChanged")
+                : transaction.error ?? new Error("IndexedDB restore transaction aborted"));
+        }).catch(reject);
+    });
+}
+
 // Binary data (photos) lives in its own store with the key given explicitly. It is written
 // together with the photo lists, in putPhotoImages and putFetchedImage below.
 export async function getBlob(key) {

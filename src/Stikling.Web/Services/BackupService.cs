@@ -24,7 +24,14 @@ public sealed record ImportSummary(int Added, int Updated, int BroughtBack, int 
 /// <param name="FolderFailed">True when a folder is set but couldn't be written to, so the backup was downloaded instead.</param>
 /// <param name="MissingPhotos">Photos whose images weren't on this device, so they aren't in the backup.</param>
 /// <param name="MissingFiles">Attached files whose bytes weren't on this device, so they aren't in the backup.</param>
-public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null, int MissingPhotos = 0, int MissingFiles = 0);
+public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null, int MissingPhotos = 0, int MissingFiles = 0)
+{
+    internal BackupData? SourceSnapshot { get; init; }
+}
+
+public sealed class IncompleteSafetyCopyException() : InvalidOperationException
+{
+}
 
 /// <summary>How many photos went into the photo folders download, and how many couldn't be found on this device.</summary>
 public sealed record PhotoFolderSummary(int Added, int Skipped);
@@ -78,9 +85,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         string? firstFile = null;
 
         // Deleted items travel too, so a restore doesn't bring back what was deleted elsewhere
-        var data = new BackupData { ExportedAt = time.GetUtcNow() };
-        foreach (var list in BackupData.Lists)
-            await list.ExportAsync(data, db);
+        var data = await ReadSnapshotAsync();
 
         var culture = CultureInfo.CurrentUICulture;
         var places = new Places(data.Places);
@@ -156,11 +161,17 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 }
             }
 
+            if (!allowSmall)
+                await VerifySafetyPartAsync(buffer, data, part);
+
             var fileName = BackupParts.FileName(filePrefix, today, part.Number, plan.Count, small);
             if (useFolder)
             {
-                if (await folder.WriteAsync(fileName, buffer.ToArray()) is { } writtenAs)
+                var bytes = buffer.ToArray();
+                if (await folder.WriteAsync(fileName, bytes) is { } writtenAs)
                 {
+                    if (!allowSmall && !await folder.MatchesAsync(writtenAs, bytes))
+                        throw new IncompleteSafetyCopyException();
                     firstFile ??= writtenAs;
                     savedInFolder = true;
                     continue;
@@ -181,7 +192,60 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         if (!small && missingPhotos == 0 && missingFiles == 0)
             await files.SetLastBackupAsync(today, collections.OpenId);
 
-        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? await folder.GetNameAsync() : null, folderFailed, firstFile, missingPhotos, missingFiles);
+        if (!allowSmall && (missingPhotos > 0 || missingFiles > 0))
+            throw new IncompleteSafetyCopyException();
+
+        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? await folder.GetNameAsync() : null, folderFailed, firstFile, missingPhotos, missingFiles)
+        {
+            SourceSnapshot = allowSmall ? null : data
+        };
+    }
+
+    internal async Task<BackupData> ReadSnapshotAsync()
+    {
+        var data = new BackupData { ExportedAt = time.GetUtcNow() };
+        foreach (var list in BackupData.Lists)
+            await list.ExportAsync(data, db);
+        return data;
+    }
+
+    /// <summary>Checks that a ZIP part can be read and contains the expected records and media.</summary>
+    public static async Task VerifySafetyPartAsync(Stream stream, BackupData expected, BackupPart part)
+    {
+        stream.Position = 0;
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+        if (zip.GetEntry(DataFile) is not { } entry)
+            throw new IncompleteSafetyCopyException();
+        var savedData = await ReadEntryAsync(entry, DataMaxBytes);
+        if (!savedData.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(expected, Json)))
+            throw new IncompleteSafetyCopyException();
+
+        foreach (var photo in expected.Photos.Where(photo => !photo.IsDeleted && part.PhotoIds.Contains(photo.Id)))
+        {
+            var full = await ReadPhotoAsync(zip, photo.Id, thumbnail: false);
+            if (full is null || PhotoRules.FormatOf(full) is null)
+                throw new IncompleteSafetyCopyException();
+            full = null;
+            var thumbnail = await ReadPhotoAsync(zip, photo.Id, thumbnail: true);
+            if (thumbnail is null || PhotoRules.FormatOf(thumbnail) is null)
+                throw new IncompleteSafetyCopyException();
+        }
+
+        foreach (var file in expected.Files.Where(file => !file.IsDeleted && part.FileIds.Contains(file.Id)))
+        {
+            if (await ReadFileAsync(zip, file.Id) is not { } bytes || FileRules.FormatOf(bytes) is null)
+                throw new IncompleteSafetyCopyException();
+        }
+
+        var chunk = new byte[64 * 1024];
+        foreach (var archiveEntry in zip.Entries)
+        {
+            await using var archiveStream = archiveEntry.Open();
+            while (await archiveStream.ReadAsync(chunk) > 0)
+            {
+            }
+        }
+        stream.Position = 0;
     }
 
     // What a thumbnail is counted as when working out the parts of a backup that only has those
@@ -321,7 +385,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// of it, so restoring onto a device that has been used since doesn't lose anything.
     /// Things deleted here since the backup was made come back.
     /// </summary>
-    public async Task<ImportSummary> ImportAsync(Stream zipStream)
+    public async Task<ImportSummary> ImportAsync(Stream zipStream, BackupData? safetySnapshot = null)
     {
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         var data = await ReadAsync(zip);
@@ -332,7 +396,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         try
         {
             await sync.PauseAsync();
-            return await ImportCoreAsync(zip, data);
+            return await ImportCoreAsync(zip, data, safetySnapshot);
         }
         finally
         {
@@ -384,7 +448,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     private static InvalidOperationException TooBig(ZipArchiveEntry entry) =>
         new($"The backup holds something too big to restore: {entry.FullName}.");
 
-    private async Task<ImportSummary> ImportCoreAsync(ZipArchive zip, BackupData data)
+    private async Task<ImportSummary> ImportCoreAsync(ZipArchive zip, BackupData data, BackupData? safetySnapshot)
     {
         var counts = new MergeCounts();
         var now = time.GetUtcNow();
@@ -397,8 +461,26 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             pending.Add(restore);
             counts += restore.Counts;
         }
-        foreach (var restore in pending)
-            await restore.SaveAsync();
+        if (safetySnapshot is null)
+        {
+            foreach (var restore in pending)
+                await restore.SaveAsync();
+        }
+        else
+        {
+            var expected = BackupData.Lists.ToDictionary(
+                list => list.Kind.Name,
+                list => list.ListOrNull(safetySnapshot)!.Select(ToElement).ToList(),
+                StringComparer.Ordinal);
+            var changes = BackupData.RestoreOrder
+                .Zip(pending)
+                .Where(pair => pair.Second.RecordsToSave is { Count: > 0 })
+                .ToDictionary(
+                    pair => pair.First.Kind.Name,
+                    pair => pair.Second.RecordsToSave!.Select(ToElement).ToList(),
+                    StringComparer.Ordinal);
+            await db.CommitRestoreAsync(expected, changes);
+        }
 
         // A delete carried over from the backup keeps its image like any other deleted photo: it is freed by the
         // start-up sweep (FreeOldDeletedAsync) once DeletedAt is more than 30 days old, so it can be put back until then
@@ -445,6 +527,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         Restored?.Invoke();
         return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restoredPhotos);
     }
+
+    private static JsonElement ToElement(Entity record) =>
+        JsonSerializer.SerializeToElement(record, record.GetType(), Json);
 
     /// <summary>
     /// The image, from the server when it isn't here or can't be read. On a synced device, a photo from another

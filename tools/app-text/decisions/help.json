@@ -268,7 +268,7 @@
       ]
     },
     "move-new-phone": {
-      "web": "d2fdc27f6a97",
+      "web": "0ff4dce3f7df",
       "answer": [
         {
           "en": "The easiest way is to sign in on the new phone with the same account. Everything that has synced comes over by itself, photos included. Check that the old phone has finished syncing first: More shows when it last synced and what is waiting to be sent.",
@@ -281,6 +281,10 @@
         {
           "en": "A restore adds to what is already there instead of replacing it. Anything missing is added, anything deleted since the backup comes back, and where the same thing was changed in both places, the newer version wins. Restoring the same backup twice does no harm. If your plants are in the web app in a browser, <em>Move from the web app</em> under More takes you through it.",
           "da": "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <em>Flyt fra webappen</em> under Mere dig igennem det."
+        },
+        {
+          "en": "Before restoring, Stikling makes a full backup of what's on this device. If it can't make and check the whole copy, it stops without changing your collection. You can try again or choose <em>Restore without saving first</em>. If something changed while the copy was being made, it stops so you can start again.",
+          "da": "Før gendannelsen laver Stikling en fuld sikkerhedskopi af det der er på enheden. Kan Stikling ikke lave og tjekke hele kopien, stopper den uden at ændre din samling. Prøv igen, eller vælg <em>Gendan uden først at gemme</em>. Hvis noget blev ændret mens kopien blev lavet, stopper den, så du kan starte forfra."
         }
       ]
     },

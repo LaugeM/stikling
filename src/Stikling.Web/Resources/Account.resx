@@ -378,7 +378,7 @@
     <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays.</value>
   </data>
   <data name="BackupRestoreExplainSaved" xml:space="preserve">
-    <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays. A backup of what's here now is saved to your downloads first, so anything that gets replaced can be brought back by restoring that one.</value>
+    <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays. A checked copy of what's here now is saved first, so anything that gets replaced can be brought back by restoring that one.</value>
     <comment>Same as the text before, with a sentence added at the end. Shown when there is something on the device to save first.</comment>
   </data>
   <data name="BackupRestoreButton" xml:space="preserve">
@@ -487,6 +487,12 @@
   <data name="BackupSaveFirstFailed" xml:space="preserve">
     <value>Couldn't save a backup of what's here, so nothing was restored.</value>
   </data>
+  <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
+    <value>The copy of this device couldn't be checked as complete, so nothing was restored. Try again, or choose Restore without saving first if you accept that risk.</value>
+  </data>
+  <data name="BackupRestoreChanged" xml:space="preserve">
+    <value>Something on this device changed while the copy was being made. Nothing was restored. Start again to make a new copy and retry.</value>
+  </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Restoring…</value>
   </data>
@@ -514,7 +520,7 @@
     <value>Everything in that backup was already here.</value>
   </data>
   <data name="BackupSavedAs" xml:space="preserve">
-    <value>What was here before is saved as {0}. Check your downloads.</value>
+    <value>We checked the backup before handing it to your browser. What was here before is saved as {0}. Check your downloads.</value>
     <comment>{0} is a file name.</comment>
   </data>
   <data name="BackupRestoreFailed" xml:space="preserve">

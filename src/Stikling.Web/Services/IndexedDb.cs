@@ -12,6 +12,10 @@ namespace Stikling.Web.Services;
 
 public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 
+public sealed class RestoreSourceChangedException() : InvalidOperationException
+{
+}
+
 /// <summary>
 /// Typed access to the IndexedDB module. Objects are serialised to JSON on the way in and
 /// back to C# types on the way out by Blazor's JS interop.
@@ -328,6 +332,36 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         {
             StoreChanged?.Invoke(store);
         }
+    }
+
+    internal async Task CommitRestoreAsync(
+        IReadOnlyDictionary<string, List<JsonElement>> expected,
+        IReadOnlyDictionary<string, List<JsonElement>> changes)
+    {
+        var stores = changes.Keys.ToList();
+        try
+        {
+            await (await Module).InvokeVoidAsync("commitRestore", expected, changes);
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
+        {
+            foreach (var store in stores)
+                cache?.Drop(store);
+            throw new RestoreSourceChangedException();
+        }
+        catch
+        {
+            foreach (var store in stores)
+                cache?.Drop(store);
+            throw;
+        }
+
+        if (stores.Count == 0)
+            return;
+        RecordAction.Wrote();
+        Changed?.Invoke();
+        foreach (var store in stores)
+            StoreChanged?.Invoke(store);
     }
 
     public async Task<long> CountAsync(string store) =>

@@ -23,6 +23,8 @@ test("write closes the writable when the file was written", async () => {
     assert.equal(folder.records.length, 1);
     assert.equal(folder.records[0].closed, 1);
     assert.equal(folder.records[0].aborted, 0);
+    assert.equal(await mod.matches(name, new Uint8Array([1, 2, 3])), true);
+    assert.equal(await mod.matches(name, new Uint8Array([1, 2, 4])), false);
 });
 
 test("write aborts the writable when writing fails, and reports null", async () => {
@@ -53,4 +55,11 @@ test("write returns null when there is no folder", async () => {
     const mod = await importFresh(FOLDER, "nofolder");
 
     assert.equal(await mod.write("backup.zip", new Uint8Array([1])), null);
+});
+
+test("matching a missing saved file returns false", async () => {
+    const fake = install();
+    const { mod } = await withFolder(fake, "readmissing");
+
+    assert.equal(await mod.matches("missing.zip", new Uint8Array([1])), false);
 });

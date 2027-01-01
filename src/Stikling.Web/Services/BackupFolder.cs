@@ -41,4 +41,8 @@ public sealed class BackupFolder(IJSRuntime js) : JsModule(js, ModulePath)
     /// </summary>
     public async Task<string?> WriteAsync(string fileName, byte[] bytes) =>
         await (await Module).InvokeAsync<string?>("write", fileName, bytes);
+
+    /// <summary>Checks a saved file against the bytes that were verified before saving it.</summary>
+    public async Task<bool> MatchesAsync(string fileName, byte[] bytes) =>
+        await (await Module).InvokeAsync<bool>("matches", fileName, bytes);
 }

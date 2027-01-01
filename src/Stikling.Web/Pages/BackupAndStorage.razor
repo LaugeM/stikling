@@ -404,6 +404,7 @@
 
         busy = true;
         string? savedAs = null;
+        BackupData? safetySnapshot = null;
 
         if (saveFirst)
         {
@@ -416,6 +417,7 @@
                 {
                     // Always whole, since it is what undoes the restore
                     var saved = await Backup.ExportAsync("stikling-before-restore", allowSmall: false);
+                    safetySnapshot = saved.SourceSnapshot;
                     // The backup date only moves when the whole backup was written
                     lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
                     savedAs = saved switch
@@ -426,6 +428,20 @@
                         _ => F(Strings.Account.BackupSavedAs, saved.FirstFile)
                     };
                 }
+                else
+                {
+                    // Even an empty collection needs a baseline: another tab may add a record while
+                    // the restore is being prepared.
+                    safetySnapshot = await Backup.ReadSnapshotAsync();
+                }
+            }
+            catch (IncompleteSafetyCopyException)
+            {
+                message = Strings.Account.BackupRestoreCopyIncomplete;
+                saveFailed = true;
+                focusFallback = true;
+                busy = false;
+                return;
             }
             catch (UnreadableRecordException)
             {
@@ -453,7 +469,7 @@
         try
         {
             file.Zip.Position = 0;
-            summary = await Backup.ImportAsync(file.Zip);
+            summary = await Backup.ImportAsync(file.Zip, safetySnapshot);
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
@@ -478,6 +494,13 @@
         {
             // Every store is read before the first write, so nothing has changed and the file can be tried again
             message = Strings.Account.BackupRestoreUnreadable;
+            saveFailed = false;
+            busy = false;
+            return;
+        }
+        catch (RestoreSourceChangedException)
+        {
+            message = Strings.Account.BackupRestoreChanged;
             saveFailed = false;
             busy = false;
             return;

@@ -70,15 +70,15 @@
     <comment>Shown when the browser refused permission or the folder is gone.</comment>
   </data>
   <data name="SavedAsFolder" xml:space="preserve">
-    <value>What was here before is saved as {0} in the folder {1}.</value>
+    <value>What was here before is saved and checked as {0} in the folder {1}.</value>
     <comment>{0} is a file name and {1} the name of the folder. Shown after a restore.</comment>
   </data>
   <data name="SavedAsParts" xml:space="preserve">
-    <value>What was here before is saved in {0} files, starting with {1}. Check your downloads.</value>
+    <value>Each of the {0} backup files was checked before it was handed to your browser. They start with {1}. Check your downloads.</value>
     <comment>{0} is how many files and {1} the name of the first. Shown after a restore.</comment>
   </data>
   <data name="SavedAsPartsFolder" xml:space="preserve">
-    <value>What was here before is saved in {0} files in the folder {1}, starting with {2}.</value>
+    <value>Each of the {0} backup files was saved and checked in the folder {1}, starting with {2}.</value>
     <comment>{0} is how many files, {1} the name of the folder and {2} the name of the first file. Shown after a restore.</comment>
   </data>
 </root>

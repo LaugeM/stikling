@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.JSInterop;
 
 using Stikling.Core.Backup;
+using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Web.Services;
 
@@ -211,6 +212,58 @@ public class BackupRestoreTests
         using var written = new ZipArchive(stream, ZipArchiveMode.Read);
         Assert.Single(written.Entries);
     }
+
+    [Fact]
+    public async Task A_safety_copy_is_incomplete_when_live_media_are_missing()
+    {
+        var (photoId, fileId) = (Guid.NewGuid(), Guid.NewGuid());
+        var expected = new BackupData
+        {
+            Photos = [new Photo { Id = photoId }],
+            Files = [new AttachedFile { Id = fileId }]
+        };
+        var part = SafetyPart(photoId, fileId);
+        using var stream = Zip(zip => DataJson(zip, JsonSerializer.Serialize(expected, BackupZip.Json)));
+
+        await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+            BackupService.VerifySafetyPartAsync(stream, expected, part));
+    }
+
+    [Fact]
+    public async Task A_safety_copy_verification_checks_the_records_and_both_photo_sizes()
+    {
+        var (photoId, fileId) = (Guid.NewGuid(), Guid.NewGuid());
+        var expected = new BackupData
+        {
+            Photos = [new Photo { Id = photoId }],
+            Files = [new AttachedFile { Id = fileId }]
+        };
+        var part = SafetyPart(photoId, fileId);
+        using var stream = Zip(zip =>
+        {
+            DataJson(zip, JsonSerializer.Serialize(expected, BackupZip.Json));
+            using (var full = zip.CreateEntry($"photos/{photoId}.webp").Open())
+                full.Write(WebP);
+            using (var thumbnail = zip.CreateEntry($"photos/{photoId}-small.webp").Open())
+                thumbnail.Write(WebP);
+            using var file = zip.CreateEntry($"files/{fileId}.pdf").Open();
+            file.Write("%PDF-1.7"u8);
+        });
+
+        await BackupService.VerifySafetyPartAsync(stream, expected, part);
+        var differentRecords = new BackupData();
+        using var damaged = Zip(zip =>
+        {
+            DataJson(zip, JsonSerializer.Serialize(differentRecords, BackupZip.Json));
+            using var full = zip.CreateEntry($"photos/{photoId}.webp").Open();
+            full.Write(WebP);
+        });
+        await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+            BackupService.VerifySafetyPartAsync(damaged, expected, part));
+    }
+
+    private static BackupPart SafetyPart(Guid photoId, Guid fileId) =>
+        new(1, new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid> { photoId }, new HashSet<Guid> { fileId });
 
     [Fact]
     public async Task Photos_and_files_brought_back_are_sent_again_when_they_were_still_here()

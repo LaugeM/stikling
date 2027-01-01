@@ -11,7 +11,11 @@ public readonly record struct MergeCounts(int Added, int Updated, int BroughtBac
 }
 
 /// <summary>The changes to one store, held until every store has been read.</summary>
-public sealed record PreparedRestore(MergeCounts Counts, IReadOnlyList<Guid> RestoredIds, Func<Task> SaveAsync);
+public sealed record PreparedRestore(
+    MergeCounts Counts,
+    IReadOnlyList<Guid> RestoredIds,
+    Func<Task> SaveAsync,
+    IReadOnlyList<Entity>? RecordsToSave = null);
 
 /// <summary>
 /// One kind of record paired with its list in <see cref="BackupData"/>, so saving and restoring a
@@ -55,6 +59,6 @@ public sealed class BackupList<T>(RecordKind<T> kind, Func<BackupData, List<T>> 
     public override async Task<PreparedRestore> PrepareAsync(BackupData data, IRecordStore store, DateTimeOffset now)
     {
         var result = BackupMerge.Merge(await store.GetAllAsync(kind), get(data), now);
-        return new(result.Counts, result.RestoredIds, () => store.PutManyAsync(kind, result.ToSave));
+        return new(result.Counts, result.RestoredIds, () => store.PutManyAsync(kind, result.ToSave), result.ToSave);
     }
 }

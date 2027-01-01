@@ -152,6 +152,8 @@ class FakeTransaction {
         return new FakeStore(this, this.db._store(name));
     }
 
+    abort() { this._abort(null); }
+
     _maybeComplete() {
         if (this._pending === 0 && !this._aborted)
             queueMicrotask(() => {
@@ -374,6 +376,20 @@ export function install() {
                     const record = { name: n, closed: 0, aborted: 0 };
                     const handle = {
                         name: n,
+                        async getFile() {
+                            return {
+                                size: record.written?.length ?? 0,
+                                stream() {
+                                    const bytes = record.written.slice();
+                                    return new ReadableStream({
+                                        start(controller) {
+                                            controller.enqueue(bytes);
+                                            controller.close();
+                                        }
+                                    });
+                                }
+                            };
+                        },
                         async createWritable() {
                             return {
                                 async write(bytes) {

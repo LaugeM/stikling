@@ -469,6 +469,41 @@ test("putMany writes every record and puts each one on the change list", async (
     assert.equal((await db.getAll("plants")).length, 2);
 });
 
+test("a restore aborts every kind when an overwritten record changed after its safety copy", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-source-changed");
+    const baseline = { id: "p1", updatedAt: "2026-01-01T00:00:00Z", nickname: "Before" };
+    await db.put("plants", baseline);
+    await db.put("plants", { ...baseline, nickname: "Edited in another tab" });
+    const before = await db.countPending();
+
+    await assert.rejects(db.commitRestore(
+        { plants: [baseline], photos: [] },
+        {
+            plants: [{ id: "p1", updatedAt: "2026-01-02T00:00:00Z", nickname: "From backup" }],
+            photos: [{ id: "photo-1" }]
+        }
+    ), /RestoreSourceChanged/);
+
+    assert.equal((await db.get("plants", "p1")).nickname, "Edited in another tab");
+    assert.equal(await db.get("photos", "photo-1"), null);
+    assert.equal(await db.countPending(), before);
+    assert.ok(fake.storeData("stikling", "changes").size > 0);
+});
+
+test("a restore writes the planned records when their safety-copy versions still match", async () => {
+    install();
+    const db = await importFresh(DB, "restore-source-matches");
+    const original = { id: "p1", updatedAt: "2026-01-01T00:00:00Z", nickname: "Before" };
+    const restored = { id: "p1", updatedAt: "2026-01-02T00:00:00Z", nickname: "From backup" };
+    await db.put("plants", original);
+
+    await db.commitRestore({ plants: [original] }, { plants: [restored] });
+
+    assert.deepEqual(await db.get("plants", "p1"), restored);
+    assert.equal(await db.countPending(), 1);
+});
+
 test("putMany frees the bytes of a file that a restore deletes, and keeps those of the others", async () => {
     const fake = install();
     const db = await importFresh(DB, "putmanyfiles");
