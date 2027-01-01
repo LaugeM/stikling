@@ -91,7 +91,7 @@ internal fun BackupRow(day: LocalDate?, open: () -> Unit) {
 }
 
 @Composable
-internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, name: String?, onBack: () -> Unit) {
+internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, name: String?, onBack: () -> Unit, importPlants: () -> Unit) {
     val model = viewModel<BackupViewModel>(key = "backup-${active.space.id}-${active.hashCode()}") {
         BackupViewModel(app, active)
     }
@@ -139,7 +139,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 is BackupState.Destination -> Text(stringResource(
                     if (current.fallback) R.string.backup_folder_fallback else R.string.backup_saving))
                 is BackupState.Busy -> Text(stringResource(current.message))
-                is BackupState.Confirm -> Unit
+                is BackupState.Confirm, is BackupState.SafetyChoice -> Unit
             }
         }
         when (val current = state) {
@@ -181,10 +181,14 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                     Text(stringResource(R.string.backup_csv_intro))
                     OutlineButton(onClick = { model.export(Export.Plants) }) { Text(stringResource(R.string.backup_plants_csv)) }
                     OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
+                    if (active.canEdit) OutlineButton(onClick = importPlants) { Text(stringResource(R.string.backup_import)) }
                 }
             }
             is BackupState.Confirm -> RestoreConfirmation(
                 current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
+            )
+            is BackupState.SafetyChoice -> RestoreSafetyChoice(
+                retry = { current.retry.complete(true) }, skip = { current.retry.complete(false) }, cancel = model::cancel,
             )
             is BackupState.Destination -> Unit
             is BackupState.Busy -> {
@@ -230,6 +234,7 @@ internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfir
                 Text(stringResource(R.string.backup_date, date(summary.day)))
                 Text(stringResource(R.string.backup_counts, summary.plants, summary.propagations, summary.photos, summary.files))
                 Text(stringResource(R.string.backup_explain))
+                if (summary.saveFirst) Text(stringResource(R.string.backup_plan))
                 if (summary.noOriginals) Text(stringResource(R.string.backup_no_originals))
                 if (summary.unknown) Text(stringResource(R.string.backup_unknown))
             }

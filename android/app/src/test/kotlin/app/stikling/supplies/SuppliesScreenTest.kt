@@ -387,13 +387,21 @@ class SuppliesScreenTest {
         tap("Købt… LECA")
         waitFor("Købte LECA")
         for (letter in "1.500") field("Hvor meget").performTextInput(letter.toString())
-        for (letter in "1.500,50") field("Pris").performTextInput(letter.toString())
+        for (letter in "1.500") field("Pris").performTextInput(letter.toString())
         field("Hvor meget").assertTextContains("1.500")
+        field("Pris").assertTextContains("1.500")
+        app.onNodeWithText("Skriv tallet uden punktum eller komma ved tusinder.").assertExists()
+        app.onNodeWithText("Gem").assertIsNotEnabled()
+        assertTrue(rows("supplyEntries").isEmpty())
+
+        field("Pris").performTextReplacement("1.500,50")
         field("Pris").assertTextContains("1.500,50")
+        app.onNodeWithText("Gem").assertIsNotEnabled()
+        field("Pris").performTextReplacement("1500,50")
         app.onNodeWithText("Gem").performScrollTo().performClick()
         app.waitUntil(10_000) { rows("supplyEntries").any { it.text("kind") == "Bought" } }
         val bought = rows("supplyEntries").single()
-        assertEquals("1500", bought.text("amount"))
+        assertEquals("1.5", bought.text("amount"))
         assertEquals("1500.5", bought.text("price"))
     }
 

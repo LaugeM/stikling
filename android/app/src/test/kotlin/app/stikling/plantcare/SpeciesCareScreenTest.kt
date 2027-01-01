@@ -57,8 +57,12 @@ class SpeciesCareScreenTest {
         seed("propagations", """{"id":"${id(2)}","nickname":"Test cutting","startedOn":"2026-03-01","genus":"Monstera","species":"deliciosa"}""")
         Restart(ui).show(app, listOf("propagation:${id(2)}"))
         waitFor("Test cutting")
-        ui.onNode(hasScrollToIndexAction()).performScrollToKey("species-care")
-        waitFor("Toxic to cats and dogs")
+        // The dictionary link above this row and the pet advice load independently.
+        // Keep the row in view until the advice itself is on screen.
+        ui.waitUntil(20_000) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToKey("species-care")
+            ui.onNodeWithText("Toxic to cats and dogs").isDisplayed()
+        }
         ui.onNodeWithText("ASPCA").assertHasClickAction()
         ui.onNodeWithText("Toxic to people").assertExists()
         ui.onNodeWithText("NC State Extension").assertHasClickAction()

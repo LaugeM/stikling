@@ -1193,6 +1193,8 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                             PlantWater.Rain -> R.string.plant_water_gets_rain
                         }))
                     }
+                    ProfileStandingLight(page.profileLight)
+                    page.potWeights?.let { ProfilePotWeightLine(it) }
                     page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)

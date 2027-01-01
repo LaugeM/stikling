@@ -54,10 +54,24 @@ private data class PlanInput(
 
 @Composable
 internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->Unit,
-    planner: CoroutineDispatcher = Dispatchers.Default){
+    planner: CoroutineDispatcher = Dispatchers.Default, backLabel: Int? = null) {
+    // Switching the sheet type never replaces or rewrites a pasted sheet for the other type.
+    key(collection.space, kind) {
+        var selected by rememberSaveable { mutableStateOf(kind.name) }
+        val panes = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        val parent = backLabel ?: if (kind == ImportKind.Plants) R.string.plants else R.string.propagate
+        panes.SaveableStateProvider(selected) {
+            ImportPane(collection, ImportKind.valueOf(selected), onBack, planner, parent) { selected = it.name }
+        }
+    }
+}
+
+@Composable
+private fun ImportPane(collection: CollectionView, kind: ImportKind, onBack: () -> Unit,
+    planner: CoroutineDispatcher, parent: Int, selectKind: (ImportKind) -> Unit) {
     val plants=kind==ImportKind.Plants
+    val showList = LocalImportList.current
     val title=if(plants)"Account.ImportTitle" else "Tidy.ImportPropsTitle"
-    val parent = if (plants) R.string.plants else R.string.propagate
     TransferHost(collection,kind.name,title,parent,true,onBack) { s,w,root->
         val resolver=LocalContext.current.contentResolver
         val scope=rememberCoroutineScope()
@@ -170,6 +184,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
         val current=data?:return@TransferHost
         if(!initial)return@TransferHost
         if(stage==0){
+            ImportKindChoice(kind, enabled = !busy, select = selectKind)
             ImportIntroduction(w.get(if(plants)"Account.ImportIntro" else "Tidy.ImportPropsIntro"))
             TPrimary(w.get("Account.ImportChooseFile"),!busy){picker.launch(arrayOf("text/*","application/csv","application/vnd.ms-excel"))}
             Panel {
@@ -202,7 +217,7 @@ internal fun ImportScreen(collection:CollectionView,kind:ImportKind,onBack:()->U
             }
             if(stage==5)TButton(w.get("Retry"),!busy){initial=false;refresh++}
             TButton(w.get("Account.ImportImportMore"),!busy){reset()}
-            TPrimary(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy,onBack)
+            TPrimary(w.get(if(plants)"Account.ImportGoToPlants" else "Tidy.ImportGoToPropagations"),!busy) { if (showList == null) onBack() else showList(kind, onBack) }
             return@TransferHost
         }
         if (custom == LostDraft || decisions == LostDraft) {

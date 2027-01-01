@@ -14,6 +14,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,26 @@ class SqlRecordStoreTest : RecordStoreContract() {
     private fun plant(space: RecordSpace, n: Int): RawRecord {
         val id = "550e8400-e29b-41d4-a716-" + n.toString().padStart(12, '0')
         return RawRecord.read(space, "plants", """{"id":"$id","future":$n}""")
+    }
+
+    @Test
+    fun anEmptyCollectionOrChangedPersonalSettingsCannotSlipPastTheSafetyCheck() = runBlocking {
+        val store = newStore() as SqlRecordStore
+        val space = MainSpaces.collection
+        val incoming = plant(space, 1)
+        val empty = store.forRestore(space, MainSpaces.person)
+        store.saveLocal(listOf(plant(space, 2)))
+        assertFailsWith<RestoreSourceChanged> { empty.saveRestore(listOf(incoming), mapOf(incoming.key to null)) {} }
+
+        val beforeSettings = store.forRestore(space, MainSpaces.person)
+        store.saveLocal(listOf(RawRecord.read(MainSpaces.person, "settings", incoming.json)))
+        assertFailsWith<RestoreSourceChanged> { beforeSettings.saveRestore(listOf(incoming), mapOf(incoming.key to null)) {} }
+        assertEquals(listOf(plant(space, 2)), store.list(space, "plants"))
+
+        val retry = store.forRestore(space, MainSpaces.person)
+        store.saveLocal(listOf(plant(RecordSpace(RecordOwner.Collection, "another"), 3)))
+        retry.saveRestore(listOf(incoming), mapOf(incoming.key to null)) {}
+        assertEquals(incoming, store.find(incoming.key))
     }
 
     @Test

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pot_weight_title">Pottens vægt</string>
+    <string name="pot_weight_both">Tør %1$s · lige vandet %2$s</string>
+    <string name="pot_weight_dry">Tør %1$s</string>
+    <string name="pot_weight_watered">Lige vandet %1$s</string>
+    <string name="pot_weight_old">Vejet før den blev ompottet</string>
+</resources>

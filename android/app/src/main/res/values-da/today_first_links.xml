@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_first_quick">Tilføj flere på én gang</string>
+    <string name="home_first_import">importer et regneark</string>
+    <string name="home_first_help">Sådan virker Stikling</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="backup_before">Gemmer først det der er her…</string>
+    <string name="backup_plan">Først gemmes en fuld sikkerhedskopi som indeholder det der er her nu.</string>
+    <string name="backup_not_saved">En fuld sikkerhedskopi af det der er her, kunne ikke gemmes og kontrolleres. Intet er gendannet.</string>
+    <string name="backup_loss">Uden en kontrolleret sikkerhedskopi er den tidligere version af en erstattet post måske ikke længere tilgængelig.</string>
+    <string name="backup_skip">Gendan uden at gemme først</string>
+    <string name="backup_retry">Prøv igen</string>
+    <string name="backup_import">Importér planter</string>
+    <string name="import_kind">Hvad vil du importere</string>
+    <string name="import_plants">Planter</string>
+    <string name="import_cuttings">Stiklinger</string>
+    <string name="backup_changed">Din samling eller dine indstillinger blev ændret undervejs. Intet blev gendannet. Vælg sikkerhedskopien igen for at starte forfra.</string>
+    <string name="backup_unchanged">Intet blev ændret. Det der er her, var allerede det samme eller nyere.</string>
+</resources>

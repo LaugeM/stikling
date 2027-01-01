@@ -7,6 +7,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,7 +82,8 @@ import kotlinx.datetime.LocalDate
     var up by rememberSaveable{mutableStateOf("")}
     var note by rememberSaveable{mutableStateOf("")}
     var discard by rememberSaveable{mutableStateOf(false)}
-    val close = { opening=null; discard=false; Unit }
+    var conflictFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val close = { opening=null; discard=false; conflictFor=null; Unit }
     val start = {
         originalDay=now.toString(); day=originalDay; sown=""; up=""; note=""
         opening=Uuid.random().toString(); Unit
@@ -136,10 +140,23 @@ import kotlinx.datetime.LocalDate
             Input(t("TestCameUp"),up,!job.busy,keyboard = KeyboardType.Number){up=it}
             Input(t("Note"),note,!job.busy,false){note=it}
             Muted(t("TestFormHint"))
-            MainAction(t("Save"),!job.busy){
+            if (conflictFor == token) {
+                Text(stringResource(R.string.germination_changed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Command(stringResource(R.string.germination_new), !job.busy) {
+                    // Reuse the draft, not the id of a changed or removed test.
+                    opening = Uuid.random().toString(); conflictFor = null
+                }
+            }
+            MainAction(t("Save"),!job.busy && conflictFor != token){
                 val d=runCatching{ LocalDate.parse(day) }.getOrNull();val n=sown.toIntOrNull();val count=up.toIntOrNull()
                 when{d==null -> job.error=t("BadDate");d>now -> job.error=t("ErrFuture");n==null || n<1->job.error=t("ErrTestSown");
-                    count==null || count !in 0..n ->job.error=t("ErrTestCameUp");else->run({session.test(lot.raw.key.id,token,d,n,count,note)},close)}
+                    count==null || count !in 0..n ->job.error=t("ErrTestCameUp");else->{
+                        var disputed = false
+                        run({
+                            try { session.test(lot.raw.key.id,token,d,n,count,note) }
+                            catch (_: GerminationReceiptChanged) { disputed = true }
+                        }, { if (disputed) conflictFor = token else close() })
+                    }}
             }
             Command(t("Cancel"),!job.busy,leave)
         }
