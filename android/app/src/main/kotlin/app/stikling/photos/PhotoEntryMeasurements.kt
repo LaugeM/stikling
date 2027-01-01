@@ -84,7 +84,7 @@ internal suspend fun savedOnSubject(
 @Composable
 internal fun subjectPhotoEntry(
     target: PhotoTarget, app: StiklingApplication, launchers: PhotoLaunchers, state: PhotosState,
-    canMeasure: Boolean, canLog: Boolean,
+    canMeasure: Boolean, canLog: Boolean, sameAngle: (() -> Unit)? = null,
 ): @Composable (Modifier) -> Unit {
     var draftId by rememberSaveable(target.space.id, target.type.name, target.id) { mutableStateOf<String?>(null) }
     fun pick(camera: Boolean) {
@@ -97,7 +97,7 @@ internal fun subjectPhotoEntry(
     val button: @Composable (Modifier) -> Unit = { modifier ->
         if (canLog) AddPhotoButton(target in state.busy, state.button?.takeIf { it.target == target },
             { pick(true) }, { pick(false) }, modifier, enabled = draftId == null,
-            missing = state.missingFor(target), onMissingSeen = app.photos::missingSeen)
+            missing = state.missingFor(target), onMissingSeen = app.photos::missingSeen, sameAngle = sameAngle)
     }
     val token = draftId ?: return button
     key(target.space.id, target.type.name, target.id, token) {

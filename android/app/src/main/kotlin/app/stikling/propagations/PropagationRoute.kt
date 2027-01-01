@@ -65,7 +65,7 @@ import app.stikling.dictionary.DictionaryLink
 import app.stikling.dictionary.everydayLanguage
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
-import app.stikling.photos.subjectPhotoButton
+import app.stikling.photos.profilePhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
@@ -353,7 +353,7 @@ internal fun PropagationRoute(
                             if (split) VerticalDivider()
                             val batchId = checkNotNull(selected)
                             profiles.SaveableStateProvider(batchId) {
-                                val addPhoto = subjectPhotoButton(PhotoTarget(view.space, SubjectType.Propagation, batchId))
+                                val addPhoto = profilePhoto(PhotoTarget(view.space, SubjectType.Propagation, batchId))
                                 Column(Modifier.weight(1.2f)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.weight(1f)) {

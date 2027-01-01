@@ -42,12 +42,15 @@ import kotlin.math.roundToInt
 
 internal typealias GhostImage = @Composable (Photo, Modifier, Boolean) -> Unit
 
+internal typealias GhostSurface = @Composable (Modifier, (RoundLens?) -> Unit, () -> Unit) -> Unit
+internal val LocalGhostSurface = staticCompositionLocalOf<GhostSurface> { { m, ready, fail -> GhostPreview(m, ready, fail) } }
+
 @Composable
 internal fun GhostCamera(
     target: PhotoTarget, choices: List<Photo>, initialStrength: Int, saveStrength: (Int) -> Unit,
     photos: Photos, busy: Boolean, label: (Photo) -> String, image: GhostImage,
-    picker: () -> Unit, close: () -> Unit,
-    preview: @Composable (Modifier, (RoundLens?) -> Unit, () -> Unit) -> Unit = { m, ready, fail -> GhostPreview(m, ready, fail) },
+    picker: () -> Unit, close: () -> Unit, onCaptured: () -> Unit = close,
+    canCapture: () -> Boolean = { true }, preview: GhostSurface = LocalGhostSurface.current,
 ) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(context.cameraAllowed()) }
@@ -80,17 +83,18 @@ internal fun GhostCamera(
     var error by remember { mutableStateOf(false) }
     val shutter = {
         val camera = lens
-        if (!taking && !busy && camera != null) {
+        if (!taking && !busy && camera != null && canCapture()) {
             taking = true
             error = false
-            camera.take(context, photos, target, saved = close, failed = {
+            camera.take(context, photos, target, saved = onCaptured, failed = {
                 error = true
                 taking = false
             })
         }
     }
-    // Closing lets go of the camera, and the photo on its way would be lost
-    val leave = { if (!taking) close() }
+    // A round writes straight to the subject and must finish. A profile instead abandons
+    // this candidate in the inbox on an explicit Close, also across rotation.
+    val leave = { if (!taking || target.draft) close() }
     Dialog(leave, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         StiklingTheme(dark = true) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -121,7 +125,7 @@ internal fun GhostCamera(
                             if (denied || unavailable) {
                                 Announced { Text(stringResource(if (denied) R.string.round_camera_denied else R.string.round_camera_unavailable)) }
                                 if (denied) Button(onClick = ::ask) { Text(stringResource(R.string.round_camera_retry)) }
-                                OutlinedButton(onClick = picker) { Text(stringResource(R.string.round_camera_picker)) }
+                                OutlinedButton(onClick = picker, enabled = !busy && !taking) { Text(stringResource(R.string.round_camera_picker)) }
                             } else {
                                 if (choices.size > 1) LazyRow(Modifier.fillMaxWidth().selectableGroup(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +155,7 @@ internal fun GhostCamera(
                                 }
                                 if (error) Announced { Text(stringResource(R.string.round_camera_save_failed)) }
                                 // A busy system camera may wait to reopen rather than report a terminal failure.
-                                if (granted && lens == null) OutlinedButton(onClick = picker) {
+                                if (granted && lens == null) OutlinedButton(onClick = picker, enabled = !busy && !taking) {
                                     Text(stringResource(R.string.round_camera_picker))
                                 }
                                 IconButton(shutter, Modifier.align(Alignment.CenterHorizontally).size(64.dp)

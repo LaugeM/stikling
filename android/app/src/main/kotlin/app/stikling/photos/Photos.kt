@@ -266,7 +266,9 @@ internal class Photos(
     private fun round(id: String, target: PhotoTarget?, photos: List<RoundPhoto>) =
         PhotoRound(id, target, clock.now().toEpochMilliseconds(), photos).also { if (photos.isNotEmpty()) inbox.rounds.start(it) }
 
-    private val roundShutters = ConcurrentHashMap.newKeySet<String>()
+    private val roundShutters = ConcurrentHashMap<String, PhotoTarget>()
+
+    fun awaitingShutter(target: PhotoTarget) = roundShutters.containsValue(target)
 
     /** Note the original target and id before the shutter, so a stopped process never guesses either. */
     @Synchronized
@@ -278,14 +280,14 @@ internal class Photos(
         val file = inbox.roundShot(id)
         val round = round(id, target, listOf(RoundPhoto(id, Uri.EMPTY, camera = true)))
         if (!inbox.rounds.isNoted(id)) throw IOException("Could not note the capture")
-        roundShutters += round.id
+        roundShutters[round.id] = target
         expect(round)
         return round to file
     }
 
     /** Only the JPEG from ImageCapture enters the inbox; the preview overlay is never drawn into it. */
     fun finishRoundShot(round: PhotoRound, captured: Boolean): Job = scope.launch(Dispatchers.IO) {
-        if (!roundShutters.remove(round.id)) return@launch
+        if (roundShutters.remove(round.id) == null) return@launch
         inTurn { }
         line.withLock {
             taking(round) {
@@ -369,12 +371,13 @@ internal class Photos(
      * [from] is a private draft on a subject page; null means the ordinary Add photos page. */
     fun placeEntry(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, measures: MeasureDraft, from: PhotoTarget? = null, measureReceipt: String? = null,
+        angleUser: ActiveRecords? = null,
     ): Job? {
         require(!target.draft && target.type in setOf(SubjectType.Plant, SubjectType.Propagation))
         require(from == null || from.draft && from.space == target.space && from.type == target.type)
         if (ids.isEmpty() || !beginPage(from)) return null
         val result = PhotoResult(target, sourceDraft = from?.id, measureReceipt = measureReceipt.takeIf { measures.hasInput })
-        return running(from, fallback = result) { place(ids, target, note, day, result, measures) }
+        return running(from, fallback = result) { place(ids, target, note, day, result, measures, angleUser) }
     }
 
     fun discard(ids: List<String>): Job? = if (ids.isEmpty() || !beginPage()) null else running(null) {
@@ -500,9 +503,14 @@ internal class Photos(
     private fun ended(target: PhotoTarget?, result: PhotoResult?) {
         current.update {
             val left = (it.busy[target] ?: 1) - 1
-            it.copy(busy = if (left > 0) it.busy + (target to left) else it.busy - target, coming = comingCounts())
+            // Review can accept a draft as soon as busy clears. Publish its receipt at the same time.
+            it.copy(
+                busy = if (left > 0) it.busy + (target to left) else it.busy - target,
+                coming = comingCounts(),
+                page = if (target == null && result != null) result else it.page,
+                button = if (target != null && result != null) result else it.button,
+            )
         }
-        result?.let { report(target, it) }
     }
 
     /** Everything with the inbox takes turns. The first one also sends off what the last process left. */
@@ -637,6 +645,12 @@ internal class Photos(
         }
         return inTurn {
             if (isLeft(round)) {
+                // A cancelled profile shutter can finish after Close or after rotation. No
+                // converter takes its private CameraX file then. Keep the note until it is gone.
+                for (shot in round.photos.filter { it.camera }) {
+                    val file = inbox.roundShot(shot.id)
+                    if (file.exists() && !file.delete()) throw IOException("Could not discard the camera file")
+                }
                 inbox.remove(round.photos.map { it.id })
                 inbox.rounds.end(round)
                 return@inTurn PhotoResult(target)
@@ -753,12 +767,15 @@ internal class Photos(
 
     private suspend fun place(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, result: PhotoResult,
-        measures: MeasureDraft = MeasureDraft(),
+        measures: MeasureDraft = MeasureDraft(), angleUser: ActiveRecords? = null,
     ): PhotoResult {
         signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
-        val needsEditor = result.sourceDraft != null || measures.hasInput || target.type in setOf(SubjectType.Pot, SubjectType.Place)
+        // Helpers may review a Same angle shot before adding it. A change of role or account
+        // while queued must never turn an editor submit into a helper note.
+        if (angleUser != null && who != angleUser) return result.copy(failure = PhotoFailure.NotAllowed)
+        val needsEditor = (result.sourceDraft != null && angleUser == null) || measures.hasInput || target.type in setOf(SubjectType.Pot, SubjectType.Place)
         if (!who.canLog || needsEditor && !who.canEdit) return result.copy(failure = PhotoFailure.NotAllowed)
         val wanted = ids.toSet()
         val waiting = inbox.list()

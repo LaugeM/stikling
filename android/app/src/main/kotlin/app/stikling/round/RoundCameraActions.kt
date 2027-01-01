@@ -48,7 +48,7 @@ internal typealias RoundCameraActions = @Composable (RoundCardUi, Boolean) -> Un
 // A slider release after rotating must not overtake one still saving from the old activity.
 private val strengthWrites = Mutex()
 
-private fun saveStrength(app: StiklingApplication, active: ActiveRecords, value: Int) {
+internal fun saveCameraStrength(app: StiklingApplication, active: ActiveRecords, value: Int) {
     app.appScope.launch(start = CoroutineStart.UNDISPATCHED) {
         strengthWrites.withLock {
             withContext(Dispatchers.IO) {
@@ -130,7 +130,7 @@ internal fun roundCameraActions(visit: String, active: ActiveRecords, state: Rou
         val today = Clock.System.now().toLocalDateTime(zone).date
         GhostCamera(target, choices, page!!.second, saveStrength = { strength ->
             page = choices to strength
-            saveStrength(app, active, strength)
+            saveCameraStrength(app, active, strength)
         }, photos = app.photos, busy = busy,
             label = { resources.getString(R.string.round_camera_earlier, dates.date(it.takenAt.toLocalDateTime(zone).date, today)) },
             image = { picture, modifier, large ->
