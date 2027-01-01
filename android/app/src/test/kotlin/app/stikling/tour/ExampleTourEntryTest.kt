@@ -109,7 +109,7 @@ class ExampleTourEntryTest {
         click(R.string.tour_skip, true)
         click(R.string.tour_remove)
         visible(word(R.string.tour_remove_confirm))
-        click(R.string.cancel)
+        ui.onNodeWithText(word(R.string.cancel)).performClick()
         assertTrue(snapshot().all { it.isLiveForLinks() })
         click(R.string.tour_remove)
         visible(word(R.string.tour_remove_confirm))
@@ -138,13 +138,13 @@ class ExampleTourEntryTest {
                 }
             }
         }
-        click(R.string.tour_remove_it)
-        click(R.string.tour_remove)
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
         visible(word(R.string.tour_remove_failed))
-        click(R.string.tour_remove)
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
         ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
         assertEquals(2, tries)
-        click(R.string.tour_remove_it)
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
         visible(word(R.string.tour_remove_confirm))
         ui.runOnIdle { active.value = ActiveRecords(login = Login("Synthetic"), role = CollectionRole.Helper) }
         ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
