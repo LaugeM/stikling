@@ -4,7 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +28,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.StiklingApplication
 import app.stikling.core.guides.OutsideSource
 import app.stikling.core.guides.PlantGroupGuide
 import app.stikling.core.model.Pest
@@ -45,12 +49,21 @@ internal fun GuideShelf.outsidePages(sources: List<OutsideSource>, language: Str
     return sources.mapNotNull { source -> pages.singleOrNull { it.url == source.address(language) } }
 }
 
+/** Reads the guides ahead on a list, so the links are there from the start on the pages it opens. */
+@Composable
+internal fun ReadGuidesAhead() {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val language = stringResource(R.string.today_language)
+    LaunchedEffect(language) { app.texts.get(AppText.Guides, language) }
+}
+
 @Composable
 private fun OutsideLinks(sources: List<OutsideSource>) {
     if (sources.isEmpty()) return
     val language = stringResource(R.string.today_language)
     key(language) {
-        WhenRead(AppText.Guides, waiting = {}) { shelf ->
+        // The room is kept while the pages are read, so buttons below don't move under a finger that is about to tap.
+        WhenRead(AppText.Guides, waiting = { Spacer(Modifier.height(48.dp * sources.size)) }) { shelf ->
             val pages = remember(shelf, sources, language) { shelf.outsidePages(sources, language) }
             if (pages.isNotEmpty()) OutsideRows(pages)
         }
