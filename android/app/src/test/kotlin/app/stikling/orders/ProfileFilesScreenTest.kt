@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import app.stikling.*
+import app.stikling.R
 import app.stikling.core.storage.RawRecord
 import app.stikling.plants.PlantLinks
 import app.stikling.photos.PhotoConverter
