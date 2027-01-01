@@ -1,0 +1,15 @@
+<resources>
+    <string name="write_to_me">Skriv til mig</string>
+    <string name="write_to_me_detail">Noget der ikke virker, en idé eller et spørgsmål</string>
+    <string name="write_to_me_broken">Noget virker ikke</string>
+    <string name="write_to_me_broken_detail">Åbner en formular på GitHub</string>
+    <string name="write_to_me_idea">Jeg har en idé</string>
+    <string name="write_to_me_idea_detail">Åbner en formular på GitHub</string>
+    <string name="write_to_me_email">Skriv til mig</string>
+    <string name="write_to_me_email_detail">Åbner en mail i din mailapp</string>
+    <string name="write_to_me_no_email">Mailappen åbnede ikke. Du kan selv skrive til %1$s.</string>
+    <string name="write_to_me_note">Stikling sender ikke noget af sig selv. Hvert valg åbner GitHub eller din mailapp med appens version, Android-versionen og dit sprog udfyldt, og du ser det hele, før du sender det. Ingen planter eller noter følger med. Til GitHub skal du have en konto, men ikke til mailen.</string>
+    <string name="write_to_me_source">Kildekode</string>
+    <string name="write_to_me_source_detail">Stikling er open source og ligger på GitHub</string>
+    <string name="write_to_me_translate">Hjælp med at oversætte Stikling</string>
+</resources>
