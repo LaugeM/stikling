@@ -208,6 +208,7 @@ internal class Photos(
     }
 
     /** Retry only this sheet's unfinished imports, with their original photo ids and draft token. */
+    @Synchronized
     fun retryEntry(form: PhotoTarget): List<Job> {
         require(form.draft && form.type in setOf(SubjectType.Plant, SubjectType.Propagation))
         if (form in current.value.busy || isLeft(form.id)) return emptyList()
@@ -228,6 +229,9 @@ internal class Photos(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
+                        // A failed finish can leave both staged and unfinished photos in this round.
+                        // Keep the draft blocked across refreshes until retry or cancellation.
+                        if (round.target?.draft == true && !isLeft(round.target.id)) stuck[round.id] = round
                         PhotoResult(round.target, failure = PhotoFailure.NotSaved)
                     }
                 }

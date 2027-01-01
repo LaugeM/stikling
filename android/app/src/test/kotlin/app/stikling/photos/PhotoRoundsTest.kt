@@ -39,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,13 +81,13 @@ class PhotoRoundsTest {
     private fun inbox() = PhotoInbox(context, clock)
 
     /** The app as it is after a start. Everything it knows from before is on the phone. */
-    private fun start(store: RecordStore = records, media: MediaStore = images, inbox: PhotoInbox = inbox()): Photos {
+    private fun start(store: RecordStore = records, media: MediaStore = images, inbox: PhotoInbox = inbox(), photoClock: Clock = clock): Photos {
         val mine = ++process
         return Photos(
             CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ -> }), inbox,
             // One that was stopped can't tidy up after itself either
             { if (stopped == mine) throw Stopped() else store }, { media },
-            { active }, { }, clock, { TimeZone.UTC },
+            { active }, { }, photoClock, { TimeZone.UTC },
         )
     }
 
@@ -630,6 +631,52 @@ class PhotoRoundsTest {
             nothingLeft()
         } finally {
             gate.countDown()
+        }
+    }
+
+    @Test
+    fun failedFinishKeepsTheDraftBlockedAndOnlyOneRetryCanRun() = runBlocking {
+        plant()
+        val firstOpen = CountDownLatch(1)
+        val retryOpen = CountDownLatch(1)
+        val releaseRetry = CountDownLatch(1)
+        val second = photo("second") { attempt ->
+            if (attempt == 1) firstOpen.await()
+            else {
+                retryOpen.countDown()
+                releaseRetry.await()
+            }
+        }
+        val finishFailsOnce = object : Clock {
+            var calls = 0
+            override fun now(): Instant {
+                // The first call dates the gallery round, the second checks its staged photos.
+                if (++calls == 2) error("Could not finish the import")
+                return clock.now()
+            }
+        }
+        val photos = start(inbox = PhotoInbox(context, clock, patience = { uri ->
+            if (uri == second && firstOpen.count > 0) 300.milliseconds else 30.seconds
+        }), photoClock = finishFailsOnce)
+        try {
+            photos.add(listOf(photo("first", "files.test"), second), draft)!!.join()
+            firstOpen.countDown()
+            assertEquals(PhotoFailure.NotSaved, photos.state.value.button?.failure)
+            val first = photos.state.value.waiting!!.single().id
+            assertTrue(draft in photos.state.value.later)
+            assertNull(photos.placeEntry(listOf(first), target, null, null, MeasureDraft(), draft))
+            val retry = photos.retryEntry(draft).single()
+            assertTrue(retryOpen.await(10, TimeUnit.SECONDS))
+            assertTrue(photos.retryEntry(draft).isEmpty())
+            releaseRetry.countDown()
+            retry.join()
+            assertFalse(draft in photos.state.value.later)
+            val waiting = photos.state.value.waiting!!
+            assertEquals(2, waiting.size)
+            assertTrue(waiting.all { it.draft == draft.id })
+        } finally {
+            firstOpen.countDown()
+            releaseRetry.countDown()
         }
     }
 
