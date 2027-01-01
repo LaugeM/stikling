@@ -92,7 +92,7 @@ object SellerPageLoader {
         fun resolve(id: String?,name: String?): String? {
             if (id!=null) return targets.find(id)
             val text = clean(name) ?: return null
-            return named[DotNetText.ignoreCaseKey(text)]?.firstOrNull()?.seller?.id ?: targets.find(app.stikling.core.today.sellerId(text))
+            return named[DotNetText.ignoreCaseKey(text)]?.firstOrNull()?.seller?.id ?: targets.find(storedSellerNameId(text))
         }
         fun linked(key: String) = rows[key].orEmpty().filter { it.text("deletedAt")==null }
             .groupBy { resolve(it.idAt("sellerId"),it.text("source")) }
