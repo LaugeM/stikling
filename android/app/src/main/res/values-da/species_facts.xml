@@ -1,0 +1,20 @@
+<resources>
+    <string name="species_facts_about_species">Om denne art</string>
+    <string name="species_facts_about_genus">Om denne slægt</string>
+    <string name="species_facts_in_english">På engelsk</string>
+    <string name="species_facts_cultivar_note">Om arten. %1$s kan se anderledes ud.</string>
+    <string name="species_facts_nothing">Der er endnu ikke fundet noget om denne plante.</string>
+    <string name="species_facts_offline">Det kræver en forbindelse.</string>
+    <string name="species_facts_failed">Kunne ikke hente det lige nu.</string>
+    <string name="species_facts_wikipedia_credit">Fra Wikipedia, CC BY-SA 4.0</string>
+    <string name="species_facts_trefle_credit">Data: Trefle.io (CC BY 4.0)</string>
+    <string name="species_facts_height">Højde</string>
+    <string name="species_facts_height_up_to">Op til %1$s</string>
+    <string name="species_facts_bloom">Blomstrer</string>
+    <string name="species_facts_habit">Vokser som</string>
+    <string name="species_facts_habit_tree">Træ</string>
+    <string name="species_facts_habit_shrub">Busk</string>
+    <string name="species_facts_habit_subshrub">Lille busk</string>
+    <string name="species_facts_habit_vine">Klatreplante</string>
+    <string name="species_facts_habit_herb">Urt</string>
+</resources>

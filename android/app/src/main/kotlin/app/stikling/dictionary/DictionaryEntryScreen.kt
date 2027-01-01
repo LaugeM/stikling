@@ -225,6 +225,7 @@ private fun NamePage(
                         Text(AnnotatedString(entry.oldNames.joinToString(", "), Italic))
                     }
                 }
+                app.stikling.speciesfacts.SpeciesFactsLink(active.space.id, entry.genus, entry.species, entry.cultivar)
             }
         }
         yours(note, noteFailed, yours, ownFailed, yoursLinks)

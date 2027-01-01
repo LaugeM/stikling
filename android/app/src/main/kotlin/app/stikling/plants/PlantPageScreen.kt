@@ -1211,6 +1211,8 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 links.names?.let { DictionaryLink(row.plant, it.open) }
+                app.stikling.speciesfacts.SpeciesFactsLink(row.plant.id, row.plant.genus, row.plant.species,
+                    row.plant.cultivar, row.plant.nameQualifier?.name)
                 Family(page, names, links)
                 CollectorRelatives(page.collectorOrigin, names, links.plant)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
