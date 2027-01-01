@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Today offers the shortcut on the first; Plants reads the device's current month. */
-private val firstDay = object : Clock {
+internal val firstDay: Clock = object : Clock {
     override fun now() = TimeZone.currentSystemDefault().let { zone ->
         val day = Clock.System.now().toLocalDateTime(zone).date
         LocalDate(day.year, day.month, 1).atTime(12, 0).toInstant(zone)

@@ -628,6 +628,11 @@ private fun LazyListScope.section(
     firstRow: (@Composable () -> Unit)? = null,
     photos: List<PhotoButtonRow> = emptyList(),
 ) {
+    if (section.goodMonths.isNotEmpty()) {
+        item(key = "${section.key}:head") { GoodMonthHint(section.heading, section.goodMonths, onGoodMonth) }
+        return
+    }
+
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
         for (group in groups) {
             val key = "$prefix:${group.key}"
@@ -656,12 +661,6 @@ private fun LazyListScope.section(
                     Modifier.semantics { heading() },
                     style = labelStyle(),
                 )
-            }
-            if (section.goodMonths.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((kind, label) in section.goodMonths) {
-                    if (onGoodMonth == null) Text(label, style = metaStyle())
-                    else TextButton({ onGoodMonth(kind) }, Modifier.heightIn(min = 48.dp)) { Text(label) }
-                }
             }
             if (section.key == "outerPot") EmptyAllButton()
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }

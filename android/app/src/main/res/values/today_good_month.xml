@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared.RoomPageShowInPlants: where the good-month link leads. -->
+    <string name="today_month_show_in_plants">Show in Plants</string>
+    <!-- Home joins Care.TodayGoodMonthFor to the localized kind and plant count on each link. -->
+    <string name="today_month_spoken_hint">Good month for %1$s</string>
+</resources>
