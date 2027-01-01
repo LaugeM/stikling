@@ -85,7 +85,7 @@ class ProfileFilesScreenTest {
             assertTrue(text.getLineRight(i) - text.getLineLeft(i) <= text.size.width + 1)
         }
         ui.onNodeWithText(cuttingFile).assertDoesNotExist()
-        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, plantFile)).performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, plantFile)).performScrollTo().performClick()
         ui.onNodeWithText(app.getString(R.string.order_file_rename)).assertExists()
         ui.onNodeWithText(app.getString(R.string.order_file_save_to_device)).assertExists()
     }
@@ -94,7 +94,7 @@ class ProfileFilesScreenTest {
     fun cuttingUsesItsOwnMetadataAndAsksBeforeDeleting() {
         open(true)
         ui.onNodeWithText(plantFile).assertDoesNotExist()
-        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, cuttingFile)).performClick()
+        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, cuttingFile)).performScrollTo().performClick()
         ui.onNodeWithText(app.getString(R.string.problems_app_delete)).performScrollTo().performClick()
         ui.onNodeWithText(app.getString(R.string.order_file_ask), substring = true).assertExists()
         assertEquals(2, runBlocking { app.records.open().list(checkNotNull(app.sync.state.value.active).space, "files").size })

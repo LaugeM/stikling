@@ -99,7 +99,7 @@ class SpeciesCareScreenTest {
         type(species, "aureum")
         ui.onNode(closed and hasText(offered)).performScrollTo().performClick()
         waitFor(use)
-        ui.onNode(hasText(light) and hasClickAction()).performScrollTo().performClick()
+        ui.onNode(hasContentDescription(light, substring = true) and hasClickAction()).performScrollTo().performClick()
         ui.onNode(hasText(lowLight) and hasClickAction()).performClick()
         // More fields are offered, but an existing choice remains the summary.
         ui.onNode(opened).performScrollTo().performClick()

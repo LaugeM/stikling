@@ -1,6 +1,7 @@
 package app.stikling.speciesfacts
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.R
@@ -41,9 +42,15 @@ class SpeciesFactsSheetTest {
         }
         Restart(ui).show(app, listOf("plant:${id(1)}"))
         ui.waitUntil(20_000) { ui.onAllNodesWithText("Synthetic desk plant").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
-        ui.onNodeWithText(ui.activity.getString(R.string.plant_page_about)).performClick()
-        ui.waitUntil(20_000) { ui.onAllNodesWithText("About this genus").fetchSemanticsNodes().isNotEmpty() }
+        // Parts above the card are read later and can move it, so open it by its own action until the link is there.
+        val about = hasText(ui.activity.getString(R.string.plant_page_about)) and SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)
+        ui.waitUntil(20_000) {
+            runCatching {
+                ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("about")
+                ui.onNode(about).performSemanticsAction(SemanticsActions.Expand)
+            }
+            ui.onAllNodesWithText("About this genus").fetchSemanticsNodes().isNotEmpty()
+        }
         ui.onNodeWithText("About this genus").assertHasClickAction()
         ui.onNodeWithText("About this species").assertDoesNotExist()
         Restart(ui).show(app, listOf(dictionaryPath(DictionaryPage.Species("Monstera", "deliciosa"))))
