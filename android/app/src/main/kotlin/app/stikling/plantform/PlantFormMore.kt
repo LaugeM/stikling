@@ -18,10 +18,14 @@ import app.stikling.core.guides.CareGuide
 import app.stikling.guides.CareGuideLink
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.model.GrowingMedium
+import app.stikling.core.plantcare.SpeciesCareBook
+import app.stikling.core.plantcare.fills
 import app.stikling.core.plantform.FormField
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.propagations.PotUpSheetRules
 import app.stikling.core.today.GoodMonthKind
+import app.stikling.plantcare.FormCareOffer
+import app.stikling.plantcare.rememberSpeciesCare
 import app.stikling.plants.DayField
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
@@ -60,7 +64,12 @@ internal fun MoreDetails(ui: FormUi, numberOnTop: Boolean, open: Set<Fold>, togg
             else -> true
         }
     }
-    MoreDetails(shown, { it.title }, { ui.text.summary(it, ui.draft, ui) }, open, toggle) { Inside(it, ui, lightOffer) }
+    // Read the same offer even while Likes is folded away, so the person knows to open it.
+    val careBook = rememberSpeciesCare()
+    val hasCareOffer = careBook.find(ui.draft)?.fills(ui.draft)?.isNotEmpty() == true
+    MoreDetails(shown, { it.title }, { ui.text.summary(it, ui.draft, ui, hasCareOffer) }, open, toggle) {
+        Inside(it, ui, careBook, lightOffer)
+    }
 }
 
 /** The [shown] parts in one card, each folded away until it is tapped. */
@@ -80,14 +89,14 @@ internal fun <F : Enum<F>> MoreDetails(
 }
 
 @Composable
-private fun ColumnScope.Inside(fold: Fold, ui: FormUi, lightOffer: (@Composable ColumnScope.() -> Unit)? = null) {
+private fun ColumnScope.Inside(fold: Fold, ui: FormUi, careBook: SpeciesCareBook, lightOffer: (@Composable ColumnScope.() -> Unit)? = null) {
     val draft = ui.draft
     when (fold) {
         Fold.Light -> {
             ChoiceBox(ui, "light", R.string.plant_form_light_stands, PlantFormDraft.lights)
             if (lightOffer != null) lightOffer(this)
         }
-        Fold.Likes -> Likes(ui)
+        Fold.Likes -> Likes(ui, careBook)
         Fold.Pot -> PotAndSoil(ui)
         Fold.Watering -> Watering(ui)
         Fold.About -> AboutBox(ui)
@@ -146,7 +155,8 @@ internal fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int
 }
 
 @Composable
-private fun Likes(ui: FormUi) {
+private fun Likes(ui: FormUi, careBook: SpeciesCareBook) {
+    FormCareOffer(ui, careBook)
     ChoiceBox(ui, "likesLight", R.string.plant_form_likes_light, PlantFormDraft.lights)
     ChoiceBox(ui, "likesWater", R.string.plant_form_water, PlantFormDraft.waterNeeds)
     WithInfo(R.string.plant_form_humidity_topic, R.string.plant_form_humidity_help) {

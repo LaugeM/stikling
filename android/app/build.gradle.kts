@@ -105,7 +105,7 @@ abstract class CopyPlantNames : DefaultTask() {
 }
 
 val copyPlantNames = tasks.register<CopyPlantNames>("copyPlantNames") {
-    names.from(listOf("plant-names", "plant-regions", "everyday-names.da", "everyday-names.en", "first-roots").map {
+    names.from(listOf("plant-names", "plant-care", "plant-regions", "everyday-names.da", "everyday-names.en", "first-roots").map {
         layout.projectDirectory.file("../../src/Stikling.Web/wwwroot/data/$it.json")
     })
 }

@@ -225,9 +225,9 @@ internal open class PlantFormText(protected val resources: Resources, val danish
     ).joinToString(" · ")
 
     /** What a folded part says beside its title. Empty when there is nothing to say. */
-    fun summary(fold: Fold, draft: PlantFormDraft, form: FormUi): String = when (fold) {
+    fun summary(fold: Fold, draft: PlantFormDraft, form: FormUi, hasCareOffer: Boolean = false): String = when (fold) {
         Fold.Light -> draft.choice("light")?.let { choice("light", it) }.orEmpty()
-        Fold.Likes -> likes(draft)
+        Fold.Likes -> likes(draft).ifEmpty { if (hasCareOffer) text(R.string.species_care_suggestion_available) else "" }
         Fold.Pot -> listOfNotNull(medium(draft.medium), draft.choice("innerPotId")?.let(form::potName), draft.choice("outerPotId")?.let(form::potName),
             draft.choice("soilMixId")?.let { id -> form.choices.mixes.firstOrNull { it.id == id }?.name }).joinToString(" · ")
         Fold.Watering -> when {
