@@ -136,7 +136,10 @@ class ContextOutsideLinksTest {
         tapSource(specific, "https://www.rhs.org.uk/plants/types/houseplants/air-plants")
         val species = runBlocking { app.names.browser("en").genus("Tillandsia")!!.species.first().name }
         lazyRow("dictionary-name", "Tillandsia $species")
-        ui.onNodeWithTag("dictionary-name").performScrollToKey("facts")
+        val speciesPage = ui.onNodeWithTag("dictionary-name")
+        ui.waitUntil("Shows species facts", 30_000) {
+            runCatching { speciesPage.performScrollToKey("facts") }.isSuccess
+        }
         ui.onNodeWithText(word(R.string.dictionary_fact_group)).assertExists()
         ui.onNodeWithText(specific).assertDoesNotExist()
         ui.onNodeWithText(general).assertDoesNotExist()
