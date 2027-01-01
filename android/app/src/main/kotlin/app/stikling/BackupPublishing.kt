@@ -58,7 +58,7 @@ private class ShortCopy : IOException("Incomplete export copy")
  * False when a copy was saved but could not be read back, so nobody knows whether it is whole.
  */
 internal suspend fun <D : Any> publishBackupParts(
-    documents: BackupDocuments<D>, picked: D?, parts: List<File>, checkActive: () -> Unit,
+    documents: BackupDocuments<D>, picked: D?, parts: List<File>, restorable: Boolean = true, checkActive: () -> Unit,
 ): Boolean {
     require(picked == null || parts.size == 1)
     var checked = true
@@ -132,7 +132,8 @@ internal suspend fun <D : Any> publishBackupParts(
     }
     // A provider can give even a single ZIP a name that means other parts are missing.
     // Keep an otherwise sound copy if we cannot establish that it can be picked again.
-    if (checked && parts.all { it.extension == "zip" }) {
+    // A ZIP of photos alone is never picked for a restore, so any name will do.
+    if (checked && restorable && parts.all { it.extension == "zip" }) {
         try {
             BackupZipReader.checkPartNames(created.map { documents.name(it)?.value ?: return false })
         } catch (e: CancellationException) {

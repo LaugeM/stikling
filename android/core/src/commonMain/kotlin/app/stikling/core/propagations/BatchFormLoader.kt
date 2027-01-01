@@ -60,20 +60,7 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         val places = Places(read("places").mapNotNull { orNull { reader.decode<Place>(it.data, keepMerges = true) } })
 
         fun time(row: RawRecord, key: String) = timestamp(row.data.batchText(key), zone) ?: MIN_INSTANT
-        val allSellers = read("sellers")
-        val sellerMap = allSellers.associateBy { it.key.id }
-        val sellerLinks = MergeTargets(allSellers.map {
-            val createdAt = time(it, "createdAt")
-            MergeLink(it.key.id, createdAt, it.data.batchPresent("deletedAt"), it.data.batchId("mergedIntoId"), isInferredByCreatedAt(createdAt))
-        })
-        val liveSellers = authoredFirstByCreatedAt(live("sellers"), { time(it, "createdAt") }, { it.key.id })
-        fun seller(row: JsonObject): RawRecord? {
-            val id = row.batchId("sellerId")
-            if (id != null) return sellerMap[sellerLinks.find(id)]
-            val name = clean(row.batchText("source")) ?: return null
-            return liveSellers.firstOrNull { sameName(it.data.batchText("name"), name) } ?: sellerMap[sellerLinks.find(sellerId(name))]
-        }
-        val sellerText = seller(start)?.data?.batchText("name") ?: start.batchText("source")
+        val sellerText = batchSeller(read("sellers"), zone, start.batchId("sellerId"), start.batchText("source"))?.data?.batchText("name") ?: start.batchText("source")
 
         val pots = authoredFirstByCreatedAt(
             live("pots").filter { (it.data.webField("forPropagation") as? JsonPrimitive)?.takeUnless { value -> value.isString }?.booleanOrNull == true },
@@ -136,20 +123,6 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
     private fun readable(row: RawRecord, today: LocalDate) =
         orNull { PropagationFormRow.read(JsonObject(emptyMap()), row.data, row.key.id, today, original = true) } != null
 
-    private fun sameName(text: String?, cleaned: String) = clean(text)?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(cleaned)
-
-    /** Without spaces at the ends, and with one where there are several. */
-    private fun clean(value: String?) = value?.let {
-        buildString {
-            var spacePending = false
-            for (ch in it) if (DotNetText.isWhiteSpace(ch)) spacePending = isNotEmpty() else {
-                if (spacePending) append(' ')
-                append(ch)
-                spacePending = false
-            }
-        }.ifEmpty { null }
-    }
-
     private fun seedCount(lot: JsonObject): Int {
         if (seedAmountInGrams(lot.webField("amountUnit"))) return 1
         val amount = storedDecimal(lot.webField("amount")) ?: return 1
@@ -158,4 +131,31 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         val fraction = amount.substringAfter('.', "").trimEnd('0')
         return if (fraction.isNotEmpty() && (fraction > "5" || fraction == "5" && whole % 2 == 1)) whole + 1 else whole
     }
+}
+
+internal fun batchSeller(allSellers: List<RawRecord>, zone: TimeZone, id: String?, source: String?): RawRecord? {
+    fun time(row: RawRecord, key: String) = timestamp(row.data.batchText(key), zone) ?: MIN_INSTANT
+    val sellerMap = allSellers.associateBy { it.key.id }
+    val sellerLinks = MergeTargets(allSellers.map {
+        val createdAt = time(it, "createdAt")
+        MergeLink(it.key.id, createdAt, it.data.batchPresent("deletedAt"), it.data.batchId("mergedIntoId"), isInferredByCreatedAt(createdAt))
+    })
+    val liveSellers = authoredFirstByCreatedAt(allSellers.filterNot { it.data.batchPresent("deletedAt") }, { time(it, "createdAt") }, { it.key.id })
+    if (id != null) return sellerMap[sellerLinks.find(id)]
+    val name = clean(source) ?: return null
+    return liveSellers.firstOrNull { sameName(it.data.batchText("name"), name) } ?: sellerMap[sellerLinks.find(sellerId(name))]
+}
+
+private fun sameName(text: String?, cleaned: String) = clean(text)?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(cleaned)
+
+/** Without spaces at the ends, and with one where there are several. */
+private fun clean(value: String?) = value?.let {
+    buildString {
+        var spacePending = false
+        for (ch in it) if (DotNetText.isWhiteSpace(ch)) spacePending = isNotEmpty() else {
+            if (spacePending) append(' ')
+            append(ch)
+            spacePending = false
+        }
+    }.ifEmpty { null }
 }

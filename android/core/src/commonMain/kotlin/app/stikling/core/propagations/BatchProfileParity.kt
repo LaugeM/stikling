@@ -29,10 +29,6 @@ internal fun orderedBatchChildren(rows: List<BatchChild>, finished: Boolean, lan
     }
 }
 
-internal suspend fun PropagationLoader.childLinks(batch: Batch, language: String): List<BatchChild> =
-    orderedBatchChildren(store.select(space, RecordKinds.plants.name) { batchChild(it, space, batch.id, language, batch.places) },
-        !batch.propagation.isActive, language)
-
 /** Same latest day as PropagationCareService.Latest, using the profile's already scoped, undeleted care rows. */
 data class BatchWaterFacts(val watered: LocalDate?, val changed: LocalDate?, val interval: Int?, val offerReminder: Boolean)
 

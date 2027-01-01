@@ -1,0 +1,8 @@
+<resources>
+    <string name="batch_taken_from">Taken from</string>
+    <string name="batch_first_seedling_day">First seedling on day %1$s</string>
+    <plurals name="batch_ran_for">
+        <item quantity="one">Ran for %1$d day</item>
+        <item quantity="other">Ran for %1$d days</item>
+    </plurals>
+</resources>

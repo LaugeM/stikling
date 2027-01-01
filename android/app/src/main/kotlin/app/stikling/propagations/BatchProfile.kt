@@ -70,6 +70,7 @@ internal class ProfileActions(
     val breeding: @Composable () -> Unit = {},
     val onMap: ((String) -> Unit)? = null,
     val openShelf: (String) -> Unit = {},
+    val openPage: (String) -> Unit = {},
     val editWater: (() -> Unit)? = null,
 )
 
@@ -154,6 +155,7 @@ internal fun BatchProfile(
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
+                BatchOutcome(batch, history.profile, actions)
                 ProfileGenerationLine(history.generation)
                 app.stikling.plants.CollectorFact(history.origin)
                 identify?.invoke()
@@ -211,7 +213,8 @@ internal fun BatchProfile(
         }
         if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
         item(key = "breeding") { actions.breeding() }
-        val placeId = batch.propagation.placeId
+        item(key = "profile-links") { BatchLinks(batch, history.profile, text, actions) }
+        val placeId = batch.standingId
         if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
             item(key = "room-map") {
                 OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
