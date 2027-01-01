@@ -1,0 +1,15 @@
+<resources>
+    <string name="card_paste_open">Kopiér som tekst</string>
+    <string name="card_paste_label">Linjen du kan sætte ind</string>
+    <string name="card_paste_reset">Brug appens ord igen</string>
+    <string name="card_paste_copy">Kopiér</string>
+    <string name="card_paste_copied">Kopieret.</string>
+    <string name="card_paste_failed">Kunne ikke kopiere. Markér teksten og kopiér den selv.</string>
+    <string name="card_paste_subject">%2$s af %1$s</string>
+    <string name="card_paste_day">%1$s, dag %2$d</string>
+    <string name="card_paste_details">%1$s: %2$s</string>
+    <string name="card_paste_roots">rødder %1$s</string>
+    <string name="card_paste_seeds">%1$d af %2$d er kommet op</string>
+    <string name="card_paste_sphagnum">Sphagnummos</string>
+    <string name="card_paste_unit_cm">cm</string>
+</resources>

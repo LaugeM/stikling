@@ -177,7 +177,11 @@ internal fun AboutContent(
     Column(Modifier.fillMaxWidth()) {
         NoteSection(view, note, editable = actions != null, busy = busy)
         message?.let { Message(it, error = true) }
-        view.conditions?.let { LatestConditions(view.place.name, it) }
+        view.climate?.let { climate ->
+            LatestConditions(view.place.name, climate.latest)
+            RoomCurve(view.place.id, view.place.name, climate.curves, if (actions != null && openPage != null)
+                { reading -> openPage("readings:${view.place.id}/$reading") } else null)
+        }
         WindowsSection(view, actions, busy)
         LightSection(view, actions, busy)
         if (openPage != null) {
