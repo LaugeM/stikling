@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms_lost_track">Jeg har mistet overblikket over vandingen her</string>
+    <string name="rooms_lost_track_hint">Vandingen regnes fra i dag</string>
+</resources>

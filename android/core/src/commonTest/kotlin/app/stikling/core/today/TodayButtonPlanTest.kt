@@ -243,4 +243,17 @@ class TodayButtonPlanTest {
         assertEquals(0, act(final))
         assertEquals(0, db.list(space, "careLogs").size)
     }
+
+    @Test fun aPlacePageResetsOnlyItsOwnPlantsAndOnAnyDayWithoutAnAwayStretch() = runTest {
+        db.put("places", 7, """"name":"North"""")
+        db.put("places", 8, """"name":"South"""")
+        db.put("plants", 1, """"nickname":"Fern","placeId":"${id(7)}","wateringSince":"2026-10-01"""")
+        db.put("plants", 2, """"nickname":"Ivy","placeId":"${id(8)}","wateringSince":"2026-10-01"""")
+        val cmd = BoardAction.Reset(id(7), LostMode.StartOver, null, LostWatering.selection(data(), id(7)))
+        assertEquals(listOf(id(1)), cmd.opened.map { it.id })
+        assertEquals(1, act(cmd))
+        assertEquals(JsonPrimitive("$day"), db.records[RecordKey(space, "plants", id(1))]!!.data.webField("wateringSince"))
+        assertEquals(JsonPrimitive("2026-10-01"), db.records[RecordKey(space, "plants", id(2))]!!.data.webField("wateringSince"))
+        assertEquals(0, act(cmd))
+    }
 }

@@ -25,6 +25,20 @@ data class LostScopeUi(
     }
 }
 
+/** The rooms, spots and watering bases the lost-watering choice is made on, on Today and on a place's page. */
+internal fun lostScope(data: TodayData, resources: Resources): LostScopeUi {
+    val places = data.places
+    val order = java.text.Collator.getInstance(resources.configuration.locales[0])
+    val rooms = places.currentRooms.sortedWith(compareBy(order) { it.name }).flatMap { room ->
+        listOf(LostPlaceUi(room.id, room.name, null)) + places.spotsIn(room.id).sortedWith(compareBy(order) { it.name }).map {
+            LostPlaceUi(it.id, checkNotNull(places.nameOf(it.id)), room.id)
+        }
+    }
+    return LostScopeUi(LostWatering.selection(data, null), rooms, data.plants.associate {
+        it.id to (places.roomOf(it.placeId)?.id to places.find(it.placeId)?.id)
+    })
+}
+
 internal fun todayButtonsBoard(
     data: TodayData, s: TodaySections, resources: Resources, plantRow: (Plant) -> RowUi, displayDate: (LocalDate) -> String,
 ): TodayButtonsBoard {
@@ -37,18 +51,7 @@ internal fun todayButtonsBoard(
             subjectId = due.subject.id, photoId = data.newestPhotos[due.subject.id]?.id, description = "${due.name}, $meta",
             open = (if (plant) "plant:" else "propagation:") + due.subject.id), if (plant) SubjectType.Plant else SubjectType.Propagation)
     }
-    val lost = if (!s.holding || s.away) null else {
-        val places = data.places
-        val order = java.text.Collator.getInstance(resources.configuration.locales[0])
-        val rooms = places.currentRooms.sortedWith(compareBy(order) { it.name }).flatMap { room ->
-            listOf(LostPlaceUi(room.id, room.name, null)) + places.spotsIn(room.id).sortedWith(compareBy(order) { it.name }).map {
-                LostPlaceUi(it.id, checkNotNull(places.nameOf(it.id)), room.id)
-            }
-        }
-        LostScopeUi(LostWatering.selection(data, null), rooms, data.plants.associate {
-            it.id to (places.roomOf(it.placeId)?.id to places.find(it.placeId)?.id)
-        })
-    }
+    val lost = if (!s.holding || s.away) null else lostScope(data, resources)
     val holds = if (s.allowsWaterReplies) data.putOffs.waterEnds(data, s.day) else emptyMap()
     val heldRows: Map<String, RowUi> = if (holds.isEmpty()) emptyMap() else buildMap {
         for (plant in data.plants) {
