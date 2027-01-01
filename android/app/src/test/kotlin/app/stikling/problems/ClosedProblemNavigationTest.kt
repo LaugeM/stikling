@@ -60,8 +60,10 @@ class ClosedProblemNavigationTest {
         }
         runBlocking { app.records.open().saveLocal(records) }
         ui.onNodeWithText(ui.activity.getString(R.string.plants)).performClick()
+        // At double text size the plant starts below the filters, so the list has not drawn it yet.
+        ui.reachItem(id(1), 20_000)
         ui.awaitNode(hasText("Archive fern"))
-        ui.onNodeWithText("Archive fern").performClick()
+        ui.onNodeWithText("Archive fern").performSemanticsAction(SemanticsActions.OnClick)
         ui.reachItem("closed-problems", 20_000)
         ui.onNodeWithText(ui.activity.getString(R.string.plant_problem_history_heading)).assertIsDisplayed()
     }
