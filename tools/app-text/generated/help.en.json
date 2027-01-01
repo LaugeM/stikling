@@ -437,7 +437,7 @@
               "id": "lost-track-watering",
               "question": "I haven't logged watering for ages. Will that confuse the reminders?",
               "answer": [
-                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history."
+                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history. The plant’s page shows the latest period you didn’t log. If you can edit the plant, tap <b>Change</b> to correct the dates."
               ]
             },
             {
@@ -608,7 +608,7 @@
               "question": "How do I log watering and feeding?",
               "answer": [
                 "Open the plant and tap <b>Care</b>, next to <b>Note</b>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
-                "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
+                "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. The plant’s page shows how many times you’ve harvested this year and adds up weight and pieces separately. For many plants one after the other, <b>Start the round</b> on Today is quicker."
               ],
               "related": [
                 "logged-care-wrong-fix",

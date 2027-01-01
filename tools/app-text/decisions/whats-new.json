@@ -177,8 +177,8 @@
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
-      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count. You can correct the dates of the latest period on the plant’s page.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller. Du kan rette datoerne for den seneste periode på plantens side."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -326,21 +326,7 @@
       ]
     },
     "Nov2026WeighPot": "same",
-    "Nov2026HarvestAmount": {
-      "web": "5b9670cff598",
-      "en": [
-        [
-          ", and see the year's total on the plant.",
-          "."
-        ]
-      ],
-      "da": [
-        [
-          ", og se årets samlede høst på planten.",
-          "."
-        ]
-      ]
-    },
+    "Nov2026HarvestAmount": "same",
     "Nov2026WaterChange": "same",
     "Nov2026ReadyBy": "same",
     "Nov2026PropagationFeed": "same",

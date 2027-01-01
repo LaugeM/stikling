@@ -3,6 +3,9 @@ package app.stikling.plants
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.stikling.core.care.NotLoggedStretch
+import app.stikling.core.edits.NotLoggedResult
+import app.stikling.edits.changeNotLogged
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.timeline.BringBackChoice
@@ -102,6 +105,8 @@ internal class PlantPageViewModel(
     fun left() { session?.left() }
 
     override val question = FormQuestion()
+    override suspend fun changeNotLogged(opened: NotLoggedStretch, wanted: NotLoggedStretch) =
+        app.changeNotLogged(active, plantId, opened, wanted).also { if (it == NotLoggedResult.Saved) refresh() }
 
     override suspend fun describe() = withContext(Dispatchers.IO) {
         PlantReader(app.records.open(), active.space, observedZone).describe(plantId, language)
@@ -133,6 +138,7 @@ internal class PlantPageViewModel(
 
 /** What the page can ask for. */
 internal interface PlantPageActions {
+    suspend fun changeNotLogged(opened: NotLoggedStretch, wanted: NotLoggedStretch): NotLoggedResult = NotLoggedResult.Denied
     suspend fun describe(): PlantDescribeFacts? = null
     fun retry()
     fun messageSeen()
