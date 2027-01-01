@@ -1,0 +1,12 @@
+<resources>
+    <string name="plant_harvest_gram">g</string>
+    <string name="plant_harvest_ounce">oz</string>
+    <string name="plant_harvest_piece_one">%1$s piece</string>
+    <string name="plant_harvest_piece_other">%1$s pieces</string>
+    <string name="plant_harvest_and">%1$s and %2$s</string>
+    <string name="plant_harvest_total_one">This year: %1$s from 1 harvest</string>
+    <string name="plant_harvest_total_other">This year: %1$s over %2$s harvests</string>
+    <string name="plant_harvest_count_one">This year: 1 harvest</string>
+    <string name="plant_harvest_count_other">This year: %1$s harvests</string>
+    <string name="plant_harvest_date">d MMM yyyy</string>
+</resources>

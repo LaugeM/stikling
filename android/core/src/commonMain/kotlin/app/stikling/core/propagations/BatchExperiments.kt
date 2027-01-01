@@ -77,22 +77,6 @@ fun List<Batch>.experiments(language: String): List<BatchExperiment> =
                 .thenBy { it.propagation.startedOn }.thenBy { it.displayName.sortName(language) }))
     }.sortedWith(compareByDescending<BatchExperiment> { it.started }.thenBy { it.name.sortName(language) })
 
-/** Prepared on the worker. LazyColumn can request an item by index without registering every group on the UI thread. */
-sealed class BatchListItem(val key: String) {
-    class Heading(val experiment: BatchExperiment) : BatchListItem("experiment:${experiment.name}")
-    class Entry(val batch: Batch, val experiment: BatchExperiment?) : BatchListItem(batch.id)
-}
-
-class BatchRows(val rows: List<Batch>, language: String) {
-    val items: List<BatchListItem> = buildList {
-        for (group in rows.experiments(language)) {
-            add(BatchListItem.Heading(group))
-            group.batches.forEach { add(BatchListItem.Entry(it, group)) }
-        }
-        rows.forEach { if (it.experiment == null) add(BatchListItem.Entry(it, null)) }
-    }
-}
-
 data class MediumResult(
     val medium: GrowingMedium, val rooted: Int, val total: Int, val averageDays: Int?, val photo: BatchPhoto?,
 )

@@ -7,6 +7,7 @@ import app.stikling.core.names.PlantNames
 import app.stikling.core.fields.FieldNames
 import app.stikling.core.model.*
 import app.stikling.core.rooms.Room
+import app.stikling.core.sellers.storedSellerNameId
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
@@ -124,7 +125,7 @@ class OrderPageLoader(private val store: RecordStore, private val context: Write
                 val id = d.idAt("sellerId")
                 val sellerId = if (id != null || fallback == null) links.find(id) else sortedSellers.firstOrNull {
                     tidySeller(it.data.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback)
-                }?.key?.id ?: links.find(sellerId(fallback))
+                }?.key?.id ?: links.find(storedSellerNameId(fallback))
                 val lines = grouped[row.key.id].orEmpty().sortedWith(compareBy({ it.data.instant("createdAt", c) }, { it.key.id })).map { line ->
                     val f = line.data
                     val plant = f.idAt("plantId"); val cutting = f.idAt("propagationId")

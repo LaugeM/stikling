@@ -205,6 +205,11 @@ internal class OwnKindsSession(
         result.writes to result.id
     }
 
+    /** Unlike the management page, the care sheet selects a matching kind rather than asking to rename it. */
+    suspend fun careKindForSheet(name: String, countsAs: CareKind?, onHistory: Boolean) = write {
+        OwnCareKindWrites(context(), role, danish).forCareSheet(careKindRows(), name, countsAs, onHistory)
+    }
+
     /**
      * Saves a kind of care in one go: the name, whether it is on the history, and what it counts
      * as, each planned on the rows as the step before left them. Only what the person changed

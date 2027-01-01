@@ -76,6 +76,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
 import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.closedProblemRows
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
@@ -300,6 +301,7 @@ private fun Ready(
     val names = remember(resources, language) { SubjectNames(resources) }
     val name = names.plant(page.row.plant).text
     val today = state.today
+    val harvest = remember(page, today) { page.harvestOn(today) }
 
     val large = largeText()
 
@@ -446,14 +448,16 @@ private fun Ready(
         }
     }
 
+    val pastProblems = closedProblemRows(page, space?.id)
     val mentionedIn = mentionedInRows()
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                profile(page, today, harvest, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -473,9 +477,10 @@ private fun Ready(
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), historyList, PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
+                profile(page, today, harvest, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -505,6 +510,11 @@ private fun Ready(
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return
+    which.notLoggedTarget()?.let { period ->
+        NotLoggedPeriodSheet(period, page.row.plant.id, space?.id.orEmpty(), opening, today,
+            canEdit = canMeasure && links.edit != null, close = close, write = actions::changeNotLogged)
+        return
+    }
     val id = which.substringAfter(':', "")
     val here = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
     // One that was deleted elsewhere stays while something is typed in it, and saving asks whether it is to come back
@@ -553,7 +563,7 @@ private fun Ready(
             // Keep the opening independent of the current civil day. A deliberately edited draft is a new entry.
             val careOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             val form = drafts.care ?: CareForm.new(page, language == "da")
-            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close, actions.addCareKind) {
                 send {
                     val submitted = form.submissionTicket(careOpening)
                     val level = form.level
@@ -925,7 +935,7 @@ private fun Place(row: PlantRow, links: PlantLinks, modifier: Modifier) {
 }
 
 private fun LazyListScope.profile(
-    page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
+    page: PlantPage, today: LocalDate, harvest: PlantHarvest?, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
     large: Boolean, wide: Boolean, doing: PlantDoing, addPhoto: @Composable (Modifier) -> Unit,
     identify: (@Composable () -> Unit)?, checks: NameCheckHistory?, openCheck: () -> Unit, growing: Growing,
     openPhoto: (String) -> Unit,
@@ -962,6 +972,10 @@ private fun LazyListScope.profile(
             WaterLine(page, today, text, Modifier)
             page.wateringSeasons?.let { Text(seasonalWateringText(it, page.form), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+    }
+    if (harvest != null) item(key = "harvest") { HarvestLine(harvest, today, text) }
+    if (page.notLogged.isNotEmpty()) item(key = "not-logged") {
+        NotLoggedPeriodLine(page.notLogged, links.edit != null) { doing.open(it) }
     }
     if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
         WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())
@@ -1161,6 +1175,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                             PlantWater.Rain -> R.string.plant_water_gets_rain
                         }))
                     }
+                    page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
@@ -1173,6 +1188,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     }
                     doing.standing?.let { movedLine(it, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                    PlantOwnFieldFacts(page.ownFields)
                 }
                 if (page.hasFamily) links.family?.let {
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)

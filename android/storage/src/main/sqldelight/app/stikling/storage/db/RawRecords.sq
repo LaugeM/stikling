@@ -85,10 +85,10 @@ FROM raw_record
 WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND body LIKE '%' || :id || '%'
 ORDER BY record_id;
 
-selectSubject:
+selectSubjects:
 SELECT record_id, body
 FROM raw_record
-WHERE owner_key = ? AND space_id = ? AND kind = ? AND subject_id = ?
+WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND subject_id IN :subjects
 ORDER BY record_id;
 
 putRaw:

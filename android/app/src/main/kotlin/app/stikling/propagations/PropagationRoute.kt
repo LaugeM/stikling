@@ -51,6 +51,7 @@ import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
 import app.stikling.shelves.markedShelfRoute
 import app.stikling.R
+import app.stikling.rooms.SectionLabel
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
 import app.stikling.core.care.SubjectType
@@ -306,7 +307,7 @@ internal fun PropagationRoute(
                                 }
                                 // Keep the previous rows while the next search is being grouped on Dispatchers.Default.
                                 val request = Triple(list, progress, search)
-                                Load(request, { request to BatchRows(list.filter(request.second, request.third), language) }) { (loadedRequest, shown) ->
+                                Load(request, { request to BatchRows(list.filter(request.second, request.third), request.second, language) }) { (loadedRequest, shown) ->
                                     BatchList(shown, list::slowerThanUsual, search, progress, selected, state, text, photos,
                                         Modifier.fillMaxWidth().weight(1f), add,
                                         onShare = { shareName = it },
@@ -404,7 +405,7 @@ internal fun PropagationRoute(
                                                     openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
                                                         pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
                                                     } },
-                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
+                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id, cutting = true)) },
                                                     addPhoto = { addPhoto(Modifier) },
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
@@ -533,15 +534,12 @@ private fun BatchList(
                 Text(stringResource(R.string.prop_list_clear_search))
             }
         }
-        if (selecting) {
-            items(rows, key = { it.id }) { row ->
-                ExperimentOrBatchRow(row, null, slow(row), picked, text, photos, true, selected, onPicked, onOpen)
-            }
-        } else items(shown.items, key = { it.key }, contentType = { it is BatchListItem.Heading }) { item ->
+        items(if (selecting) shown.pickingItems else shown.items, key = { it.key }, contentType = { it::class }) { item ->
             when (item) {
                 is BatchListItem.Heading -> ExperimentHeading(item.experiment, text, onShare)
-                is BatchListItem.Entry -> ExperimentOrBatchRow(item.batch, item.experiment, slow(item.batch), picked,
-                    text, photos, false, selected, onPicked, onOpen)
+                is BatchListItem.StageHeading -> SectionLabel(stringResource(R.string.prop_list_stage_count, text.stage(item.stage), item.count))
+                is BatchListItem.Entry -> ExperimentOrBatchRow(item.batch, if (selecting) null else item.experiment,
+                    slow(item.batch), picked, text, photos, selecting, selected, onPicked, onOpen)
             }
         }
     }
