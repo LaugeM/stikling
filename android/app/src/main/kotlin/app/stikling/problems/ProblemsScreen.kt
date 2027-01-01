@@ -222,6 +222,7 @@ internal fun ProblemsScreen(
         if (from == page) {
             when (after) {
                 After.Stay -> Unit
+                is After.NeighbourNotice -> Toast.makeText(context, resources.getString(after.text, after.plant), Toast.LENGTH_LONG).show()
                 After.Back -> {
                     // The plant's page says it only in its folded part, so it is said here
                     if (page.startsWith("${Pages.CHECK}:")) Toast.makeText(context, R.string.problems_check_saved, Toast.LENGTH_SHORT).show()

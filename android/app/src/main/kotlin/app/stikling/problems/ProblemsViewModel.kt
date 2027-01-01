@@ -27,6 +27,7 @@ import kotlinx.datetime.TimeZone
 
 /** Where the screen goes after a write was saved. */
 internal sealed interface After {
+    data class NeighbourNotice(val text: Int, val plant: String) : After
     /** Stays where it is. */
     data object Stay : After
 

@@ -116,6 +116,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     TrapPanel(nav, case, countedFrom) { countedFrom = it }
     History(nav, book, case)
     PlantsPanel(nav, book, case)
+    CaseNeighbourPanel(nav, book, case)
     if (editor) DeleteCase(nav, case)
 }
 
@@ -383,6 +384,8 @@ private fun PlantsPanel(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             if (index > 0) HorizontalDivider()
             PlantLine(nav, book, case, plant, plant.id in found)
         }
+        if (view.plants.isNotEmpty() && view.case.isOpen && found.isEmpty() && nav.canEdit) Muted(words.text(R.string.pleje_case_seen_hint))
+        if (view.plants.isNotEmpty() && view.case.scope != PestScope.PickedPlants) Muted(words.text(R.string.pleje_case_plants_hint))
         if (folds && !all) {
             QuietButton(words.text(R.string.problems_case_show_all_plants, ordered.size.toString()), true, { all = true })
         }
@@ -398,8 +401,7 @@ private fun PlantLine(nav: ProblemNav, book: ProblemBook, case: CaseRead, plant:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Body(name)
-            book.places.nameOf(plant.placeId)?.let { Muted(it) }
+            PlantLink(nav, book, plant)
         }
         val label = words.text(R.string.problems_case_seen_here)
         if (case.view.case.isOpen && nav.canEdit) {
