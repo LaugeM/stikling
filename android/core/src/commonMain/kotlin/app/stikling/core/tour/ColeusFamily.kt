@@ -89,8 +89,9 @@ object ColeusFamily {
         }
         fun type(id: String) = if (id == mother || id == young) "Plant" else "Propagation"
         fun entry(id: String, subject: String, day: LocalDate, kind: String, text: String? = null,
-                  photo: ExamplePhoto? = null, related: String? = null, event: String? = null, line: String? = null) =
-            if (kind != "Photo" || photo?.id !in omittedPhotos) record("timeline", id, day) {
+                  photo: ExamplePhoto? = null, related: String? = null, event: String? = null, line: String? = null) {
+            if (kind == "Photo" && photo?.id in omittedPhotos) return
+            record("timeline", id, day) {
                 put("subjectType", type(subject)); put("subjectId", subject); put("occurredAt", noon(day)); put("kind", kind)
                 putJsonArray("photoIds") { if (photo != null && photo.id !in omittedPhotos) add(photo.id) }
                 if (related != null) { put("relatedId", related); put("relatedType", type(related)) }
@@ -101,6 +102,7 @@ object ColeusFamily {
                     put("lines", JsonArray(HistoryText.parse(line).map { requireNotNull(it) }))
                 }
             }
+        }
         // The text of generated history lines is always saved in English; the structured lines are shown in the reader's language.
         val batch = "1× cutting in Water"
         val month = acquired.month.name.lowercase().replaceFirstChar { it.uppercase() }
