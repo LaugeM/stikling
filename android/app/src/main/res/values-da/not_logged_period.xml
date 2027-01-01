@@ -1,0 +1,8 @@
+<resources>
+    <string name="not_logged_period_line">Ikke logget %1$s - %2$s, påmindelsen lærer ikke af perioden</string>
+    <string name="not_logged_period_change">Ret</string>
+    <string name="not_logged_period_from">Fra</string>
+    <string name="not_logged_period_until">Til</string>
+    <string name="not_logged_period_order">Den første dag skal ligge før den sidste.</string>
+    <string name="not_logged_period_by_today">Den sidste dag kan ikke ligge efter i dag.</string>
+</resources>
