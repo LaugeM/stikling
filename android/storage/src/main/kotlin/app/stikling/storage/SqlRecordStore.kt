@@ -68,8 +68,12 @@ class SqlRecordStore(
 
     override suspend fun forSubject(space: RecordSpace, kind: String, id: String): List<RawRecord> {
         val subject = guid(id) ?: return emptyList()
-        return transactions.read { subjectRows(space, kind, subject) }.map { it.read(space) }
+        return selectSubjects(space, kind, setOf(subject)) { it }
     }
+
+    override suspend fun <T : Any> selectSubjects(
+        space: RecordSpace, kind: String, subjects: Set<String>, read: (RawRecord) -> T?,
+    ): List<T> = transactions.read { subjectRows(space, kind, subjects) }.mapNotNull { read(it.read(space)) }
 
     override suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> =
         rows(space, kind, null).mapNotNull { it.readOrNull(space) }

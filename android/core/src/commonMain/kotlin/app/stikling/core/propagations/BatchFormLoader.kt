@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.crosses.seedAmountInGrams
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.pots.containerId
@@ -149,12 +150,8 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         }.ifEmpty { null }
     }
 
-    private enum class SeedUnit { Seeds, Grams }
-
     private fun seedCount(lot: JsonObject): Int {
-        // An unknown name, or something that isn't text, counts as no unit
-        val unit = lot.webField("amountUnit").string?.let { DotNetEnum.parse(it, SeedUnit.entries) }
-        if (unit == SeedUnit.Grams) return 1
+        if (seedAmountInGrams(lot.webField("amountUnit"))) return 1
         val amount = storedDecimal(lot.webField("amount")) ?: return 1
         if (compareDecimal(amount, "1") < 0 || compareDecimal(amount, "2147483647") > 0) return 1
         val whole = amount.substringBefore('.').toInt()

@@ -27,6 +27,12 @@ internal fun RawRecord.stamp(field: String, zone: TimeZone) = word(field)?.let {
 fun breedingAmountNumber(value: JsonElement?): String? =
     try { storedDecimal(value) } catch (_: IllegalArgumentException) { null }
 
+private enum class SeedUnit { Seeds, Grams }
+
+/** The web reads units only from text. Missing and unknown units mean a count of seeds. */
+fun seedAmountInGrams(unit: JsonElement?): Boolean =
+    unit.string?.let { DotNetEnum.parse(it, SeedUnit.entries) } == SeedUnit.Grams
+
 internal fun String?.clean() = this?.let(DotNetText::trim)?.ifEmpty { null }
 
 data class BreedingParent(val plant: RawRecord?, val label: String, val known: Boolean)

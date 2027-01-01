@@ -145,7 +145,5 @@ import kotlinx.datetime.LocalDate
         }
     }}
     val promises=rememberPromises(PromiseOf.SeedLot,id,true,true);PromisesCard(promises);PromisesSheets(promises)
-    Heading(t("SowingsHeading"))
-    if(lot.sowings.isEmpty())Text(t("SowingsEmpty"))
-    for(s in lot.sowings){Command(listOfNotNull(s.data.word("nickname"),s.data.word("genus"),s.data.word("species"),w.day(s.data.word("startedOn"))).joinToString(" ").ifBlank{t("CompareKindSeedling")},enabled){open("propagations/"+s.key.id)}}
+    LotSowings(lot, enabled)
 }

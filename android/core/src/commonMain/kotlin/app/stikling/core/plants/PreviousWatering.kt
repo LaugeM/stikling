@@ -13,6 +13,10 @@ import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
+/** The plant list omits these periods. The profile shows them even without a watering reminder. */
+internal fun RecordReader.profilePeriods(fields: JsonObject): List<NotLoggedStretch> =
+    optional<Plant>(fields.only("id", "notLogged"))?.notLogged.orEmpty()
+
 /** The optional line below the last watering. Uses the diary's two indexed reads, never the full collection's history. */
 internal suspend fun PlantReader.previousWatering(
     row: PlantRow, places: Places, person: String?, today: LocalDate, careRows: List<RawRecord>, changes: List<RawRecord>,

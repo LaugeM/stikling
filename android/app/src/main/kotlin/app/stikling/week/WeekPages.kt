@@ -207,13 +207,14 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
         if (count > 0) {
             OutlineButton(stringResource(R.string.ci_card_undo), undo, enabled = !busy)
         }
-        if (week.days.isEmpty()) {
+        val days = week.daysInList
+        if (days.isEmpty()) {
             Muted(stringResource(R.string.week_flowering_week_empty))
             OutlineButton(stringResource(R.string.ci_title), intervals)
             return@SettingsPage
         }
         Muted(stringResource(R.string.week_flowering_week_estimates))
-        week.days.forEach { day ->
+        days.forEach { day ->
             val today = read.today
             val label = when (day.day) {
                 today -> stringResource(R.string.plant_page_today)
@@ -223,7 +224,6 @@ internal fun WeekBody(read: WeekRead?, flowers: Boolean, lang: String, editor: B
             Panel {
                 Heading(label)
                 if (day.away) { Muted(stringResource(R.string.week_flowering_week_away)); return@Panel }
-                if (day.count == 0) { Muted(stringResource(R.string.week_flowering_week_nothing)); return@Panel }
                 OutlineButton(stringResource(R.string.week_flowering_week_mark_day), {
                     clear()
                     val initial = WeekPageRules.initialTicks(day, today).mapTo(linkedSetOf()) { it.plantId + "|" + it.intervalId.orEmpty() }
