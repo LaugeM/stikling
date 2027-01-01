@@ -145,7 +145,7 @@ data class RoomReadingsPage(
     }
 }
 
-private val newestReading = compareByDescending<RoomMeterRow> { it.day }
+internal val newestReading = compareByDescending<RoomMeterRow> { it.day }
     .thenByDescending { it.time }.thenByDescending { it.created }
 
 private fun RawRecord.meterRow(zone: TimeZone): RoomMeterRow? {
@@ -163,9 +163,10 @@ private fun RawRecord.meterRow(zone: TimeZone): RoomMeterRow? {
 data class RoomCondition(val row: RoomMeterRow, val fromRoom: Boolean)
 
 /** PlaceReadingService.Conditions: each measure prefers its own place, even over a newer reading in the parent. */
-internal fun roomConditions(
-    places: Places, place: Place, raw: List<RawRecord>, zone: TimeZone,
-): Map<RoomMeasure, RoomCondition> {
+internal fun roomClimate(
+    places: Places, place: Place, raw: List<RawRecord>, zone: TimeZone, levels: List<Int>,
+): RoomClimate {
+    val own = mutableListOf<RoomMeterRow>()
     val parent = places.find(place.roomId)?.id?.takeUnless { it == place.id }
     val chosen = mutableMapOf<RoomMeasure, RoomCondition>()
     for (record in raw) {
@@ -173,6 +174,7 @@ internal fun roomConditions(
         if (at != place.id && at != parent) continue
         // Like the room's other read-only projections, one unreadable record doesn't hide the rest of the page.
         val row = try { record.meterRow(zone) } catch (_: IllegalArgumentException) { null } ?: continue
+        if (at == place.id) own += row
         val candidate = RoomCondition(row, fromRoom = at != place.id)
         fun pick(measure: RoomMeasure) {
             val old = chosen[measure]
@@ -183,7 +185,7 @@ internal fun roomConditions(
         if (row.values.temperatureC != null) pick(RoomMeasure.Temperature)
         if (row.values.humidity != null) pick(RoomMeasure.Humidity)
     }
-    return chosen
+    return RoomClimate(chosen, readingCurves(own, levels))
 }
 
 /** A missing place is different from a live place without readings. No measurements from a parent room are mixed in. */
