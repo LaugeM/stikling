@@ -18,7 +18,7 @@ internal fun MapParent.label(book: MapBook?): String? = when (kind) {
     MapParent.Kind.HomeEdit -> stringResource(R.string.map_home_edit_title)
     MapParent.Kind.RoomMap -> book?.room(id)?.let { stringResource(R.string.map_title, it.name) }
     MapParent.Kind.Place -> id?.let { book?.place(book.canonical(it) ?: it)?.name }
-    MapParent.Kind.Subject -> book?.items?.find { it.id == id }?.name
+    MapParent.Kind.Subject -> book?.items?.singleOrNull { it.id == id && (subjectIsCutting == null || it.cutting == subjectIsCutting) }?.name
 }
 
 /** A room or its list can also be opened above one of the maps. */
@@ -50,7 +50,7 @@ internal fun NativeMapPage(
         when (route.kind) {
             MapPageKind.Home -> HomeMap(active, revision, route.subject, route.cutting, route.place, back, go)
             MapPageKind.HomeEdit -> HomeMapEdit(active, back, go)
-            MapPageKind.Room -> RoomMap(active, revision, requireNotNull(route.place), route.subject, back = back, open = go)
+            MapPageKind.Room -> RoomMap(active, revision, requireNotNull(route.place), route.subject, back = back, open = go, openedFor = route.roomSubject)
             MapPageKind.RoomEdit -> RoomMapEdit(active, requireNotNull(route.place), route.spot, back, go)
         }
     }

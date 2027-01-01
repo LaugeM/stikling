@@ -520,8 +520,8 @@
       "web": "882e711bb5e1",
       "answer": [
         {
-          "en": "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history.",
-          "da": "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
+          "en": "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history. The plant’s page shows the latest period you didn’t log. If you can edit the plant, tap <em>Change</em> to correct the dates.",
+          "da": "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken. På plantens side kan du se den seneste periode hvor du ikke loggede vanding. Hvis du kan redigere planten, kan du trykke på <em>Ret</em> og ændre datoerne."
         }
       ]
     },
@@ -700,8 +700,8 @@
           "da": "Åbn planten, og tryk på <em>Pleje</em> ved siden af <em>Note</em>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand."
         },
         {
-          "en": "If you have a meter, tap <em>Add EC and pH</em> when logging a feed to note the readings. For a harvest, pick <em>Harvested</em> and add how much if you like. For many plants one after the other, <em>Start the round</em> on Today is quicker.",
-          "da": "Har du en måler, kan du trykke på <em>Tilføj EC og pH</em> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <em>Høstet</em> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <em>Start runden</em> i I dag."
+          "en": "If you have a meter, tap <em>Add EC and pH</em> when logging a feed to note the readings. For a harvest, pick <em>Harvested</em> and add how much if you like. The plant’s page shows how many times you’ve harvested this year and adds up weight and pieces separately. For many plants one after the other, <em>Start the round</em> on Today is quicker.",
+          "da": "Har du en måler, kan du trykke på <em>Tilføj EC og pH</em> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <em>Høstet</em> og kan skrive hvor meget. På plantens side kan du se hvor mange gange du har høstet i år. Vægt og antal styk tælles sammen hver for sig. Skal du igennem mange planter efter hinanden, går det hurtigere med <em>Start runden</em> i I dag."
         }
       ]
     },
@@ -1042,7 +1042,12 @@
     },
     "select-range": {
       "web": "18ae80e1fc99",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On <em>Propagations</em>, tap <em>Select</em> and tap the rows you want. To pick a whole group, filter the list first and tap <em>Select all shown</em>. You can do the same on <em>Plants</em> if you can edit the collection.",
+          "da": "På siden <em>Stiklinger</em> kan du trykke på <em>Vælg</em> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <em>Vælg alle viste</em>. På siden <em>Planter</em> kan du gøre det samme hvis du kan redigere samlingen."
+        }
+      ]
     },
     "keep-plant-at-top-list": {
       "web": "0a3d7df4f6f9",
@@ -1507,7 +1512,12 @@
     },
     "add-photos-from-google-photos": {
       "web": "7397d104bcff",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "If you can log care, open the plant or propagation and tap <em>Add a photo</em>, then <em>Choose from gallery</em>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <em>Add to history</em> to save the photo.",
+          "da": "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <em>Tilføj et billede</em> og derefter <em>Vælg fra galleri</em>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <em>Føj til historikken</em> for at gemme billedet."
+        }
+      ]
     },
     "attach-files": {
       "web": "fb62dfd68678",

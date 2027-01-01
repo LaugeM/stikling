@@ -43,7 +43,7 @@ import kotlinx.coroutines.*
 internal data class CardPairStart(val before: String, val after: String, val line: String)
 
 @Composable
-internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean, link: () -> Unit, close: () -> Unit,
+internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean, link: (() -> Unit)?, close: () -> Unit,
     start: CardPairStart? = null) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
@@ -60,7 +60,7 @@ internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean,
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(media, id, propagation, revision) {
         try {
-            source = withContext(Dispatchers.IO) { readCard(context, media, active.space, id, propagation) }
+            source = withContext(Dispatchers.IO) { readCard(context, media, active, id, propagation) }
             export.source = source
             loaded = revision.revision
             failed = false
@@ -76,13 +76,13 @@ internal fun CardScreen(active: ActiveRecords, id: String, propagation: Boolean,
     Page {
         BackButton(stringResource(R.string.back), close)
         Title(stringResource(R.string.publish_share))
-        SecondaryButton(stringResource(R.string.publish_link), !export.busy && !save.busy, link)
+        if (link != null) SecondaryButton(stringResource(R.string.publish_link), !export.busy && !save.busy, link)
         Muted(stringResource(R.string.share_card_offline))
         val data = source
         when {
             failed -> ErrorLine(stringResource(R.string.link_screen_load_failed))
             data == null -> Loading()
-            else -> CardEditor(data, media, active, export, save, loaded, start)
+            else -> key(media.ownerIdentity, id, propagation) { CardEditor(data, media, active, export, save, loaded, start) }
         }
     }
 }
@@ -202,6 +202,10 @@ internal fun CardEditor(data: CardSource, media: YearMediaAccess, active: Active
             CardMode.Pair -> pair = picked
             CardMode.Video -> video = picked
         }
+    }
+    data.paste?.let { paste ->
+        CardPasteEditor(paste, name.trim().ifEmpty { data.name }, active.space.id, visible = !movie,
+            checkOwner = media::checkOwner)
     }
 }
 

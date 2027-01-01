@@ -32,14 +32,15 @@ internal fun HomeView(active: ActiveRecords, book: MapBook, plant: String? = nul
     var turn by rememberSaveable { mutableIntStateOf(0) }
     var flat by rememberSaveable { mutableStateOf(false) }
     var redirected by rememberSaveable { mutableStateOf(false) }
-    val subject = book.items.find { it.id == (plant ?: cutting) }
+    val subject = remember(book, plant, cutting) { book.homeSubject(plant, cutting) }
     val found = book.room(subject?.at)?.takeUnless { it.left }
-    fun roomLink(id: String) = MapLink.Room(id, subject?.takeIf { found?.id == id }?.id)
+    fun subjectIn(id: String) = subject?.takeIf { found?.id == id }?.subjectKey
+    fun roomLink(id: String) = MapLink.Room(id, subjectIn(id))
     val forward = LocalMapForward.current ?: open
     LaunchedEffect(home.size) {
         if (home.size == 1 && !redirected) {
             redirected = true
-            forward(MapLink.Room(home.single().at.id, plant ?: cutting))
+            forward(MapLink.Room(home.single().at.id, homeOpening(plant, cutting)))
         }
     }
     MapPage {
@@ -61,11 +62,10 @@ internal fun HomeView(active: ActiveRecords, book: MapBook, plant: String? = nul
             }
             if (arranged < home.size) Muted(stringResource(if (arranged == 0) R.string.map_guess else R.string.map_home_some_guessed))
             MapDrawing(home.maxOf { it.box.x + it.box.width }, home.maxOf { it.box.y + it.box.depth }, .5,
-                homeTiles(book, home, subject?.id), if (flat) DrawingView.Flat else DrawingView.Angled, turn,
-                subject?.takeIf { found != null }?.id ?: room, stringResource(R.string.map_home_row_detail)) { id ->
-                val tapped = book.items.find { it.id == id }
-                val owner = book.room(tapped?.at)
-                open(if (tapped != null && owner != null) MapLink.Room(owner.id, tapped.id) else roomLink(id))
+                homeTiles(book, home, subject?.id, subject?.cutting), if (flat) DrawingView.Flat else DrawingView.Angled, turn,
+                if (found != null) MapHit(found.id, subject?.subjectKey) else room?.let { MapHit(it) },
+                stringResource(R.string.map_home_row_detail)) { hit ->
+                open(hit.roomLink(subjectIn(hit.place)))
             }
             Chips(listOf(false to stringResource(R.string.map_view3_d), true to stringResource(R.string.map_view_flat)),
                 { it == flat }, { flat = it })
