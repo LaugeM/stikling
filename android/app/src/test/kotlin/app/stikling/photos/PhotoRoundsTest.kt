@@ -5,6 +5,9 @@ import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.MeasureKind
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -592,6 +595,61 @@ class PhotoRoundsTest {
             val photos = impatient().also { it.load().join() }
             assertEquals(1, photos.state.value.waiting!!.size)
             assertEquals(1, photos.state.value.missing.count { it.failure == PhotoFailure.SubjectGone })
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun partialGalleryEntryWaitsForRetryAndSavesBothPhotosToThePlantOnce() = runBlocking {
+        plant()
+        val height = MeasurementForm.fields(emptyList(), emptyList(), MeasureDraft()).single { it.kind == MeasureKind.Height }
+        val reading = MeasurementForm.type(height, "7,5", emptyList(), MeasureDraft(), false, true)
+        val gate = CountDownLatch(1)
+        val photos = impatient()
+        try {
+            photos.add(listOf(photo("first", "files.test"), hanging("second", gate)), draft)!!.join()
+            val first = photos.state.value.waiting!!.single().id
+            photos.missingSeen(photos.state.value.missing)
+            assertEquals(setOf(draft), photos.state.value.later)
+            assertEquals(null, photos.placeEntry(listOf(first), target, null, null, reading, draft))
+            assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
+            gate.countDown()
+            photos.retryEntry(draft).single().join()
+            assertTrue(photos.state.value.later.isEmpty())
+            val waiting = photos.state.value.waiting!!
+            assertEquals(2, waiting.size)
+            assertTrue(waiting.all { it.draft == draft.id && it.draftType == target.type })
+            photos.placeEntry(listOf(first), target, null, null, reading, draft)!!.join()
+            assertEquals(PhotoFailure.NotSaved, photos.state.value.button?.failure)
+            photos.placeEntry(waiting.map { it.id }, target, null, null, reading, draft, id(71))!!.join()
+            assertEquals(waiting.map { it.id }.toSet(), all("photos").map { it.key.id }.toSet())
+            assertTrue(all("photos").all { it.text("subjectId") == target.id })
+            assertEquals("7.5", all("measurements").single().text("value"))
+            assertTrue(restarted().state.value.waiting!!.isEmpty())
+            nothingLeft()
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun leavingAPartialPropagationEntryCancelsTheDeferredPhotoAcrossRestart() = runBlocking {
+        val form = draft.copy(type = SubjectType.Propagation)
+        val gate = CountDownLatch(1)
+        val photos = impatient()
+        try {
+            photos.add(listOf(photo("loose")), null)!!.join()
+            val loose = photos.state.value.waiting!!.single().id
+            photos.add(listOf(photo("first", "files.test"), hanging("second", gate)), form)!!.join()
+            assertEquals(setOf(form), photos.state.value.later)
+            assertEquals(2, photos.state.value.waiting!!.size)
+            photos.drop(form).join()
+            gate.countDown()
+            val next = restarted()
+            assertEquals(listOf(loose), next.state.value.waiting!!.map { it.id })
+            assertTrue(next.state.value.later.isEmpty() && all("photos").isEmpty())
+            nothingLeft()
         } finally {
             gate.countDown()
         }

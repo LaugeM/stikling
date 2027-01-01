@@ -4,11 +4,17 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Looper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.plants.OpenPages
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -50,6 +56,10 @@ class PhotoEntryMeasurementsScreenTest {
         runBlocking { app.records.open().put(kind, """{"id":"${subject.id}","nickname":"Pip"}""") }
         waitFor { app.sync.state.value.active?.space == space }
         restart.show { AddPhoto(subject) }
+        chooseAndMeasure()
+    }
+
+    private fun chooseAndMeasure() {
         ui.onNodeWithText("Add a photo").performClick()
         ui.onNodeWithText("Choose from gallery").performClick()
         val uri = Uri.parse("content://gallery.test/photo-entry")
@@ -60,6 +70,42 @@ class PhotoEntryMeasurementsScreenTest {
         }
         waitFor { app.photos.state.value.waiting?.any { it.draft != null } == true }
         ui.onNodeWithText("Measure").performScrollTo().performClick()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rGB-w960dp-h907dp")
+    fun plantPhotoAndReadingFollowTheProfileAcrossBothLayoutsAndRecreation() {
+        val plant = id(41)
+        runBlocking { app.records.open().put("plants", """{"id":"$plant","nickname":"Pip"}""") }
+        waitFor { app.sync.state.value.active?.space == space }
+        val width = mutableStateOf(412.dp)
+        restart.show {
+            Box(Modifier.width(width.value)) {
+                OpenPages(app, CollectionView(), listOf("plant:$plant"), R.string.back) {}
+            }
+        }
+        val lists = ui.onAllNodes(hasScrollToIndexAction())
+        waitFor { lists.fetchSemanticsNodes().isNotEmpty() }
+        lists[0].performScrollToNode(hasText("Add a photo"))
+        chooseAndMeasure()
+        val height = hasSetTextAction() and hasText("Height (cm)")
+        ui.onNode(height).performScrollTo().performTextInput("7,5")
+        val pending = app.photos.state.value.waiting!!.single()
+        ui.runOnIdle { width.value = 900.dp }
+        waitFor { lists.fetchSemanticsNodes().size >= 2 }
+        ui.onNode(height).assertTextContains("7,5")
+        restart.stop()
+        width.value = 412.dp
+        restart.start()
+        waitFor { ui.onAllNodes(height).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(height).assertTextContains("7,5")
+        assertEquals(pending.draft, app.photos.state.value.waiting!!.single().draft)
+        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        waitFor { app.photos.state.value.button?.added == 1 }
+        val photo = all("photos").single()
+        assertEquals(pending.id, photo.key.id)
+        assertEquals(plant, photo.data.getValue("subjectId").jsonPrimitive.content)
+        assertEquals(7.5, all("measurements").single().data.getValue("value").jsonPrimitive.content.toDouble(), 0.0)
     }
 
     @Test fun galleryAndDecimalSurviveAProcessRestartThenSaveToTheSamePropagationEntry() {
@@ -77,6 +123,31 @@ class PhotoEntryMeasurementsScreenTest {
         assertEquals("Propagation", photo.data.getValue("subjectType").jsonPrimitive.content)
         assertEquals(entry.key.id, measure.data.getValue("entryId").jsonPrimitive.content)
         assertEquals(7.5, measure.data.getValue("value").jsonPrimitive.content.toDouble(), 0.0)
+    }
+
+    @Test fun deferredPropagationPhotoAndLostAccessEachBlockSavingWithoutClearingTheReading() {
+        val subject = PhotoTarget(space, SubjectType.Propagation, id(41))
+        val launchers = ui.activity.photoLaunchers
+        val shown = mutableStateOf(PhotosState())
+        val editor = mutableStateOf(true)
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, editor.value, editor.value)(Modifier) }
+        chooseAndMeasure()
+        val height = hasSetTextAction() and hasText("Height (cm)")
+        ui.onNode(height).performScrollTo().performTextInput("7,5")
+        waitFor { app.photos.state.value.busy.isEmpty() }
+        val imported = app.photos.state.value
+        val form = subject.copy(id = checkNotNull(imported.waiting!!.single().draft), draft = true)
+        ui.runOnIdle { shown.value = imported.copy(later = setOf(form)) }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.onNodeWithText("Try again").assertIsEnabled()
+        ui.runOnIdle {
+            editor.value = false
+            shown.value = imported
+        }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.runOnIdle { editor.value = true }
+        ui.onNode(height).assertTextContains("7,5")
+        ui.onNodeWithText("Add to history").assertIsEnabled()
     }
 
     @Test fun invalidLeafCountKeepsBothInputsUntilLeavingIsExplicitlyConfirmed() {
@@ -106,7 +177,7 @@ class PhotoEntryMeasurementsScreenTest {
         // Keep the screen's initial inbox read pending while the real queue finishes receiving a photo.
         val shown = mutableStateOf(PhotosState())
         val launchers = ui.activity.photoLaunchers
-        restart.show { SubjectPhotoEntry(subject, app, launchers, shown.value, true, true, Modifier) }
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
         ui.onNodeWithText("Add a photo").performClick()
         ui.onNodeWithText("Choose from gallery").performClick()
         val uri = Uri.parse("content://gallery.test/private")

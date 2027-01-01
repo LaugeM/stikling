@@ -82,10 +82,10 @@ internal suspend fun savedOnSubject(
 
 /** EntryComposer on a plant/propagation. Existing helper photo actions stay available without an editor-only reading. */
 @Composable
-internal fun SubjectPhotoEntry(
+internal fun subjectPhotoEntry(
     target: PhotoTarget, app: StiklingApplication, launchers: PhotoLaunchers, state: PhotosState,
-    canMeasure: Boolean, canLog: Boolean, modifier: Modifier,
-) {
+    canMeasure: Boolean, canLog: Boolean,
+): @Composable (Modifier) -> Unit {
     var draftId by rememberSaveable(target.space.id, target.type.name, target.id) { mutableStateOf<String?>(null) }
     fun pick(camera: Boolean) {
         val dest = if (canMeasure) {
@@ -94,10 +94,12 @@ internal fun SubjectPhotoEntry(
         } else target
         if (camera) launchers.takePhoto(dest) else launchers.chooseFromGallery(dest)
     }
-    if (canLog) AddPhotoButton(target in state.busy, state.button?.takeIf { it.target == target },
-        { pick(true) }, { pick(false) }, modifier, enabled = draftId == null,
-        missing = state.missingFor(target), onMissingSeen = app.photos::missingSeen)
-    val token = draftId ?: return
+    val button: @Composable (Modifier) -> Unit = { modifier ->
+        if (canLog) AddPhotoButton(target in state.busy, state.button?.takeIf { it.target == target },
+            { pick(true) }, { pick(false) }, modifier, enabled = draftId == null,
+            missing = state.missingFor(target), onMissingSeen = app.photos::missingSeen)
+    }
+    val token = draftId ?: return button
     key(target.space.id, target.type.name, target.id, token) {
         val form = target.copy(id = token, draft = true)
         val choices = rememberSaveable(target.space.id, token, saver = PhotoChoices.Saver) { PhotoChoices() }
@@ -107,7 +109,9 @@ internal fun SubjectPhotoEntry(
         val waiting = state.waiting.orEmpty().filter { it.draft == token && it.draftType == target.type }
         val busy = form in state.busy
         var confirmCancel by rememberSaveable { mutableStateOf(false) }
-        val hasPhotos = waiting.isNotEmpty() || form in state.later
+        val deferred = form in state.later
+        val hasPhotos = waiting.isNotEmpty() || deferred
+        val canSave = waiting.isNotEmpty() && canMeasure && !state.readFailed && !deferred
         val needsConfirmation = photoEntryNeedsConfirmation(state.waiting != null, state.readFailed, hasPhotos, choices.any)
         val submitted = choices.submittedIds
         val answer = state.button?.takeIf { it.sourceDraft == token && it.measureReceipt == choices.submittedReceipt }
@@ -131,10 +135,10 @@ internal fun SubjectPhotoEntry(
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
         Sheet(stringResource(R.string.photos_add_one), stringResource(R.string.photo_entry_keep),
-            waiting.isNotEmpty() && canMeasure && !state.readFailed, busy, problem = null,
+            canSave, busy, problem = null,
             close = { if (!busy) { app.photos.drop(form); draftId = null } },
             submit = {
-                if (canMeasure && !busy && !state.readFailed && boxes.check()) {
+                if (canSave && !busy && boxes.check()) {
                     val ids = waiting.map { it.id }
                     val receipt = if (choices.measures.hasInput) UUID.randomUUID().toString() else null
                     if (app.photos.placeEntry(ids, target, choices.note.ifBlank { null },
@@ -163,7 +167,13 @@ internal fun SubjectPhotoEntry(
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
             }
             val trouble = answer ?: state.button?.takeIf { it.target == form }
-            MissingPhotosLine(state.missingFor(form), waitingHere = true, onSeen = app.photos::missingSeen)
+            MissingPhotosLine(state.missingFor(form).filterNot { it.again }, waitingHere = true, onSeen = app.photos::missingSeen)
+            if (deferred) {
+                Text(stringResource(R.string.photos_missing_again))
+                TextButton({ app.photos.retryEntry(form) }, enabled = canMeasure && !busy) {
+                    Text(stringResource(R.string.photos_retry))
+                }
+            }
             if (state.readFailed) ErrorLine(stringResource(R.string.photos_read_failed)) { app.photos.load() }
             if (trouble != null && trouble.added == 0) PhotoResultLines(trouble, null, null, waitingHere = true)
             if (waiting.isEmpty() && choices.measures.hasInput && !busy && state.waiting != null && !state.readFailed)
@@ -176,4 +186,5 @@ internal fun SubjectPhotoEntry(
         if (confirmCancel && !busy) LeaveDialog(photos = state.waiting == null || state.readFailed || hasPhotos, stay = { confirmCancel = false },
             leave = { confirmCancel = false; app.photos.drop(form); draftId = null })
     }
+    return button
 }

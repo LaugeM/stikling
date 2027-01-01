@@ -157,7 +157,7 @@ internal class Photos(
     /** Unfinished rounds with a plant or propagation to go to, by their id. */
     private val coming = ConcurrentHashMap<String, PhotoRound>()
     /** Rounds that couldn't go on in this process, by their id. The next start tries them again. */
-    private val stuck = ConcurrentHashMap<String, MissingPhotos>()
+    private val stuck = ConcurrentHashMap<String, PhotoRound>()
     /** Those of them the person has closed the line about. */
     private val closed = ConcurrentHashMap.newKeySet<String>()
     /** New plants, and forms for a wish, that were left without saving. A photo that was still on its way to one goes too. */
@@ -207,14 +207,24 @@ internal class Photos(
         takeRound(round)
     }
 
-    private fun takeRound(round: PhotoRound): Job {
+    /** Retry only this sheet's unfinished imports, with their original photo ids and draft token. */
+    fun retryEntry(form: PhotoTarget): List<Job> {
+        require(form.draft && form.type in setOf(SubjectType.Plant, SubjectType.Propagation))
+        if (form in current.value.busy || isLeft(form.id)) return emptyList()
+        return stuck.values.filter { it.target == form }.map { takeRound(it, retry = true) }
+    }
+
+    private fun takeRound(round: PhotoRound, retry: Boolean = false): Job {
         expect(round)
         return scope.launch(Dispatchers.IO) {
             inTurn { }
             line.withLock {
                 taking(round) {
                     try {
-                        takeInAndPlace(round)
+                        if (retry) {
+                            val settled = inbox.rounds.settled(round)
+                            takeInAndPlace(round, round.photos.filter { it.id !in settled }, again = true)
+                        } else takeInAndPlace(round)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -443,7 +453,7 @@ internal class Photos(
     private fun beginPage(target: PhotoTarget? = null): Boolean {
         while (true) {
             val before = current.value
-            if (target in before.busy) return false
+            if (target in before.busy || target != null && target in before.later) return false
             if (current.compareAndSet(before, before.begin(target))) return true
         }
     }
@@ -517,7 +527,7 @@ internal class Photos(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        stuck[round.id] = MissingPhotos(round.id, round.target, 0, again = true)
+                        stuck[round.id] = round
                         null
                     }
                 }
@@ -592,7 +602,8 @@ internal class Photos(
         val waiting = photos.filter { it.id !in onTheirWay }
         // Read inside the update, so one that is closed meanwhile doesn't come back
         current.update {
-            it.copy(waiting = waiting, missing = inbox.rounds.missing(ids) + stuck.values.filter { one -> one.round !in closed },
+            it.copy(waiting = waiting, missing = inbox.rounds.missing(ids) + stuck.values.filter { one -> one.id !in closed }
+                    .map { one -> MissingPhotos(one.id, one.target, 0, again = true) },
                 later = stuck.values.mapNotNullTo(HashSet()) { one -> one.target }, readFailed = false)
         }
     } catch (_: IOException) {
@@ -631,7 +642,7 @@ internal class Photos(
                 PhotoResult(target, failure = PhotoFailure.NotSaved)
             } else finish(target, here, told, keptByCamera = later.isNotEmpty() && round.photos.any { it.camera })
             if (later.isNotEmpty()) {
-                stuck[round.id] = MissingPhotos(round.id, target, 0, again = true)
+                stuck[round.id] = round
                 // How the others went is said now. After a stop, those that can't be read are counted when the whole round is done.
                 try {
                     if (adds && mayPlace) inbox.rounds.placeDone(round)
@@ -639,7 +650,10 @@ internal class Photos(
                     else result.failure?.let { inbox.rounds.notAdded(round, it, here) }
                 } catch (_: IOException) {
                 }
-            } else if (again) inbox.rounds.end(round, problems.size, result.failure, here) else inbox.rounds.end(round)
+            } else {
+                if (again) inbox.rounds.end(round, problems.size, result.failure, here) else inbox.rounds.end(round)
+                stuck.remove(round.id)
+            }
             result
         }
     }
@@ -735,9 +749,18 @@ internal class Photos(
         signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
-        if (!who.canLog || measures.hasInput && !who.canEdit || (target.type in setOf(SubjectType.Pot,SubjectType.Place) && !who.canEdit)) return result.copy(failure = PhotoFailure.NotAllowed)
+        val needsEditor = result.sourceDraft != null || measures.hasInput || target.type in setOf(SubjectType.Pot, SubjectType.Place)
+        if (!who.canLog || needsEditor && !who.canEdit) return result.copy(failure = PhotoFailure.NotAllowed)
         val wanted = ids.toSet()
-        val photos = inbox.list().filter { it.id in wanted && it.full.length() > 0 && it.thumbnail.length() > 0 &&
+        val waiting = inbox.list()
+        // A tap from before a retry finished must not save only the photos that were visible then.
+        if (result.sourceDraft != null) {
+            val form = target.copy(id = result.sourceDraft, draft = true)
+            if (stuck.values.any { it.target == form } || waiting.any {
+                    it.draft == form.id && it.draftType == form.type && it.id !in wanted
+                }) return result.copy(failure = PhotoFailure.NotSaved)
+        }
+        val photos = waiting.filter { it.id in wanted && it.full.length() > 0 && it.thumbnail.length() > 0 &&
             (result.sourceDraft == null || it.draft == result.sourceDraft && it.draftType == target.type) }
         val lost = ids.size - photos.size
         // Never attach the readings to some other day just because a selected image is missing.
