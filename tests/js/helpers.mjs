@@ -70,6 +70,7 @@ class FakeStore {
     put(value, key) {
         return this._req(() => {
             const k = this.keyOf(value, key);
+            if (this.tx.db.failPutKey === k && k !== undefined) throw quotaError();
             this.data.map.set(k, value);
             return k;
         });
@@ -135,7 +136,7 @@ class FakeStore {
 }
 
 class FakeTransaction {
-    constructor(db, storeNames) {
+    constructor(db, storeNames, mode) {
         this.db = db;
         this.error = null;
         this.oncomplete = null;
@@ -145,6 +146,10 @@ class FakeTransaction {
         this._aborted = false;
         this.names = new Set(Array.isArray(storeNames) ? storeNames : [storeNames]);
         for (const name of this.names) db._store(name);
+        // Roll back even requests that succeeded before a later request failed.
+        this.before = mode === "readwrite"
+            ? new Map([...this.names].map(name => [name, new Map(db._store(name).map)]))
+            : new Map();
     }
 
     objectStore(name) {
@@ -164,6 +169,7 @@ class FakeTransaction {
     _abort(e) {
         if (this._aborted) return;
         this._aborted = true;
+        for (const [name, rows] of this.before) this.db._store(name).map = rows;
         if (e && this.error === null) this.error = e;
         queueMicrotask(() => {
             // A real abort without an error only fires abort, and tx.error stays null
@@ -205,7 +211,7 @@ class FakeDB {
     }
 
     transaction(storeNames, mode) {
-        return new FakeTransaction(this, storeNames);
+        return new FakeTransaction(this, storeNames, mode);
     }
 
     close() {

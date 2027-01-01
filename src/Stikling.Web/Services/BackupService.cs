@@ -24,12 +24,9 @@ public sealed record ImportSummary(int Added, int Updated, int BroughtBack, int 
 /// <param name="FolderFailed">True when a folder is set but couldn't be written to, so the backup was downloaded instead.</param>
 /// <param name="MissingPhotos">Photos whose images weren't on this device, so they aren't in the backup.</param>
 /// <param name="MissingFiles">Attached files whose bytes weren't on this device, so they aren't in the backup.</param>
-public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null, int MissingPhotos = 0, int MissingFiles = 0)
-{
-    internal BackupData? SourceSnapshot { get; init; }
-}
+public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null, int MissingPhotos = 0, int MissingFiles = 0);
 
-public sealed class IncompleteSafetyCopyException() : InvalidOperationException
+public sealed class IncompleteSafetyCopyException(Exception? cause = null) : InvalidOperationException("The safety copy could not be verified.", cause)
 {
 }
 
@@ -66,14 +63,18 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// follows the choices on the backup page (<see cref="BackupOptions"/>), which are kept on the device. A collection with
     /// more photos than <see cref="BackupParts.MaxPartBytes"/> is saved as several ZIP files, each a whole backup.
     /// </summary>
-    /// <param name="allowSmall">False for a backup that is a safety net, like the one before a restore, which is always whole.</param>
-    public async Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true)
+    /// <param name="allowSmall">False to include full size images even when the small option is set.</param>
+    public Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true) =>
+        ExportAsync(filePrefix, allowSmall, safetyCopy: null);
+
+    private async Task<BackupExport> ExportAsync(string filePrefix, bool allowSmall, BackupData? safetyCopy)
     {
         // Before anything slow: the browser only gives the permission to write to the folder back on a tap, and the
         // tap stops counting after a few seconds, which building the ZIP takes longer than
         var useFolder = false;
         var folderFailed = false;
-        if (await folder.GetNameAsync() is not null)
+        var folderName = await folder.GetNameAsync();
+        if (folderName is not null)
         {
             useFolder = await folder.RequestPermissionAsync();
             folderFailed = !useFolder;
@@ -85,7 +86,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         string? firstFile = null;
 
         // Deleted items travel too, so a restore doesn't bring back what was deleted elsewhere
-        var data = await ReadSnapshotAsync();
+        var data = safetyCopy ?? await ReadSnapshotAsync(db);
+        var expected = safetyCopy is null ? null : JsonSerializer.SerializeToUtf8Bytes(data, Json);
 
         var culture = CultureInfo.CurrentUICulture;
         var places = new Places(data.Places);
@@ -102,7 +104,13 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             using var buffer = new MemoryStream();
             using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
             {
-                await BackupZip.WriteDataAsync(zip, data);
+                if (expected is null)
+                    await BackupZip.WriteDataAsync(zip, data);
+                else
+                {
+                    await using var entry = zip.CreateEntry(DataFile, CompressionLevel.SmallestSize).Open();
+                    await entry.WriteAsync(expected);
+                }
 
                 var partPhotoIds = new List<Guid>();
                 foreach (var photo in data.Photos.Where(p => !p.IsDeleted && part.PhotoIds.Contains(p.Id)))
@@ -161,8 +169,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 }
             }
 
-            if (!allowSmall)
-                await VerifySafetyPartAsync(buffer, data, part);
+            if (expected is not null)
+                await VerifySafetyPartAsync(buffer, expected, part);
 
             var fileName = BackupParts.FileName(filePrefix, today, part.Number, plan.Count, small);
             if (useFolder)
@@ -170,7 +178,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 var bytes = buffer.ToArray();
                 if (await folder.WriteAsync(fileName, bytes) is { } writtenAs)
                 {
-                    if (!allowSmall && !await folder.MatchesAsync(writtenAs, bytes))
+                    if (expected is not null && !await folder.MatchesAsync(writtenAs, bytes))
                         throw new IncompleteSafetyCopyException();
                     firstFile ??= writtenAs;
                     savedInFolder = true;
@@ -192,59 +200,47 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         if (!small && missingPhotos == 0 && missingFiles == 0)
             await files.SetLastBackupAsync(today, collections.OpenId);
 
-        if (!allowSmall && (missingPhotos > 0 || missingFiles > 0))
-            throw new IncompleteSafetyCopyException();
-
-        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? await folder.GetNameAsync() : null, folderFailed, firstFile, missingPhotos, missingFiles)
-        {
-            SourceSnapshot = allowSmall ? null : data
-        };
+        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? folderName : null,
+            folderFailed, firstFile, missingPhotos, missingFiles);
     }
 
-    internal async Task<BackupData> ReadSnapshotAsync()
+    private async Task<BackupData> ReadSnapshotAsync(IRecordSource source)
     {
         var data = new BackupData { ExportedAt = time.GetUtcNow() };
         foreach (var list in BackupData.Lists)
-            await list.ExportAsync(data, db);
+            await list.ExportAsync(data, source);
         return data;
     }
 
-    /// <summary>Checks that a ZIP part can be read and contains the expected records and media.</summary>
-    public static async Task VerifySafetyPartAsync(Stream stream, BackupData expected, BackupPart part)
+    /// <summary>Checks the records and every image and attachment assigned to this ZIP.</summary>
+    public static async Task VerifySafetyPartAsync(Stream stream, byte[] expected, BackupPart part)
     {
         stream.Position = 0;
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-        if (zip.GetEntry(DataFile) is not { } entry)
+        if (zip.GetEntry(DataFile) is not { } entry || entry.Length != expected.Length || entry.Length > DataMaxBytes)
             throw new IncompleteSafetyCopyException();
-        var savedData = await ReadEntryAsync(entry, DataMaxBytes);
-        if (!savedData.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(expected, Json)))
-            throw new IncompleteSafetyCopyException();
-
-        foreach (var photo in expected.Photos.Where(photo => !photo.IsDeleted && part.PhotoIds.Contains(photo.Id)))
+        await using (var saved = entry.Open())
         {
-            var full = await ReadPhotoAsync(zip, photo.Id, thumbnail: false);
-            if (full is null || PhotoRules.FormatOf(full) is null)
-                throw new IncompleteSafetyCopyException();
-            full = null;
-            var thumbnail = await ReadPhotoAsync(zip, photo.Id, thumbnail: true);
-            if (thumbnail is null || PhotoRules.FormatOf(thumbnail) is null)
-                throw new IncompleteSafetyCopyException();
-        }
-
-        foreach (var file in expected.Files.Where(file => !file.IsDeleted && part.FileIds.Contains(file.Id)))
-        {
-            if (await ReadFileAsync(zip, file.Id) is not { } bytes || FileRules.FormatOf(bytes) is null)
-                throw new IncompleteSafetyCopyException();
-        }
-
-        var chunk = new byte[64 * 1024];
-        foreach (var archiveEntry in zip.Entries)
-        {
-            await using var archiveStream = archiveEntry.Open();
-            while (await archiveStream.ReadAsync(chunk) > 0)
+            var chunk = new byte[64 * 1024];
+            var offset = 0;
+            int read;
+            while ((read = await saved.ReadAsync(chunk)) > 0)
             {
+                if (read > expected.Length - offset || !chunk.AsSpan(0, read).SequenceEqual(expected.AsSpan(offset, read)))
+                    throw new IncompleteSafetyCopyException();
+                offset += read;
             }
+            if (offset != expected.Length)
+                throw new IncompleteSafetyCopyException();
         }
+
+        var media = new RestoreMedia(zip);
+        foreach (var id in part.PhotoIds)
+            if (media.Read(id, "full") is null || media.Read(id, "thumbnail") is null)
+                throw new IncompleteSafetyCopyException();
+        foreach (var id in part.FileIds)
+            if (media.Read(id, "file") is null)
+                throw new IncompleteSafetyCopyException();
         stream.Position = 0;
     }
 
@@ -377,159 +373,60 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
 
     // Read caps, so a damaged or hostile ZIP can't make the device read hundreds of MB into memory at once
     private const long DataMaxBytes = 100L * 1024 * 1024;
-    private const long PhotoMaxBytes = 32L * 1024 * 1024;
-    private const long FileMaxBytes = FileRules.MaxFileBytes + 1024L * 1024;
 
     /// <summary>
-    /// Restores a backup. Anything already here is kept unless the backup has a newer version
-    /// of it, so restoring onto a device that has been used since doesn't lose anything.
-    /// Things deleted here since the backup was made come back.
+    /// Restore against one fresh snapshot, also when the person explicitly skips the safety copy.
+    /// The callback tells the page when the safety copy is finished and the restore can start.
     /// </summary>
-    public async Task<ImportSummary> ImportAsync(Stream zipStream, BackupData? safetySnapshot = null)
+    public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst = false, Action<BackupExport?>? ready = null)
     {
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         var data = await ReadAsync(zip);
-        // Before anything is written, so one oversized entry can't leave half a restore behind
-        await CheckEntrySizesAsync(zip, data);
+        var photoIds = BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted).Select(p => p.Id).ToArray();
+        var fileIds = BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted).Select(f => f.Id).ToArray();
+        var media = new RestoreMedia(zip);
+        media.CheckLengths(photoIds, fileIds);
 
-        // Sync is paused while the restore writes, so the two never write the same records at once
+        await using var snapshot = await db.SnapshotAsync();
+        var existing = await ReadSnapshotAsync(snapshot);
+        BackupExport? saved = null;
+        if (saveFirst && BackupData.Lists.Any(list => list.Kind.IsContent && list.ListOrNull(existing)!.Count > 0))
+        {
+            try
+            {
+                saved = await ExportAsync("stikling-before-restore", allowSmall: false, safetyCopy: existing);
+            }
+            catch (Exception error) when (error is not IncompleteSafetyCopyException)
+            {
+                throw new IncompleteSafetyCopyException(error);
+            }
+        }
+        ready?.Invoke(saved);
+
+        var counts = new MergeCounts();
+        var now = time.GetUtcNow();
+        var changes = new Dictionary<string, List<JsonElement>>(StringComparer.Ordinal);
+        foreach (var list in BackupData.RestoreOrder)
+        {
+            var restore = list.Prepare(data, existing, now);
+            counts += restore.Counts;
+            if (restore.RecordsToSave.Count > 0)
+                changes.Add(list.Kind.Name, restore.RecordsToSave.Select(record =>
+                    JsonSerializer.SerializeToElement(record, record.GetType(), Json)).ToList());
+        }
+
         try
         {
             await sync.PauseAsync();
-            return await ImportCoreAsync(zip, data, safetySnapshot);
+            var restoredPhotos = await db.CommitRestoreAsync(snapshot, changes, photoIds, fileIds, media);
+            Restored?.Invoke();
+            return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restoredPhotos);
         }
         finally
         {
             sync.Resume();
         }
     }
-
-    // Every photo and file the restore could read is checked against its cap. The size the ZIP gives
-    // for an entry can't be trusted to be too small, so an entry that claims to fit is also read
-    // through, without keeping it
-    internal static async Task CheckEntrySizesAsync(ZipArchive zip, BackupData data)
-    {
-        foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
-        {
-            foreach (var thumbnail in new[] { false, true })
-            {
-                await CheckEntrySizeAsync(zip, PhotoPath(photo.Id, thumbnail, ImageFormat.WebP.Extension), PhotoMaxBytes);
-                await CheckEntrySizeAsync(zip, PhotoPath(photo.Id, thumbnail, ImageFormat.Jpeg.Extension), PhotoMaxBytes);
-            }
-        }
-
-        foreach (var file in BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted))
-        {
-            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.Pdf.Extension), FileMaxBytes);
-            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.WebP.Extension), FileMaxBytes);
-            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.Jpeg.Extension), FileMaxBytes);
-        }
-    }
-
-    private static async Task CheckEntrySizeAsync(ZipArchive zip, string path, long maxBytes)
-    {
-        if (zip.GetEntry(path) is not { } entry)
-            return;
-        if (entry.Length > maxBytes)
-            throw TooBig(entry);
-
-        await using var stream = entry.Open();
-        var chunk = new byte[64 * 1024];
-        long total = 0;
-        int read;
-        while ((read = await stream.ReadAsync(chunk)) > 0)
-        {
-            total += read;
-            if (total > maxBytes)
-                throw TooBig(entry);
-        }
-    }
-
-    private static InvalidOperationException TooBig(ZipArchiveEntry entry) =>
-        new($"The backup holds something too big to restore: {entry.FullName}.");
-
-    private async Task<ImportSummary> ImportCoreAsync(ZipArchive zip, BackupData data, BackupData? safetySnapshot)
-    {
-        var counts = new MergeCounts();
-        var now = time.GetUtcNow();
-        // A later store may be unreadable. Keep only the planned writes, in restore order,
-        // so we can stop before the first write without reading the whole device twice.
-        var pending = new List<PreparedRestore>();
-        foreach (var list in BackupData.RestoreOrder)
-        {
-            var restore = await list.PrepareAsync(data, db, now);
-            pending.Add(restore);
-            counts += restore.Counts;
-        }
-        if (safetySnapshot is null)
-        {
-            foreach (var restore in pending)
-                await restore.SaveAsync();
-        }
-        else
-        {
-            var expected = BackupData.Lists.ToDictionary(
-                list => list.Kind.Name,
-                list => list.ListOrNull(safetySnapshot)!.Select(ToElement).ToList(),
-                StringComparer.Ordinal);
-            var changes = BackupData.RestoreOrder
-                .Zip(pending)
-                .Where(pair => pair.Second.RecordsToSave is { Count: > 0 })
-                .ToDictionary(
-                    pair => pair.First.Kind.Name,
-                    pair => pair.Second.RecordsToSave!.Select(ToElement).ToList(),
-                    StringComparer.Ordinal);
-            await db.CommitRestoreAsync(expected, changes);
-        }
-
-        // A delete carried over from the backup keeps its image like any other deleted photo: it is freed by the
-        // start-up sweep (FreeOldDeletedAsync) once DeletedAt is more than 30 days old, so it can be put back until then
-
-        // Every photo in the backup gets its image back when it's missing here, not only the ones
-        // saved just now. A restore that stopped halfway, e.g. when storage ran out, has already
-        // saved the photo details, so restoring again would otherwise leave those photos blank.
-        // A photo the backup has is never deleted here after the merge, since it comes back.
-        var restoredPhotos = 0;
-        foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
-        {
-            // Each part repeats the photo records. Either size can arrive in a later part.
-            var hasFull = await photos.HasBytesAsync(photo.Id);
-            var (full, thumbnail) = await ReadImagesAsync(zip, photo.Id, includeFull: !hasFull);
-            if (full is null && (thumbnail is null || await photos.GetBytesAsync(photo.Id, thumbnail: true) is not null))
-            {
-                // A restored record may still have local bytes that the server dropped on deletion.
-                await photos.QueueUploadAsync(photo.Id);
-                continue;
-            }
-            await photos.PutBytesAsync(photo.Id, full, thumbnail);
-            restoredPhotos++;
-        }
-
-        // Likewise for the attached files whose bytes are missing here. They are listed to be sent to the server.
-        // A file the backup has is never deleted here after the merge, since it comes back.
-        foreach (var file in BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted))
-        {
-            if (await attachments.HasBytesAsync(file.Id))
-            {
-                // They can be left from before the file was deleted, while the server dropped its copy, so they are
-                // listed like the photos
-                await attachments.QueueUploadAsync(file.Id);
-                continue;
-            }
-            if (await ReadFileAsync(zip, file.Id) is not { } bytes)
-                continue;
-            // Only bytes the app can read as a PDF or an image are stored, so a damaged entry isn't kept
-            if (FileRules.FormatOf(bytes) is null)
-                continue;
-            await attachments.PutBytesAsync(file.Id, bytes);
-        }
-
-        Restored?.Invoke();
-        return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restoredPhotos);
-    }
-
-    private static JsonElement ToElement(Entity record) =>
-        JsonSerializer.SerializeToElement(record, record.GetType(), Json);
 
     /// <summary>
     /// The image, from the server when it isn't here or can't be read. On a synced device, a photo from another
@@ -552,20 +449,6 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     private async Task<bool> AddFileAsync(ZipArchive zip, Guid id) =>
         await attachments.GetBytesAsync(id) is { } bytes && await BackupZip.AddFileAsync(zip, id, bytes) is not null;
 
-    private static async Task<byte[]?> ReadFileAsync(ZipArchive zip, Guid id) =>
-        await ReadEntryAsync(zip, FilePath(id, ImageFormat.Pdf.Extension), FileMaxBytes)
-        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.WebP.Extension), FileMaxBytes)
-        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.Jpeg.Extension), FileMaxBytes);
-
-    private static string FilePath(Guid id, string extension) => BackupZip.FilePath(id, extension);
-
-    private static async Task<byte[]?> ReadEntryAsync(ZipArchive zip, string path, long maxBytes)
-    {
-        if (zip.GetEntry(path) is not { } entry)
-            return null;
-        return await ReadEntryAsync(entry, maxBytes);
-    }
-
     // Reads at most maxBytes of the entry, so a ZIP that claims to be small but isn't can't fill the memory
     private static async Task<byte[]> ReadEntryAsync(ZipArchiveEntry entry, long maxBytes)
     {
@@ -578,28 +461,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         {
             total += read;
             if (total > maxBytes)
-                throw TooBig(entry);
+                throw new InvalidOperationException($"The backup holds something too big to restore: {entry.FullName}.");
             await buffer.WriteAsync(chunk.AsMemory(0, read));
         }
         return buffer.ToArray();
     }
-
-    /// <summary>
-    /// The photo's images in the backup, each null when it isn't there or its bytes can't be read as an image,
-    /// so a damaged entry isn't kept.
-    /// </summary>
-    public static async Task<(byte[]? Full, byte[]? Thumbnail)> ReadImagesAsync(ZipArchive zip, Guid id, bool includeFull = true)
-    {
-        var full = includeFull ? await ReadPhotoAsync(zip, id, thumbnail: false) : null;
-        var thumbnail = await ReadPhotoAsync(zip, id, thumbnail: true);
-        return (full is not null && PhotoRules.FormatOf(full) is not null ? full : null,
-            thumbnail is not null && PhotoRules.FormatOf(thumbnail) is not null ? thumbnail : null);
-    }
-
-    /// <summary>The photo's file in the backup, whichever of the two formats it was saved as. Older backups only have .jpg.</summary>
-    private static async Task<byte[]?> ReadPhotoAsync(ZipArchive zip, Guid id, bool thumbnail) =>
-        await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.WebP.Extension), PhotoMaxBytes)
-        ?? await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.Jpeg.Extension), PhotoMaxBytes);
-
-    private static string PhotoPath(Guid id, bool thumbnail, string extension) => BackupZip.PhotoPath(id, thumbnail, extension);
 }

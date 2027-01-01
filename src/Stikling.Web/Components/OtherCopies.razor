@@ -107,8 +107,7 @@
         backupMessage = null;
         try
         {
-            await Backup.ExportAsync(allowSmall: false);
-            backupMessage = Strings.People.BackupSaved;
+            backupMessage = BackupMessages.Export(await Backup.ExportAsync(allowSmall: false));
         }
         catch (Stikling.Core.UnreadableRecordException)
         {

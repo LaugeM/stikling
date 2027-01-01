@@ -334,34 +334,61 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         }
     }
 
-    internal async Task CommitRestoreAsync(
-        IReadOnlyDictionary<string, List<JsonElement>> expected,
-        IReadOnlyDictionary<string, List<JsonElement>> changes)
+    internal async Task<RestoreSnapshot> SnapshotAsync()
     {
-        var stores = changes.Keys.ToList();
+        RequireWritable();
+        var kinds = RecordKinds.All.Select(kind => kind.Name).ToArray();
+        return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", (object)kinds));
+    }
+
+    internal sealed class RestoreSnapshot(IJSObjectReference rows) : IRecordSource, IAsyncDisposable
+    {
+        public IJSObjectReference Rows => rows;
+
+        public async Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity
+        {
+            try
+            {
+                return (await rows.InvokeAsync<Stored<List<T>>>("getAll", kind.Name)).Value;
+            }
+            catch (Exception error) when (IsDecodingError(error))
+            {
+                throw new UnreadableRecordException(kind.Name);
+            }
+        }
+
+        public ValueTask DisposeAsync() => rows.DisposeAsync();
+    }
+
+    internal async Task<int> CommitRestoreAsync(RestoreSnapshot snapshot,
+        IReadOnlyDictionary<string, List<JsonElement>> changes, Guid[] photos, Guid[] files, RestoreMedia media)
+    {
+        RequireWritable();
+        using var reader = DotNetObjectReference.Create(media);
+        int restored;
         try
         {
-            await (await Module).InvokeVoidAsync("commitRestore", expected, changes);
+            restored = await snapshot.Rows.InvokeAsync<int>("commitRestore", changes, photos, files, reader);
         }
         catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
         {
-            foreach (var store in stores)
-                cache?.Drop(store);
+            cache?.Clear();
             throw new RestoreSourceChangedException();
         }
         catch
         {
-            foreach (var store in stores)
-                cache?.Drop(store);
+            cache?.Clear();
             throw;
         }
 
-        if (stores.Count == 0)
-            return;
-        RecordAction.Wrote();
-        Changed?.Invoke();
-        foreach (var store in stores)
-            StoreChanged?.Invoke(store);
+        if (changes.Count > 0)
+        {
+            RecordAction.Wrote();
+            Changed?.Invoke();
+            foreach (var store in changes.Keys)
+                StoreChanged?.Invoke(store);
+        }
+        return restored;
     }
 
     public async Task<long> CountAsync(string store) =>

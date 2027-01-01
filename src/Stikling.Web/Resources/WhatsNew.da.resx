@@ -358,7 +358,7 @@
     <value>Dine egne felter kan rumme et link der åbner i en ny fane, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i.</value>
   </data>
   <data name="Jan2027SaferRestore" xml:space="preserve">
-    <value>Gendannelse tjekker først den fulde sikkerhedskopi, tjekker igen når filer gemmes i en mappe og stopper hvis noget blev ændret mens kopien blev lavet.</value>
+    <value>Stikling tjekker den kopi der bliver lavet før en gendannelse. Mangler der noget i kopien, eller er noget der skulle erstattes, blevet ændret, bliver intet gendannet.</value>
   </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">
     <value>Du kan skrive hvornår en vare blev åbnet og hvor mange måneder den holder, og hvor længe en gødning eller blanding til behandling holder når den er blandet. Udstyr viser så det der skal bruges snart.</value>

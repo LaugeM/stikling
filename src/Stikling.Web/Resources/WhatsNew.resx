@@ -446,7 +446,7 @@
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
   <data name="Jan2027SaferRestore" xml:space="preserve">
-    <value>Restoring checks the full safety copy first, checks files saved to a folder again, and stops if something changed while it was being made.</value>
+    <value>Stikling checks the backup it makes before a restore. If the copy is incomplete or an item it would replace has changed, nothing is restored.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">

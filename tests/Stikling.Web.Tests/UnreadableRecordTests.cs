@@ -972,7 +972,7 @@ public class UnreadableRecordTests
         var summary = await Backup().ImportAsync(BackupFile());
         Assert.Equal(2, summary.Added);
         Assert.Equal(BackupData.RestoreOrder.Count, browser.Reads);
-        Assert.True(browser.Calls.LastIndexOf("getAll") < browser.Calls.IndexOf("putMany"));
+        Assert.True(browser.Calls.LastIndexOf("getAll") < browser.Calls.IndexOf("commitRestore"));
     }
 
     private static MemoryStream BackupFile()
@@ -1101,7 +1101,7 @@ public class UnreadableRecordTests
             Calls.Add(identifier);
             switch (identifier)
             {
-                case "import":
+                case "import" or "restoreSnapshot":
                     return ValueTask.FromResult((TValue)(object)this);
                 case "getAll":
                     Reads++;
@@ -1113,7 +1113,7 @@ public class UnreadableRecordTests
                 case "get" when args!.Length == 2:
                     var id = args![1]!.ToString()!;
                     return Read<TValue>(Stored(args[0]).FirstOrDefault(r => r.Contains(id)) ?? "null");
-                case "put" or "putMany":
+                case "put" or "putMany" or "commitRestore":
                     Written.Add(identifier);
                     if (identifier == "put")
                         Put.Add(args![1]);

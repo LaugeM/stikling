@@ -378,7 +378,7 @@
     <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays.</value>
   </data>
   <data name="BackupRestoreExplainSaved" xml:space="preserve">
-    <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays. A checked copy of what's here now is saved first, so anything that gets replaced can be brought back by restoring that one.</value>
+    <value>Restoring adds missing items and brings back items you deleted. The newer version of each item wins. Stikling first makes and checks a copy of what's here. Restoring that copy can bring back deleted items, but it can't undo newer edits.</value>
     <comment>Same as the text before, with a sentence added at the end. Shown when there is something on the device to save first.</comment>
   </data>
   <data name="BackupRestoreButton" xml:space="preserve">
@@ -388,7 +388,7 @@
     <value>Restore without saving first</value>
   </data>
   <data name="BackupWithoutThat" xml:space="preserve">
-    <value>Without that backup, anything a newer version in the file replaces can't be brought back.</value>
+    <value>If the restore removes something, you won't have a new copy to bring it back from.</value>
   </data>
   <data name="BackupPhotosSection" xml:space="preserve">
     <value>Your photos in folders</value>
@@ -450,7 +450,7 @@
     <value>Packing your plants and photos…</value>
   </data>
   <data name="BackupSaved" xml:space="preserve">
-    <value>Saved a backup with {0}, {1} and {2}. Check your downloads.</value>
+    <value>The backup with {0}, {1} and {2} was sent to your browser. Check your downloads.</value>
     <comment>{0} is a number of plants, {1} of propagations and {2} of photos.</comment>
   </data>
   <data name="BackupSaveFailed" xml:space="preserve">
@@ -484,14 +484,11 @@
   <data name="BackupSavingFirst" xml:space="preserve">
     <value>Saving what's here first…</value>
   </data>
-  <data name="BackupSaveFirstFailed" xml:space="preserve">
-    <value>Couldn't save a backup of what's here, so nothing was restored.</value>
-  </data>
   <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
-    <value>The copy of this device couldn't be checked as complete, so nothing was restored. Try again, or choose Restore without saving first if you accept that risk.</value>
+    <value>Stikling couldn't make and check a complete copy. Nothing was restored. Try again or choose Restore without saving first.</value>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
-    <value>Something on this device changed while the copy was being made. Nothing was restored. Start again to make a new copy and retry.</value>
+    <value>An item changed while Stikling was preparing to restore it. Nothing was restored. Try again.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Restoring…</value>
@@ -520,11 +517,11 @@
     <value>Everything in that backup was already here.</value>
   </data>
   <data name="BackupSavedAs" xml:space="preserve">
-    <value>We checked the backup before handing it to your browser. What was here before is saved as {0}. Check your downloads.</value>
+    <value>Stikling checked the copy of what was here before sending {0} to your browser. Check your downloads.</value>
     <comment>{0} is a file name.</comment>
   </data>
   <data name="BackupRestoreFailed" xml:space="preserve">
-    <value>Couldn't finish restoring that backup. What it did restore is kept, and restoring it again picks up the rest.</value>
+    <value>Couldn't restore the backup. Check that the device has enough space and try again.</value>
   </data>
   <data name="BackupPersistGranted" xml:space="preserve">
     <value>The browser agreed to keep your data.</value>
@@ -994,10 +991,10 @@
     <comment>Under the size on the Backup and storage page.</comment>
   </data>
   <data name="BackupPhotosLeftOut_One" xml:space="preserve">
-    <value>{0} photo couldn't be found on this device, so it isn't in the backup.</value>
+    <value>The backup is missing one or both sizes of {0} photo.</value>
   </data>
   <data name="BackupPhotosLeftOut_Other" xml:space="preserve">
-    <value>{0} photos couldn't be found on this device, so they aren't in the backup.</value>
+    <value>The backup is missing one or both sizes of {0} photos.</value>
   </data>
   <data name="BackupFilesLeftOut_One" xml:space="preserve">
     <value>{0} file couldn't be found on this device, so it isn't in the backup.</value>
@@ -1079,5 +1076,9 @@
   </data>
   <data name="AccountDeletedOnly" xml:space="preserve">
     <value>Your account is deleted.</value>
+  </data>
+  <data name="BackupRefreshFailed" xml:space="preserve">
+    <value>The backup was restored. Reload Stikling to see the changes.</value>
+    <comment>The restore finished but the page could not refresh.</comment>
   </data>
 </root>

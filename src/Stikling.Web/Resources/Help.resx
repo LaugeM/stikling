@@ -253,7 +253,7 @@
     <comment>Answer to "How do I move to a new phone?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MoveNewPhoneA5" xml:space="preserve">
-    <value>Before restoring, Stikling makes a full backup of what is on this device. It checks each ZIP before handing it to your browser, and checks files again when you save to a folder. If it can't make a whole copy, it stops and leaves your collection alone; you can try again or choose &lt;em&gt;Restore without saving first&lt;/em&gt;. If something changed while the copy was being made, it stops so you can start again. If a restore removed something you wanted, restore the saved copy to bring it back.</value>
+    <value>If you already have a collection here, Stikling first makes a copy with a name starting with stikling-before-restore. It checks each file before sending it to the browser and reads it back if you chose a folder. Check your downloads yourself. If the copy is incomplete, nothing is restored. Try again or choose &lt;em&gt;Restore without saving first&lt;/em&gt;. If an item the restore would replace changes in the meantime, Stikling stops so you can try again. Restoring the copy can bring back deleted items, but it can't undo newer edits.</value>
     <comment>Answer to "How do I move to a new phone?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="UseOnTwoDevicesQ" xml:space="preserve">

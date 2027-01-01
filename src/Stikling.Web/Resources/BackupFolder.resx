@@ -37,7 +37,7 @@
     <comment>Added to the line after a backup made without full size photos.</comment>
   </data>
   <data name="SavedParts" xml:space="preserve">
-    <value>It was split into {0} files, since it is large. Each one is a whole backup that restores what is in it.</value>
+    <value>The backup has {0} parts. Restore each one to get all the photos and files.</value>
     <comment>Added to the line after a large backup. {0} is how many files.</comment>
   </data>
   <data name="FolderHeading" xml:space="preserve">
@@ -66,7 +66,7 @@
     <comment>{0} is a number of plants, {1} of propagations, {2} of photos and {3} the name of the folder.</comment>
   </data>
   <data name="FolderFailed" xml:space="preserve">
-    <value>Couldn't write to the folder, so the backup was downloaded instead.</value>
+    <value>Stikling couldn't write to the folder.</value>
     <comment>Shown when the browser refused permission or the folder is gone.</comment>
   </data>
   <data name="SavedAsFolder" xml:space="preserve">
@@ -74,11 +74,19 @@
     <comment>{0} is a file name and {1} the name of the folder. Shown after a restore.</comment>
   </data>
   <data name="SavedAsParts" xml:space="preserve">
-    <value>Each of the {0} backup files was checked before it was handed to your browser. They start with {1}. Check your downloads.</value>
+    <value>Stikling checked all {0} files before sending them to your browser. Look for {1} and the other parts in your downloads.</value>
     <comment>{0} is how many files and {1} the name of the first. Shown after a restore.</comment>
   </data>
   <data name="SavedAsPartsFolder" xml:space="preserve">
     <value>Each of the {0} backup files was saved and checked in the folder {1}, starting with {2}.</value>
     <comment>{0} is how many files, {1} the name of the folder and {2} the name of the first file. Shown after a restore.</comment>
+  </data>
+  <data name="Split" xml:space="preserve">
+    <value>The backup contains {0}, {1} and {2}. Stikling saved the first part in the folder {3}. Check your downloads for the remaining parts.</value>
+    <comment>{0} is a count of plants, {1} of propagations, {2} of photos and {3} the folder name. Some parts went to the browser.</comment>
+  </data>
+  <data name="CheckedSplit" xml:space="preserve">
+    <value>Stikling checked all {0} parts. Look in the folder {1} for {2} and any other parts saved there. Check your downloads for the rest.</value>
+    <comment>{0} is the total number of parts, {1} the folder name and {2} the first file name.</comment>
   </data>
 </root>

@@ -161,7 +161,8 @@ public class BackupRestoreTests
             }
         });
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
-        return await BackupService.ReadImagesAsync(zip, id);
+        var media = new RestoreMedia(zip);
+        return (media.Read(id, "full")?.Bytes, media.Read(id, "thumbnail")?.Bytes);
     }
 
     [Fact]
@@ -213,8 +214,13 @@ public class BackupRestoreTests
         Assert.Single(written.Entries);
     }
 
-    [Fact]
-    public async Task A_safety_copy_is_incomplete_when_live_media_are_missing()
+    [Theory]
+    [InlineData("records")]
+    [InlineData("full")]
+    [InlineData("thumbnail")]
+    [InlineData("file")]
+    [InlineData(null)]
+    public async Task A_safety_copy_checks_each_required_entry_independently(string? damaged)
     {
         var (photoId, fileId) = (Guid.NewGuid(), Guid.NewGuid());
         var expected = new BackupData
@@ -223,43 +229,136 @@ public class BackupRestoreTests
             Files = [new AttachedFile { Id = fileId }]
         };
         var part = SafetyPart(photoId, fileId);
-        using var stream = Zip(zip => DataJson(zip, JsonSerializer.Serialize(expected, BackupZip.Json)));
-
-        await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
-            BackupService.VerifySafetyPartAsync(stream, expected, part));
-    }
-
-    [Fact]
-    public async Task A_safety_copy_verification_checks_the_records_and_both_photo_sizes()
-    {
-        var (photoId, fileId) = (Guid.NewGuid(), Guid.NewGuid());
-        var expected = new BackupData
-        {
-            Photos = [new Photo { Id = photoId }],
-            Files = [new AttachedFile { Id = fileId }]
-        };
-        var part = SafetyPart(photoId, fileId);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(expected, BackupZip.Json);
+        if (damaged == "records")
+            expected.Photos[0].Id = Guid.NewGuid(); // The same length, but different contents.
         using var stream = Zip(zip =>
         {
             DataJson(zip, JsonSerializer.Serialize(expected, BackupZip.Json));
-            using (var full = zip.CreateEntry($"photos/{photoId}.webp").Open())
-                full.Write(WebP);
-            using (var thumbnail = zip.CreateEntry($"photos/{photoId}-small.webp").Open())
-                thumbnail.Write(WebP);
-            using var file = zip.CreateEntry($"files/{fileId}.pdf").Open();
-            file.Write("%PDF-1.7"u8);
+            if (damaged != "full")
+                using (var full = zip.CreateEntry($"photos/{photoId}.webp").Open())
+                    full.Write(WebP);
+            if (damaged != "thumbnail")
+                using (var thumbnail = zip.CreateEntry($"photos/{photoId}-small.webp").Open())
+                    thumbnail.Write(WebP);
+            if (damaged != "file")
+                using (var file = zip.CreateEntry($"files/{fileId}.pdf").Open())
+                    file.Write("%PDF-1.7"u8);
         });
 
-        await BackupService.VerifySafetyPartAsync(stream, expected, part);
-        var differentRecords = new BackupData();
-        using var damaged = Zip(zip =>
-        {
-            DataJson(zip, JsonSerializer.Serialize(differentRecords, BackupZip.Json));
-            using var full = zip.CreateEntry($"photos/{photoId}.webp").Open();
-            full.Write(WebP);
-        });
+        if (damaged is null)
+            await BackupService.VerifySafetyPartAsync(stream, bytes, part);
+        else
+            await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+                BackupService.VerifySafetyPartAsync(stream, bytes, part));
+    }
+
+    [Fact]
+    public async Task A_full_export_reports_missing_media_but_only_a_safety_copy_stops_the_restore()
+    {
+        var id = Guid.NewGuid();
+        var device = new ImagesOnDevice();
+        device.Records["photos"] = $"[{Json(id)}]";
+        device.Records["files"] = $"[{Json(id)}]";
+        var backup = BackupOn(device);
+
+        var ordinary = await backup.ExportAsync(allowSmall: false);
+        Assert.Equal(1, ordinary.MissingPhotos);
+        Assert.Equal(1, ordinary.MissingFiles);
+        Assert.Single(device.Downloads);
+        var message = BackupMessages.Export(ordinary);
+        Assert.Contains("1 photo", message);
+        Assert.Contains("1 file", message);
+        Assert.Contains("downloads", message);
+        Assert.DoesNotContain("saved", message, StringComparison.OrdinalIgnoreCase);
+
         await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
-            BackupService.VerifySafetyPartAsync(damaged, expected, part));
+            backup.ImportAsync(BackupWithImages([id], []), saveFirst: true));
+        Assert.Single(device.Downloads);
+        Assert.Equal(0, device.Commits);
+        Assert.Empty(device.Written);
+
+        await backup.ImportAsync(BackupWithImages([id], []), saveFirst: false);
+        Assert.Equal(1, device.Commits);
+        Assert.Equal([id], device.Written);
+        Assert.Single(device.Downloads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Restore_with_or_without_a_copy_checks_the_snapshot_and_only_sends_changed_rows(bool saveFirst)
+    {
+        var (id, kept) = (Guid.NewGuid(), Guid.NewGuid());
+        var device = new ImagesOnDevice { Conflict = true };
+        device.Records["plants"] = $$"""[{"id":"{{id}}","createdAt":"2026-01-01T00:00:00.1230000Z","tags":null},{"id":"{{kept}}"}]""";
+        var backup = BackupOn(device);
+        var data = $$"""{"app":"Stikling","version":1,"plants":[{"id":"{{id}}","nickname":"Fern","updatedAt":"2027-01-01T00:00:00Z"}]}""";
+        await Assert.ThrowsAsync<RestoreSourceChangedException>(() =>
+            backup.ImportAsync(BackupWithData(data), saveFirst));
+        Assert.Equal(1, device.Commits);
+        Assert.Equal(saveFirst ? 1 : 0, device.Downloads.Count);
+        Assert.DoesNotContain("Fern", device.Records["plants"]);
+
+        device.Conflict = false;
+        var summary = await backup.ImportAsync(BackupWithData(data), saveFirst);
+        Assert.Equal(1, summary.Updated);
+        Assert.Equal(2, device.Snapshots);
+        Assert.Equal("Fern", Assert.Single(Assert.Single(device.Changes).Value).GetProperty("nickname").GetString());
+    }
+
+    [Fact]
+    public async Task A_folder_copy_that_does_not_match_stops_before_writing_and_can_be_retried()
+    {
+        var device = new ImagesOnDevice { Folder = "Plants", Matches = false };
+        device.Records["plants"] = $"[{Json(Guid.NewGuid())}]";
+        var backup = BackupOn(device);
+        await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+            backup.ImportAsync(BackupWithImages([], []), saveFirst: true));
+        Assert.Equal(0, device.Commits);
+        Assert.Empty(device.Downloads);
+
+        device.Matches = true;
+        await backup.ImportAsync(BackupWithImages([], []), saveFirst: true);
+        Assert.Equal(1, device.Commits);
+        Assert.Equal(2, device.ReadBack);
+    }
+
+    [Fact]
+    public async Task A_split_safety_copy_checks_each_part_and_names_both_destinations()
+    {
+        var (one, two) = (Guid.NewGuid(), Guid.NewGuid());
+        var device = new ImagesOnDevice(one, two) { Folder = "My plants", FolderLimit = 1 };
+        // Enough pixels to plan two parts without making the test allocate hundreds of MB.
+        device.Records["photos"] = JsonSerializer.Serialize(new[]
+        {
+            new Photo { Id = one, Width = 26000, Height = 26000, SubjectId = Guid.NewGuid() },
+            new Photo { Id = two, Width = 26000, Height = 26000, SubjectId = Guid.NewGuid() }
+        }, BackupZip.Json);
+        BackupExport? saved = null;
+        await BackupOn(device).ImportAsync(BackupWithImages([], []), saveFirst: true, ready: copy => saved = copy);
+
+        Assert.NotNull(saved);
+        Assert.Equal(2, saved.Parts);
+        Assert.Equal(1, device.ReadBack);
+        Assert.StartsWith("stikling-before-restore", Assert.Single(device.Downloads));
+        foreach (var message in new[] { BackupMessages.Export(saved), BackupMessages.SafetyCopy(saved) })
+        {
+            Assert.Contains("My plants", message);
+            Assert.Contains("downloads", message);
+        }
+    }
+
+    [Fact]
+    public async Task An_empty_collection_still_uses_a_snapshot_without_creating_a_safety_copy()
+    {
+        var device = new ImagesOnDevice();
+        var summary = await BackupOn(device).ImportAsync(BackupWithImages([Guid.NewGuid()], []), saveFirst: true);
+        Assert.Equal(1, device.Snapshots);
+        Assert.Equal(1, device.Commits);
+        Assert.Empty(device.Downloads);
+        Assert.Equal(1, summary.Added);
+        Assert.Equal(1, summary.Photos);
     }
 
     private static BackupPart SafetyPart(Guid photoId, Guid fileId) =>
@@ -331,8 +430,7 @@ public class BackupRestoreTests
 
         await Assert.ThrowsAsync<JSException>(() => backup.ImportAsync(zip()));
         Assert.Empty(device.Queued);
-        // The records were saved before that, so the second try finds them as they should be
-        Assert.DoesNotContain("2026-01-02", device.Records["files"]);
+        Assert.Contains("2026-01-02", device.Records["files"]);
 
         device.Full = false;
         await backup.ImportAsync(zip());
@@ -346,7 +444,10 @@ public class BackupRestoreTests
     {
         var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), device, TimeProvider.System);
-        return new BackupService(new IndexedDb(device), new PhotoService(device, null!, TimeProvider.System), new AttachmentService(device, null!), sync, null!, null!, null!, TimeProvider.System);
+        var files = new DeviceFiles(device);
+        return new BackupService(new IndexedDb(device), new PhotoService(device, null!, TimeProvider.System),
+            new AttachmentService(device, null!), sync, files, new BackupFolder(device),
+            new CollectionsService(files, null!, null!, null!, null!, device), TimeProvider.System);
     }
 
     private static string Json(Guid id, bool deleted = false) =>
@@ -374,6 +475,15 @@ public class BackupRestoreTests
         public List<(string Kind, Guid Id)> Queued { get; } = [];
         public List<Guid> Written { get; } = [];
         public bool Full { get; set; }
+        public bool Conflict { get; set; }
+        public string? Folder { get; set; }
+        public int FolderLimit { get; set; } = int.MaxValue;
+        public bool Matches { get; set; } = true;
+        public int ReadBack { get; set; }
+        public List<string> Downloads { get; } = [];
+        public int Snapshots { get; set; }
+        public int Commits { get; set; }
+        public IReadOnlyDictionary<string, List<JsonElement>> Changes { get; set; } = new Dictionary<string, List<JsonElement>>();
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => identifier == "import"
             ? ValueTask.FromResult((TValue)(object)new Module(this, (string)args![0]!))
@@ -393,23 +503,50 @@ public class BackupRestoreTests
                 {
                     case "getAll":
                         return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(device.Records.GetValueOrDefault((string)args![0]!) ?? "[]", Web)!);
-                    case "putMany":
-                        device.Records[(string)args![0]!] = JsonSerializer.Serialize(args[1], Web);
+                    case "restoreSnapshot":
+                        device.Snapshots++;
+                        answer = new Module(device, "snapshot");
                         break;
-                    case "putBytes" when device.Full:
-                        throw new JSException("QuotaExceededError");
-                    case "putBytes" when kind == "photos":
-                        var photoId = (Guid)args![0]!;
-                        if (args[1] is byte[] full) device.Originals[photoId] = full;
-                        if (args[2] is byte[] thumb) device.Thumbnails[photoId] = thumb;
-                        device.Written.Add(photoId);
+                    case "commitRestore":
+                        Assert.Equal("snapshot", path);
+                        device.Commits++;
+                        if (device.Conflict) throw new JSException("RestoreSourceChanged");
+                        if (device.Full) throw new JSException("QuotaExceededError");
+                        device.Changes = (IReadOnlyDictionary<string, List<JsonElement>>)args![0]!;
+                        var media = ((DotNetObjectReference<RestoreMedia>)args[3]!).Value;
+                        foreach (var id in (Guid[])args[1]!)
+                        {
+                            device.Queued.Add(("photos", id));
+                            if (!device.Originals.ContainsKey(id) && media.Read(id, "full") is { } full)
+                            {
+                                device.Originals[id] = full.Bytes;
+                                device.Written.Add(id);
+                            }
+                            if (!device.Thumbnails.ContainsKey(id) && media.Read(id, "thumbnail") is { } thumb)
+                                device.Thumbnails[id] = thumb.Bytes;
+                        }
+                        foreach (var id in (Guid[])args[2]!)
+                            device.Queued.Add(("files", id));
+                        answer = device.Written.Count;
                         break;
-                    case "putBytes":
-                        device.storedFiles.Add((Guid)args![0]!);
-                        device.Written.Add((Guid)args[0]!);
+                    case "get":
+                        answer = "0";
                         break;
-                    case "queueUpload":
-                        device.Queued.Add((kind, (Guid)args![0]!));
+                    case "downloadStream":
+                        device.Downloads.Add((string)args![0]!);
+                        break;
+                    case "getName":
+                        answer = device.Folder;
+                        break;
+                    case "requestPermission":
+                        answer = true;
+                        break;
+                    case "write":
+                        answer = device.FolderLimit-- > 0 ? args![0] : null;
+                        break;
+                    case "matches":
+                        device.ReadBack++;
+                        answer = device.Matches;
                         break;
                     case "getBytes" when kind == "photos":
                         var images = (bool)args![1]! ? device.Thumbnails : device.Originals;
@@ -417,11 +554,6 @@ public class BackupRestoreTests
                         break;
                     case "getBytes" when device.storedFiles.Contains((Guid)args![0]!):
                         answer = "%PDF-1.7"u8.ToArray();
-                        break;
-                    default:
-                        if (typeof(TValue) == typeof(bool))
-                            answer = args is [Guid id, ..] && (kind == "photos"
-                                ? device.Originals.ContainsKey(id) : device.storedFiles.Contains(id));
                         break;
                 }
                 return ValueTask.FromResult(answer is null ? default! : (TValue)answer);

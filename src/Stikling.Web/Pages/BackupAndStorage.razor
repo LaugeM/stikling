@@ -289,26 +289,9 @@
         try
         {
             var made = await Backup.ExportAsync();
-            var counts = made.Counts;
-            // A backup without the full size photos doesn't count as the last one
+            message = BackupMessages.Export(made);
             lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
-            var plants = Labels.Plants(counts.Plants);
-            var cuttings = Plural.Of(counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other);
-            var photos = Plural.Of(counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other);
-            message = made.Folder is { } saved
-                ? F(Strings.BackupFolder.SavedInFolder, plants, cuttings, photos, saved)
-                : F(Strings.Account.BackupSaved, plants, cuttings, photos);
-            if (made.FolderFailed)
-                message += " " + Strings.BackupFolder.FolderFailed;
             folderName = await Folder.GetNameAsync();
-            if (made.Small)
-                message += " " + Strings.BackupFolder.SavedSmall;
-            if (made.Parts > 1)
-                message += " " + F(Strings.BackupFolder.SavedParts, made.Parts);
-            if (made.MissingPhotos > 0)
-                message += " " + Plural.Of(made.MissingPhotos, Strings.Account.BackupPhotosLeftOut_One, Strings.Account.BackupPhotosLeftOut_Other);
-            if (made.MissingFiles > 0)
-                message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
         catch (UnreadableRecordException)
         {
@@ -403,73 +386,20 @@
             return;
 
         busy = true;
-        string? savedAs = null;
-        BackupData? safetySnapshot = null;
-
-        if (saveFirst)
-        {
-            message = Strings.Account.BackupSavingFirst;
-            StateHasChanged();
-
-            try
-            {
-                if (await Backup.HasAnythingToSaveAsync())
-                {
-                    // Always whole, since it is what undoes the restore
-                    var saved = await Backup.ExportAsync("stikling-before-restore", allowSmall: false);
-                    safetySnapshot = saved.SourceSnapshot;
-                    // The backup date only moves when the whole backup was written
-                    lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
-                    savedAs = saved switch
-                    {
-                        { Folder: { } inFolder, Parts: > 1 } => F(Strings.BackupFolder.SavedAsPartsFolder, saved.Parts, inFolder, saved.FirstFile),
-                        { Folder: { } inFolder } => F(Strings.BackupFolder.SavedAsFolder, saved.FirstFile, inFolder),
-                        { Parts: > 1 } => F(Strings.BackupFolder.SavedAsParts, saved.Parts, saved.FirstFile),
-                        _ => F(Strings.Account.BackupSavedAs, saved.FirstFile)
-                    };
-                }
-                else
-                {
-                    // Even an empty collection needs a baseline: another tab may add a record while
-                    // the restore is being prepared.
-                    safetySnapshot = await Backup.ReadSnapshotAsync();
-                }
-            }
-            catch (IncompleteSafetyCopyException)
-            {
-                message = Strings.Account.BackupRestoreCopyIncomplete;
-                saveFailed = true;
-                focusFallback = true;
-                busy = false;
-                return;
-            }
-            catch (UnreadableRecordException)
-            {
-                // Restoring without saving first isn't offered, since the restore needs to read everything too
-                message = Strings.Account.BackupRestoreUnreadable;
-                saveFailed = false;
-                busy = false;
-                return;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Saving a backup before restoring failed");
-                message = Strings.Account.BackupSaveFirstFailed;
-                saveFailed = true;
-                focusFallback = true;
-                busy = false;
-                return;
-            }
-        }
-
-        message = Strings.Account.BackupRestoring;
+        message = saveFirst ? Strings.Account.BackupSavingFirst : Strings.Account.BackupRestoring;
         StateHasChanged();
 
+        BackupExport? safetyCopy = null;
         ImportSummary? summary = null;
         try
         {
             file.Zip.Position = 0;
-            summary = await Backup.ImportAsync(file.Zip, safetySnapshot);
+            summary = await Backup.ImportAsync(file.Zip, saveFirst, saved =>
+            {
+                safetyCopy = saved;
+                message = Strings.Account.BackupRestoring;
+                StateHasChanged();
+            });
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
@@ -487,8 +417,15 @@
                 { Photos: > 0 } => F(Strings.Account.BackupPicturesBack, Plural.Of(summary.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other)),
                 _ => Strings.Account.BackupAlreadyHere
             };
-            if (savedAs is not null)
-                message += " " + savedAs;
+        }
+        catch (IncompleteSafetyCopyException ex)
+        {
+            Logger.LogWarning(ex, "Could not make a complete backup before restoring");
+            message = Strings.Account.BackupRestoreCopyIncomplete;
+            saveFailed = true;
+            focusFallback = true;
+            busy = false;
+            return;
         }
         catch (UnreadableRecordException) when (summary is null)
         {
@@ -501,16 +438,21 @@
         catch (RestoreSourceChangedException)
         {
             message = Strings.Account.BackupRestoreChanged;
-            saveFailed = false;
+            saveFailed = !saveFirst;
             busy = false;
             return;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Restoring the backup failed");
-            message = Strings.Account.BackupRestoreFailed;
+            message = summary is null ? Strings.Account.BackupRestoreFailed : Strings.Account.BackupRefreshFailed;
         }
 
+        if (safetyCopy is not null)
+        {
+            message += " " + BackupMessages.SafetyCopy(safetyCopy);
+            lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
+        }
         await file.Zip.DisposeAsync();
         pending = null;
         saveFailed = false;

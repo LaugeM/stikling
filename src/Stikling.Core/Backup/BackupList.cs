@@ -11,11 +11,7 @@ public readonly record struct MergeCounts(int Added, int Updated, int BroughtBac
 }
 
 /// <summary>The changes to one store, held until every store has been read.</summary>
-public sealed record PreparedRestore(
-    MergeCounts Counts,
-    IReadOnlyList<Guid> RestoredIds,
-    Func<Task> SaveAsync,
-    IReadOnlyList<Entity>? RecordsToSave = null);
+public sealed record PreparedRestore(MergeCounts Counts, IReadOnlyList<Entity> RecordsToSave);
 
 /// <summary>
 /// One kind of record paired with its list in <see cref="BackupData"/>, so saving and restoring a
@@ -26,18 +22,14 @@ public abstract class BackupList
     public abstract RecordKind Kind { get; }
 
     /// <summary>Reads every record of the kind on the device, deleted ones too, into the backup.</summary>
-    public abstract Task ExportAsync(BackupData data, IRecordStore store);
+    public abstract Task ExportAsync(BackupData data, IRecordSource store);
 
     /// <summary>Merges the backup's records of the kind into the device (see <see cref="BackupMerge"/>).</summary>
     /// <param name="now">When the restore happens, which records brought back are stamped with.</param>
-    public async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now)
-    {
-        var restore = await PrepareAsync(data, store, now);
-        await restore.SaveAsync();
-        return restore.Counts;
-    }
+    public abstract Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now);
 
-    public abstract Task<PreparedRestore> PrepareAsync(BackupData data, IRecordStore store, DateTimeOffset now);
+    /// <summary>Plan against exactly the records that went into the safety copy.</summary>
+    public abstract PreparedRestore Prepare(BackupData data, BackupData existing, DateTimeOffset now);
 
     /// <summary>The backup's list for the kind, or null when the file has null where the list belongs.</summary>
     public abstract IReadOnlyList<Entity>? ListOrNull(BackupData data);
@@ -51,14 +43,21 @@ public sealed class BackupList<T>(RecordKind<T> kind, Func<BackupData, List<T>> 
     /// <summary>The backup's records of this kind.</summary>
     public List<T> In(BackupData data) => get(data);
 
-    public override async Task ExportAsync(BackupData data, IRecordStore store) =>
+    public override async Task ExportAsync(BackupData data, IRecordSource store) =>
         set(data, await store.GetAllAsync(kind));
 
     public override IReadOnlyList<Entity>? ListOrNull(BackupData data) => get(data);
 
-    public override async Task<PreparedRestore> PrepareAsync(BackupData data, IRecordStore store, DateTimeOffset now)
+    public override async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now)
     {
         var result = BackupMerge.Merge(await store.GetAllAsync(kind), get(data), now);
-        return new(result.Counts, result.RestoredIds, () => store.PutManyAsync(kind, result.ToSave), result.ToSave);
+        await store.PutManyAsync(kind, result.ToSave);
+        return result.Counts;
+    }
+
+    public override PreparedRestore Prepare(BackupData data, BackupData existing, DateTimeOffset now)
+    {
+        var result = BackupMerge.Merge(get(existing), get(data), now);
+        return new(result.Counts, result.ToSave);
     }
 }

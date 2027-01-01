@@ -31,7 +31,7 @@
     <value>Den har kun billederne i lille størrelse, så du får kun de små udgaver tilbage hvis du gendanner den, og den tæller ikke som din seneste sikkerhedskopi.</value>
   </data>
   <data name="SavedParts" xml:space="preserve">
-    <value>Den er stor, så den er delt i {0} filer. Hver af dem er en hel sikkerhedskopi af det der er i den.</value>
+    <value>Sikkerhedskopien er delt i {0} filer. Gendan dem alle for at få alle billeder og filer med.</value>
   </data>
   <data name="FolderHeading" xml:space="preserve">
     <value>Gem sikkerhedskopier i en mappe</value>
@@ -55,15 +55,21 @@
     <value>Sikkerhedskopien er gemt i mappen {3} med {0}, {1} og {2}.</value>
   </data>
   <data name="FolderFailed" xml:space="preserve">
-    <value>Den kunne ikke gemmes i mappen, så den er lagt i dine downloads i stedet.</value>
+    <value>Stikling kunne ikke gemme i mappen.</value>
   </data>
   <data name="SavedAsFolder" xml:space="preserve">
     <value>Det der var her før, er gemt og tjekket som {0} i mappen {1}.</value>
   </data>
   <data name="SavedAsParts" xml:space="preserve">
-    <value>Hver af de {0} sikkerhedskopifiler blev tjekket før den blev sendt til browseren. De starter med {1}. Se i dine downloads.</value>
+    <value>Stikling tjekkede alle {0} filer før de blev sendt til browseren. Se efter {1} og de øvrige filer i dine downloads.</value>
   </data>
   <data name="SavedAsPartsFolder" xml:space="preserve">
     <value>Hver af de {0} sikkerhedskopifiler blev gemt og tjekket i mappen {1}, med {2} først.</value>
+  </data>
+  <data name="Split" xml:space="preserve">
+    <value>Sikkerhedskopien indeholder {0}, {1} og {2}. Stikling gemte den første del i mappen {3}. Se efter resten i dine downloads.</value>
+  </data>
+  <data name="CheckedSplit" xml:space="preserve">
+    <value>Stikling tjekkede alle {0} dele. Se efter {2} og eventuelle andre dele i mappen {1}. Tjek dine downloads for resten.</value>
   </data>
 </root>
