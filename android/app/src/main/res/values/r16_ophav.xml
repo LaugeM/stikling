@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r16_ophav_wild">From wild material, %1$s</string>
+    <string name="r16_ophav_wild_no_note">From wild material</string>
+    <string name="r16_ophav_parent_line">Locality or code from its parent line: %1$s</string>
+    <string name="r16_ophav_same_heading">Same code, %1$s</string>
+    <string name="r16_ophav_code_filter">Code filter</string>
+    <string name="r16_ophav_remove">Remove this filter</string>
+    <plurals name="r16_ophav_same_code">
+        <item quantity="one">Same code as %1$d other plant</item>
+        <item quantity="other">Same code as %1$d other plants</item>
+    </plurals>
+</resources>
