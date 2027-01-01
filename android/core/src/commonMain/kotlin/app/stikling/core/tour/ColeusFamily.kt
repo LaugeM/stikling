@@ -34,6 +34,13 @@ object ColeusFamily {
     private val youngShot = ExamplePhoto("fdbe328c-e5c0-48ce-945a-ec66a0734be0", "young-plant.jpg", "Plant", young, 2)
     val photos = listOf(motherShot, dayShot, rootShot, potShot, youngShot)
 
+    private val motherNote = "2d464788-f76c-4a80-b73b-3947d0d3339d" to mother
+    private val youngNote = "17635168-99dd-414d-bb7b-cc56edf75e45" to young
+    private val dayOne = "d109a720-6efc-4c07-b380-64b7d30a7fe1" to current
+    private val firstRoot = "5e8ca736-bfb6-4b53-aa77-7c110684baea" to current
+    private val roots = "a124e968-365e-4e27-9e62-ada00a36cec3" to current
+    internal val notes = mapOf(motherNote, youngNote, dayOne, firstRoot, roots)
+
     fun records(
         space: RecordSpace, now: Instant, zone: TimeZone, person: String?, words: ExampleWords,
         omittedPhotos: Set<String> = emptySet(),
@@ -103,22 +110,25 @@ object ColeusFamily {
                 }
             }
         }
+        fun note(owner: Pair<String, String>, days: Int, text: String, photo: ExamplePhoto? = null) =
+            entry(owner.first, owner.second, ago(days), "Note", text, photo)
+
         // The text of generated history lines is always saved in English; the structured lines are shown in the reader's language.
         val batch = "1× cutting in Water"
         val month = acquired.month.name.lowercase().replaceFirstChar { it.uppercase() }
         entry("82d45105-f10e-437d-9bc0-000d99eed95f", mother, acquired, "Created", line = "Added to collection, $month ${acquired.year}")
         entry("bfb9db5a-3627-44a8-8ce0-3acb63934d9d", mother, ago(45), "Propagated", related = first, line = batch)
-        entry("2d464788-f76c-4a80-b73b-3947d0d3339d", mother, ago(12), "Note", words.motherNote, motherShot)
+        note(motherNote, 12, words.motherNote, motherShot)
         entry("917b69e2-0a6e-4063-922c-1e673bf4468c", mother, ago(12), "Propagated", related = current, line = batch)
         entry("fe68092a-dd99-4fd6-81d0-835675e545d5", first, ago(45), "Created", line = "Started $batch")
         entry("ea1ee814-27f7-4513-bce6-72679dfddec2", first, ago(28), "Change", related = young, event = "PottedUp",
             line = "Potted up 1: ${words.young}\nFinished: 1 potted up")
         entry("59f52745-2fc5-4429-aa06-281688921a15", young, ago(28), "Created", related = first, line = "Potted up from a propagation")
         entry("0d73aad4-c1f9-407e-b98f-44192fcbe52a", young, ago(28), "Photo", photo = potShot)
-        entry("17635168-99dd-414d-bb7b-cc56edf75e45", young, ago(2), "Note", words.youngNote, youngShot)
+        note(youngNote, 2, words.youngNote, youngShot)
         entry("6efde6e3-e041-4272-8ba5-ae5fe59a9935", current, ago(12), "Created", line = "Started $batch")
-        entry("d109a720-6efc-4c07-b380-64b7d30a7fe1", current, ago(12), "Note", words.dayOne, dayShot)
-        entry("5e8ca736-bfb6-4b53-aa77-7c110684baea", current, ago(6), "Note", words.firstRoot, rootShot)
-        entry("a124e968-365e-4e27-9e62-ada00a36cec3", current, ago(2), "Note", words.roots)
+        note(dayOne, 12, words.dayOne, dayShot)
+        note(firstRoot, 6, words.firstRoot, rootShot)
+        note(roots, 2, words.roots)
     }
 }

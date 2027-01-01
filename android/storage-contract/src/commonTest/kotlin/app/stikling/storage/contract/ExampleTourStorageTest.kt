@@ -90,6 +90,27 @@ class ExampleTourStorageTest {
         assertEquals(0, saves)
     }
 
+    @Test fun interruptedWebLoadCanReplayBeRemovedAndReload() = runTest {
+        val family = ColeusFamily.records(space, now, TimeZone.UTC, null, words) { 400 to 500 }
+        val partial = family.filter { it.key.kind == "photos" || it.key.id == ColeusFamily.mother }
+        store.saveLocal(partial)
+        assertEquals(TourRoute.PlantOnly, start(read = { error("Replay must keep the web photos") }))
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        assertTrue(partial.all { store.find(it.key)!!.isDeleted() })
+        assertEquals(TourRoute.Full, start())
+    }
+
+    @Test fun onlyABundledNoteWithItsOwnSubjectConfirmsOneProfile() = runTest {
+        val family = ColeusFamily.records(space, now, TimeZone.UTC, null, words) { 400 to 500 }
+        val mother = family.single { it.key.id == ColeusFamily.mother }
+        val note = family.single { it.key.kind == "timeline" && """"text":"${words.motherNote}"""" in it.json }
+        val moved = RawRecord.read(space, "timeline", note.json.replace(ColeusFamily.mother, ColeusFamily.young))
+        store.saveLocal(listOf(mother, moved))
+        assertFailsWith<IllegalStateException> { ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {} }
+        store.saveLocal(listOf(note))
+        assertEquals(TourRoute.PlantOnly, start())
+    }
+
     @Test fun oneDeletedProfileAloneDoesNotIdentifyTheFamily() = runTest {
         val removed = RawRecord.read(space, "plants", """{"id":"${ColeusFamily.mother}","deletedAt":"2026-03-30T12:00:00Z"}""")
         store.saveLocal(listOf(removed))
@@ -186,7 +207,7 @@ class ExampleTourStorageTest {
         }
     }
 
-    @Test fun slowClockRefusesRemovalAndReloadBeforeStagingAnyMedia() = runTest {
+    @Test fun slowClockStopsRemovalBeforeStagingMediaButDoesNotStopReload() = runTest {
         val slow = Instant.parse("2026-03-29T12:00:00Z")
         var staged = false
         val watching = object : MediaStore by media {
@@ -204,10 +225,29 @@ class ExampleTourStorageTest {
         assertFalse(staged)
         assertEquals(edited, store.find(key))
         ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
-        val deleted = store.find(key)
-        assertFailsWith<TourClockException> { tour.start(slow, TimeZone.UTC, null, words, { image }, {}) {} }
-        assertFalse(staged)
-        assertEquals(deleted, store.find(key))
+        assertEquals(TourRoute.Full, tour.start(slow, TimeZone.UTC, null, words, { image }, {}) {})
+        assertTrue(staged)
+    }
+
+    @Test fun offlineReloadLosesToAnEditedNoteAndAMovedPhotoOnAnotherDevice() = runTest {
+        val monday = Instant.parse("2026-03-30T12:00:00.1234567Z")
+        val wednesday = Instant.parse("2026-04-01T12:00:00Z")
+        val tour = ExampleTour(store, media, space)
+        start()
+        val note = store.list(space, "timeline").single { """"text":"${words.motherNote}"""" in it.json }
+        val photo = store.list(space, "photos").first()
+        tour.remove(monday, TimeZone.UTC, {}) {}
+        val kinds = setOf("photos", "timeline")
+        store.markSent(store.pending(space, kinds, 100, null))
+        tour.start(wednesday, TimeZone.UTC, null, words, { image }, {}) {}
+        val pending = store.pending(space, kinds, 100, null)
+        for ((row, field) in listOf(note to """"text":"My edit"""", photo to """"subjectId":"${id(9)}"""")) {
+            val revived = pending.single { it.key == row.key }.record!!
+            assertEquals(Instant.parse("2026-03-30T12:00:00.1234568Z"), RecordStamp.read(revived.json, TimeZone.UTC)?.updatedAt)
+            val edited = """{"id":"${row.key.id}","updatedAt":"$now",$field}"""
+            assertTrue(SyncRules.shouldApplyPull(edited, revived.json, TimeZone.UTC))
+            assertFalse(SyncRules.replaces(revived.json, edited, TimeZone.UTC))
+        }
     }
 
     @Test fun missingPhotoMetadataProtectsOrphanBytesAndAnEmptySlotCanBeReloaded() = runTest {

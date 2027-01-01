@@ -3,6 +3,7 @@ package app.stikling.today
 import app.stikling.ActiveRecords
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.tour.ColeusFamily
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
@@ -42,6 +43,15 @@ class TodayEasyDayTest {
     }
 
     private fun TodayUi.Ready.shown() = todo.flatMap { section -> (section.rows + section.coming).map { it.key } }
+
+    @Test
+    fun aLoneProfileNeedsABundledPhotoBeforeTodayOffersRemoval() = runBlocking {
+        val photo = ColeusFamily.photos.first()
+        store.put("plants", """{"id":"${photo.subject}","nickname":"Mine"}""")
+        assertEquals(false, loadToday(easyDay = false).hasExample)
+        store.put("photos", """{"id":"${photo.id}","subjectId":"${photo.subject}","subjectType":"Plant"}""")
+        assertEquals(true, loadToday(easyDay = false).hasExample)
+    }
 
     @Test
     fun anOrdinaryDayAsksForTheWateringAndTheQuarantine() = runBlocking {

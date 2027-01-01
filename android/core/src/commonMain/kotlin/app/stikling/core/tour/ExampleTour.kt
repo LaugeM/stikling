@@ -7,7 +7,7 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
@@ -38,41 +38,50 @@ data class BundledShot(val full: ByteArray, val thumbnail: ByteArray, val width:
     internal fun bytes(size: PhotoSize) = if (size == PhotoSize.Full) full else thumbnail
 }
 
-/** The caller pauses sync using the same gate as a received copy. */
-class ExampleTour(private val store: RecordStore, private val media: MediaStore, private val space: RecordSpace) {
-    private suspend fun profiles() =
-        store.findMany(space, "plants", ColeusFamily.plants) +
-            store.findMany(space, "propagations", ColeusFamily.propagations)
-
-    private fun RawRecord.belongsToFamily(): Boolean {
-        fun id(field: String) = data.webField(field).string?.let(::guid)
-        return when (key.kind) {
-            "careLogs" -> id("plantId") in ColeusFamily.plants
-            "propagationCareLogs" -> id("propagationId") in ColeusFamily.propagations
-            else -> {
-                val subject = id("subjectId")
-                val type = data.webField("subjectType")
-                    ?: return subject in ColeusFamily.plants
-                when ((type as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }) {
-                    SubjectType.Plant -> subject in ColeusFamily.plants
-                    SubjectType.Propagation -> subject in ColeusFamily.propagations
-                    else -> false
-                }
+private fun RawRecord.belongsToFamily(): Boolean {
+    fun id(field: String) = data.webField(field).string?.let(::guid)
+    return when (key.kind) {
+        "careLogs" -> id("plantId") in ColeusFamily.plants
+        "propagationCareLogs" -> id("propagationId") in ColeusFamily.propagations
+        else -> {
+            val subject = id("subjectId")
+            val type = data.webField("subjectType")
+                ?: return subject in ColeusFamily.plants
+            when ((type as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }) {
+                SubjectType.Plant -> subject in ColeusFamily.plants
+                SubjectType.Propagation -> subject in ColeusFamily.propagations
+                else -> false
             }
         }
     }
+}
 
+// The web saves photos before profiles. One profile alone could be an unrelated plant with the same id.
+private suspend fun RecordStore.exampleProfiles(space: RecordSpace): List<RawRecord>? {
+    val family = findMany(space, "plants", ColeusFamily.plants) +
+        findMany(space, "propagations", ColeusFamily.propagations)
+    if (family.size != 1) return family
+    suspend fun matches(kind: String, owners: Map<String, String>) =
+        findMany(space, kind, owners.keys).any { it.data.subjectId() == owners[it.key.id] && it.belongsToFamily() }
+    return family.takeIf { matches("photos", ColeusFamily.photos.associate { it.id to it.subject }) ||
+        matches("timeline", ColeusFamily.notes) }
+}
+
+suspend fun RecordStore.hasExample(space: RecordSpace) = exampleProfiles(space)?.any { it.isLiveForLinks() } == true
+
+/** The caller pauses sync using the same gate as a received copy. */
+class ExampleTour(private val store: RecordStore, private val media: MediaStore, private val space: RecordSpace) {
     // A stripped server copy has no subject. If a local copy still names one, it must belong to this family.
     private fun RawRecord.exampleTombstone() = data.isDeletedToAll() &&
         (key.kind !in listOf("photos", "timeline") || data.webField("subjectId") == null || belongsToFamily())
 
-    // A very slow clock makes the usual edit rule fall back to local time. Refuse the
-    // whole batch if that would leave any previous spelling of updatedAt ahead.
-    private fun RawRecord.nextStamp(now: Instant, zone: TimeZone): JsonPrimitive {
-        val next = nextUpdatedPast(data, now, zone)
-        for ((key, value) in data) {
-            if (key.isWebField("updatedAt")) timestamp(value.string, zone)?.let { if (next <= it) throw TourClockException() }
-        }
+    // Removal is an edit. Reload only answers this deletion, so even an offline reload
+    // must lose to later edits elsewhere. The next wire tick is 100 nanoseconds.
+    private fun RawRecord.nextStamp(zone: TimeZone, now: Instant? = null): JsonPrimitive {
+        val previous = data.entries.filter { it.key.isWebField("updatedAt") }
+            .mapNotNull { timestamp(it.value.string, zone) }.maxOrNull() ?: SyncRules.adoptedAt
+        val next = SyncRules.nextUpdatedAt(previous, now ?: previous)
+        if (next <= previous) throw TourClockException()
         return JsonPrimitive(RecordStamp.text(next))
     }
 
@@ -85,11 +94,11 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
             media.withSpaceLock(space) {
                 store.withPullLock {
                     guard()
-                    val family = profiles()
-                    check(family.size >= 2 && family.any { it.isLiveForLinks() })
+                    val family = checkNotNull(store.exampleProfiles(space))
                     val bundled = ColeusFamily.photos.map { it.id }
                     val images = mutableSetOf<String>()
                     val targets = family.filterTo(mutableListOf()) { it.isLiveForLinks() }
+                    check(targets.isNotEmpty())
                     for (kind in listOf("timeline", "careLogs", "propagationCareLogs", "photos")) {
                         for (row in store.list(space, kind)) {
                             if (!row.isLiveForLinks()) {
@@ -102,7 +111,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                         }
                     }
                     val deleted = targets.map { row ->
-                        val stamp = row.nextStamp(now, zone)
+                        val stamp = row.nextStamp(zone, now)
                         row.editToSave(row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp))
                     }
                     withContext(NonCancellable) {
@@ -120,11 +129,9 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
         }
     }
 
-    private suspend fun replay(): TourRoute? {
-        // A lone matching id might be a collision. A deleted relative still identifies the family.
-        val family = profiles()
-        val live = family.filter { it.isLiveForLinks() }.map { it.key.id }
-        if (family.size < 2 || live.isEmpty()) return null
+    private fun replay(family: List<RawRecord>): TourRoute? {
+        val live = family.mapNotNull { if (it.isLiveForLinks()) it.key.id else null }
+        if (live.isEmpty()) return null
         val plant = ColeusFamily.mother in live
         val cutting = ColeusFamily.current in live
         return when {
@@ -143,16 +150,16 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
         val caller = currentCoroutineContext()
         fun guard() { caller.ensureActive(); checkAccess() }
         guard()
-        store.withPullLock { guard(); replay() }?.let { return it }
+        store.withPullLock { guard(); replay(checkNotNull(store.exampleProfiles(space))) }?.let { return it }
         val shots = ColeusFamily.photos.associateWith { guard(); read(it) }
         var written = false
         try {
             return media.withSpaceLock(space) {
                 store.withPullLock {
                     guard()
-                    replay()?.let { return@withPullLock it }
-                    val family = profiles()
-                    check(family.isEmpty() || family.size >= 2 && family.all { it.exampleTombstone() })
+                    val family = checkNotNull(store.exampleProfiles(space))
+                    replay(family)?.let { return@withPullLock it }
+                    check(family.all { it.exampleTombstone() })
                     val photos = shots.keys.associate { it.id to store.find(RecordKey(space, "photos", it.id)) }
                     val omitted = mutableSetOf<String>()
                     val reuse = mutableMapOf<String, Set<PhotoSize>>()
@@ -161,7 +168,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                         if (old != null) {
                             // A photo may have been moved to a different plant. Never link it back.
                             val survives = old.isLiveForLinks() && old.belongsToFamily() &&
-                                guid(old.data.webField("subjectId").string) == photo.subject
+                                old.data.subjectId() == photo.subject
                             val restore = family.isNotEmpty() && old.exampleTombstone()
                             if (!survives && !restore) omitted.add(photo.id)
                             continue
@@ -181,7 +188,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     val fresh = rows.mapNotNull { row ->
                         val previous = originals[row.key] ?: return@mapNotNull row
                         if (family.isEmpty() || !previous.exampleTombstone()) return@mapNotNull null
-                        row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(now, zone)))
+                        row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(zone)))
                     }
                     val writePhotos = fresh.filter { it.key.kind == "photos" }.map { it.key.id }
                     withContext(NonCancellable) {

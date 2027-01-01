@@ -6,6 +6,7 @@ import android.content.res.Resources
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.core.tour.ColeusFamily
+import app.stikling.core.tour.hasExample
 import app.stikling.careintervals.CareIntervalTexts
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
@@ -117,7 +118,8 @@ internal class TodayUiBuilder(
         // this page (including Lately and the photo memories) on the same local snapshot.
         val page = if (formats.dates == data.settings.dateStyle) this
             else TodayUiBuilder(resources, language, DisplayFormats(data.settings.dateStyle, formats.clock))
-        val ui = page.build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone, units.inches)
+        val ui = page.build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone, units.inches,
+            hasExample = role == CollectionRole.Editor && store.hasExample(owner.space))
         if (ui !is TodayUi.Ready) return ui
         return ui.withPhotos(store, owner.space, data.plants + data.propagations, zone).copy(
             lookBack = if (includeLookBack) readLookBack(store, owner, data, sections, resources, language, zone) else null,
@@ -127,7 +129,7 @@ internal class TodayUiBuilder(
     fun build(
         data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false, fahrenheit: Boolean = false,
         role: CollectionRole = CollectionRole.Editor, personId: String? = null,
-        zone: TimeZone = TimeZone.currentSystemDefault(), inches: Boolean = false,
+        zone: TimeZone = TimeZone.currentSystemDefault(), inches: Boolean = false, hasExample: Boolean = false,
     ): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
@@ -147,8 +149,6 @@ internal class TodayUiBuilder(
         )
         val away = sections.awayNow
         val reminders = away == null && !sections.isEasyDay
-        val hasExample = role == CollectionRole.Editor && (plants.any { it.id in ColeusFamily.plants } ||
-            propagations.any { it.id in ColeusFamily.propagations })
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
