@@ -2,6 +2,7 @@ package app.stikling.core.problems
 
 import app.stikling.core.storage.webField
 import app.stikling.core.care.SubjectType
+import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant
@@ -106,6 +107,7 @@ data class ProblemBook(
     val places: Places,
     val recipes: List<RecipeRead>,
     val plans: List<PlanRead>,
+    val neighbours: (PestCase) -> List<CaseNeighbour> = { emptyList() },
     /** What the symptom check knows about a plant, by its id. Null for a plant that is gone. It takes some working out. */
     val symptoms: (plantId: String) -> SymptomContext? = { null },
 )
@@ -220,7 +222,8 @@ class ProblemReader(
             )
         }.sortedBy { it.name.sortName(language) }
         val needs = store.list(space, RecordKinds.plants.name).associate { it.key.id to PlantNeeds.of(it.data) }
-        return ProblemBook(today, cases, problems, plants, data.places, recipes, plans) { id ->
+        val nearby by lazy { CaseNeighbourhood(plants, data.places, data.pestCases, data.pestTreatments, language) }
+        return ProblemBook(today, cases, problems, plants, data.places, recipes, plans, { nearby.of(it) }) { id ->
             plantsById[id]?.let { SymptomGathering.of(it, needs.getValue(it.id), data, today, zone) }
         }
     }
