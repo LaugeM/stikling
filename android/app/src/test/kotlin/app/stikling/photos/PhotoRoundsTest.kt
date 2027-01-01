@@ -9,6 +9,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasureKind
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.media.MediaStore
+import app.stikling.core.photos.ProfileAngleDraft
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -37,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
@@ -604,6 +606,55 @@ class PhotoRoundsTest {
     }
 
     @Test
+    fun galleryAndCancellationWaitForRecoveryAndCannotReplaceAnIncomingShot() = runBlocking {
+        val photos = start()
+        photos.load().join()
+        val empty = photos.state.value
+        assertTrue(empty.canStartAngle(draft, null, recovered = true))
+        assertFalse(empty.canStartAngle(draft, null, recovered = false))
+        assertFalse(empty.copy(readFailed = true).canStartAngle(draft, null, recovered = true))
+        assertFalse(empty.copy(later = setOf(draft)).canStartAngle(draft, null, recovered = true))
+        val (round, file) = photos.prepareRoundShot(draft)
+        assertTrue(photos.awaitingShutter(draft))
+        assertFalse(photos.state.value.canStartAngle(draft, null, recovered = true))
+        assertTrue(photos.state.value.canStartAngle(draft, null, recovered = true, closingShutter = true))
+        file.writeBytes(TestPhotos.jpeg())
+        photos.finishRoundShot(round, true).join()
+        assertFalse(photos.awaitingShutter(draft))
+        val restored = restarted().state.value
+        assertFalse(restored.canStartAngle(draft, null, recovered = true))
+        assertFalse(restored.canStartAngle(draft, null, recovered = true, closingShutter = true))
+        val picking = ProfileAngleDraft(saveTarget(target)).aim(draft.id).usePicker()
+        assertEquals(draft.id, restored.restoreAngleCandidate(target, picking, recovered = true).kept)
+    }
+
+    @Test
+    fun aPartialGalleryRetryShowsOnlyTheAcceptedDraftWarningAcrossRestart() = runBlocking {
+        val gate = CountDownLatch(1)
+        val photos = impatient()
+        val slow = photo("expired") { if (it == 1) gate.await() else throw SecurityException("Permission Denial") }
+        hangs[slow] = LinkedBlockingQueue(listOf(300.milliseconds, 30.seconds))
+        try {
+            photos.add(listOf(photo("good", "files.test"), slow), draft)!!.join()
+            assertTrue(draft in photos.state.value.later)
+            assertTrue(photos.state.value.angleMissing(null, draft).isEmpty())
+            gate.countDown()
+            photos.retryEntry(draft).single().join()
+            val fresh = restarted().state.value
+            val pending = ProfileAngleDraft(saveTarget(target)).aim(draft.id).usePicker().captured()
+            assertEquals(draft.id, fresh.restoreAngleCandidate(target, pending, recovered = true).kept)
+            assertNull(fresh.button)
+            val unrelated = listOf(MissingPhotos("page", null, 2), MissingPhotos("subject", draft.copy(draft = false), 3),
+                MissingPhotos("other", draft.copy(id = id(10)), 4))
+            val mixed = fresh.copy(missing = fresh.missing + unrelated)
+            assertEquals(1, mixed.angleMissing(draft, null).single().count)
+            assertEquals(draft, mixed.angleMissing(null, draft).single().target)
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
     fun partialGalleryEntryWaitsForRetryAndSavesBothPhotosToThePlantOnce() = runBlocking {
         plant()
         val height = MeasurementForm.fields(emptyList(), emptyList(), MeasureDraft()).single { it.kind == MeasureKind.Height }
@@ -686,6 +737,66 @@ class PhotoRoundsTest {
         } finally {
             firstOpen.countDown()
             releaseRetry.countDown()
+        }
+    }
+
+    @Test
+    fun aStaleKeepOriginalTapCannotCancelARetryOrItsCompletedImport() = runBlocking {
+        val gate = CountDownLatch(1)
+        val retry = CountDownLatch(1)
+        val replacement = draft.copy(id = id(10))
+        val slow = photo("slow") { attempt ->
+            if (attempt > 1) retry.countDown()
+            gate.await()
+        }
+        val photos = impatient()
+        hangs[slow] = LinkedBlockingQueue(listOf(300.milliseconds, 30.seconds))
+        try {
+            photos.add(listOf(photo("original")), draft)!!.join()
+            val pending = ProfileAngleDraft(saveTarget(target), kept = draft.id).aim(replacement.id).usePicker().captured()
+            photos.add(listOf(slow), replacement)!!.join()
+            val job = photos.retryEntry(replacement).single()
+            assertTrue(retry.await(10, TimeUnit.SECONDS))
+            assertEquals(pending, photos.keepOriginal(pending, replacement))
+            gate.countDown()
+            job.join()
+            assertEquals(pending, photos.keepOriginal(pending, replacement))
+            assertEquals(replacement.id, photos.state.value.restoreAngleCandidate(target, pending, recovered = true).kept)
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun abandoningADeferredRetakeKeepsTheOriginalAndItsReadingAcrossRestart() = runBlocking {
+        plant()
+        val photos = impatient()
+        val replacement = draft.copy(id = id(10))
+        val gate = CountDownLatch(1)
+        try {
+            photos.add(listOf(photo("original")), draft)!!.join()
+            val original = photos.state.value.waiting!!.single().id
+            val accepted = ProfileAngleDraft(saveTarget(target), kept = draft.id)
+            val height = MeasurementForm.fields(emptyList(), emptyList(), MeasureDraft()).single { it.kind == MeasureKind.Height }
+            val reading = MeasurementForm.type(height, "7,5", emptyList(), MeasureDraft(), false, true)
+            val pending = accepted.aim(replacement.id).usePicker().captured()
+            photos.add(listOf(photo("partial", "files.test"), hanging("late", gate)), replacement)!!.join()
+            assertEquals(2, photos.state.value.waiting!!.size)
+            assertEquals(pending, photos.keepOriginal(pending, draft))
+            val resumed = photos.keepOriginal(pending, replacement)
+            assertEquals(accepted, resumed)
+            assertTrue(photos.retryEntry(replacement).isEmpty())
+            gate.countDown()
+            photos.state.first { replacement !in it.busy }
+            val fresh = restarted()
+            assertEquals(listOf(original), fresh.state.value.waiting!!.map { it.id })
+            assertTrue(fresh.state.value.later.isEmpty())
+            fresh.placeEntry(listOf(original), target, "Keep this", null, reading, draft, id(71), active)!!.join()
+            assertEquals(original, all("photos").single().key.id)
+            assertEquals("Keep this", all("timeline").single().text("text"))
+            assertEquals(1, all("measurements").size)
+        } finally {
+            gate.countDown()
         }
     }
 
