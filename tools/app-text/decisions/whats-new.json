@@ -84,7 +84,18 @@
     },
     "Dec2026HelpTopics": {
       "web": "5e5b15bbb351",
-      "leave": "Only about the web app."
+      "en": [
+        [
+          " On a large screen the answer opens beside the questions.",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          " På en stor skærm åbner svaret ved siden af spørgsmålene.",
+          ""
+        ]
+      ]
     },
     "Dec2026NameChecked": "same",
     "Dec2026PromisedReserved": {
@@ -105,15 +116,18 @@
     "Dec2026Stocktake": "same",
     "Dec2026PestCasePage": {
       "web": "eda735155160",
-      "leave": "Only about the web app."
+      "en": "If you can edit the collection, you can make and start a treatment plan from an active pest case that has no plan running.",
+      "da": "Kan du redigere samlingen, kan du lave og starte en behandlingsplan på en aktiv skadedyrssag der ikke allerede har en plan i gang."
     },
     "Dec2026AddForms": {
       "web": "a62b9c260ab1",
-      "leave": "Only about the web app."
+      "en": "In Quick add, choose one room for all the plants you're adding.",
+      "da": "I Hurtig tilføjelse kan du vælge ét rum til alle de planter du tilføjer."
     },
     "Dec2026Cuttings": {
       "web": "fa65c44f5985",
-      "leave": "Only about the web app."
+      "en": "When you can edit an active cutting, the stage button shows the next step. Open it to change the date of the first root or first leaf. For seeds, you can change the first seedling date there.",
+      "da": "Når du kan redigere en aktiv stikling, viser trinknappen næste skridt. Åbn den for at rette datoen for den første rod eller det første blad. For frø kan du rette datoen for den første spire samme sted."
     },
     "Dec2026BreedingTabs": {
       "web": "4728a5aa7ea3",
@@ -163,8 +177,8 @@
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
-      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count. You can correct the dates of the latest period on the plant’s page.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller. Du kan rette datoerne for den seneste periode på plantens side."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -221,7 +235,8 @@
     },
     "Nov2026WriteToMe": {
       "web": "2224c047ab9d",
-      "leave": "Only about the web app."
+      "en": "Choose Report a problem under More or on the Help page to describe what went wrong. You can open an email draft and decide whether to send it.",
+      "da": "Vælg \"Meld en fejl\" under Mere eller på siden Hjælp for at beskrive hvad der gik galt. Du kan åbne en mailkladde og selv bestemme om du vil sende den."
     },
     "Nov2026Batches": "same",
     "Nov2026Pollen": "same",
@@ -300,32 +315,18 @@
       "en": [
         [
           "It shows on the plant, on Water plants and on the plant-sitter sheet.",
-          "It shows on Water plants and on the plant-sitter sheet."
+          "Your choice is shown on the plant's page. Water plants and the plant-sitter sheet can also remind you to use rain or demineralised water."
         ]
       ],
       "da": [
         [
           "Det vises på planten, på Vand planter og på plantesitterarket.",
-          "Det vises på Vand planter og på plantesitterarket."
+          "På plantens side kan du se hvad du har valgt. Vand planter og plantesitterarket kan også minde dig om at bruge regnvand eller demineraliseret vand."
         ]
       ]
     },
     "Nov2026WeighPot": "same",
-    "Nov2026HarvestAmount": {
-      "web": "5b9670cff598",
-      "en": [
-        [
-          ", and see the year's total on the plant.",
-          "."
-        ]
-      ],
-      "da": [
-        [
-          ", og se årets samlede høst på planten.",
-          "."
-        ]
-      ]
-    },
+    "Nov2026HarvestAmount": "same",
     "Nov2026WaterChange": "same",
     "Nov2026ReadyBy": "same",
     "Nov2026PropagationFeed": "same",
@@ -388,8 +389,8 @@
     "Nov2026PestGuides": "same",
     "Nov2026Guides": {
       "web": "e641f2e4fb7f",
-      "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
-      "da": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra."
+      "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from. If you can edit the collection, the empty cuttings list links to the cutting guide and the pot form's self-watering section links to the wick-watering guide.",
+      "da": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra. Kan du redigere samlingen, finder du stiklingeguiden i den tomme stiklingeliste og guiden om vægevanding under selvvanding i potteformularen."
     },
     "Nov2026IdentifyOnPage": "same",
     "Nov2026StartRetry": {
@@ -449,7 +450,8 @@
     "Nov2026ExperimentPicture": "same",
     "Nov2026Moments": {
       "web": "d324cae19913",
-      "leave": "The app doesn't have this yet."
+      "en": "When you mark a cutting's first root or first leaf, its page shows how many days it took. The first time you pot it up as a new plant, you can open the plant from the confirmation.",
+      "da": "Når du registrerer den første rod eller det første blad på en stikling, kan du se hvor mange dage det tog. Første gang du potter stiklingen op som en ny plante, kan du åbne planten fra beskeden."
     },
     "Nov2026SemiHydro": "same",
     "Nov2026PotFit": "same",
@@ -464,7 +466,9 @@
     },
     "Nov2026PotTiles": {
       "web": "16aba4ac1257",
-      "leave": "Only about the web app."
+      "en": "Help explains how to delete a plant you added by mistake.",
+      "da": "Hjælp forklarer hvordan du sletter en plante du har tilføjet ved en fejl.",
+      "page": "help"
     },
     "Nov2026DictionaryWide": {
       "web": "b5249d0dafc7",
@@ -479,21 +483,7 @@
       "leave": "Only about the web app."
     },
     "Nov2026PotOutsideSize": "same",
-    "Nov2026ShelfPhotos": {
-      "web": "7d7606aa96cd",
-      "en": [
-        [
-          " The photo also shows on the history of each plant in it.",
-          ""
-        ]
-      ],
-      "da": [
-        [
-          " Billedet står også i historikken for hver plante på det.",
-          ""
-        ]
-      ]
-    },
+    "Nov2026ShelfPhotos": "same",
     "Nov2026Wick": "same",
     "Nov2026PotColours": "same",
     "Nov2026AddPhotos": {
@@ -525,8 +515,8 @@
     "Nov2026Orders": "same",
     "Nov2026Generation": {
       "web": "a3a7115910d4",
-      "en": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera.",
-      "da": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
+      "en": "When a plant or cutting has a known grandparent, you can see its generation under its name. For plants, you can also find it in the family tree, the plant table and the printed story.",
+      "da": "Når du har registreret både moderplanten og dens moderplante, står generationen under navnet på planten eller stiklingen. For planter kan du også se generationen i slægtstræet, i plantetabellen og i den udskrevne historie."
     },
     "Nov2026Tour": {
       "web": "3676665cc842",

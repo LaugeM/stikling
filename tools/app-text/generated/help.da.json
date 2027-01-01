@@ -437,7 +437,7 @@
               "id": "lost-track-watering",
               "question": "Jeg har ikke logget vanding i lang tid. Forvirrer det påmindelserne?",
               "answer": [
-                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
+                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken. På plantens side kan du se den seneste periode hvor du ikke loggede vanding. Hvis du kan redigere planten, kan du trykke på <b>Ret</b> og ændre datoerne."
               ]
             },
             {
@@ -608,7 +608,7 @@
               "question": "Hvordan logger jeg vanding og gødning?",
               "answer": [
                 "Åbn planten, og tryk på <b>Pleje</b> ved siden af <b>Note</b>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand.",
-                "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
+                "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. På plantens side kan du se hvor mange gange du har høstet i år. Vægt og antal styk tælles sammen hver for sig. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
               ],
               "related": [
                 "logged-care-wrong-fix",
@@ -865,6 +865,13 @@
               "question": "Hvor mange planter har jeg af hver slags?",
               "answer": [
                 "<b>Din samling</b> under Mere viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne."
+              ]
+            },
+            {
+              "id": "select-range",
+              "question": "Kan jeg vælge mange planter på en gang?",
+              "answer": [
+                "På siden <b>Stiklinger</b> kan du trykke på <b>Vælg</b> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <b>Vælg alle viste</b>. På siden <b>Planter</b> kan du gøre det samme hvis du kan redigere samlingen."
               ]
             },
             {
@@ -1243,6 +1250,13 @@
               "question": "Kan jeg tilføje gamle billeder fra før jeg begyndte at bruge appen?",
               "answer": [
                 "Ja. Tryk på <b>Tilføj et billede</b> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
+              ]
+            },
+            {
+              "id": "add-photos-from-google-photos",
+              "question": "Kan jeg tilføje billeder fra Google Fotos?",
+              "answer": [
+                "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <b>Tilføj et billede</b> og derefter <b>Vælg fra galleri</b>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <b>Føj til historikken</b> for at gemme billedet."
               ]
             },
             {
