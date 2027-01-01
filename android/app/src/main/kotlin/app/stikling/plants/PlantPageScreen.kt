@@ -970,7 +970,7 @@ private fun LazyListScope.profile(
         Card(Modifier.padding(top = 16.dp)) {
             Status(page, today, text, doing)
             About(page, today, text, names, links, wide, doing)
-            PlantSpeciesOrigin(row.plant, links.names?.open)
+            PlantSpeciesSection(row.plant, links.names?.open)
         }
     }
     item(key = "report") {

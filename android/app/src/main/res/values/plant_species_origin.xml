@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="plant_species_origin_heading">About the species</string>
     <string name="plant_species_origin_family">Plant family</string>
     <string name="plant_species_origin_areas">Grows wild in</string>
     <plurals name="plant_species_origin_more">

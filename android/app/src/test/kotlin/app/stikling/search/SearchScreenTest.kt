@@ -49,6 +49,7 @@ import app.stikling.account.Login
 import app.stikling.core.sync.CollectionRole
 import app.stikling.today.TodayUi
 import app.stikling.MainActivity
+import app.stikling.reachItem
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
@@ -409,8 +410,9 @@ class SearchScreenTest {
         // Punctuation is text here, not part of a URL or a route.
         val typed = "  qzævx & 17/%  "
         ui.onNode(hasSetTextAction()).performTextReplacement(typed)
-        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Søg i Hjælp"))
-        ui.onNodeWithText("Søg i Hjælp").performClick()
+        ui.reachItem("empty", 15_000)
+        await("Ingen resultater for '${typed.trim()}'.")
+        ui.onNodeWithText("Søg i Hjælp").performScrollTo().assertIsDisplayed().performClick()
         await(app.getString(R.string.guides_help_search_nothing, typed.trim()))
         ui.onNode(hasSetTextAction() and hasText(typed.trim())).assertExists()
         ui.onNodeWithText(app.getString(R.string.search_back)).performScrollTo().performClick()
