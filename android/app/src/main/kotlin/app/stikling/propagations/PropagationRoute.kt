@@ -62,7 +62,7 @@ import app.stikling.dictionary.DictionaryLink
 import app.stikling.dictionary.everydayLanguage
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
-import app.stikling.photos.AddPhoto
+import app.stikling.photos.subjectPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
@@ -347,7 +347,9 @@ internal fun PropagationRoute(
                         }
                         if (selected != null) {
                             if (split) VerticalDivider()
-                            profiles.SaveableStateProvider(checkNotNull(selected)) {
+                            val batchId = checkNotNull(selected)
+                            profiles.SaveableStateProvider(batchId) {
+                                val addPhoto = subjectPhotoButton(PhotoTarget(view.space, SubjectType.Propagation, batchId))
                                 Column(Modifier.weight(1.2f)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.weight(1f)) {
@@ -403,9 +405,7 @@ internal fun PropagationRoute(
                                                         pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
                                                     } },
                                                     onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
-                                                    addPhoto = {
-                                                        AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
-                                                    },
+                                                    addPhoto = { addPhoto(Modifier) },
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
