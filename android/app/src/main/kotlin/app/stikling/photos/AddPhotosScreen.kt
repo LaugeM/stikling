@@ -244,7 +244,7 @@ internal fun AddPhotosRoute(
 @Stable
 internal class PhotoChoices(
     unticked: Set<String> = emptySet(), selected: String? = null, note: String = "", day: Long? = null,
-    search: String = "", confirming: Boolean = false, seen: String? = null,
+    search: String = "", discardAsked: Set<String> = emptySet(), seen: String? = null,
     ofForms: Set<String> = emptySet(), measures: MeasureDraft = MeasureDraft(),
     submittedIds: List<String> = emptyList(), submittedTo: String? = null,
     submittedReceipt: String? = null, submittedMeasures: MeasureDraft? = null,
@@ -276,7 +276,8 @@ internal class PhotoChoices(
     var note by mutableStateOf(note)
     var day by mutableStateOf(day)
     var search by mutableStateOf(search)
-    var confirming by mutableStateOf(confirming)
+    // A replacement or newly received photo is not part of an older confirmation.
+    var discardAsked by mutableStateOf(discardAsked)
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
 
@@ -299,7 +300,7 @@ internal class PhotoChoices(
         measures = MeasureDraft()
         note = ""
         day = null
-        confirming = false
+        discardAsked = emptySet()
         submittedIds = emptyList()
         submittedTo = null
         submittedReceipt = null
@@ -310,13 +311,13 @@ internal class PhotoChoices(
 
     companion object {
         val Saver = listSaver<PhotoChoices, Any?>(
-            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen, ArrayList(it.ofForms),
+            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, ArrayList(it.discardAsked), it.seen, ArrayList(it.ofForms),
                 Json.encodeToString(it.measures), ArrayList(it.submittedIds), it.submittedTo, it.submittedReceipt,
                 it.submittedMeasures?.let { draft -> Json.encodeToString(draft) }, it.submittedNote, it.submittedDay) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 PhotoChoices((it[0] as List<String>).toSet(), it[1] as String?, it[2] as String, it[3] as Long?,
-                    it[4] as String, it[5] as Boolean, it[6] as String?, (it[7] as List<String>).toSet(),
+                    it[4] as String, (it[5] as? List<String>).orEmpty().toSet(), it[6] as String?, (it[7] as List<String>).toSet(),
                     (it.getOrNull(8) as? String)?.let { saved -> Json.decodeFromString<MeasureDraft>(saved) } ?: MeasureDraft(),
                     (it.getOrNull(9) as? List<String>).orEmpty(), it.getOrNull(10) as? String, it.getOrNull(11) as? String,
                     (it.getOrNull(12) as? String)?.let { draft -> Json.decodeFromString<MeasureDraft>(draft) },
@@ -649,12 +650,13 @@ private fun LazyListScope.photos(
     val (wishForms, others) = rest.partition { it.draftType == SubjectType.Wish }
     val (shelfForms,plantForms) = others.partition { it.draftType == SubjectType.Place }
     val ids = ticked.mapTo(HashSet()) { it.id }
+    val discardIds = app.stikling.core.photos.confirmedInboxDiscard(choices.discardAsked, ids)
     fun tiles(photos: List<IndexedValue<WaitingPhoto>>) = items(photos.chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
             for ((index, photo) in row) {
                 PhotoTile(photo, index + 1, photo.id in ids, busy, now, zone, Modifier.weight(1f)) { tick ->
                     choices.tick(photo, tick)
-                    choices.confirming = false
+                    choices.discardAsked = emptySet()
                 }
             }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -698,17 +700,19 @@ private fun LazyListScope.photos(
                 Outline(stringResource(R.string.photos_choose_more), !busy, onChoose)
                 Outline(stringResource(R.string.photos_take), !busy, onTake)
             }
-            if (!choices.confirming) TextButton(
-                { choices.confirming = true }, Modifier.heightIn(min = 48.dp), enabled = !busy && ticked.isNotEmpty(),
+            if (discardIds.isEmpty()) TextButton(
+                { choices.discardAsked = ids.toSet() }, Modifier.heightIn(min = 48.dp), enabled = !busy && ticked.isNotEmpty(),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.photos_discard)) }
         }
     }
-    if (choices.confirming && ticked.isNotEmpty()) item {
-        DiscardCard(ticked, busy, onCancel = { choices.confirming = false }) {
-            onDiscard(ticked.map { it.id })
-            choices.confirming = false
+    if (discardIds.isNotEmpty()) item {
+        DiscardCard(ticked, busy, onCancel = { choices.discardAsked = emptySet() }) {
+            // Never use the current inbox to expand the selection the user approved.
+            if (choices.discardAsked != discardIds) return@DiscardCard
+            choices.discardAsked = emptySet()
+            onDiscard(discardIds.toList())
             choices.tickAsAtFirst()
         }
     }
