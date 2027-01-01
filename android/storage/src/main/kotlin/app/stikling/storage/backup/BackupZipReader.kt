@@ -7,9 +7,12 @@ import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.backup.MergeCounts
 import app.stikling.core.backup.RestoreResult
+import app.stikling.core.backup.space
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isDeletedToAll
+import app.stikling.core.storage.select
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.PhotoRules
@@ -105,14 +108,37 @@ object BackupZipReader {
         return first
     }
 
-    /** Check the finished safety copy against the same record, size and CRC rules as a restore. */
-    suspend fun verify(parts: List<File>, zone: TimeZone) {
+    /** A safety copy must restore every stored key and all live media. An incoming backup
+     * can legitimately contain just thumbnails or omit attachments. */
+    suspend fun verify(
+        parts: List<File>, store: RecordStore, collection: RecordSpace, person: RecordSpace, zone: TimeZone,
+    ) {
         val file = read(parts, zone)
+        for (list in BackupLists.all) {
+            // Export writes in store order. The reader folds case, so a second spelling
+            // of id or deletedAt can change the identity or hide a live record.
+            val stored = store.select(list.space(collection, person), list.kind.name) {
+                it.key.id to it.data.isDeletedToAll()
+            }
+            if (file.records(list).map { it.mediaId to it.isDeleted } != stored) throw IncompleteBackup()
+        }
         val photos = liveNewest(file, BackupLists.photos, zone)
         val files = liveNewest(file, BackupLists.files, zone)
+        val entries = mutableSetOf<String>()
         for (part in parts) {
             currentCoroutineContext().ensureActive()
-            open(part).use { checkSizes(it, photos, files) }
+            open(part).use { archive ->
+                checkSizes(archive, photos, files)
+                archive.entries().asSequence().filter { !it.isDirectory && it.size > 0 }.mapTo(entries) { it.name }
+            }
+        }
+        for (id in photos) {
+            for (thumbnail in listOf(false, true)) {
+                if (photoFormats.none { photoEntry(id, thumbnail, it) in entries }) throw IncompleteBackup()
+            }
+        }
+        for (id in files) {
+            if (fileFormats.none { fileEntry(id, it) in entries }) throw IncompleteBackup()
         }
     }
 
@@ -153,11 +179,15 @@ object BackupZipReader {
                 media.flushRestore(collection)
                 // Cancellation after a successful SQLite commit must never roll back just the media.
                 val caller = currentCoroutineContext()
-                caller.ensureActive()
-                withContext(NonCancellable) {
-                    plan.commit(store, batch) {
-                        caller.ensureActive()
-                        checkActive()
+                // An edit may already have read the old record. Let it finish, then
+                // check the snapshot inside the transaction before replacing anything.
+                store.withPullLock {
+                    caller.ensureActive()
+                    withContext(NonCancellable) {
+                        plan.commit(store, batch) {
+                            caller.ensureActive()
+                            checkActive()
+                        }
                     }
                 }
                 ZipRestoreResult(plan.result.counts, photos.size, files)

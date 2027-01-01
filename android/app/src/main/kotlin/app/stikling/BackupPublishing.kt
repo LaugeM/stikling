@@ -1,5 +1,6 @@
 package app.stikling
 
+import app.stikling.storage.backup.BackupZipReader
 import java.io.EOFException
 import java.io.IOException
 import java.io.File
@@ -128,6 +129,17 @@ internal suspend fun <D : Any> publishBackupParts(
     } catch (failure: Throwable) {
         for (document in created) discard(documents, document)
         throw failure
+    }
+    // A provider can give even a single ZIP a name that means other parts are missing.
+    // Keep an otherwise sound copy if we cannot establish that it can be picked again.
+    if (checked && parts.all { it.extension == "zip" }) {
+        try {
+            BackupZipReader.checkPartNames(created.map { documents.name(it)?.value ?: return false })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
     }
     return checked
 }

@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Looper
 import app.stikling.core.storage.MainSpaces
@@ -11,6 +12,7 @@ import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.File
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -91,12 +93,49 @@ class BeforeRestoreWorkflowTest {
         assertEquals("In between", nickname())
     }
 
-    @Test fun anUnreadableLocalDateStopsBeforePublicationOrSkip() {
+    @Test fun aBadLocalDateNeedsAnExplicitSkipBeforeAMergeThatCanReadTheInput() {
         val model = review("bad")
         model.await<BackupState.Confirm>().confirmed.complete(Unit)
-        assertEquals(R.string.backup_unreadable, model.await<BackupState.Idle>().outcome?.message)
+        val choice = model.await<BackupState.SafetyChoice>()
+        assertEquals("First", nickname())
+        choice.retry.complete(false)
+        assertEquals(R.string.backup_restored, model.await<BackupState.Idle>().outcome?.message)
+        assertEquals("Second", nickname())
+        assertNull(app.backupDays.read(MainSpaces.collection))
+    }
+
+    @Test fun aNameTheRestorePickerRejectsRequiresAnotherDecisionBeforeMerging() {
+        val model = start()
+        model.picked(Uri.fromFile(folder.newFile("collection-part-1-of-2.zip")))
+        val choice = model.await<BackupState.SafetyChoice>()
+        assertNull(app.backupDays.read(MainSpaces.collection))
+        assertEquals("First", nickname())
+        choice.retry.complete(true)
+        model.await<BackupState.Destination>()
+        model.picked(Uri.fromFile(folder.newFile("collection.zip")))
+        assertEquals(R.string.backup_restored, model.await<BackupState.Idle>().outcome?.message)
+        assertNotNull(app.backupDays.read(MainSpaces.collection))
+    }
+
+    @Test fun anUnavailableSavedFolderOffersTheChoiceBeforeOpeningAnotherPicker() {
+        val model = review()
+        model.choices.options.value = model.choices.options.value.copy(folder = Uri.parse("content://missing/tree/old"))
+        model.await<BackupState.Confirm>().confirmed.complete(Unit)
+        model.await<BackupState.SafetyChoice>().retry.complete(true)
+        model.await<BackupState.Destination>()
+        model.picked(null)
+        model.await<BackupState.Idle>()
         assertEquals("First", nickname())
         assertNull(app.backupDays.read(MainSpaces.collection))
+    }
+
+    @Test fun thePlanDescribesOnlyTheSafetyCopySinceADeletedItemCanReturnEvenWhenOlder() {
+        fun plan(language: String): String {
+            val configuration = Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            return app.createConfigurationContext(configuration).getString(R.string.backup_plan)
+        }
+        assertEquals("Before restoring, save a full backup that contains what’s here now.", plan("en"))
+        assertEquals("Først gemmes en fuld sikkerhedskopi som indeholder det der er her nu.", plan("da"))
     }
 
     @Test fun aCacheWriteFailureOffersRetryAndKeepsTheReviewedZip() {

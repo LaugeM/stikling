@@ -274,6 +274,15 @@ class BackupPublishingTest {
         publishBackupParts(docs, null, listOf(part)) {}
     }
 
+    @Test fun aProviderCanGiveAWholeZipTheNameOfAnIncompleteBackup() = withExport { file ->
+        val part = File(file.parentFile, "collection.zip").apply { writeText("whole") }
+        val docs = Documents().apply {
+            renameAnswer = { name -> if (name.endsWith(".zip")) "collection-part-1-of-2.zip" else name }
+        }
+        assertFalse(publishBackupParts(docs, null, listOf(part)) {})
+        assertArrayEquals(part.readBytes(), docs.files["collection-part-1-of-2.zip"])
+    }
+
     @Test fun aProviderThatAnswersTheFinalRenameWithAnotherNameSucceeds() = withExport { file ->
         val docs = Documents().apply { renameAnswer = { name -> name.replace(".csv", " (1).csv") } }
         assertTrue(publishBackupParts(docs, null, listOf(file)) {})
