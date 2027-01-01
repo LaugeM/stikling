@@ -8,6 +8,7 @@ import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.Place
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.isDanish
 import app.stikling.core.pots.LibraryColour
 import app.stikling.core.pots.LibraryGroup
 import app.stikling.core.pots.LibraryMaterial
@@ -80,7 +81,7 @@ object PhotoFolders {
             .mapNotNull { it.subject(zone) { row -> propagationFolderName(row, language) } })
         addFolders(folders, SubjectType.Pot.name, "Pots", file.records("pots")
             .filter { !it.deleted() }
-            .mapNotNull { it.subject(zone) { record -> record.familyName() } })
+            .mapNotNull { it.subject(zone) { record -> record.familyName(language) } })
         addFolders(folders, SubjectType.Place.name, "Shelf photos", placeSubjects)
 
         val result = mutableListOf<Pair<String, String>>()
@@ -166,39 +167,53 @@ object PhotoFolders {
     }
 
     /** The name shared by every size of the same pot: the name, or one made from colour, material and kind. */
-    private fun JsonObject.familyName(): String {
+    private fun JsonObject.familyName(language: String): String {
         val name = text("name")
-        return if (name == null || name.all(DotNetText::isWhiteSpace)) generatedPotName() else DotNetText.trim(name)
+        return if (name == null || name.all(DotNetText::isWhiteSpace)) generatedPotName(isDanish(language))
+        else DotNetText.trim(name)
     }
 
-    /** The English words the web's Supplies resources put together for a pot without a name. */
-    private fun JsonObject.generatedPotName(): String {
+    /** The words the web's Supplies resources put together for a pot without a name. */
+    private fun JsonObject.generatedPotName(danish: Boolean): String {
         val colour = text("colour")?.let { DotNetEnum.parse(it, LibraryColour.entries, ignoreCase = true) }
         val material = text("material")?.let { DotNetEnum.parse(it, LibraryMaterial.entries, ignoreCase = true) }
             ?: LibraryMaterial.Plastic
         val group = text("group")?.let { DotNetEnum.parse(it, LibraryGroup.entries, ignoreCase = true) }
             ?: LibraryGroup.Inner
-        val colourWord = colour?.name
+        val colourWord = colour?.let { if (danish) danishColour(it) else it.name }
         val materialWord = when (material) {
-            LibraryMaterial.Plastic -> "plastic"
-            LibraryMaterial.Ceramic -> "ceramic"
-            LibraryMaterial.Terracotta -> "terracotta"
-            LibraryMaterial.Glass -> "glass"
+            LibraryMaterial.Plastic -> if (danish) "plastik" else "plastic"
+            LibraryMaterial.Ceramic -> if (danish) "keramik" else "ceramic"
+            LibraryMaterial.Terracotta -> if (danish) "terrakotta" else "terracotta"
+            LibraryMaterial.Glass -> if (danish) "glas" else "glass"
             LibraryMaterial.Metal -> "metal"
             LibraryMaterial.Other -> null
         }
         val kindWord = when (group) {
-            LibraryGroup.Inner -> "nursery pot"
-            LibraryGroup.Outer -> "outer pot"
-            LibraryGroup.Standalone -> "pot"
+            LibraryGroup.Inner -> if (danish) "inderpotte" else "nursery pot"
+            LibraryGroup.Outer -> if (danish) "yderpotte" else "outer pot"
+            LibraryGroup.Standalone -> if (danish) "potte" else "pot"
         }
+        // Danish puts the material after the kind, as in "Hvid yderpotte i keramik"
         val name = when {
-            colourWord != null && materialWord != null -> "$colourWord $materialWord $kindWord"
-            colourWord != null -> "$colourWord $kindWord"
-            materialWord != null -> "$materialWord $kindWord"
-            else -> kindWord
+            materialWord == null -> listOfNotNull(colourWord, kindWord).joinToString(" ")
+            danish -> listOfNotNull(colourWord, kindWord, "i", materialWord).joinToString(" ")
+            else -> listOfNotNull(colourWord, materialWord, kindWord).joinToString(" ")
         }
         return name.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    private fun danishColour(colour: LibraryColour): String = when (colour) {
+        LibraryColour.White -> "Hvid"
+        LibraryColour.Black -> "Sort"
+        LibraryColour.Grey -> "Grå"
+        LibraryColour.Clear -> "Klar"
+        LibraryColour.Beige -> "Beige"
+        LibraryColour.Brown -> "Brun"
+        LibraryColour.Green -> "Grøn"
+        LibraryColour.Blue -> "Blå"
+        LibraryColour.Pink -> "Lyserød"
+        LibraryColour.Patterned -> "Mønstret"
     }
 
     /** In the collection as a plant of its own: not gone, not potted in with another, not living elsewhere. */

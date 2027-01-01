@@ -194,5 +194,7 @@ The same-angle camera is covered by `ghost-choices.json`: filter the input by su
 | `import-rows.json` | Read CSV sheets, the suggested columns, dates and prices, and the rows shown before an import. Import the same file twice and check that nothing is added again. |
 | `shelf-photo-pages.json` | Read the shelf photos by place, the marks shown on each and the ranked plants to pick from, in English and Danish. |
 | `shelf-photo-subject-media.json` | Read what a plant or propagation grows in from its latest record before it is offered or marked on a shelf photo. |
+| `csv-export.json` | Save the plants and the propagations with `CsvExport`, in English and Danish, with the day added read at `offsetMinutes` from UTC. Filter out deleted records and sort the own fields by name first, as the web page does. Compare the whole text of both files after the byte order mark. |
+| `photo-folders.json` | Plan the ZIP of photos with `PhotoFolders.Plan`, in English and Danish, with and without gone plants and reference photos. Compare the photo ids and paths in order. |
 
 The Today files use a single settings record and arrays of records for each populated store. Treat unlisted stores as empty. Each day is calculated from the same collection, with no actions taken between days.

@@ -68,9 +68,9 @@ internal fun Instant.day(zone: TimeZone) = maxOf(MIN_DAY, toLocalDateTime(zone).
 
 internal fun Subject.displayName(language: String, list: Boolean = false): String {
     nickname?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
-    val g = genus?.trim()?.lowercase()?.replaceFirstChar { it.uppercaseChar() }?.ifEmpty { null }
-    val s = species?.trim()?.lowercase()?.takeUnless {
-        it.isEmpty() || nameQualifier == NameQualifier.Sp || nameQualifier == NameQualifier.Unknown
+    val g = DotNetText.genus(genus)
+    val s = DotNetText.species(species)?.takeUnless {
+        nameQualifier == NameQualifier.Sp || nameQualifier == NameQualifier.Unknown
     }
     val qualifier = when {
         nameQualifier == NameQualifier.Cf && s != null -> "cf."
