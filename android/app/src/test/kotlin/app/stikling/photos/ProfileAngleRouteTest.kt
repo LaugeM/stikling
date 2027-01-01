@@ -152,6 +152,7 @@ class ProfileAngleRouteTest {
         val same = label(R.string.profile_angle_title)
         waitFor(same)
         ui.onNodeWithText(same).performClick()
+        ui.mainClock.autoAdvance = false
     }
     private fun rows(kind: String) = runBlocking { app.records.open().list(space, kind) }
 
