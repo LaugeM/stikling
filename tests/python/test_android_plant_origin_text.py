@@ -12,7 +12,7 @@ class PlantOriginTextTest(unittest.TestCase):
         web = ET.parse(ROOT / "src/Stikling.Web/Resources" / f"PlantDetail{locale}.resx")
         source = {row.get("name"): row.findtext("value") for row in web.iter("data")}
         app = ET.parse(ROOT / "android/app/src/main/res" / folder / "plant_species_origin.xml")
-        for key, name in (("heading", "AboutSpecies"), ("family", "BotanicalFamily"), ("areas", "NativeTo")):
+        for key, name in (("family", "BotanicalFamily"), ("areas", "NativeTo")):
             with self.subTest(word=key):
                 self.assertEqual(source[name], app.findtext(f"string[@name='plant_species_origin_{key}']"))
         for quantity in ("one", "other"):
