@@ -52,6 +52,7 @@ class CareSheetOwnKindScreenTest {
         )
         app.records.open().saveLocal(if (!withKind) records else records + record("ownCareKinds",
             """{"id":"${id(7)}","name":"Mist","countsAs":"Watered","onHistory":false,"futureField":42}""", space))
+        app.collectionView.value = app.collectionView.value.copy(revision = app.collectionView.value.revision + 1)
     }
     private fun rows(kind: String, space: RecordSpace = MainSpaces.collection) =
         runBlocking { app.records.open().list(space, kind) }
