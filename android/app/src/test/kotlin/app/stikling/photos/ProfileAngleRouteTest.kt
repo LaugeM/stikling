@@ -352,6 +352,30 @@ class ProfileAngleRouteTest {
         assertTrue(rows("measurements").isEmpty())
     }
 
+    @Test fun aSecondPhotoOfTheSamePlantOpensAnEmptyFormAndIsSavedToo() {
+        seed(SubjectType.Plant)
+        open("plant", granted = true)
+        val before = rows("photos").size
+        val shutter = label(R.string.round_camera_shutter)
+        val add = app.resources.getQuantityString(R.plurals.photos_add, 1, 1)
+        for ((n, note) in listOf("First shot", "Second shot").withIndex()) {
+            aim()
+            waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
+            waitFor(add)
+            // The saved note is in the diary behind the form, so look only in the fields
+            ui.onNode(hasSetTextAction() and hasText("First shot")).assertDoesNotExist()
+            ui.onNodeWithText(label(R.string.photos_note)).performTextInput(note)
+            ui.onNodeWithText(add).performClick()
+            waitUntilReady { rows("photos").size == before + n + 1 && ui.onAllNodesWithText(add).fetchSemanticsNodes().isEmpty() }
+        }
+        assertEquals(2, captures.size)
+        assertTrue(app.photos.state.value.waiting.orEmpty().isEmpty())
+        val notes = rows("timeline").map { it.data.getValue("text").jsonPrimitive.content }
+        assertEquals(setOf("First shot", "Second shot"), notes.toSet())
+        assertEquals(2, notes.size)
+    }
+
     @Test fun partialGalleryRetakeStillShowsTheSkippedFileAfterTheOriginalIsDropped() {
         seed(SubjectType.Plant)
         open("plant", granted = true)
