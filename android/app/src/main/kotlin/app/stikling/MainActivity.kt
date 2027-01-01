@@ -391,6 +391,7 @@ class MainActivity : StiklingActivity() {
                         },
                         forgetPlants = { plants.removeState(view.space.id) },
                         loadTourExample = app::openColeusExample,
+                        removeTourExample = app::removeColeusExample,
                         onStartRound = { beforeCover(); round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         todayButtons = rememberTodayButtons(app, active, photoLaunchers) { today.refresh(active) },
@@ -566,6 +567,7 @@ internal fun StiklingApp(
     takeApproval: (String) -> List<String>? = { null },
     waitingPhotos: Int = 0,
     loadTourExample: (suspend (ActiveRecords) -> OpenedTour)? = null,
+    removeTourExample: (suspend (ActiveRecords) -> Unit)? = null,
     collectionPending: Boolean = sync.active == null && !sync.localLoaded,
     notificationSettings: @Composable () -> Unit = {},
 ) {
@@ -594,6 +596,7 @@ internal fun StiklingApp(
         lastPropagationOwner = propagationOwner
     }
     val tour = rememberTour(sync.active, sync.localLoaded, loadTourExample)
+    val removeExample = rememberExampleRemoval(sync.active, removeTourExample) { tour.show(null) }
     val tabMore = rememberMoreStack()
     // Opening a page from the magnifier covers its results, not the tab and forms underneath it.
     // These are UI stacks only; closing search or changing person/collection drops the whole visit.
@@ -845,7 +848,8 @@ internal fun StiklingApp(
         },
         bottomBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                tour.stop?.let { TourCard(it, tour.route, tour.imagesPending, ::visitTour, ::tourLink) }
+                tour.stop?.let { TourCard(it, tour.route, tour.imagesPending, ::visitTour, ::tourLink,
+                    removeExample.takeIf { (todayState as? TodayUi.Ready)?.hasExample == true }) }
                 BottomNavigation(current) { selectTab(it) }
             }
         },
@@ -1003,7 +1007,7 @@ internal fun StiklingApp(
                                     PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
-                                            onFirstLink = firstLink, tourStart = { StartTour(tour, startTour) },
+                                            onFirstLink = firstLink, removeExample = removeExample, tourStart = { StartTour(tour, startTour) },
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
@@ -1012,7 +1016,7 @@ internal fun StiklingApp(
                                             onAddPhotos = sortPhotos, waitingPhotos = waitingPhotos)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
-                                    onFirstLink = firstLink, tourStart = { StartTour(tour, startTour) },
+                                    onFirstLink = firstLink, removeExample = removeExample, tourStart = { StartTour(tour, startTour) },
                                     canEdit = canEdit, onBackup = {
                                     openMore(MoreDestination.Settings)
                                     openMore(MoreDestination.Backup)

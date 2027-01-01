@@ -1,7 +1,11 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.isLiveForLinks
+import app.stikling.core.tour.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.Me
@@ -21,6 +25,10 @@ import app.stikling.core.sync.SyncRecord
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.SyncState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -77,6 +85,37 @@ class SyncEngineMediaTest {
     private fun deletion(kind: String, n: Int): SyncRecord {
         val at = "2026-11-02T12:00:00Z"
         return SyncRecord(kind, record(kind, n, deletedAt = at, updatedAt = at).json)
+    }
+
+    @Test
+    fun syncAndReloadFinishWhenRemovalHoldsBothLocks() = runTest {
+        val words = ExampleWords("Demo", "Baby", "First", "Tip", "sample", "Jar", "m", "y", "c", "m1", "y1", "d", "f", "r")
+        val tour = ExampleTour(records, media, home)
+        suspend fun load() = tour.start(start, TimeZone.UTC, ME, words, { BundledShot(bytes, bytes, 1, 1) }, {}) {}
+        synced()
+        load()
+        val resume = CompletableDeferred<Unit>()
+        val paused = object : RecordStore by records {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (kind == "timeline") resume.await()
+                return records.list(space, kind)
+            }
+        }
+        incoming = listOf(SyncRecord("plants", record("plants", 99).json))
+        withTimeout(10_000) {
+            // Run each up to its first suspension so both callers queue behind removal.
+            val removal = async(start = CoroutineStart.UNDISPATCHED) {
+                ExampleTour(paused, media, home).remove(start, TimeZone.UTC, {}) {}
+            }
+            val sync = async(start = CoroutineStart.UNDISPATCHED) { engine().syncAll() }
+            val reload = async(start = CoroutineStart.UNDISPATCHED) { load() }
+            resume.complete(Unit)
+            removal.await()
+            assertEquals(TourRoute.Full, reload.await())
+            assertTrue(COLLECTION in sync.await().collections)
+        }
+        assertTrue(records.list(home, "plants").any { it.key.id == id(99) })
+        assertEquals(5, records.list(home, "photos").count { it.isLiveForLinks() })
     }
 
     @Test

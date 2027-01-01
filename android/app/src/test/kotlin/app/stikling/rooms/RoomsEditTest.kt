@@ -4,6 +4,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import app.stikling.ActiveRecords
@@ -141,6 +144,9 @@ class RoomsEditTest {
 
     private fun field(label: String) = app.onNode(hasSetTextAction() and hasText(label))
 
+    /** The readings load late and move what is below them, so a tap at a place on the screen can miss. */
+    private fun SemanticsNodeInteraction.press() = performSemanticsAction(SemanticsActions.OnClick)
+
     private fun openPage(name: String) {
         waitFor(name)
         app.onNodeWithText(name).performClick()
@@ -156,7 +162,7 @@ class RoomsEditTest {
 
     private fun openAbout(title: String = "About the room") {
         waitFor(title)
-        app.onNodeWithText(title).performScrollTo().performClick()
+        app.onNodeWithText(title).performScrollTo().press()
     }
 
     private fun openLightCheck(roomName: String) {
@@ -164,7 +170,7 @@ class RoomsEditTest {
         openAbout()
         // The readings load asynchronously and move the button when their section appears.
         waitFor(app.activity.getString(R.string.room_readings_readings_hint, roomName))
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Do the light check").performScrollTo().press()
         waitFor("Over 4 hours")
     }
 
@@ -420,7 +426,7 @@ class RoomsEditTest {
         waitFor("North window")
         // The pull has finished, but its notification has not reached the open page.
         runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","windows":["West","Skylight"] """))) }
-        app.onNodeWithText("East").performScrollTo().performClick()
+        app.onNodeWithText("East").performScrollTo().press()
         waitFor("East and west windows")
         assertEquals("""["East","West","Skylight"]""", named("Office")["windows"].toString())
     }
@@ -431,30 +437,30 @@ class RoomsEditTest {
         openPage("Balcony")
         openAbout()
 
-        app.onNodeWithText("Add a note").performScrollTo().performClick()
+        app.onNodeWithText("Add a note").performScrollTo().press()
         field("Note about Balcony").performTextInput(" Windy ")
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
         waitFor("Windy")
         app.waitUntil(5_000) { named("Balcony").text("notes") == "Windy" }
 
-        app.onNodeWithText("South").performScrollTo().performClick()
+        app.onNodeWithText("South").performScrollTo().press()
         waitFor("South window")
-        app.onNodeWithText("West").performScrollTo().performClick()
+        app.onNodeWithText("West").performScrollTo().press()
         waitFor("South and west windows")
         assertEquals("""["South","West"]""", named("Balcony")["windows"].toString())
 
-        app.onNodeWithText("Outdoors").performScrollTo().performClick()
+        app.onNodeWithText("Outdoors").performScrollTo().press()
         waitFor("Frost free")
-        app.onNodeWithText("Frost free").performScrollTo().performClick()
+        app.onNodeWithText("Frost free").performScrollTo().press()
         app.waitUntil(5_000) { named("Balcony").text("frostFree") == "true" }
         assertEquals("true", named("Balcony").text("outdoors"))
 
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Do the light check").performScrollTo().press()
         app.onNodeWithText("Over 4 hours").performClick()
-        app.onNodeWithText("At the window").performScrollTo().performClick()
-        app.onNodeWithText("Some").performScrollTo().performClick()
+        app.onNodeWithText("At the window").performScrollTo().press()
+        app.onNodeWithText("Some").performScrollTo().press()
         app.onNodeWithText("Light check: looks like bright indirect light.").performScrollTo().assertExists()
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
         app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
         assertEquals("OverFour", named("Balcony").text("sunHours"))
         assertEquals("AtWindow", named("Balcony").text("fromWindow"))
@@ -531,7 +537,7 @@ class RoomsEditTest {
         show(room(1, "Balcony"))
         openLightCheck("Balcony")
         waitFor("Some")
-        app.onNodeWithText("Some").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().press()
         backAsksAndKeepsThenLeaves("Some")
     }
 
@@ -558,11 +564,11 @@ class RoomsEditTest {
         app.reachItem("about", 10_000)
         openAbout("Om rummet")
         app.reachItem("about-content", 10_000)
-        app.onNodeWithText("Lav lystjekket").performScrollTo().performClick()
+        app.onNodeWithText("Lav lystjekket").performScrollTo().press()
         waitFor("Under 3 fod")
         app.onNodeWithText("1 til 2 m").assertDoesNotExist()
-        app.onNodeWithText("3 til 6 fod").performScrollTo().performClick()
-        app.onNodeWithText("Gem").performScrollTo().performClick()
+        app.onNodeWithText("3 til 6 fod").performScrollTo().press()
+        app.onNodeWithText("Gem").performScrollTo().press()
         waitForGone("Under 3 fod")
         assertEquals("OneToTwoMetres", named("Altan").text("fromWindow"))
         assertEquals("stays", named("Altan").text("future"))
@@ -580,13 +586,13 @@ class RoomsEditTest {
         show(office, hall, feet = merged)
         openLightCheck("Office")
         val picks = listOf("Over 4 hours", if (merged) "3 to 6 ft" else "1 to 2 m", "Nothing")
-        for (pick in picks) app.onNodeWithText(pick).performScrollTo().performClick()
+        for (pick in picks) app.onNodeWithText(pick).performScrollTo().press()
         val tombstone = if (merged) room(1, "Office", ""","deletedAt":"2026-12-10T07:30:00Z","mergedIntoId":"${id(2)}" """)
             else record("places", """{"id":"${id(1)}","deletedAt":"2026-12-10T07:30:00Z"}""")
         if (merged) {
             // No revision yet: the Save button is still enabled. Only the read under the write lock can refuse.
             runBlocking { memory.saveLocal(listOf(tombstone)) }
-            app.onNodeWithText("Save").performScrollTo().performClick()
+            app.onNodeWithText("Save").performScrollTo().press()
         } else sync(tombstone)
 
         val gone = "That room or spot is gone. Pick another one."
@@ -603,7 +609,7 @@ class RoomsEditTest {
             // When the exact same id comes back the person, not the refresh, chooses whether to save.
             sync(office)
             waitForGone(gone)
-            app.onNodeWithText("Save").assertIsEnabled().performScrollTo().performClick()
+            app.onNodeWithText("Save").assertIsEnabled().performScrollTo().press()
             waitForGone(intro)
             val actual = named("Office")
             assertEquals(listOf("OverFour", "OneToTwoMetres", "Nothing"),
@@ -622,34 +628,34 @@ class RoomsEditTest {
     private fun roomClearAfterPull(reselect: Boolean) {
         show(room(1, "Office", if (reselect) ""","sunHours":"None" """ else ""))
         openLightCheck("Office")
-        app.onNodeWithText("Over 4 hours").performScrollTo().performClick()
+        app.onNodeWithText("Over 4 hours").performScrollTo().press()
         sync(room(1, "Office", ""","sunHours":"UnderTwo","notes":"Windy","inTheWay":"FutureShade" """))
         waitFor("Windy")
-        app.onNodeWithText("Clear the answers").performScrollTo().performClick()
+        app.onNodeWithText("Clear the answers").performScrollTo().press()
         // The window distance arrives after Clear and before the locked write; nobody cleared it.
         val current = room(1, "Office", ""","sunHours":"UnderTwo","fromWindow":"AtWindow","notes":"Windy","inTheWay":"FutureShade" """)
         runBlocking { memory.saveLocal(listOf(current)) }
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
         waitFor("There is a newer version")
         assertEquals(current.data, named("Office"))
         assertEquals(0, store.saves.get())
         if (reselect) {
-            app.onNodeWithText("None").performScrollTo().performClick()
-            app.onNodeWithText("Save").performScrollTo().performClick()
+            app.onNodeWithText("None").performScrollTo().press()
+            app.onNodeWithText("Save").performScrollTo().press()
             // The refreshed version card must now describe the chip, not the earlier empty answer.
             app.waitUntil(5_000) {
                 app.onAllNodes(hasText("What you typed") and hasText("None")).fetchSemanticsNodes().isNotEmpty()
             }
             assertEquals(current.data, named("Office"))
-            app.onNodeWithText("The newer one").performScrollTo().performClick()
-            app.onNode(hasText("None") and !hasText("What you typed") and hasClickAction()).performScrollTo().performClick()
+            app.onNodeWithText("The newer one").performScrollTo().press()
+            app.onNode(hasText("None") and !hasText("What you typed") and hasClickAction()).performScrollTo().press()
             waitForGone("There is a newer version")
-            app.onNodeWithText("Save").performScrollTo().performClick()
+            app.onNodeWithText("Save").performScrollTo().press()
             waitFor("There is a newer version")
             assertEquals(current.data, named("Office"))
         }
-        app.onNodeWithText("What you typed").performScrollTo().performClick()
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("What you typed").performScrollTo().press()
+        app.onNodeWithText("Save").performScrollTo().press()
         waitForGone("There is a newer version")
         val kept = named("Office")
         assertEquals(if (reselect) JsonPrimitive("None") else JsonNull, kept["sunHours"])
@@ -664,8 +670,8 @@ class RoomsEditTest {
         sync(room(1, "Office", ""","sunHours":"OverFour","notes":"Windy" """))
         waitFor("Windy")
         app.onNodeWithText("Over 4 hours").assertIsSelected()
-        app.onNodeWithText("None").performScrollTo().performClick()
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("None").performScrollTo().press()
+        app.onNodeWithText("Save").performScrollTo().press()
         app.waitUntil(5_000) { named("Office").text("sunHours") == "None" }
         assertEquals("Windy", named("Office").text("notes"))
         assertEquals(1, store.saves.get())
@@ -676,11 +682,11 @@ class RoomsEditTest {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
         openLightCheck("Balcony")
         waitFor("Some")
-        app.onNodeWithText("Some").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().press()
         // The new note is on the page behind the sheet when the change has arrived
         sync(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow","notes":"Windy""""))
         waitFor("Windy")
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
         app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
         assertEquals("OverFour", named("Balcony").text("sunHours"))
         assertEquals("AtWindow", named("Balcony").text("fromWindow"))
@@ -718,9 +724,9 @@ class RoomsEditTest {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
         openLightCheck("Balcony")
         waitFor("Some")
-        app.onNodeWithText("Some").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().press()
         runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
         app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
         assertEquals(listOf("OverFour", "AtWindow"), listOf("sunHours", "fromWindow").map { named("Balcony").text(it) })
     }
@@ -738,17 +744,17 @@ class RoomsEditTest {
         show(room(1, "Office", ""","notes":"Draught""""))
         openPage("Office")
         openAbout()
-        app.onNodeWithText("Edit").performScrollTo().performClick()
+        app.onNodeWithText("Edit").performScrollTo().press()
         field("Note about Office").performTextReplacement("Draught by the door")
         // The page hasn't read it yet
         runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","notes":"Warm""""))) }
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
 
         waitFor("There is a newer version")
         assertEquals("Warm", named("Office").text("notes"))
         app.onNodeWithText("Warm").performScrollTo().assertExists()
-        app.onNode(hasText("Draught by the door") and !hasSetTextAction()).performScrollTo().performClick()
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNode(hasText("Draught by the door") and !hasSetTextAction()).performScrollTo().press()
+        app.onNodeWithText("Save").performScrollTo().press()
         app.waitUntil(5_000) { named("Office").text("notes") == "Draught by the door" }
         assertEquals("stays", named("Office").text("future"))
     }
@@ -758,14 +764,14 @@ class RoomsEditTest {
         show(room(1, "Office", ""","notes":"Draught""""))
         openPage("Office")
         openAbout()
-        app.onNodeWithText("Edit").performScrollTo().performClick()
+        app.onNodeWithText("Edit").performScrollTo().press()
         field("Note about Office").performTextReplacement("Draught by the door")
         runBlocking { memory.saveLocal(listOf(room(1, "Office", ""","notes":"Draught","deletedAt":"2026-12-20T10:00:00Z""""))) }
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
 
         waitFor("This was deleted somewhere else")
         assertNotEquals(null, places().single().text("deletedAt"))
-        app.onNodeWithText("Undo the deletion and save").performScrollTo().performClick()
+        app.onNodeWithText("Undo the deletion and save").performScrollTo().press()
         app.waitUntil(5_000) { named("Office").text("notes") == "Draught by the door" }
         assertNull(named("Office").text("deletedAt"))
         assertEquals("stays", named("Office").text("future"))
@@ -811,7 +817,7 @@ class RoomsEditTest {
         openAbout()
         waitFor(app.activity.getString(R.string.room_readings_readings_hint, "Office"))
         current = false
-        app.onNodeWithText("Outdoors").performScrollTo().performClick()
+        app.onNodeWithText("Outdoors").performScrollTo().press()
 
         waitFor("Couldn't save that: Something went wrong. Try again.")
         assertEquals(0, store.saves.get())
@@ -825,9 +831,9 @@ class RoomsEditTest {
         show(room(1, "Office"))
         openPage("Office")
         openAbout()
-        app.onNodeWithText("Add a note").performScrollTo().performClick()
+        app.onNodeWithText("Add a note").performScrollTo().press()
         field("Note about Office").performTextInput("Draught")
-        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.onNodeWithText("Save").performScrollTo().press()
 
         waitFor("Couldn't save that: Something went wrong. Try again.")
         field("Note about Office").assert(hasText("Draught"))
