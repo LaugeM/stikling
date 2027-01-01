@@ -127,7 +127,7 @@ internal fun PlantsScreen(
         var pickLost by picks.lost
         var batch by picks.batch
         var cold by rememberSaveable { mutableStateOf(false) }
-        var updated by remember { mutableStateOf<Int?>(null) }
+        var updated by remember { mutableStateOf<BatchResult?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
         var shareSelection by picks.share
@@ -210,6 +210,9 @@ internal fun PlantsScreen(
                         changeFilters(target)
                     }
                 }
+                val sections = remember(visible, display.sort, display.layout, language) {
+                    plantListSections(visible, display.sort, display.layout, language)
+                }
                 val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
                 val hasSavedAwayView = remember(list, loaded.views) {
                     list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
@@ -239,6 +242,7 @@ internal fun PlantsScreen(
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
                 Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
+                    if (sections.showLetters) PlantListJump(sections, scroll)
                     LazyVerticalGrid(
                         columns = if (table) GridCells.Fixed(1) else GridCells.Adaptive(if (grid) tile else 320.dp),
                         state = scroll,
@@ -387,7 +391,14 @@ internal fun PlantsScreen(
                                     display = display.with(settings.tap(it))
                                 }
                             }
-                            items(visible, key = { it.plant.id }) { row ->
+                            items(sections.lines, key = { it.key }, span = { line ->
+                                GridItemSpan(if (line is PlantListLine.Heading) maxLineSpan else 1)
+                            }) { line ->
+                                if (line is PlantListLine.Heading) {
+                                    PlantSectionHeading(line, display.sort)
+                                    return@items
+                                }
+                                val row = (line as PlantListLine.Entry).row
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
@@ -450,9 +461,9 @@ internal fun PlantsScreen(
                             }
                         }
                     }
-                    updated?.let { count ->
-                        LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
-                        Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
+                    updated?.let { result ->
+                        LaunchedEffect(result) { kotlinx.coroutines.delay(3500); updated = null }
+                        Announced { Text(batchResultText(result), Modifier.padding(16.dp)) }
                     }
                     if (pickLost) Announced { Text(stringResource(R.string.list_selection_lost)) }
                     if (selecting && picked.isNotEmpty()) Button({
@@ -492,7 +503,7 @@ internal fun PlantsScreen(
                     pickLost = false
                     selecting = false
                 }
-                updated = result.changed
+                updated = result.copy(writes = emptyList(), cameInside = emptyMap())
                 batch = PlantSelection(result.cameInside, inside = true)
             }
         }

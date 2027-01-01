@@ -22,6 +22,7 @@ sealed interface PlantBatch {
     data class Note(val text: String) : PlantBatch
     data class Tags(val names: List<String>) : PlantBatch
     data class Field(val id: String?, val value: String?) : PlantBatch
+    data class Spare(val mark: String?) : PlantBatch
     data class Move(val place: String, val typed: Boolean = false) : PlantBatch
     data class Status(val status: PlantStatus, val pots: String, val companions: Map<String, String> = emptyMap()) : PlantBatch
     data object Quarantine : PlantBatch
@@ -44,7 +45,11 @@ fun PlantList.companionsWhenPicked(ids: Set<String>): Map<String, Map<String, St
     return ids.associateWith { host -> byHost[host].orEmpty().associate { it.plant.id to it.listVersion } }
 }
 
-data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: Map<String, String> = emptyMap())
+data class BatchResult(val writes: List<RecordWrite>, val changed: Int, val cameInside: Map<String, String> = emptyMap(),
+                       val spare: SpareReceipt? = null)
+
+/** Ineligible plants are skipped, not reported as already marked. */
+data class SpareReceipt(val mark: String?, val changed: Int, val already: Int)
 
 /** Caller holds the pull lock through planning and saving. No writes escape when one plant fails. */
 suspend fun RecordStore.planBatch(
@@ -78,6 +83,7 @@ suspend fun RecordStore.planBatch(
             PlantCareWrites(context, role, chosen + more).logMany(ids, action.entry).writes
         }
         is PlantBatch.Note -> PlantLogWrites(context, role).addNote(ids, action.text)
+        is PlantBatch.Spare -> PlantActionWrites.setSpare(chosen, action.mark, role, context)
         is PlantBatch.Tags -> PlantActionWrites.addTags(chosen, action.names, role, context)
         is PlantBatch.Field -> if (action.id == null) PlantActionWrites.setRaised(chosen, action.value, role, context)
             else OwnFieldWrites(list(space, "ownFields"), chosen, context, role, danish)
@@ -139,5 +145,9 @@ suspend fun RecordStore.planBatch(
     }
     val moved = if (cameIn.isEmpty()) emptyMap() else PlantFormSave.records(writes, chosen)
         .filter { it.key.kind == "plants" && it.key.id in cameIn }.associate { it.key.id to it.data.listVersion() }
-    return BatchResult(writes, count, moved)
+    val receipt = (action as? PlantBatch.Spare)?.let { spare ->
+        val eligible = chosen.count { app.stikling.core.plantform.PlantRow(plantAsRead(it).data).inCollection }
+        SpareReceipt(spare.mark, count, (eligible - count).coerceAtLeast(0))
+    }
+    return BatchResult(writes, count, moved, receipt)
 }
