@@ -1,0 +1,9 @@
+<resources>
+    <string name="plant_filter_none_active">Ingen af dine planter er i samlingen lige nu. Dem der er døde eller ikke er her mere, ligger under \"Væk\".</string>
+    <string name="plant_filter_none_died">Ingen af dine planter er døde.</string>
+    <string name="plant_filter_none_given_away">Du har ikke givet nogen planter væk.</string>
+    <string name="plant_filter_none_sold">Du har ikke solgt nogen planter.</string>
+    <string name="plant_filter_none_gone">Ingen planter her. En plante havner under \"Væk\" når du markerer den som død, givet væk eller solgt.</string>
+    <string name="plant_filter_empty_shared">Der er ikke noget her endnu. Ingen har tilføjet nogen planter.</string>
+    <string name="plant_filter_empty_owner">Der er ikke noget her endnu. %1$s har ikke tilføjet nogen planter.</string>
+</resources>

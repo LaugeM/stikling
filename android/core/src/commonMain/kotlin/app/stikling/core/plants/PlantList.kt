@@ -164,7 +164,7 @@ class PlantList internal constructor(
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
 
     fun filter(query: PlantQuery, month: Int = 0, order: PlantOrder? = null): List<PlantRow> {
-        val words = query.search.orEmpty().searchText().split(' ').filter { it.isNotBlank() }
+        val words = if (query.hasSearchText) query.search.orEmpty().searchText().split(' ').filter(String::isNotEmpty) else emptyList()
         return rows.filter { row ->
             val statusMatches = when (query.status) {
                 PlantGroup.Active -> row.active

@@ -50,7 +50,7 @@ In the order I would build them, with the ones that belong together built togeth
 | ✅ | Add, edit and delete plants: nickname, genus, species, cultivar, location, origin, date, source, medium, pot, notes | 1 | M | M2 |
 | ✅ | **A plant's page with one home for each action**: two columns on a wide screen, the plant and its facts (About this plant, with the species folded out under About the species) on the left and its history on the right with larger photos, never a third column. The buttons above the history are Photo, Note, Care, Cutting and the dots, and the dots open eight rows, each one thing to do with the plant: Edit, Share and print, Health, Flower and leaf, Pot, Crossing and swapping, Add a file, and It's not here any more, the ones with several actions folding out a shorter list with a back row. An open pest case is a card at the top of the history with Log treatment, and the lines the app wrote itself join into one quiet line under their day | 1 | L | v1.x |
 | ✅ | Status: in collection, died, given away, sold. Gone plants are hidden but keep their history | 1 | S | M2 |
-| ✅ | Search on all name fields; filter by status and room. The search and the filters on Plants and Propagations stay on while the app is open, so opening a plant and going back does not start the list over | 1 | S | M2 |
+| ✅ | Search on all name fields; filter by status and room. The search and the filters on Plants and Propagations stay on while the app is open, so opening a plant and going back does not start the list over. On Android, Clear filters keeps the plant status and the reason a plant is gone. An empty list explains which plants are missing | 1 | S | M2 |
 | ✅ | Pick a room from the ones already used instead of typing it again, so the same room never gets two names | 1 | S | v1.x |
 | ✅ | Spots inside a room, e.g. "Living room / On top of the PC". Filtering by the room includes its spots | 2 | M | v1.x |
 | ✅ | Parent plant and offspring, "Add offspring" | 1 | M | M2 |
@@ -168,7 +168,7 @@ This is the core of the app: cuttings, corms, seeds and divisions, linked to the
 | ✅ | **Gave some away**: units of a propagation still going can be given away, with who got them, without potting them up first. They don't count for or against the success rate | 4 | S | v2 |
 | ✅ | Correct how many were potted up or failed under Edit, when one was marked by mistake. What's left goes back to growing at the stage it had reached | 2 | S | v1.x |
 | ✅ | **Promote to plant**: turn 1..n units of a batch into plants and keep the lineage | 1 | M | M4 |
-| ✅ | Propagations list grouped by stage, with cards like "3× corm · LECA · day 24" | 1 | M | M4 |
+| ✅ | Propagations list grouped by stage, with cards like "3× corm · LECA · day 24". On Android, In progress counts matching batches under each stage, including while selecting. Experiments stay first and are left out of the stage counts | 1 | M | M4 |
 | ✅ | Propagations without a parent plant (bought seeds, e.g. the bay laurel) | 1 | S | M4 |
 | ✅ | "Check on it" reminder in the app: a propagation not looked at for X days shows on Today | 2 | S | M5 |
 | ✅ | Success rate and average days-to-root per medium and per type, on a results page linked from Propagations. Success is counted in units, and a unit has made it once it's potted up or its batch has rooted | 3 | S | v1.x |
