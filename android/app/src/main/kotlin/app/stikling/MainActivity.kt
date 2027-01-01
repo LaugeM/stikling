@@ -134,6 +134,7 @@ import app.stikling.settings.SettingsHeading
 import app.stikling.settings.unitsOf
 import app.stikling.today.ComingBackUi
 import app.stikling.today.EasyDay
+import app.stikling.today.FirstCollectionLink
 import app.stikling.today.LocalRowPhotos
 import app.stikling.today.OnTimePassing
 import app.stikling.today.TodayAwayActions
@@ -975,12 +976,24 @@ internal fun StiklingApp(
                                     todayPages = listOf("stocktake")
                                 }) else null
                                 val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({ selectTab(Tab.Plants, newPlant = true) }) else null
+                                val firstLink: ((FirstCollectionLink) -> Unit)? = sync.active
+                                    ?.takeIf { it.canEdit && it.space == collection.space }?.let {
+                                        { link -> when (link) {
+                                            FirstCollectionLink.Import -> selectTab(Tab.Today) {
+                                                todayPagesIn = collection.space.id
+                                                todayPages = listOf("plant-import:")
+                                            }
+                                            else -> selectTab(Tab.More, page = if (link == FirstCollectionLink.QuickAdd) QuickAddPage else HelpPage) {
+                                                returnToToday = true
+                                            }
+                                        } }
+                                    }
                                 val startNew: (() -> Unit)? = if (sync.active?.canEdit == true) ({ selectTab(Tab.Propagate, newPropagation = true) }) else null
                                 if (sync.signedIn) {
                                     PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
-                                            tourStart = { StartTour(tour, startTour) },
+                                            onFirstLink = firstLink, tourStart = { StartTour(tour, startTour) },
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
                                             missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
                                             comingBack = comingBackActions, onStocktake = openStocktake,
@@ -989,7 +1002,7 @@ internal fun StiklingApp(
                                             onAddPhotos = sortPhotos, waitingPhotos = waitingPhotos)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
-                                    tourStart = { StartTour(tour, startTour) },
+                                    onFirstLink = firstLink, tourStart = { StartTour(tour, startTour) },
                                     canEdit = canEdit, onBackup = {
                                     openMore(MoreDestination.Settings)
                                     openMore(MoreDestination.Backup)
@@ -1054,7 +1067,11 @@ internal fun StiklingApp(
                                     )
                                 }
                                 is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore,
-                                    rootBackLabel = if (pageFromSearch) R.string.search_back else R.string.more) { entry ->
+                                    rootBackLabel = when {
+                                        pageFromSearch -> R.string.search_back
+                                        returnToToday && destination == HelpPage -> R.string.today
+                                        else -> R.string.more
+                                    }) { entry ->
                                     if (!entry.canOpen(sync.active)) null
                                     else entry.page?.let { page -> { openMore(page()) } }
                                         ?: {
@@ -1067,6 +1084,7 @@ internal fun StiklingApp(
                                     val menuLabel = when {
                                         more.previous is MoreDestination.ReadingPage -> R.string.back
                                         pageFromSearch && more.previous == null -> R.string.search_back
+                                        !pageFromSearch && returnToToday && more.previous == null && destination == QuickAddPage -> R.string.today
                                         else -> R.string.more
                                     }
                                     CompositionLocalProvider(LocalMenuLabel provides menuLabel) {

@@ -156,6 +156,7 @@ internal fun TodayScreen(
     /** Opens Add photos, where the photos the line counts are sorted. */
     onAddPhotos: (() -> Unit)? = null,
     waitingPhotos: Int = 0,
+    onFirstLink: ((FirstCollectionLink) -> Unit)? = null,
     tourStart: @Composable () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
@@ -205,6 +206,7 @@ internal fun TodayScreen(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     ) { Text(stringResource(R.string.batch_form_start)) }
                                     tourStart()
+                                    onFirstLink?.let { FirstCollectionLinks(it) }
                                     if (signIn != null) {
                                         OutlineButton(
                                             onClick = signIn.start,
