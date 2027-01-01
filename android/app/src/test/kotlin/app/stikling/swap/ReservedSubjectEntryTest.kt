@@ -49,10 +49,17 @@ class ReservedSubjectEntryTest {
 
     private fun openReservations(includePlant: Boolean = false) {
         val application = app
-        ui.waitUntil(20_000) {
+        ui.waitUntil("Wait for the signed-in collection's local records", 20_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
             val sync = application.sync.state.value
-            sync.active?.space == application.space && sync.localLoaded && !sync.running
+            sync.active?.space == application.space && sync.localLoaded
+        }
+        try {
+            ui.waitUntil("Wait for the initial collection sync to finish", 20_000) {
+                !application.sync.state.value.running
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Sync state after loading local records: ${application.sync.state.value}", timeout)
         }
         val active = requireNotNull(app.sync.state.value.active)
         assertEquals(app.memberRole, active.role)
