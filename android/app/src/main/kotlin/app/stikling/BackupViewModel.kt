@@ -11,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import app.stikling.core.backup.BackupList
 import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupTooNewException
+import app.stikling.core.backup.hasRestoreContent
+import app.stikling.core.backup.protectRestore
 import app.stikling.core.storage.RecordSpace
 import app.stikling.storage.EarlierRestoreUnfinishedException
 import app.stikling.storage.RestoreCleanupException
@@ -50,6 +52,7 @@ internal data class BackupSummary(
     /** The file has lists a newer version added, which a restore leaves out. */
     val unknown: Boolean = false,
     val noOriginals: Boolean = false,
+    val saveFirst: Boolean = false,
 )
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
@@ -78,6 +81,9 @@ internal sealed interface BackupState {
     class Destination(val names: List<String>, val fallback: Boolean = false) : BackupState {
         val picked = CompletableDeferred<Uri?>()
         var launched = false
+    }
+    class SafetyChoice : BackupState {
+        val retry = CompletableDeferred<Boolean>()
     }
     class Confirm(val summary: BackupSummary) : BackupState {
         val confirmed = CompletableDeferred<Unit>()
@@ -199,15 +205,49 @@ internal class BackupViewModel(
                 BackupSummary(
                     file.exportedAt.toLocalDateTime(zone).date, count(BackupLists.plants),
                     count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown, noOriginals,
+                    saveFirst = app.records.open().hasRestoreContent(active.space),
                 ),
             )
             mutable.value = confirmation
             confirmation.confirmed.await()
-            mutable.value = BackupState.Busy(R.string.backup_restoring)
-            leavesOut = unknown
-            app.sync.restore(active, parts)
+            protectRestore(
+                // Check again: something may have been added while the confirmation was open.
+                hasContent = { app.records.open().hasRestoreContent(active.space) },
+                saveWholeCopy = { saveBeforeRestore(folder) },
+                retryRatherThanSkip = {
+                    val choice = BackupState.SafetyChoice()
+                    mutable.value = choice
+                    choice.retry.await()
+                },
+                restore = {
+                    mutable.value = BackupState.Busy(R.string.backup_restoring)
+                    leavesOut = unknown
+                    app.sync.restore(active, parts)
+                },
+            )
             BackupOutcome(R.string.backup_restored, unknown = unknown)
         }
+    }
+
+    private suspend fun saveBeforeRestore(folder: File): Boolean {
+        mutable.value = BackupState.Busy(R.string.r22_backup_before)
+        val options = choices.options.value
+        // Packing can fail on unreadable local records: never offer the bypass in that case.
+        val (result, day) = app.sync.export(active, folder, small = false,
+            pages = if (options.readable) BackupPages(app.resources) else null, prefix = "stikling-before-restore")
+        val verified = try {
+            save(folder, result.fileNames, options.folder)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            check(app.sync.state.value.active == active)
+            false
+        }
+        if (!result.complete || !verified) return false
+        check(app.sync.state.value.active == active)
+        app.backupDays.save(active.space, day)
+        app.sync.backupSaved(active)
+        return true
     }
 
     private fun run(message: Int, error: Int, action: suspend (File) -> BackupOutcome) {
@@ -240,7 +280,11 @@ internal class BackupViewModel(
                 result = BackupOutcome(R.string.backup_newer)
             } catch (_: Exception) {
                 result = BackupOutcome(
-                    if (mutable.value == BackupState.Busy(R.string.backup_restoring)) R.string.backup_restore_failed else error,
+                    when (mutable.value) {
+                        BackupState.Busy(R.string.backup_restoring) -> R.string.backup_restore_failed
+                        BackupState.Busy(R.string.r22_backup_before) -> R.string.r22_backup_not_saved
+                        else -> error
+                    },
                 )
             }
         }
