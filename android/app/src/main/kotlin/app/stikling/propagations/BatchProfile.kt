@@ -25,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.shelves.ShelfHistoryRow
+import app.stikling.core.shelves.mergeShelfHistory
+import app.stikling.shelves.HistoryShelfRow
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PromiseOf
@@ -37,6 +40,7 @@ import app.stikling.growing.GrowingSheets
 import app.stikling.growing.LeafCard
 import app.stikling.growing.rememberGrowing
 import app.stikling.measures.measureLine
+import app.stikling.plants.ProfileGenerationLine
 import app.stikling.plants.ControlShape
 import app.stikling.plants.EntryMenu
 import app.stikling.plants.HistoryTarget
@@ -63,6 +67,7 @@ internal class ProfileActions(
     val delete: (BatchEntry) -> Unit = {},
     val breeding: @Composable () -> Unit = {},
     val onMap: ((String) -> Unit)? = null,
+    val openShelf: (String) -> Unit = {},
 )
 
 @Composable
@@ -76,6 +81,11 @@ internal fun BatchProfile(
     val mentionedIn = mentionedInRows()
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
+    val rows = remember(otherEntries, history.shelfPhotos) { mergeShelfHistory(otherEntries, history.shelfPhotos) { it.occurred } }
+    fun rowKey(row: ShelfHistoryRow<BatchEntry>): String = when (row) {
+        is ShelfHistoryRow.Written -> row.entry.id
+        is ShelfHistoryRow.Shelf -> "shelf:" + row.shot.id
+    }
     val details = remember(batch, text) { text.details(batch) }
     // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
     var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
@@ -140,6 +150,7 @@ internal fun BatchProfile(
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
+                ProfileGenerationLine(history.generation)
                 identify?.invoke()
                 rooting()
             }
@@ -157,7 +168,7 @@ internal fun BatchProfile(
         if (growth != null || hadGrowth) item(key = "batch-growth") {
             growth?.invoke { id ->
                 val base = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "batch-growth" }?.index
-                val offset = batchGrowthTarget(id, latest?.id, otherEntries.map { it.id })
+                val offset = batchGrowthTarget(id, latest?.id, rows.map(::rowKey))
                 if (base != null && offset != null) historyJump.to(id) { list.scrollToItem(base + offset) }
             }
         }
@@ -166,10 +177,15 @@ internal fun BatchProfile(
                 HistoryTarget(latest.id, selectedEntry) { historyEntry(latest, Modifier.padding(14.dp)) }
             }
         }
-        if (otherEntries.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
-        if (history.entries.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
-        items(otherEntries, key = { it.id }) { entry ->
-            HistoryTarget(entry.id, selectedEntry) { historyEntry(entry, Modifier.fillMaxWidth()) }
+        if (rows.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
+        if (history.entries.isEmpty() && history.shelfPhotos.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
+        items(rows, key = ::rowKey) { row ->
+            when (row) {
+                is ShelfHistoryRow.Written -> HistoryTarget(row.entry.id, selectedEntry) {
+                    historyEntry(row.entry, Modifier.fillMaxWidth())
+                }
+                is ShelfHistoryRow.Shelf -> HistoryShelfRow(row.shot, text.diary, photos.pages, showDay = true, open = actions.openShelf)
+            }
             HorizontalDivider(Modifier.padding(top = 12.dp))
         }
         if (history.care.isNotEmpty()) {
@@ -179,6 +195,7 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
         item(key = "breeding") { actions.breeding() }
         val placeId = batch.propagation.placeId
         if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {

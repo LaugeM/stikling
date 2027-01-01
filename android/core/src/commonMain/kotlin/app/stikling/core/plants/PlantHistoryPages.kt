@@ -147,15 +147,8 @@ internal class PlantHistorySnapshot(input: Map<String,List<JsonObject>>, val spa
             if (withCover) p.storyId("coverPhotoId")?.takeUnless(hiddenCovers::contains) else null, status, p.storyBool("livesElsewhere"),
             p.storyId("pottedWithPlantId") != null, p.tolerantStoryEnum<LeftBecauseName>("leftBecause")?.name)
     }
-    fun ancestry(p: JsonObject): List<JsonObject> = buildList {
-        val seen = mutableSetOf(p.storyId)
-        var id = p.storyId("parentPlantId")
-        while (id != null && seen.add(id)) {
-            val parent = plantById[id] ?: break
-            add(parent)
-            id = parent.storyId("parentPlantId")
-        }
-    }
+    fun ancestry(p: JsonObject): List<JsonObject> =
+        ancestorsInLine(p.storyId, p.storyId("parentPlantId"), plantById::get) { it.storyId("parentPlantId") }
     val byParent = plants.groupBy { it.storyId("parentPlantId") }
     fun offspring(p: JsonObject) = byParent[p.storyId].orEmpty().filterNot { it.storyId == p.storyId }.sortedWith(compareBy(names,::name))
     fun descendants(first: List<JsonObject>, exclude: String): Int {
