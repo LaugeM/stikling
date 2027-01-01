@@ -206,7 +206,6 @@ class ProfileAngleRouteTest {
         val shutter = label(R.string.round_camera_shutter)
         waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
-        ui.mainClock.autoAdvance = false
         waitFor(app.resources.getQuantityString(R.plurals.photos_add, 1, 1))
         ui.onNodeWithText(label(R.string.profile_angle_retake)).performScrollTo().performClick()
         waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
@@ -230,7 +229,6 @@ class ProfileAngleRouteTest {
         val shutter = label(R.string.round_camera_shutter)
         waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
-        ui.mainClock.autoAdvance = false
         val add = app.resources.getQuantityString(R.plurals.photos_add, 1, 1)
         waitFor(add)
         ui.onNodeWithText(label(R.string.photos_note)).performTextInput("After watering")
@@ -303,7 +301,6 @@ class ProfileAngleRouteTest {
         fun shoot() {
             waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
-            ui.mainClock.autoAdvance = false
         }
         aim()
         val previous = if (withOriginal) {
@@ -342,7 +339,6 @@ class ProfileAngleRouteTest {
         val shutter = label(R.string.round_camera_shutter)
         waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
-        ui.mainClock.autoAdvance = false
         val add = app.resources.getQuantityString(R.plurals.photos_add, 1, 1)
         waitFor(add)
         ui.onNodeWithText(label(R.string.measure_toggle)).assertDoesNotExist()
@@ -363,7 +359,6 @@ class ProfileAngleRouteTest {
         val shutter = label(R.string.round_camera_shutter)
         waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
-        ui.mainClock.autoAdvance = false
         val retake = label(R.string.profile_angle_retake)
         waitFor(retake)
         val original = app.photos.state.value.waiting!!.single().id
