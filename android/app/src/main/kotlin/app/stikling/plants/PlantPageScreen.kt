@@ -428,6 +428,13 @@ private fun Ready(
     } else null
 
     val reference = stringResource(R.string.plant_page_reference)
+    val careYear = remember(page, today) { careCalendar(page.diary, today) }
+    fun LazyListScope.careCalendarRow() {
+        if (careYear != null) item(key = "care-calendar") {
+            PlantCareYear(careYear, "${space?.id}|${page.row.plant.id}|$opening")
+        }
+    }
+
     fun LazyListScope.references() {
         if (page.row.references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(page.row.references, reference, name, photos, Modifier.padding(top = 16.dp)) { viewer = it }
@@ -469,6 +476,7 @@ private fun Ready(
                     }
                 }
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
@@ -484,6 +492,7 @@ private fun Ready(
                 }
                 mentionedIn()
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)

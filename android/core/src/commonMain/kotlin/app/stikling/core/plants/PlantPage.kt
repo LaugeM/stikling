@@ -195,6 +195,8 @@ data class DiaryCare(
     val storedHarvestUnit: HarvestUnit? = null,
     /** What the own kind is called, the last name of a removed one, or null when no name is stored. A correction leaves [ownName] as it is. */
     val currentName: String? = null,
+    /** A feed id or a stored product, even one whose display name is missing. */
+    val withFeed: Boolean = false,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -415,6 +417,7 @@ private fun readCare(
         harvestUnit = if (stored != null) unit else HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") },
         notes = data.text("notes"), canChange = canChange, createdAt = created, storedHarvestUnit = unit,
         currentName = ownKindId?.let(ownNames::get),
+        withFeed = guid(data.text("feedId")) != null || (data.webField("products") as? JsonArray).orEmpty().any { it is JsonObject },
     )
 }
 
