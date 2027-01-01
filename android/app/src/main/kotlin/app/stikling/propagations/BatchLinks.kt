@@ -40,8 +40,9 @@ internal fun BatchLinks(batch: Batch, facts: BatchProfileFacts, text: Propagatio
         val seller = facts.seller
         when {
             mother != null && parentId != null -> {
-                label(R.string.batch_taken_from)
-                LinkButton(mother) { actions.openPlant(parentId) }
+                if (!batch.probably) label(R.string.batch_taken_from)
+                val name = if (batch.probably) stringResource(R.string.prop_probably, mother) else mother
+                LinkButton(name) { actions.openPlant(parentId) }
             }
             seller != null -> {
                 label(R.string.prop_source)

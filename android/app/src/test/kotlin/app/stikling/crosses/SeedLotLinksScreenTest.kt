@@ -12,6 +12,7 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.ActiveRecords
+import app.stikling.account.Login
 import app.stikling.core.compare.CrossComparison
 import app.stikling.core.crosses.BreedingPages
 import app.stikling.core.storage.MainSpaces
@@ -80,7 +81,7 @@ class SeedLotLinksScreenTest {
         val pages = BreedingPages(MainSpaces.collection, rows, TimeZone.UTC, "en", role)
         val comparison = CrossComparison(MainSpaces.collection, rows, TimeZone.UTC, "en", role)
         val links = mutableListOf<String>()
-        val screen = BreedingUi(app, BreedingSession(MemoryRecordStore(), ActiveRecords(), "en", { true }, {}),
+        val screen = BreedingUi(app, BreedingSession(MemoryRecordStore(), ActiveRecords(login = Login("viewer"), role = role), "en", { true }, {}),
             BreedingRoute("compare", id(1), ids = "${id(3)},${id(4)}"), pages, comparison, BreedingWords(app, "en"),
             { links.add(it) }, {}, BreedingJob(), { _, _ -> })
         ui.activityRule.scenario.onActivity { activity -> activity.setContent {

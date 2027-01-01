@@ -31,6 +31,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +109,11 @@ private val sellerModeSaver = Saver<SellerMode, String>(
 /** The id the edit form of a seller is guarded under. */
 private fun sellerForm(space: RecordSpace, sellerId: String) = "seller|${space.id}|$sellerId"
 
-internal fun sellersViewModelKey(space: RecordSpace) = "sellers|${space.owner.name}|${space.id}"
+// A seller can open another seller through a cutting or an order. Each keeps its own load and form.
+private val LocalSellerDepth = compositionLocalOf { 0 }
+
+internal fun sellersViewModelKey(space: RecordSpace, depth: Int = 0) =
+    "sellers|${space.owner.name}|${space.id}" + if (depth == 0) "" else "|$depth"
 
 /** The sellers pages, opened from More or Supplies. */
 @Composable
@@ -119,7 +125,8 @@ internal fun SellersScreen(
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val text = remember(resources, language) { SellersText(resources, language) }
-    val model: SellersViewModel = viewModel(key = sellersViewModelKey(collection.space), factory = SellersViewModel.Factory)
+    val depth = LocalSellerDepth.current
+    val model: SellersViewModel = viewModel(key = sellersViewModelKey(collection.space, depth), factory = SellersViewModel.Factory)
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
 
@@ -214,7 +221,9 @@ internal fun SellersScreen(
     }
 
     if (openPages.isNotEmpty()) {
-        OpenPages(app, collection, openPages, R.string.back) { openPages = it }
+        CompositionLocalProvider(LocalSellerDepth provides depth + 1) {
+            OpenPages(app, collection, openPages, R.string.back) { openPages = it }
+        }
         return
     }
 

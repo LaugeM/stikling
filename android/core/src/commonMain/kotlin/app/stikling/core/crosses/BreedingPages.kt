@@ -1,5 +1,6 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.names.nameInUse
 import app.stikling.core.model.displayNameOrder
 import app.stikling.core.today.TodayStrings
 import app.stikling.core.stock.storedDecimal
@@ -74,6 +75,7 @@ class BreedingPages(
         require(records.distinctBy { it.key }.size == records.size)
     }
     private val photos = coverRows.onEach { require(it.key.space == space && it.key.kind == "photos") }.associateBy { it.key.id }
+    fun lotNames() = listOf("plants", "propagations").flatMap { kind -> all(kind).mapNotNull { it.nameInUse() } }
     fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos)
     private val byKind = records.groupBy { it.key.kind }
     internal fun all(kind: String) = byKind[kind].orEmpty()

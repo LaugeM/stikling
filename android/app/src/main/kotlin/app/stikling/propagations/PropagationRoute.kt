@@ -80,8 +80,11 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate) =
-    "propagation-actions|${space.owner.name}|${space.id}|$place"
+// A covered profile still owns its sheets. Reuse a slot only after leaving that level.
+private val LocalPropagationDepth = androidx.compose.runtime.compositionLocalOf { 0 }
+
+internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate, depth: Int = 0) =
+    "propagation-actions|${space.owner.name}|${space.id}|$place" + if (depth == 0) "" else "|$depth"
 
 internal class PropagationVisit(val selection: MutableState<String?>, private val page: MutableState<String>) {
     val id get() = page.value
@@ -161,8 +164,9 @@ internal fun PropagationRoute(
         val resources = LocalResources.current
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
+        val depth = LocalPropagationDepth.current
         val actions: PropagationActionsViewModel = viewModel(
-            key = propagationActionsViewModelKey(view.space, LocalFormPlace.current ?: FormPlace.Propagate),
+            key = propagationActionsViewModelKey(view.space, LocalFormPlace.current ?: FormPlace.Propagate, depth),
             factory = PropagationActionsViewModel.Factory,
         )
         SideEffect { actions.visit(visit, selected) }
@@ -200,7 +204,8 @@ internal fun PropagationRoute(
         val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
             val fromBook = pages.first().startsWith("breeding:")
-            CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
+            CompositionLocalProvider(LocalPropagationDepth provides depth + 1,
+                LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
                 OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:") || pages.first() in setOf("swap:", "results:", "scan-label:", "help:propagations/", "guide:taking-a-cutting")) R.string.propagate else R.string.back) { pages = it }
             }
         } else {
