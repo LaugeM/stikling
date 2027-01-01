@@ -33,7 +33,7 @@ internal fun HarvestLine(harvest: PlantHarvest, today: LocalDate, text: DiaryTex
 @Composable
 private fun yearText(year: PlantHarvest): String {
     val englishOrDanish = stringResource(R.string.today_language)
-    val formats = remember(englishOrDanish) { HarvestFormats(Locale.forLanguageTag(englishOrDanish)) }
+    val formats = remember(englishOrDanish) { ProfileAmountFormats(Locale.forLanguageTag(englishOrDanish)) }
     val ounces = LocalUnits.current.inches
     val weight = year.grams?.toBigDecimal()?.takeIf { it.signum() > 0 }?.let {
         val unit = stringResource(if (ounces) R.string.plant_harvest_ounce else R.string.plant_harvest_gram)
@@ -53,7 +53,7 @@ private fun yearText(year: PlantHarvest): String {
     }
 }
 
-private class HarvestFormats(locale: Locale) {
+internal class ProfileAmountFormats(locale: Locale) {
     private val symbols = DecimalFormatSymbols.getInstance(locale)
     private val decimal = DecimalFormat("#,##0.##", symbols).apply { roundingMode = RoundingMode.HALF_UP }
     private val tenths = DecimalFormat("#,##0.0", symbols).apply { roundingMode = RoundingMode.HALF_UP }

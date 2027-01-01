@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r22_profile_light">Lys</string>
+    <string name="r22_profile_likes">Kan lide</string>
+    <string name="r22_profile_light_darker">Står et sted der er mørkere end den bryder sig om</string>
+    <string name="r22_profile_light_brighter">Står et sted der er lysere end den bryder sig om</string>
+</resources>
