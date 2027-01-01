@@ -41,8 +41,14 @@ internal class OrderFileCopies {
 internal class OrderFiles(
     private val store: RecordStore, private val media: MediaStore, private val active: ActiveRecords,
     private val current: () -> Boolean, private val saved: () -> Unit, private val language: String = "en",
+    private val type: FileSubject = FileSubject.Order,
 ) {
     private val space = active.space
+    private val parents = when (type) {
+        FileSubject.Plant -> "plants"
+        FileSubject.Propagation -> "propagations"
+        FileSubject.Order -> "orders"
+    }
     private fun checkEditor() = check(active.canEdit && current())
     private fun rules() = FileMetadataWrites(
         WriteContext(space, Clock.System.now(), TimeZone.currentSystemDefault(), active.personId) { Uuid.random().toString() },
@@ -50,11 +56,12 @@ internal class OrderFiles(
     )
 
     private suspend fun rows(order: String): List<RawRecord> {
-        check(current() && store.find(RecordKey(space, "orders", order))?.isDeleted() == false)
+        check(current())
+        if (store.find(RecordKey(space, parents, order))?.isDeleted() != false) throw OrderGoneException()
         return store.forSubject(space, "files", order)
     }
 
-    suspend fun list(order: String) = rules().forOrder(rows(order), order, language)
+    suspend fun list(order: String) = rules().forSubject(rows(order), type, order, language)
 
     suspend fun read(order: String, id: String, fetch: suspend () -> Boolean): ByteArray? {
         check(list(order).any { it.id == id })
@@ -66,7 +73,7 @@ internal class OrderFiles(
 
     suspend fun rename(order: String, id: String, openedName: String, proposed: String, answers: EditAnswers) {
         store.saveWrites({ active.canEdit && current() }, saved, ::OrderGoneException) {
-            val result = rules().renameOnOrder(rows(order), order, id, openedName, proposed, answers)
+            val result = rules().renameOnSubject(rows(order), type, order, id, openedName, proposed, answers)
             if (!result.renamed) throw OrderGoneException()
             result.writes to Unit
         }
@@ -121,7 +128,7 @@ internal class OrderFiles(
                     throw e
                 }
             }) {
-                rules().add(rows(order), FileSubject.Order, order, id, name, format.contentType, bytes.size.toLong()) to Unit
+                rules().add(rows(order), type, order, id, name, format.contentType, bytes.size.toLong()) to Unit
             }
         }
         saved()
@@ -143,7 +150,7 @@ internal class OrderFiles(
             }) {
                 val files = rows(order)
                 val rules = rules()
-                check(rules.forOrder(files, order).any { it.id == id })
+                check(rules.forSubject(files, type, order).any { it.id == id })
                 rules.delete(files, id) to Unit
             }
         }

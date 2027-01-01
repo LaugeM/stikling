@@ -22,6 +22,8 @@ import app.stikling.growing.FloweringMenuRow
 import app.stikling.growing.LeafMenuRow
 import app.stikling.promises.PromiseMenuRow
 import app.stikling.R
+import app.stikling.orders.LocalProfileFiles
+import app.stikling.orders.ProfileFileMenu
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantFormDraft
@@ -63,6 +65,9 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             part == "menu:marks" -> Marks(doing, standing)
             part == "menu:gone" -> Leave(doing, leaving)
             else -> Top(doing, standing)
+        }
+        if (part == "menu" && standing != null && doing.links.edit != null) {
+            ProfileFileMenu(LocalProfileFiles.current, doing.close)
         }
         if (part == "menu") {
             // PlantDetail's editor menu has no print action for somebody else's plant.
