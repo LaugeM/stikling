@@ -9,7 +9,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
 import app.stikling.R
-import app.stikling.guides.AppText
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.ServerCopy
 import app.stikling.reminders.reminderScope
@@ -86,8 +85,6 @@ class ReservedSubjectEntryTest {
             }
         }
         runBlocking { app.records.open().saveFromServer(records.map { ServerCopy(it, null) }) }
-        // The links to guides on a profile are read once. Read them first, so the profile doesn't settle while it is checked.
-        runBlocking { assertNotNull(app.texts.get(AppText.Guides, app.getString(R.string.today_language))) }
 
         val more = app.getString(R.string.more)
         val swap = app.getString(R.string.offer_swaptitle)
@@ -123,10 +120,13 @@ class ReservedSubjectEntryTest {
             }
         }
         showPromise(chosenNote)
-        ui.onNodeWithText(recipient).assertExists()
+        showPromise(recipient)
         ui.onNodeWithText("Envelope A").assertDoesNotExist()
         val handOver = ui.onNodeWithText(app.getString(R.string.promises_sellers_promises_hand_over))
-        if (active.canEdit) handOver.assertHasClickAction() else handOver.assertDoesNotExist()
+        if (active.canEdit) {
+            showPromise(app.getString(R.string.promises_sellers_promises_hand_over))
+            handOver.assertHasClickAction()
+        } else handOver.assertDoesNotExist()
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor(row)
         if (includePlant) {
