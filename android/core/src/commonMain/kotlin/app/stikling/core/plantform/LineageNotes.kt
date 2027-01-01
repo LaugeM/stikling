@@ -34,22 +34,39 @@ class LineageNotes(
     /** Existing form API: only the nearest note on an ancestor, not the plant's own note. */
     fun carried(plantId: String): String? = plant(plantId).carried
 
-    fun plant(id: String): Origin = plants[id]?.let { walk(it, crossOfPlant(it), setOf(id)) } ?: Origin()
+    fun plant(id: String): Origin = plants[id]?.let { walk(it, crossOfPlant(it), setOf(id)).origin } ?: Origin()
 
     /** The batch is not a plant: even the same GUID in the two stores does not make a cycle. */
-    fun propagation(id: String): Origin = propagations[id]?.let { walk(it, crossOfBatch(it), emptySet()) } ?: Origin()
+    fun propagation(id: String): Origin = propagations[id]?.let { walk(it, crossOfBatch(it), emptySet()).origin } ?: Origin()
 
     /** All statuses, including an old dead or sold plant, but never a deleted plant or one kept by someone else. */
     fun sharing(code: String): Set<String> {
         val key = codeKey(code) ?: return emptySet()
+        val sides = mutableMapOf<String, Branch>()
         return plants.keys.filterTo(linkedSetOf()) { id ->
-            !plants.getValue(id).flag("livesElsewhere") && codeKey(plant(id).code) == key
+            val plant = plants.getValue(id)
+            !plant.flag("livesElsewhere") && codeKey(walk(plant, crossOfPlant(plant), setOf(id), sides).origin.code) == key
         }
     }
 
+    // A cached side must still be able to visit every ancestor it used. An excluded ancestor
+    // must still be excluded, even when it was the seed parent on an otherwise acyclic pollen path.
+    private data class Branch(val origin: Origin, val used: Set<String>, val excluded: Set<String>) {
+        fun fits(path: Set<String>) = path.none { it in used } && path.containsAll(excluded)
+    }
+
     /** A normal line is iterative. Each branch of a two-parent cross gets a separate visited path. */
-    private fun walk(start: JsonObject, firstCross: JsonObject?, before: Set<String>): Origin {
+    private fun walk(
+        start: JsonObject, firstCross: JsonObject?, before: Set<String>,
+        sides: MutableMap<String, Branch> = mutableMapOf(),
+    ): Branch {
         val seen = before.toMutableSet()
+        val excluded = mutableSetOf<String>()
+        fun blocked(id: String): Boolean {
+            if (id in before) excluded.add(id)
+            return id in seen
+        }
+
         var record = start
         var cross = firstCross
         var wild = false
@@ -59,13 +76,25 @@ class LineageNotes(
         while (!record.flag("parentIsGuess")) {
             val parentId = record.id("parentPlantId") ?: break
             val parent = plants[parentId] ?: break
-            if (!seen.add(parentId)) break
+            if (blocked(parentId)) break
+            seen.add(parentId)
             if (cross != null && hasOtherPollenParent(cross, parentId)) {
-                val pollenId = cross.id("pollenParentPlantId")?.takeIf { it !in seen }
+                val pollenId = cross.id("pollenParentPlantId")
                 val pollen = pollenId?.let(plants::get)
-                if (pollen != null) {
-                    val seedSide = walk(parent, crossOfPlant(parent), seen)
-                    val pollenSide = walk(pollen, crossOfPlant(pollen), seen + pollenId)
+                if (pollenId != null && !blocked(pollenId) && pollen != null) {
+                    fun side(id: String, plant: JsonObject, path: Set<String>): Branch =
+                        sides[id]?.takeIf { it.fits(path) }
+                            ?: walk(plant, crossOfPlant(plant), path, sides).also { sides[id] = it }
+
+                    val seed = side(parentId, parent, seen)
+                    val pollenBranch = side(pollenId, pollen, seen + pollenId)
+                    for (branch in listOf(seed, pollenBranch)) {
+                        branch.excluded.filterTo(excluded) { it in before }
+                        seen.addAll(branch.used)
+                    }
+                    seen.add(pollenId)
+                    val seedSide = seed.origin
+                    val pollenSide = pollenBranch.origin
                     val key = codeKey(seedSide.code)
                     if (key != null && key == codeKey(pollenSide.code)) {
                         carried = carried ?: seedSide.code
@@ -82,7 +111,8 @@ class LineageNotes(
             record = parent
             cross = crossOfPlant(parent)
         }
-        return Origin(wild, carried, code, own)
+        seen.removeAll(before)
+        return Branch(Origin(wild, carried, code, own), seen, excluded)
     }
 
     private fun crossOfPlant(plant: JsonObject) =

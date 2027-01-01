@@ -77,6 +77,44 @@ class CollectorOriginTest {
         return LineageNotes(listOfNotNull(seed, pollen, child), listOf(batch), listOf(lot), listOf(cross))
     }
 
+    private fun crossedPlant(n: Int, seed: Int, batch: Int) =
+        plant(n, "${parent(seed)},\"fromPropagationId\":\"${id(batch)}\"")
+
+    private fun crossings(plants: List<RawRecord>, pollenByBatch: Map<Int, Int>) = LineageNotes(
+        plants,
+        pollenByBatch.keys.map { row("propagations", it, "\"seedLotId\":\"${id(it)}\"") },
+        pollenByBatch.keys.map { row("seedLots", it, "\"crossId\":\"${id(it)}\"") },
+        pollenByBatch.map { (batch, pollen) -> row("crosses", batch, "\"pollenParentPlantId\":\"${id(pollen)}\"") },
+    )
+
+    @Test fun repeatedSiblingCrossesShareTheirAncestryAcrossTheCollection() {
+        val plants = mutableListOf(plant(1, "$wild,${note("A 7")}"), plant(2, "$wild,${note("a 7")}"))
+        val pollen = mutableMapOf<Int, Int>()
+        for (generation in 1..25) {
+            val seed = plants.size - 1
+            pollen[generation] = seed + 1
+            plants.add(crossedPlant(seed + 2, seed, generation))
+            plants.add(crossedPlant(seed + 3, seed, generation))
+        }
+        val b = crossings(plants.reversed(), pollen)
+        assertEquals(LineageNotes.Origin(true, "A 7", "A 7"), b.plant(id(plants.size)))
+        assertEquals(plants.map { it.key.id }.toSet(), b.sharing("a 7"))
+    }
+
+    @Test fun pollenCannotBorrowTheSeedEvenWhenAnotherCrossCanReachIt() {
+        for (cycle in listOf(false, true)) {
+            val seed = plant(1, "$wild,${note("A 7")}" + if (cycle) ",${parent(2)}" else "")
+            val parents = listOf(seed, plant(2, parent(1)), plant(3, "$wild,${note("A 7")}"))
+            val children = listOf(crossedPlant(4, 1, 4), crossedPlant(5, 3, 5))
+            for (order in listOf(children, children.reversed())) {
+                val b = crossings(order + parents, mapOf(4 to 2, 5 to 2))
+                assertEquals(LineageNotes.Origin(), b.plant(id(4)))
+                assertEquals(LineageNotes.Origin(true, "A 7", "A 7"), b.plant(id(5)))
+                assertEquals(setOf(id(1), id(2), id(3), id(5)), b.sharing("A 7"))
+            }
+        }
+    }
+
     @Test fun twoSidesMustBothBeWildAndMustMatchCodeIndependently() {
         val seed = plant(1, "$wild,${note("A 7")}")
         for ((pollen, fact, code) in listOf(
