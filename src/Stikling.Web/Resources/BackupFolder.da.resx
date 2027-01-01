@@ -67,7 +67,7 @@
     <value>Hver af de {0} sikkerhedskopifiler blev gemt og tjekket i mappen {1}, med {2} først.</value>
   </data>
   <data name="Split" xml:space="preserve">
-    <value>Sikkerhedskopien indeholder {0}, {1} og {2}. Stikling gemte den første del i mappen {3}. Se efter resten i dine downloads.</value>
+    <value>Sikkerhedskopien indeholder {0}, {1} og {2}. Den første del ligger i mappen {3}. Se efter resten i både mappen og dine downloads.</value>
   </data>
   <data name="CheckedSplit" xml:space="preserve">
     <value>Stikling tjekkede alle {0} dele. Se efter {2} og eventuelle andre dele i mappen {1}. Tjek dine downloads for resten.</value>

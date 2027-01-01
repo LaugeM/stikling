@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Resources;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -129,7 +131,7 @@ public class BackupRestoreTests
         // Nothing to write with, so getting as far as writing would fail in another way
         var backup = new BackupService(null!, null!, null!, null!, null!, null!, null!, TimeProvider.System);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => backup.ImportAsync(stream));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => backup.ImportAsync(stream, saveFirst: false));
 
         Assert.Contains("too big", error.Message);
     }
@@ -267,8 +269,8 @@ public class BackupRestoreTests
         Assert.Equal(1, ordinary.MissingFiles);
         Assert.Single(device.Downloads);
         var message = BackupMessages.Export(ordinary);
-        Assert.Contains("1 photo", message);
-        Assert.Contains("1 file", message);
+        Assert.Contains("missing one or both sizes of 1 photo", message);
+        Assert.Contains("1 file couldn't be found", message);
         Assert.Contains("downloads", message);
         Assert.DoesNotContain("saved", message, StringComparison.OrdinalIgnoreCase);
 
@@ -282,6 +284,28 @@ public class BackupRestoreTests
         Assert.Equal(1, device.Commits);
         Assert.Equal([id], device.Written);
         Assert.Single(device.Downloads);
+    }
+
+    [Theory]
+    [InlineData("en", "Restore without saving first", "can't undo newer edits", "saved as")]
+    [InlineData("da", "Gendan uden at gemme først", "ikke fortryde nyere ændringer", "gemt som")]
+    public void The_restore_explanation_and_help_agree_on_the_limits_of_the_copy(
+        string language, string button, string limit, string saved)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        string Text(string area, string key) =>
+            new ResourceManager($"Stikling.Web.Resources.{area}", typeof(BackupService).Assembly).GetString(key, culture)!;
+
+        var help = Text("Help", "MoveNewPhoneA5");
+        Assert.Contains("stikling-before-restore", help);
+        Assert.Contains(limit, help);
+        Assert.Contains(limit, Text("Account", "BackupRestoreExplainSaved"));
+        Assert.Equal(button, Text("Account", "BackupRestoreWithoutSaving"));
+        Assert.Contains(button, Text("Account", "BackupRestoreCopyIncomplete"));
+        Assert.Contains(button, help);
+        Assert.DoesNotContain(saved, Text("Account", "BackupSavedAs"));
+        Assert.Contains("downloads", Text("Account", "BackupSavedAs"));
+        Assert.Contains("downloads", Text("BackupFolder", "SavedAsParts"));
     }
 
     [Theory]
@@ -372,7 +396,7 @@ public class BackupRestoreTests
         device.Records["files"] = $"[{Json(gone, deleted: true)},{Json(live)}]";
         device.Records["photos"] = $"[{Json(gone, deleted: true)},{Json(live)}]";
 
-        await BackupOn(device).ImportAsync(BackupWithImages([gone, live], [gone, live]));
+        await BackupOn(device).ImportAsync(BackupWithImages([gone, live], [gone, live]), saveFirst: false);
 
         // The server dropped its copies with the deletion. A sync takes the ones it still has off the list
         Assert.Equal([("photos", gone), ("photos", live), ("files", gone), ("files", live)], device.Queued);
@@ -406,12 +430,17 @@ public class BackupRestoreTests
         device.Originals[secondPhoto] = original;
         var backup = BackupOn(device);
         using var first = Part(firstPhoto);
-        await backup.ImportAsync(first);
+        await backup.ImportAsync(first, saveFirst: false);
         Assert.Equal(thumbnail, device.Thumbnails.GetValueOrDefault(firstPhoto));
         Assert.Null(device.Thumbnails.GetValueOrDefault(secondPhoto));
 
         using var second = Part(secondPhoto);
-        await backup.ImportAsync(second);
+        // The first part lacks some images, so a complete safety copy is impossible.
+        await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() => backup.ImportAsync(second, saveFirst: true));
+        Assert.Equal(1, device.Commits);
+        second.Position = 0;
+        await backup.ImportAsync(second, saveFirst: false);
+        Assert.Equal(2, device.Commits);
 
         Assert.Equal(thumbnail, device.Thumbnails.GetValueOrDefault(secondPhoto));
         Assert.Equal(original, device.Originals[secondPhoto]);
@@ -428,12 +457,12 @@ public class BackupRestoreTests
         // The missing photo comes first, so nothing after it is reached
         var zip = () => BackupWithImages([missing, kept], [kept]);
 
-        await Assert.ThrowsAsync<JSException>(() => backup.ImportAsync(zip()));
+        await Assert.ThrowsAsync<JSException>(() => backup.ImportAsync(zip(), saveFirst: false));
         Assert.Empty(device.Queued);
         Assert.Contains("2026-01-02", device.Records["files"]);
 
         device.Full = false;
-        await backup.ImportAsync(zip());
+        await backup.ImportAsync(zip(), saveFirst: false);
 
         Assert.Equal([missing], device.Written);
         Assert.Contains(("photos", kept), device.Queued);
@@ -528,6 +557,9 @@ public class BackupRestoreTests
                         foreach (var id in (Guid[])args[2]!)
                             device.Queued.Add(("files", id));
                         answer = device.Written.Count;
+                        break;
+                    case "count":
+                        answer = device.Records.ContainsKey((string)args![0]!) ? 1L : 0L;
                         break;
                     case "get":
                         answer = "0";

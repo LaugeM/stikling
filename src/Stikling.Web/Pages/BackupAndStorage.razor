@@ -88,10 +88,10 @@
         <div class="confirm-card">
             <p>
                 <strong>@file.Name</strong><br />
-                @F(Strings.Account.BackupMade, Labels.Date(DateOnly.FromDateTime(file.Data.ExportedAt.LocalDateTime)),
-                    Labels.Plants(file.Data.Counts.Plants),
-                    Plural.Of(file.Data.Counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other),
-                    Plural.Of(file.Data.Counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
+                @F(Strings.Account.BackupMade, Labels.Date(DateOnly.FromDateTime(file.ExportedAt.LocalDateTime)),
+                    Labels.Plants(file.Counts.Plants),
+                    Plural.Of(file.Counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other),
+                    Plural.Of(file.Counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
             </p>
             <p class="settings-hint">
                 @(hasData ? Strings.Account.BackupRestoreExplainSaved : Strings.Account.BackupRestoreExplain)
@@ -194,7 +194,7 @@
 
 @code {
     /// <summary>A chosen file, read and described, waiting for the restore to be confirmed.</summary>
-    private sealed record PendingRestore(string Name, BackupData Data, MemoryStream Zip, bool SmallBackup);
+    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup);
 
     private BackupOptions backupOptions = new();
     private bool folderSupported;
@@ -366,7 +366,7 @@
             // A backup saved with the thumbnails only has no full size photos in it
             zip.Position = 0;
             var smallBackup = data.Photos.Count > 0 && !BackupService.HasFullSizePhotos(zip);
-            pending = new PendingRestore(file.Name, data, zip, smallBackup);
+            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup);
             hasData = await Backup.HasAnythingToSaveAsync();
             message = null;
         }
@@ -438,6 +438,8 @@
         catch (RestoreSourceChangedException)
         {
             message = Strings.Account.BackupRestoreChanged;
+            if (safetyCopy is not null)
+                message += " " + BackupMessages.SafetyCopy(safetyCopy);
             saveFailed = !saveFirst;
             busy = false;
             return;

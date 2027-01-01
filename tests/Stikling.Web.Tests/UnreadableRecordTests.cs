@@ -961,7 +961,7 @@ public class UnreadableRecordTests
     [Fact]
     public async Task A_bad_record_in_a_later_store_stops_restore_before_even_a_pot_is_written()
     {
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => Backup().ImportAsync(BackupFile()));
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => Backup().ImportAsync(BackupFile(), saveFirst: false));
         Assert.Empty(browser.Written);
     }
 
@@ -969,7 +969,7 @@ public class UnreadableRecordTests
     public async Task A_healthy_restore_reads_each_store_once_before_writing()
     {
         browser.Store(RecordKinds.Plants.Name);
-        var summary = await Backup().ImportAsync(BackupFile());
+        var summary = await Backup().ImportAsync(BackupFile(), saveFirst: false);
         Assert.Equal(2, summary.Added);
         Assert.Equal(BackupData.RestoreOrder.Count, browser.Reads);
         Assert.True(browser.Calls.LastIndexOf("getAll") < browser.Calls.IndexOf("commitRestore"));

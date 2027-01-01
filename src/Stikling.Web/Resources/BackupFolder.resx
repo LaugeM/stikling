@@ -82,7 +82,7 @@
     <comment>{0} is how many files, {1} the name of the folder and {2} the name of the first file. Shown after a restore.</comment>
   </data>
   <data name="Split" xml:space="preserve">
-    <value>The backup contains {0}, {1} and {2}. Stikling saved the first part in the folder {3}. Check your downloads for the remaining parts.</value>
+    <value>The backup contains {0}, {1} and {2}. Look for the first part in the folder {3}. Check both the folder and your downloads for the rest.</value>
     <comment>{0} is a count of plants, {1} of propagations, {2} of photos and {3} the folder name. Some parts went to the browser.</comment>
   </data>
   <data name="CheckedSplit" xml:space="preserve">

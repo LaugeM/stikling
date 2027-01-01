@@ -546,11 +546,13 @@ test("a full disk on the last attachment rolls back records, earlier media and a
         }
     };
     await assert.rejects(snapshot.commitRestore(changes, ["photo"], ["file"], reader), { name: "QuotaExceededError" });
+    assert.equal(fake.localStorage.getItem("stikling-has-records"), null);
     for (const store of ["plants", "photos", "files", "changes", "photoBlobs", "fileBlobs", "photoUploads", "fileUploads"])
         assert.equal(fake.storeData("stikling", store).size, 0, store);
 
     fake.indexedDB.dbs.get("stikling").failPutKey = null;
     assert.equal(await snapshot.commitRestore(changes, ["photo"], ["file"], restoreReader), 1);
+    assert.equal(fake.localStorage.getItem("stikling-has-records"), "1");
     assert.equal(await (await db.getBlob("photo")).text(), "photofull");
     assert.equal(await (await db.getBlob("photo:thumb")).text(), "photothumbnail");
     assert.equal(await (await db.getFileBlob("file")).text(), "filefile");

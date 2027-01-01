@@ -332,7 +332,7 @@ function hasRecords() {
 
 // Puts a record on the change list. The mark is new on every change, so a record changed again
 // while a sync is sending it stays on the list.
-function noteChange(tx, kind, id, before, after) {
+function noteChange(tx, kind, id, before, after, restoring = false) {
     const changes = tx.objectStore("changes");
     const entry = { key: `${kind}/${id}`, kind, id, mark: crypto.randomUUID() };
     if (entry.key === SETTINGS_CHANGE) {
@@ -358,6 +358,11 @@ function noteChange(tx, kind, id, before, after) {
             changes.put(entry);
         };
     } else changes.put(entry);
+    if (!restoring) rememberRecords();
+}
+
+// A restore waits for the entire transaction to commit before updating local storage.
+function rememberRecords() {
     try {
         if (localStorage.getItem("stikling-" + HAS_RECORDS_KEY) !== "1") {
             localStorage.setItem("stikling-" + HAS_RECORDS_KEY, "1");
@@ -443,14 +448,14 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
 // Keep fields added by a newer version, including when restoring a backup. The app writes every
 // field it knows, even when empty. The pages read the last spelling of each name, so keeping a
 // different spelling of a field we wrote would bring the old value back.
-function writeRecord(tx, storeName, value, stored) {
+function writeRecord(tx, storeName, value, stored, restoring = false) {
     if (stored) {
         const written = new Set(Object.keys(value).map(webName));
         const extra = Object.entries(stored).filter(([name]) => !written.has(webName(name)));
         if (extra.length) value = { ...value, ...Object.fromEntries(extra) };
     }
     tx.objectStore(storeName).put(value);
-    noteChange(tx, storeName, value.id, stored, value);
+    noteChange(tx, storeName, value.id, stored, value, restoring);
     if (storeName === "files" && deletedDay(value)) forgetFile(tx, value.id);
 }
 
@@ -519,7 +524,7 @@ async function commitRestore(rows, changes, photos, files, media) {
 
     let failure;
     try {
-        return await transact(stores, "readwrite", tx => {
+        const count = await transact(stores, "readwrite", tx => {
             let restored = 0;
             for (const kind of kinds) {
                 const writes = new Map((changes[kind] ?? []).map(row => [row.id, row]));
@@ -535,7 +540,7 @@ async function commitRestore(rows, changes, photos, files, media) {
                             tx.abort();
                             return;
                         }
-                        if (writes.has(id)) writeRecord(tx, kind, writes.get(id), request.result);
+                        if (writes.has(id)) writeRecord(tx, kind, writes.get(id), request.result, true);
                     };
                 }
             }
@@ -570,6 +575,8 @@ async function commitRestore(rows, changes, photos, files, media) {
                     try {
                         const entry = media.invokeMethod("Read", id, size);
                         if (!entry) return done(null);
+                        if (!(entry.bytes instanceof Uint8Array) || !entry.bytes.length)
+                            throw new Error("Missing restore bytes");
                         const blob = new Blob([entry.bytes], { type: entry.contentType });
                         store.put(blob, key).onsuccess = () => done("added");
                     } catch (error) {
@@ -582,6 +589,8 @@ async function commitRestore(rows, changes, photos, files, media) {
             next();
             return () => restored;
         });
+        if (Object.keys(changes).length) rememberRecords();
+        return count;
     } catch (error) {
         throw failure ?? error;
     }

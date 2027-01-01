@@ -64,23 +64,27 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// more photos than <see cref="BackupParts.MaxPartBytes"/> is saved as several ZIP files, each a whole backup.
     /// </summary>
     /// <param name="allowSmall">False to include full size images even when the small option is set.</param>
-    public Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true) =>
-        ExportAsync(filePrefix, allowSmall, safetyCopy: null);
+    public async Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true) =>
+        await ExportAsync(filePrefix, allowSmall, await DestinationAsync(beforeRestore: false), safetyCopy: null);
 
-    private async Task<BackupExport> ExportAsync(string filePrefix, bool allowSmall, BackupData? safetyCopy)
+    private readonly record struct Destination(string? Folder, bool Writable);
+
+    // Permission may need a tap. Ask before reading the ZIP or decoding the collection.
+    // The count only avoids a prompt on an empty device. The snapshot decides whether to save.
+    private async Task<Destination> DestinationAsync(bool beforeRestore)
     {
-        // Before anything slow: the browser only gives the permission to write to the folder back on a tap, and the
-        // tap stops counting after a few seconds, which building the ZIP takes longer than
-        var useFolder = false;
-        var folderFailed = false;
-        var folderName = await folder.GetNameAsync();
-        if (folderName is not null)
-        {
-            useFolder = await folder.RequestPermissionAsync();
-            folderFailed = !useFolder;
-        }
+        if (await folder.GetNameAsync() is not { } name || (beforeRestore && !await HasAnythingToSaveAsync()))
+            return default;
+        return new(name, await folder.RequestPermissionAsync());
+    }
 
-        var options = await files.GetBackupOptionsAsync();
+    private async Task<BackupExport> ExportAsync(string filePrefix, bool allowSmall, Destination destination, BackupData? safetyCopy)
+    {
+        var useFolder = destination.Writable;
+        var folderFailed = destination.Folder is not null && !useFolder;
+        // The extra pages embed every cover as text. A safety copy only needs the records
+        // and original files, and the ZIP being restored is already in memory.
+        var options = safetyCopy is null ? await files.GetBackupOptionsAsync() : new BackupOptions(Readable: false);
         var small = options.Small && allowSmall;
         var savedInFolder = false;
         string? firstFile = null;
@@ -200,7 +204,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         if (!small && missingPhotos == 0 && missingFiles == 0)
             await files.SetLastBackupAsync(today, collections.OpenId);
 
-        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? folderName : null,
+        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? destination.Folder : null,
             folderFailed, firstFile, missingPhotos, missingFiles);
     }
 
@@ -378,8 +382,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// Restore against one fresh snapshot, also when the person explicitly skips the safety copy.
     /// The callback tells the page when the safety copy is finished and the restore can start.
     /// </summary>
-    public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst = false, Action<BackupExport?>? ready = null)
+    public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst, Action<BackupExport?>? ready = null)
     {
+        var destination = saveFirst ? await DestinationAsync(beforeRestore: true) : default;
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         var data = await ReadAsync(zip);
         var photoIds = BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted).Select(p => p.Id).ToArray();
@@ -394,7 +399,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         {
             try
             {
-                saved = await ExportAsync("stikling-before-restore", allowSmall: false, safetyCopy: existing);
+                if (BackupData.Lists.Any(list => list.ListOrNull(existing)!.Any(record => record.Id == Guid.Empty)))
+                    throw new IncompleteSafetyCopyException();
+                saved = await ExportAsync("stikling-before-restore", allowSmall: false, destination, safetyCopy: existing);
             }
             catch (Exception error) when (error is not IncompleteSafetyCopyException)
             {
