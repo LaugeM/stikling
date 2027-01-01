@@ -101,6 +101,39 @@ class CollectorOriginTest {
         assertEquals(plants.map { it.key.id }.toSet(), b.sharing("a 7"))
     }
 
+    @Test fun pathsExcludingDifferentFoundersDoNotExpandEveryCombination() {
+        for (codedSides in listOf(false, true)) {
+            val plants = (1..48).mapTo(mutableListOf()) { plant(it, "$wild,${note("A 7")}") }
+            val pollen = mutableMapOf<Int, Int>()
+            fun cross(seed: Int, other: Int, own: String? = null): Int {
+                val n = plants.size + 1
+                pollen[n] = other
+                val fields = "${parent(seed)},\"fromPropagationId\":\"${id(n)}\""
+                plants.add(plant(n, if (own == null) fields else "$fields,${note(own)}"))
+                return n
+            }
+
+            // Every path back to the same tree blocks a different set of its leaves.
+            val founders = plants.indices.map { it + 1 }
+            val code = if (codedSides) "A 7" else null
+            var tree = founders
+            while (tree.size > 1) {
+                tree = tree.chunked(2).map { if (it.size == 1) it[0] else cross(it[0], it[1], code) }
+            }
+            var root = tree.single()
+            for ((a, b) in founders.chunked(2)) {
+                // With codes on the sides, even a non-wild seed can require checking pollen.
+                val other = if (codedSides && b == founders.last()) "B 8" else code
+                root = cross(cross(a, root, code), cross(b, root, other))
+            }
+            val child = plants.size + 1
+            plants.add(plant(child, "${parent(root)},${note("Local 9")}"))
+            val book = crossings(plants, pollen)
+            assertEquals(LineageNotes.Origin(), book.plant(id(root)))
+            assertEquals(LineageNotes.Origin(code = "Local 9", own = "Local 9"), book.plant(id(child)))
+        }
+    }
+
     @Test fun pollenCannotBorrowTheSeedEvenWhenAnotherCrossCanReachIt() {
         for (cycle in listOf(false, true)) {
             val seed = plant(1, "$wild,${note("A 7")}" + if (cycle) ",${parent(2)}" else "")

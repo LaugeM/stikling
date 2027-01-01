@@ -51,14 +51,21 @@ class LineageNotes(
 
     // A cached side must still be able to visit every ancestor it used. An excluded ancestor
     // must still be excluded, even when it was the seed parent on an otherwise acyclic pollen path.
-    private data class Branch(val origin: Origin, val used: Set<String>, val excluded: Set<String>) {
+    private data class Branch(
+        val origin: Origin, val used: Set<String>, val excluded: Set<String>, val complete: Boolean = true,
+    ) {
         fun fits(path: Set<String>) = path.none { it in used } && path.containsAll(excluded)
     }
+
+    // Different paths can exclude different combinations of founders, defeating the side cache.
+    // Limit uncached sides per root. Ordinary single-parent lines use no budget or recursion.
+    private class Budget(var remaining: Int = 4096)
 
     /** A normal line is iterative. Each branch of a two-parent cross gets a separate visited path. */
     private fun walk(
         start: JsonObject, firstCross: JsonObject?, before: Set<String>,
         sides: MutableMap<String, Branch> = mutableMapOf(),
+        budget: Budget = Budget(), depth: Int = 0,
     ): Branch {
         val seen = before.toMutableSet()
         val excluded = mutableSetOf<String>()
@@ -82,25 +89,40 @@ class LineageNotes(
                 val pollenId = cross.id("pollenParentPlantId")
                 val pollen = pollenId?.let(plants::get)
                 if (pollenId != null && !blocked(pollenId) && pollen != null) {
-                    fun side(id: String, plant: JsonObject, path: Set<String>): Branch =
-                        sides[id]?.takeIf { it.fits(path) }
-                            ?: walk(plant, crossOfPlant(plant), path, sides).also { sides[id] = it }
-
-                    val seed = side(parentId, parent, seen)
-                    val pollenBranch = side(pollenId, pollen, seen + pollenId)
-                    for (branch in listOf(seed, pollenBranch)) {
-                        branch.excluded.filterTo(excluded) { it in before }
-                        seen.addAll(branch.used)
+                    // On exhaustion keep only evidence from the line before this cross. Propagate
+                    // the cutoff so no caller caches a partial side or uses it to confirm a match.
+                    fun incomplete() = Branch(Origin(wild, carried, code, own), emptySet(), emptySet(), complete = false)
+                    fun side(id: String, plant: JsonObject, path: Set<String>): Branch? {
+                        sides[id]?.takeIf { it.fits(path) }?.let { return it }
+                        if (depth >= 128 || budget.remaining == 0) return null
+                        budget.remaining--
+                        val result = walk(plant, crossOfPlant(plant), path, sides, budget, depth + 1)
+                        if (!result.complete) return null
+                        sides[id] = result
+                        return result
                     }
+
+                    val seed = side(parentId, parent, seen) ?: return incomplete()
+                    seed.excluded.filterTo(excluded) { it in before }
+                    val seedWild = parent.isWild() || seed.origin.wild
+                    val key = codeKey(seed.origin.code)
+                    if ((wild || !seedWild) && (key == null || (carried != null && code != null))) {
+                        seen.addAll(seed.used)
+                        break
+                    }
+
+                    val pollenBranch = side(pollenId, pollen, seen + pollenId) ?: return incomplete()
+                    pollenBranch.excluded.filterTo(excluded) { it in before }
+                    seen.addAll(seed.used)
+                    seen.addAll(pollenBranch.used)
                     seen.add(pollenId)
                     val seedSide = seed.origin
                     val pollenSide = pollenBranch.origin
-                    val key = codeKey(seedSide.code)
                     if (key != null && key == codeKey(pollenSide.code)) {
                         carried = carried ?: seedSide.code
                         code = code ?: seedSide.code
                     }
-                    wild = wild || (parent.isWild() || seedSide.wild) && (pollen.isWild() || pollenSide.wild)
+                    wild = wild || seedWild && (pollen.isWild() || pollenSide.wild)
                 }
                 break
             }
