@@ -60,7 +60,13 @@ class CareSheetOwnKindScreenTest {
 
     private fun fromPlant() {
         seed()
-        ui.onNodeWithText(text(R.string.plants)).performClick()
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    PlantsScreen(app, CollectionView())
+                }
+            }
+        }
         await("Aloe")
         ui.onNodeWithText("Aloe").performClick()
         val care = text(R.string.plant_page_care)
