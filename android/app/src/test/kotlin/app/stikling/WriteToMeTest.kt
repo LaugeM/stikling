@@ -5,9 +5,6 @@ import android.net.Uri
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -90,8 +87,7 @@ class WriteToMeTest {
         app.onNodeWithText("More").performClick()
         tap("Write to me")
         // The email choice says the same as the row that opened the sheet, so it is told by its line
-        app.onNode(hasClickAction() and hasAnyDescendant(hasText("Opens an email in your email app")))
-            .performScrollTo().performClick()
+        tap("Opens an email in your email app")
         val intent = launches.nextStartedActivity
         assertEquals(Intent.ACTION_SENDTO, intent.action)
         val fields = intent.dataString!!.split('&')
@@ -112,8 +108,7 @@ class WriteToMeTest {
         tap("Write to me")
         tap("Something is broken")
         shown("No browser opened. You can visit https://github.com/LaugeM/stikling/issues/new yourself.")
-        app.onNode(hasClickAction() and hasAnyDescendant(hasText("Opens an email in your email app")))
-            .performScrollTo().performClick()
+        tap("Opens an email in your email app")
         shown("No email app opened. You can write to support@stikling.app yourself.")
     }
 
