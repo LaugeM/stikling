@@ -2,6 +2,7 @@ package app.stikling.readings
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -11,6 +12,7 @@ import app.stikling.problems.Panel
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.CollectionView
 import app.stikling.R
@@ -37,7 +39,14 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,onBack:
 
 @Composable
 internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openStore:suspend ()->RecordStore,onBack:()->Unit){
-    RoomsHost(collection,"readings:"+placeId,onBack,stringResource(R.string.rooms_title),
+    RoomReadingsAt(collection, placeId.substringBefore('/'), placeId.substringAfter('/', "").ifEmpty { null }, openStore, onBack)
+}
+
+@Composable
+private fun RoomReadingsAt(collection: CollectionView, placeId: String, pointId: String?,
+    openStore: suspend () -> RecordStore, onBack: () -> Unit) {
+    val route = "readings:" + placeId + (pointId?.let { "/$it" } ?: "")
+    RoomsHost(collection,route,onBack,stringResource(R.string.rooms_title),
         waitForSnapshot=true,openStore=openStore){s,a,lang->
         val draft=rememberRoomDraft(s.active.person)
         RoomGuard(s,a,draft,"room-reading")
@@ -45,12 +54,40 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openSto
         Snapshot(s,collection.revision,a.refresh,lang,{s.meter(placeId,lang.startsWith("da"))}){snapshot->
             // A room removed elsewhere still has its open form, so what was typed isn't gone with it
             val page=snapshot?.page
+            val unitsCode = page?.units?.let {
+                (if (it.inches) "i" else "") + (if (it.fahrenheit) "f" else "")
+            }.orEmpty()
+            fun editReading(row: RoomMeterRow, source: RawRecord) {
+                val currentPage = requireNotNull(page)
+                val values = currentPage.open(s.now(), row).boxes().mapValues { (key, value) ->
+                    boxShown(key, value, lang.startsWith("da"))
+                }
+                draft.start(source, values, unitsCode, currentPage.placeName)
+            }
+            // A point opens only its own editor. Check it against the fresh snapshot and return
+            // to the chart when the draft closes, including after a rotation.
+            if (pointId != null) {
+                var visited by rememberSaveable { mutableStateOf(draft.open) }
+                if (!draft.open) {
+                    LaunchedEffect(pointId, page) {
+                        if (!s.current()) return@LaunchedEffect
+                        val row = page?.rows?.find { it.id == pointId }
+                        val source = snapshot?.sources?.get(pointId)
+                        if (visited || page?.mayEdit != true || row == null || source == null) onBack()
+                        else {
+                            editReading(row, source)
+                            visited = true
+                        }
+                    }
+                    return@Snapshot
+                }
+            }
             val editing=draft.open && (page?.mayEdit ?: s.active.canEdit)
             if(page==null && !editing){Text(stringResource(R.string.rooms_gone));return@Snapshot}
             val placeName=page?.placeName ?: draft.place
             val title = stringResource(R.string.room_readings_readings_page_title,placeName)
             val dates=snapshot?.dates ?: RoomShelfDates(lang.startsWith("da"))
-            RoomParent(if (editing) title else placeName)
+            RoomParent(if (editing && pointId == null) title else placeName)
             Title(title)
             if(editing){
                 val f=draft.values
@@ -117,9 +154,8 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openSto
                     }))
             }else if(page!=null){
                 Muted(stringResource(R.string.room_readings_readings_hint,page.placeName))
-                val u=(if(page.units.inches)"i" else "")+(if(page.units.fahrenheit)"f" else "")
                 if(page.mayEdit) PrimaryButton(stringResource(R.string.room_readings_reading_add), true, {
-                    draft.start(null,page.open(s.now()).boxes(),u,page.placeName)
+                    draft.start(null,page.open(s.now()).boxes(),unitsCode,page.placeName)
                 })
                 if(page.rows.isEmpty())Text(stringResource(R.string.room_readings_readings_empty,page.placeName))
                 for(row in page.rows){ key(row.id){
@@ -129,7 +165,7 @@ internal fun RoomReadingsScreen(collection:CollectionView,placeId:String,openSto
                         row.lightGuess?.let { Muted(stringResource(it.guessText())) }
                         row.detailWindow?.let { Muted(it) }; row.shownNotes?.let { Body(it) }
                         if(page.mayEdit) RoomTextButton(onClick={
-                            draft.start(snapshot.sources.getValue(row.id),page.open(s.now(),row).boxes().mapValues { (k,v)->boxShown(k,v,lang.startsWith("da")) },u,page.placeName)
+                            editReading(row, snapshot.sources.getValue(row.id))
                         }){ Text(stringResource(R.string.room_readings_reading_correct))}
                     }
                 }}

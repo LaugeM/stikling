@@ -1,0 +1,7 @@
+<resources>
+    <string name="room_curve_switch">Vis på kurven</string>
+    <string name="room_curve_description">%1$s i %2$s: %3$d målinger fra %4$s til %5$s, seneste %6$s</string>
+    <string name="room_curve_point">%1$s den %2$s</string>
+    <string name="room_curve_band">Båndet viser hvor meget lys planterne her kan lide.</string>
+    <string name="room_curve_points">Målinger på kurven</string>
+</resources>
