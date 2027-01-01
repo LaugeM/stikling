@@ -92,6 +92,9 @@ class PropagationActionsTest {
         ui.onNodeWithText("Propagate").performClick()
         runBlocking { app.records.open().saveLocal(listOf(record)) }
         app.collectionView.value = CollectionView(revision = 1)
+        ui.waitUntil("Shows Basil in the propagation list", 10_000) {
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Basil")) }.isSuccess
+        }
         waitFor("Basil")
         ui.onNodeWithText("Basil").performClick()
         waitFor("Care")
