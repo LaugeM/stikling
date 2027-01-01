@@ -37,10 +37,9 @@ import app.stikling.problems.Muted
 import app.stikling.problems.Page
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.SecondaryButton
-import app.stikling.problems.Title
 
 /**
- * One order. [open] gets the plant or the propagation an item became. [unpackNow] opens the box at once, the first time the
+ * One order. [open] gets the seller or the plant or propagation an item became. [unpackNow] opens the box at once, the first time the
  * page is shown.
  */
 @Composable
@@ -91,7 +90,7 @@ internal fun OrderPage(
     val failed = model.job?.takeIf { it.box == order.id && it.state == OrderWorkState.Failed }
     Page {
         BackButton(stringResource(backLabel), back)
-        Title(stringResource(R.string.orders_detail_title, order.sellerName.orEmpty()))
+        OrderSellerTitle(order, open)
         Muted(text.days(order, model.today))
         if (data.canEdit) Buttons {
             if (data.mayUnpack(order)) PrimaryButton(stringResource(R.string.orders_unpack), true, {

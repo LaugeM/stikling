@@ -178,7 +178,7 @@ internal sealed interface MoreDestination {
 
     @Serializable data object Wishlist : CollectionPage {
         @Composable override fun Content(context: MorePageContext) = with(context) {
-            WishlistScreen(collection, onBack = back)
+            WishlistScreen(collection, onBack = back, backLabel = LocalMenuLabel.current)
         }
     }
 
