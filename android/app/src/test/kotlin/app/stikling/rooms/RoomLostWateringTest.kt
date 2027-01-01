@@ -5,10 +5,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +17,7 @@ import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingTheme
+import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -52,6 +53,7 @@ class RoomLostWateringTest {
         override var notice by mutableStateOf<BoardNotice?>(null)
         val commands = mutableListOf<BoardAction>()
         override fun dismiss() { notice = null }
+        override fun camera(type: SubjectType, id: String, name: String) = Unit
         override fun perform(
             day: LocalDate, action: BoardAction, name: String, next: String?, place: WaterPlace?, finished: (Boolean) -> Unit,
         ) {
@@ -109,7 +111,7 @@ class RoomLostWateringTest {
         waitFor("Living room")
         app.onNodeWithText("Living room").performClick()
         val more = app.activity.getString(R.string.rooms_more_about, "Living room")
-        app.waitUntil(5_000) { app.onNodeWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
+        app.waitUntil(5_000) { app.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
         app.onNodeWithContentDescription(more).performClick()
     }
 
