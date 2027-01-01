@@ -1,21 +1,21 @@
 package app.stikling.core.tour
 
 import app.stikling.core.care.SubjectType
+import app.stikling.core.media.MediaStore
+import app.stikling.core.media.hasAnyPhoto
 import app.stikling.core.model.DotNetEnum
+import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.sync.string
-import kotlinx.serialization.json.JsonPrimitive
-import app.stikling.core.media.MediaStore
-import app.stikling.core.media.hasAnyPhoto
-import app.stikling.core.storage.*
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
 
 enum class TourStop { Today, Plant, Cutting, Watering, Data, Closing }
 
@@ -46,7 +46,9 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
             "propagationCareLogs" -> id("propagationId") in ColeusFamily.propagations
             else -> {
                 val subject = id("subjectId")
-                val type = data.webField("subjectType") ?: return subject in ColeusFamily.plants
+                // Older photos may have just the subject id, even for a cutting.
+                val type = data.webField("subjectType")
+                    ?: return subject in ColeusFamily.plants || subject in ColeusFamily.propagations
                 when ((type as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }) {
                     SubjectType.Plant -> subject in ColeusFamily.plants
                     SubjectType.Propagation -> subject in ColeusFamily.propagations
@@ -55,6 +57,10 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
             }
         }
     }
+
+    // A stripped server copy has no subject. If a local copy still names one, it must belong to this family.
+    private fun RawRecord.exampleTombstone() = data.isDeletedToAll() &&
+        (key.kind !in listOf("photos", "timeline") || data.webField("subjectId") == null || belongsToFamily())
 
     /** Only follow the subject of an entry. Parent and related ids can point to the example from real plants. */
     suspend fun remove(now: Instant, zone: TimeZone, checkAccess: () -> Unit, committed: () -> Unit) {
@@ -71,7 +77,10 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     val targets = family.filterTo(mutableListOf()) { it.isLiveForLinks() }
                     for (kind in listOf("timeline", "careLogs", "propagationCareLogs", "photos")) {
                         for (row in store.list(space, kind)) {
-                            if (!row.isLiveForLinks()) continue
+                            if (!row.isLiveForLinks()) {
+                                if (kind == "photos" && row.key.id in images) check(row.exampleTombstone())
+                                continue
+                            }
                             if (!row.belongsToFamily()) {
                                 check(kind != "photos" || row.key.id !in images)
                                 continue
@@ -100,18 +109,14 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
     }
 
     private suspend fun replay(): TourRoute? {
-        val mother = store.find(RecordKey(space, "plants", ColeusFamily.mother))
-        val current = store.find(RecordKey(space, "propagations", ColeusFamily.current))
-        val plant = mother?.isLiveForLinks() == true
-        val cutting = current?.isLiveForLinks() == true
-        if (plant && cutting) return TourRoute.Full
-
         // A lone matching id might be a collision. A deleted relative still identifies the family.
-        val family = listOfNotNull(mother, current,
-            store.find(RecordKey(space, "plants", ColeusFamily.young)),
-            store.find(RecordKey(space, "propagations", ColeusFamily.first)))
-        if (family.size < 2 || family.none { it.isLiveForLinks() }) return null
+        val family = profiles()
+        val live = family.filter { it.isLiveForLinks() }.map { it.key.id }
+        if (family.size < 2 || live.isEmpty()) return null
+        val plant = ColeusFamily.mother in live
+        val cutting = ColeusFamily.current in live
         return when {
+            plant && cutting -> TourRoute.Full
             plant -> TourRoute.PlantOnly
             cutting -> TourRoute.CuttingOnly
             else -> TourRoute.NoProfiles
@@ -139,10 +144,10 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     val existing = originals.values.filterNotNull()
                     // A server tombstone can contain just the id and dates. Require the family together
                     // and never replace a live row or bytes without a matching deleted photo.
-                    check(existing.all { it.data.isDeletedToAll() })
+                    check(existing.all { it.exampleTombstone() })
                     check(shots.keys.none { originals[RecordKey(space, "photos", it.id)] == null && media.hasAnyPhoto(space, it.id) })
                     val fresh = if (existing.isEmpty()) rows else {
-                        check(existing.count { it.key.kind == "plants" || it.key.kind == "propagations" } == 4)
+                        check(existing.count { it.key.kind == "plants" || it.key.kind == "propagations" } >= 2)
                         rows.map { row ->
                             val previous = originals[row.key]
                             val stamp = previous?.let { nextUpdatedPast(it.data, now, zone) } ?: now

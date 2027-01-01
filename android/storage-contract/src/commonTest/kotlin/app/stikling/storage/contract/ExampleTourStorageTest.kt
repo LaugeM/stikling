@@ -154,6 +154,7 @@ class ExampleTourStorageTest {
 
     @Test fun removeAndReloadBeatPendingChangesWithoutRestoringMyAdditions() = runTest {
         val person = "550e8400-e29b-41d4-a716-446655440000"
+        val space = signedInCollection(person, "551e8400-e29b-41d4-a716-446655440000")
         val tour = ExampleTour(store, media, space)
         suspend fun load() = tour.start(now, TimeZone.UTC, person, words, { image }, {}) { saves++ }
         suspend fun remove() = tour.remove(now, TimeZone.UTC, {}) { saves++ }
@@ -208,19 +209,43 @@ class ExampleTourStorageTest {
         assertEquals(4, saves)
     }
 
+    @Test fun reloadRecognisesStrippedServerCopiesButNeverReplacesALiveNote() = runTest {
+        start()
+        val note = store.list(space, "timeline").first()
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        val stripped = listOf("plants", "propagations", "timeline", "photos").flatMap { kind ->
+            store.list(space, kind).map { RawRecord.read(space, kind, SyncRules.asStored(kind, it.json, TimeZone.UTC)) }
+        }
+        store.saveLocal(stripped)
+        store.saveLocal(listOf(note))
+        assertFailsWith<IllegalStateException> { start() }
+        assertEquals(note, store.find(note.key))
+        assertTrue(media.photoUploads(space, null, 10).isEmpty())
+        store.saveLocal(stripped)
+        assertEquals(TourRoute.Full, start())
+        for (old in stripped) assertTrue(SyncRules.replaces(store.find(old.key)!!.json, old.json, TimeZone.UTC))
+    }
+
     @Test fun accessLostAtCommitOrFailedWriteKeepsTheWholeFamilyAndBothImages() = runTest {
         start()
         val uploads = media.photoUploads(space, null, 10)
-        var allowed = true
+        var writeFails = true
+        var access = true
         val failing = object : RecordStore by store {
             override suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
                                              batch: RestoreBatch?, checkActive: () -> Unit) {
-                allowed = false
-                store.saveRestore(records, originals, batch, checkActive)
+                store.saveRestore(records, originals, batch) {
+                    if (writeFails) error("Write failed")
+                    access = false
+                    checkActive()
+                }
             }
         }
-        assertFailsWith<IllegalStateException> {
-            ExampleTour(failing, media, space).remove(now, TimeZone.UTC, { check(allowed) }) { saves++ }
+        repeat(2) { attempt ->
+            writeFails = attempt == 0
+            assertFailsWith<IllegalStateException> {
+                ExampleTour(failing, media, space).remove(now, TimeZone.UTC, { check(access) }) { saves++ }
+            }
         }
         assertEquals(1, saves)
         assertEquals(uploads, media.photoUploads(space, null, 10))
