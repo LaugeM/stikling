@@ -245,7 +245,7 @@ private suspend fun PlantReader.read(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
-        wateringSeasons = previousWatering(row, places, person, today, careRows, changes),
+        wateringSeasons = previousWatering(row, places, person, today, careRows, history.changes),
         // Plant.WaterType has a tolerant, case-sensitive converter; a JSON number is not a string.
         waterType = (fields.webField("waterType") as? JsonPrimitive)?.takeIf { it.isString }
             ?.let { DotNetEnum.parse(it.content, PlantWater.entries) },
