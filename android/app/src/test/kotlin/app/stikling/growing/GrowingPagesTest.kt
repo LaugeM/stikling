@@ -345,7 +345,7 @@ class GrowingPagesTest {
         gone(hasText("How variegated is it?"))
         assertEquals(2, live("leaves").size)
         find(hasText("High"))
-        ui.onNode(hasText("Low") and hasClickAction()).assertExists()
+        find(hasText("Low") and hasClickAction())
     }
 
     @Test
