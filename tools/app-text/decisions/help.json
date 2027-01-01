@@ -1368,6 +1368,14 @@
     },
     "light-guess": "same",
     "grow-lights": "same",
+    "plant-cabinet": {
+      "web": "983ddeec22ba",
+      "leave": "The app doesn't have this yet."
+    },
+    "lamp-distance": {
+      "web": "c848a2c20cb4",
+      "leave": "The app doesn't have this yet."
+    },
     "window-direction": {
       "web": "37098171290b",
       "answer": [

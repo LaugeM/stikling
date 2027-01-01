@@ -550,4 +550,7 @@
   <data name="Dec2026GuideLinks" xml:space="preserve">
     <value>Guiderne om plantegrupper linker nu til &quot;Sådan tager du en stikling&quot; og &quot;Sådan blander du jord&quot;, hvor de handler om nye planter eller jorden.</value>
   </data>
+  <data name="Jan2027Cabinet" xml:space="preserve">
+    <value>Tegn et planteskab med dine egne mål, sæt hylder, lamper og blæsere i, og se hvor meget lys hver hylde får, og hvor tæt på lamperne planterne skal stå. Du kan sende skabet som et link til en der ikke bruger Stikling.</value>
+  </data>
 </root>

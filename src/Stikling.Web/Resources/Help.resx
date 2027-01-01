@@ -2116,6 +2116,14 @@
     <value>Open the room or spot and tap &lt;em&gt;Add a grow light&lt;/em&gt; under &lt;em&gt;Grow lights&lt;/em&gt;. Give it a name, pick the room or spot it lights, and write the watts and the hours a day it is on if you like. A light on a room lights its spots too, and a spot's page shows its room's lights marked as the room's. Tap a light to change it or remove it. When a light is added, removed or moved to another place, each plant and cutting standing there gets a line in its history that names it. Changing the name, watts or hours writes nothing. Moving a plant to a place with a different light adds a line to the move, like &lt;em&gt;Now under a grow light&lt;/em&gt;. A plant under a grow light isn't watered by the seasons, and the watts and hours are only a note for you.</value>
     <comment>Answer to "How do I add a grow light?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="LampDistanceQ" xml:space="preserve">
+    <value>How close should plants be to a grow light?</value>
+    <comment>Question on the Help page, about the list on the Lamps tab of the Plant cabinet page.</comment>
+  </data>
+  <data name="LampDistanceA1" xml:space="preserve">
+    <value>Open &lt;em&gt;Plant cabinet&lt;/em&gt; from &lt;em&gt;More&lt;/em&gt; and choose &lt;em&gt;Lamps&lt;/em&gt;. Tap a lamp to choose what kind it is and write its watts, and set how many hours a day it is on. &lt;em&gt;How close should the leaves be?&lt;/em&gt; then says how far from the lamp foliage plants, cuttings, succulents and tomatoes can be and still get enough light, or that the lamp is too weak for them. It is a rough guess for the lamp alone, without daylight, so measure at the leaves if you can. You don't need to have any plants in Stikling.</value>
+    <comment>Answer to "How close should plants be to a grow light?" on the Help page. The words in &lt;em&gt; are on the Plant cabinet page and in the menu (Cabinet.resx, Layout.resx). Keep the HTML tags where they are.</comment>
+  </data>
   <data name="WindowDirectionQ" xml:space="preserve">
     <value>Can I say which way the windows face?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>
@@ -2511,6 +2519,18 @@
   <data name="OpenResults" xml:space="preserve">
     <value>Open Propagation results</value>
     <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="PlantCabinetQ" xml:space="preserve">
+    <value>Can I plan a plant cabinet?</value>
+    <comment>Question on the Help page, about the Plant cabinet page.</comment>
+  </data>
+  <data name="PlantCabinetA1" xml:space="preserve">
+    <value>Yes. Open &lt;em&gt;Plant cabinet&lt;/em&gt; from &lt;em&gt;More&lt;/em&gt;. Write the size of your cabinet or choose a model, and set in shelves, lamps and fans. You see roughly how much light each shelf gets, and &lt;em&gt;Check&lt;/em&gt; says what to look at, like whether the cabinet must be fixed to the wall. The cabinet can be drawn as a model, with its sizes or lifelike. It stays in this browser and isn't in your backup, so use &lt;em&gt;Copy link&lt;/em&gt; to keep it or send it to someone. Nothing is saved on your plants.</value>
+    <comment>Answer to "Can I plan a plant cabinet?" on the Help page. The words in &lt;em&gt; are on the Plant cabinet page and in the menu (Cabinet.resx, Layout.resx). Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="OpenPlantCabinet" xml:space="preserve">
+    <value>Open Plant cabinet</value>
+    <comment>Button under an answer on the Help page, opening the Plant cabinet page.</comment>
   </data>
   <data name="OpenYourYear" xml:space="preserve">
     <value>Open "Your year"</value>

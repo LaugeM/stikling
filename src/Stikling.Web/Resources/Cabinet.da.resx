@@ -1,0 +1,642 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Planteskab</value>
+  </data>
+  <data name="Lead" xml:space="preserve">
+    <value>Tegn et skab til dine planter, og se hvor meget lys hver hylde får.</value>
+  </data>
+  <data name="NeedsScript" xml:space="preserve">
+    <value>Tegningen skal bruge JavaScript og en browser fra de seneste par år.</value>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Tegningens udseende</value>
+  </data>
+  <data name="LookModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="LookSizes" xml:space="preserve">
+    <value>Mål</value>
+  </data>
+  <data name="LookReal" xml:space="preserve">
+    <value>Naturtro</value>
+  </data>
+  <data name="Drawing" xml:space="preserve">
+    <value>Skabet</value>
+  </data>
+  <data name="DrawingHow" xml:space="preserve">
+    <value>Træk for at dreje skabet. Alt kan også ændres under tegningen.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Henter tegningen …</value>
+  </data>
+  <data name="NoModel" xml:space="preserve">
+    <value>Din browser kan ikke vise skabet i 3D, så det er tegnet med mål.</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Fortryd</value>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>Gentag</value>
+  </data>
+  <data name="TurnLeft" xml:space="preserve">
+    <value>Drej skabet mod venstre</value>
+  </data>
+  <data name="TurnRight" xml:space="preserve">
+    <value>Drej skabet mod højre</value>
+  </data>
+  <data name="OpenDoors" xml:space="preserve">
+    <value>Åbne døre</value>
+  </data>
+  <data name="ShowLight" xml:space="preserve">
+    <value>Lys</value>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Hvad du vil ændre</value>
+  </data>
+  <data name="TabCabinet" xml:space="preserve">
+    <value>Skab</value>
+  </data>
+  <data name="TabShelves" xml:space="preserve">
+    <value>Hylder</value>
+  </data>
+  <data name="TabLamps" xml:space="preserve">
+    <value>Lamper</value>
+  </data>
+  <data name="TabAir" xml:space="preserve">
+    <value>Luft</value>
+  </data>
+  <data name="TabCheck" xml:space="preserve">
+    <value>Tjek</value>
+  </data>
+  <data name="Which" xml:space="preserve">
+    <value>Skab</value>
+  </data>
+  <data name="OwnCabinet" xml:space="preserve">
+    <value>Mit eget</value>
+  </data>
+  <data name="Models" xml:space="preserve">
+    <value>Modeller</value>
+  </data>
+  <data name="Outside" xml:space="preserve">
+    <value>Udvendige mål</value>
+  </data>
+  <data name="Inside" xml:space="preserve">
+    <value>Indvendige mål</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Bredde</value>
+  </data>
+  <data name="Depth" xml:space="preserve">
+    <value>Dybde</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>Højde</value>
+  </data>
+  <data name="KnowInside" xml:space="preserve">
+    <value>Jeg har målt indvendigt</value>
+  </data>
+  <data name="Unit" xml:space="preserve">
+    <value>Længdeenhed</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Materiale og farve</value>
+  </data>
+  <data name="FinishTeak" xml:space="preserve">
+    <value>Teak</value>
+  </data>
+  <data name="FinishOak" xml:space="preserve">
+    <value>Eg</value>
+  </data>
+  <data name="FinishPine" xml:space="preserve">
+    <value>Fyr</value>
+  </data>
+  <data name="FinishWalnut" xml:space="preserve">
+    <value>Valnød</value>
+  </data>
+  <data name="FinishWhite" xml:space="preserve">
+    <value>Hvid</value>
+  </data>
+  <data name="FinishBlackMetal" xml:space="preserve">
+    <value>Sort metal</value>
+  </data>
+  <data name="FinishGreyMetal" xml:space="preserve">
+    <value>Gråt metal</value>
+  </data>
+  <data name="FinishOtherDark" xml:space="preserve">
+    <value>Mørk</value>
+  </data>
+  <data name="OwnColor" xml:space="preserve">
+    <value>Egen farve</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Bagside</value>
+  </data>
+  <data name="BackWood" xml:space="preserve">
+    <value>Træ</value>
+  </data>
+  <data name="BackWhite" xml:space="preserve">
+    <value>Hvid</value>
+  </data>
+  <data name="BackMirror" xml:space="preserve">
+    <value>Spejl</value>
+  </data>
+  <data name="BackMetal" xml:space="preserve">
+    <value>Metal</value>
+  </data>
+  <data name="BackGlass" xml:space="preserve">
+    <value>Glas</value>
+  </data>
+  <data name="BackOther" xml:space="preserve">
+    <value>Andet</value>
+  </data>
+  <data name="GlassIn" xml:space="preserve">
+    <value>Glas i</value>
+  </data>
+  <data name="GlassFront" xml:space="preserve">
+    <value>Fronten</value>
+  </data>
+  <data name="GlassLeft" xml:space="preserve">
+    <value>Venstre side</value>
+  </data>
+  <data name="GlassRight" xml:space="preserve">
+    <value>Højre side</value>
+  </data>
+  <data name="GlassTop" xml:space="preserve">
+    <value>Toppen</value>
+  </data>
+  <data name="Doors" xml:space="preserve">
+    <value>Døre</value>
+  </data>
+  <data name="NoDoors" xml:space="preserve">
+    <value>Ingen</value>
+  </data>
+  <data name="Legs" xml:space="preserve">
+    <value>Ben</value>
+  </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>Start forfra</value>
+  </data>
+  <data name="ShelfNumber" xml:space="preserve">
+    <value>Hylde {0}</value>
+  </data>
+  <data name="Floor" xml:space="preserve">
+    <value>Bunden</value>
+  </data>
+  <data name="AddShelf" xml:space="preserve">
+    <value>Tilføj hylde</value>
+  </data>
+  <data name="Spread" xml:space="preserve">
+    <value>Fordel jævnt</value>
+  </data>
+  <data name="ShelfHeight" xml:space="preserve">
+    <value>Højde over bunden</value>
+  </data>
+  <data name="ShelfKind" xml:space="preserve">
+    <value>Hylde af</value>
+  </data>
+  <data name="KindGlass" xml:space="preserve">
+    <value>Glas</value>
+  </data>
+  <data name="KindAcrylic" xml:space="preserve">
+    <value>Akryl</value>
+  </data>
+  <data name="KindWire" xml:space="preserve">
+    <value>Trådhylde</value>
+  </data>
+  <data name="KindMetal" xml:space="preserve">
+    <value>Metal</value>
+  </data>
+  <data name="KindWood" xml:space="preserve">
+    <value>Træ</value>
+  </data>
+  <data name="GapBack" xml:space="preserve">
+    <value>Luft bagved</value>
+  </data>
+  <data name="GapFront" xml:space="preserve">
+    <value>Luft foran</value>
+  </data>
+  <data name="RoomFor" xml:space="preserve">
+    <value>{0} til potte og plante</value>
+  </data>
+  <data name="AllOver" xml:space="preserve">
+    <value>{0} på hele hylden</value>
+  </data>
+  <data name="ThreeParts" xml:space="preserve">
+    <value>{0} til venstre, {1} i midten og {2} til højre</value>
+  </data>
+  <data name="Mostly" xml:space="preserve">
+    <value>Mest {0}</value>
+  </data>
+  <data name="InPlaces" xml:space="preserve">
+    <value>{0} nogle steder</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>{0} fri</value>
+  </data>
+  <data name="Answer" xml:space="preserve">
+    <value>Lyset på hver hylde</value>
+  </data>
+  <data name="FixLight" xml:space="preserve">
+    <value>Sæt en lampe over hver hylde</value>
+  </data>
+  <data name="NoLight" xml:space="preserve">
+    <value>Ingen lamper</value>
+  </data>
+  <data name="Suited" xml:space="preserve">
+    <value>Passer til: {0}</value>
+  </data>
+  <data name="NeedsDaylight" xml:space="preserve">
+    <value>Kun nok hvis planten også får dagslys.</value>
+  </data>
+  <data name="MoreLight" xml:space="preserve">
+    <value>Stiklinger skal have cirka {0} gange så meget lys.</value>
+  </data>
+  <data name="MoreFar" xml:space="preserve">
+    <value>Stiklinger skal have meget mere lys.</value>
+  </data>
+  <data name="NoLampsYet" xml:space="preserve">
+    <value>Ingen lamper endnu, så der er kun lyset fra rummet.</value>
+  </data>
+  <data name="LampNumber" xml:space="preserve">
+    <value>Lampe {0}</value>
+  </data>
+  <data name="OnEachShelf" xml:space="preserve">
+    <value>Én over hver hylde</value>
+  </data>
+  <data name="InCorners" xml:space="preserve">
+    <value>To i de forreste hjørner</value>
+  </data>
+  <data name="QuickLamps" xml:space="preserve">
+    <value>Sæt lamperne op for mig</value>
+  </data>
+  <data name="AddLamp" xml:space="preserve">
+    <value>Tilføj lampe</value>
+  </data>
+  <data name="LampKind" xml:space="preserve">
+    <value>Lampe</value>
+  </data>
+  <data name="Ordinary" xml:space="preserve">
+    <value>Almindelig</value>
+  </data>
+  <data name="Bar" xml:space="preserve">
+    <value>Skinne</value>
+  </data>
+  <data name="Strip" xml:space="preserve">
+    <value>LED-bånd</value>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Panel</value>
+  </data>
+  <data name="Bulb" xml:space="preserve">
+    <value>Pære</value>
+  </data>
+  <data name="LampLength" xml:space="preserve">
+    <value>Længde</value>
+  </data>
+  <data name="Watts" xml:space="preserve">
+    <value>Watt</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Placering</value>
+  </data>
+  <data name="UnderTop" xml:space="preserve">
+    <value>Under toppen</value>
+  </data>
+  <data name="UnderShelf" xml:space="preserve">
+    <value>Under hylde {0}</value>
+  </data>
+  <data name="FrontLeft" xml:space="preserve">
+    <value>Forreste venstre hjørne</value>
+  </data>
+  <data name="FrontRight" xml:space="preserve">
+    <value>Forreste højre hjørne</value>
+  </data>
+  <data name="BackLeft" xml:space="preserve">
+    <value>Bageste venstre hjørne</value>
+  </data>
+  <data name="BackRight" xml:space="preserve">
+    <value>Bageste højre hjørne</value>
+  </data>
+  <data name="OwnPlace" xml:space="preserve">
+    <value>Sit eget sted</value>
+  </data>
+  <data name="HoursOn" xml:space="preserve">
+    <value>Lamperne er tændt om dagen</value>
+  </data>
+  <data name="Hours" xml:space="preserve">
+    <value>{0} timer</value>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>Den præcise placering</value>
+  </data>
+  <data name="FromLeft" xml:space="preserve">
+    <value>Fra venstre</value>
+  </data>
+  <data name="FromFront" xml:space="preserve">
+    <value>Fra fronten</value>
+  </data>
+  <data name="FromFloor" xml:space="preserve">
+    <value>Fra bunden</value>
+  </data>
+  <data name="HangsDown" xml:space="preserve">
+    <value>Hænger ned</value>
+  </data>
+  <data name="Output" xml:space="preserve">
+    <value>Lys til planter (PPF)</value>
+  </data>
+  <data name="OutputHow" xml:space="preserve">
+    <value>Lad feltet stå tomt hvis producenten ikke skriver det. Så gættes lyset ud fra watt.</value>
+  </data>
+  <data name="TurnLamp" xml:space="preserve">
+    <value>Drej lampen</value>
+  </data>
+  <data name="FanNumber" xml:space="preserve">
+    <value>Blæser {0}</value>
+  </data>
+  <data name="AddFan" xml:space="preserve">
+    <value>Tilføj blæser</value>
+  </data>
+  <data name="FanAtBottom" xml:space="preserve">
+    <value>Nederst, blæser op</value>
+  </data>
+  <data name="FanAtTop" xml:space="preserve">
+    <value>Øverst, blæser ned</value>
+  </data>
+  <data name="FanAtBack" xml:space="preserve">
+    <value>På bagsiden, blæser frem</value>
+  </data>
+  <data name="FanSize" xml:space="preserve">
+    <value>Størrelse</value>
+  </data>
+  <data name="NoFansYet" xml:space="preserve">
+    <value>Ingen blæsere endnu.</value>
+  </data>
+  <data name="AirHow" xml:space="preserve">
+    <value>En lille blæser der kører hele tiden, holder luften i gang mellem bladene. Det hjælper mod sygdomme på bladene.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Fjern</value>
+  </data>
+  <data name="RemoveThis" xml:space="preserve">
+    <value>Fjern {0}</value>
+  </data>
+  <data name="Lower" xml:space="preserve">
+    <value>Lavere</value>
+  </data>
+  <data name="Higher" xml:space="preserve">
+    <value>Højere</value>
+  </data>
+  <data name="PowerTitle" xml:space="preserve">
+    <value>Strøm</value>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>{0} kWh om måneden</value>
+  </data>
+  <data name="Price" xml:space="preserve">
+    <value>Din pris for en kWh</value>
+  </data>
+  <data name="Cost" xml:space="preserve">
+    <value>Cirka {0} om måneden</value>
+  </data>
+  <data name="CheckNone" xml:space="preserve">
+    <value>Der er ikke noget at kigge på.</value>
+  </data>
+  <data name="CheckHow" xml:space="preserve">
+    <value>Det her er hvad tegningen kan sige. Den kan ikke se stikkontakterne, gulvet eller hvor stærkt skabet er.</value>
+  </data>
+  <data name="LevelStop" xml:space="preserve">
+    <value>Vigtigt</value>
+  </data>
+  <data name="LevelLook" xml:space="preserve">
+    <value>Kig på</value>
+  </data>
+  <data name="LevelTip" xml:space="preserve">
+    <value>Godt at vide</value>
+  </data>
+  <data name="CabinetFixToWall" xml:space="preserve">
+    <value>Skabet skal fastgøres til væggen</value>
+  </data>
+  <data name="CabinetFixToWallWhy" xml:space="preserve">
+    <value>Det er højt i forhold til dybden, så det kan vælte når en dør åbnes, eller nogen trækker i en hylde. Brug beslagene der fulgte med, eller to vinkler øverst.</value>
+  </data>
+  <data name="CabinetCords" xml:space="preserve">
+    <value>Hold stik og vand adskilt</value>
+  </data>
+  <data name="CabinetCordsWhy" xml:space="preserve">
+    <value>Vand løber ned langs en ledning. Lad hver ledning hænge i en bue under stikket før den går op, og hav stik og stikdåser uden for skabet. Brug lamper der er lavet til fugtige steder.</value>
+  </data>
+  <data name="CabinetDampWood" xml:space="preserve">
+    <value>Træet skal beskyttes mod fugt</value>
+  </data>
+  <data name="CabinetDampWoodWhy" xml:space="preserve">
+    <value>Træ udvider sig når luften er fugtig i lang tid. Giv det olie eller lak indvendigt før planterne flytter ind, sæt underskåle under potterne, og tør vand op.</value>
+  </data>
+  <data name="CabinetNotMeasured" xml:space="preserve">
+    <value>De indvendige mål er et gæt</value>
+  </data>
+  <data name="CabinetNotMeasuredWhy" xml:space="preserve">
+    <value>Mål indvendigt før du køber lamper og hylder. Skriv så målene under Skab.</value>
+  </data>
+  <data name="ShelfOverlaps" xml:space="preserve">
+    <value>To hylder er samme sted</value>
+  </data>
+  <data name="ShelfOverlapsWhy" xml:space="preserve">
+    <value>Flyt en af dem op eller ned.</value>
+  </data>
+  <data name="ShelfOutside" xml:space="preserve">
+    <value>En hylde sidder højere end skabet</value>
+  </data>
+  <data name="ShelfOutsideWhy" xml:space="preserve">
+    <value>Flyt den ned.</value>
+  </data>
+  <data name="LightNone" xml:space="preserve">
+    <value>Der er ingen lamper</value>
+  </data>
+  <data name="LightNoneWhy" xml:space="preserve">
+    <value>Så har planterne kun lyset fra rummet. Et skab der ikke står helt op ad et vindue, har brug for lamper.</value>
+  </data>
+  <data name="LightOutputUnknown" xml:space="preserve">
+    <value>En lampe mangler watt</value>
+  </data>
+  <data name="LightOutputUnknownWhy" xml:space="preserve">
+    <value>Dens lys kan ikke tælles med før du skriver hvor mange watt den bruger.</value>
+  </data>
+  <data name="LightOutputGuessed" xml:space="preserve">
+    <value>Lyset er gættet ud fra watt</value>
+  </data>
+  <data name="LightOutputGuessedWhy" xml:space="preserve">
+    <value>To lamper med samme watt kan give meget forskelligt lys. Mål ved bladene når du har lampen, eller skriv dens PPF hvis producenten oplyser den.</value>
+  </data>
+  <data name="LightTooLong" xml:space="preserve">
+    <value>En lampe er for lang til sin plads</value>
+  </data>
+  <data name="LightTooLongWhy" xml:space="preserve">
+    <value>Den er {0}, og der er plads til {1}. Vælg en kortere eller en anden placering.</value>
+  </data>
+  <data name="LightLongDay" xml:space="preserve">
+    <value>Lamperne er tændt længe</value>
+  </data>
+  <data name="LightLongDayWhy" xml:space="preserve">
+    <value>De fleste planter skal også have mørke. Hold det på 16 timer eller mindre.</value>
+  </data>
+  <data name="AirNoFan" xml:space="preserve">
+    <value>Der er ikke noget der flytter luften</value>
+  </data>
+  <data name="AirNoFanWhy" xml:space="preserve">
+    <value>Bag lukkede døre står luften stille, og fugten bliver på bladene. Sæt en lille blæser i, eller lad en dør stå åben af og til.</value>
+  </data>
+  <data name="AirShelfShutsOff" xml:space="preserve">
+    <value>En hylde lukker for luften</value>
+  </data>
+  <data name="AirShelfShutsOffWhy" xml:space="preserve">
+    <value>Den går fra bagsiden til fronten uden luft imellem, så luften kan ikke komme forbi. Lad der være et par centimeter bagved, eller brug en trådhylde.</value>
+  </data>
+  <data name="ShareTitle" xml:space="preserve">
+    <value>Gem og del</value>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Navn på skabet</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Kopiér link</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Gem billede</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Linket er kopieret. Den der åbner det, får skabet som sit eget at lave om på.</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Linket kunne ikke kopieres. Det står i adresselinjen.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Billedet er gemt.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Billedet kunne ikke gemmes.</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Skabet bliver i denne browser indtil du tegner et andet. Kopiér linket hvis du vil være sikker på at have det.</value>
+  </data>
+  <data name="FromLink" xml:space="preserve">
+    <value>Skabet her er fra et link. Dit eget er her stadig.</value>
+  </data>
+  <data name="OpenOwn" xml:space="preserve">
+    <value>Åbn mit eget</value>
+  </data>
+  <data name="HasCopy" xml:space="preserve">
+    <value>Du har også ændret et skab fra et link.</value>
+  </data>
+  <data name="OpenCopy" xml:space="preserve">
+    <value>Åbn det</value>
+  </data>
+  <data name="Newer" xml:space="preserve">
+    <value>Skabet er tegnet i en nyere version af Stikling, så noget af det mangler måske her.</value>
+  </data>
+  <data name="BadLink" xml:space="preserve">
+    <value>Linket kunne ikke læses, så det her er et nyt skab.</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>planteskab.png</value>
+  </data>
+  <data name="Rough" xml:space="preserve">
+    <value>Lyset er et groft skøn for lamperne alene.</value>
+  </data>
+  <data name="HowTitle" xml:space="preserve">
+    <value>Sådan er det regnet ud</value>
+  </data>
+  <data name="How1" xml:space="preserve">
+    <value>Lyset på hver hylde er et groft skøn over hvad lamperne giver på en dag, uden dagslys. En rigtig lampe kan give en tredjedel mere eller mindre, så mål ved bladene hvis du kan. Det er talt 15 cm over hylden, eller halvvejs oppe hvor der er mindre plads.</value>
+  </data>
+  <data name="How2" xml:space="preserve">
+    <value>Væggene kaster noget af lyset tilbage, og hylder af glas, akryl og tråd lader det meste komme igennem. Hvad hver slags lys passer til, er fra {0}.</value>
+  </data>
+  <data name="How3" xml:space="preserve">
+    <value>Modellerne er nævnt så du kan finde din egen. Stikling har ikke noget med producenterne at gøre.</value>
+  </data>
+  <data name="Band0" xml:space="preserve">
+    <value>For lidt</value>
+  </data>
+  <data name="Band1" xml:space="preserve">
+    <value>Svagt</value>
+  </data>
+  <data name="Band2" xml:space="preserve">
+    <value>Middel</value>
+  </data>
+  <data name="Band3" xml:space="preserve">
+    <value>Kraftigt</value>
+  </data>
+  <data name="Band4" xml:space="preserve">
+    <value>Meget kraftigt</value>
+  </data>
+  <data name="Light0" xml:space="preserve">
+    <value>for lidt lys</value>
+  </data>
+  <data name="Light1" xml:space="preserve">
+    <value>svagt lys</value>
+  </data>
+  <data name="Light2" xml:space="preserve">
+    <value>middel lys</value>
+  </data>
+  <data name="Light3" xml:space="preserve">
+    <value>kraftigt lys</value>
+  </data>
+  <data name="Light4" xml:space="preserve">
+    <value>meget kraftigt lys</value>
+  </data>
+  <data name="Suits0" xml:space="preserve">
+    <value>Kun hvis planten også får dagslys</value>
+  </data>
+  <data name="Suits1" xml:space="preserve">
+    <value>Grønne stueplanter</value>
+  </data>
+  <data name="Suits2" xml:space="preserve">
+    <value>Stiklinger, grønne og blomstrende stueplanter</value>
+  </data>
+  <data name="Suits3" xml:space="preserve">
+    <value>Sukkulenter, salat og planter i blomst</value>
+  </data>
+  <data name="Suits4" xml:space="preserve">
+    <value>Tomat, chili og krydderurter</value>
+  </data>
+  <data name="HoursADay" xml:space="preserve">
+    <value>{0} timer om dagen</value>
+  </data>
+  <data name="ReachTitle" xml:space="preserve">
+    <value>Hvor tæt på lampen skal bladene være?</value>
+  </data>
+  <data name="ReachUpTo" xml:space="preserve">
+    <value>Op til {0} fra lampen</value>
+  </data>
+  <data name="ReachAll" xml:space="preserve">
+    <value>Også længst væk i skabet</value>
+  </data>
+  <data name="ReachTooWeak" xml:space="preserve">
+    <value>Lampen er for svag</value>
+  </data>
+  <data name="ReachHow" xml:space="preserve">
+    <value>Et groft skøn, lige ud for midten af lampen. Planter ved enderne eller længere ude til siden skal tættere på.</value>
+  </data>
+  <data name="FromStikling" xml:space="preserve">
+    <value>Tegningen er en del af {0}, en gratis app til at holde styr på stueplanter og stiklinger.</value>
+  </data>
+  <data name="StaticTitle" xml:space="preserve">
+    <value>Design et planteskab: hylder, lamper og lys</value>
+  </data>
+  <data name="StaticDescription" xml:space="preserve">
+    <value>Tegn et planteskab med dine egne mål, eller begynd med et skab fra IKEA. Sæt hylder, vækstlamper og blæsere i, og se hvor meget lys hver hylde får. Gratis og uden konto.</value>
+  </data>
+</root>

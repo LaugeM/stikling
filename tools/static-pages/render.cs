@@ -1,7 +1,7 @@
-// Renders the app's Help, Privacy, Deletion and Guides pages, each guide and the front page to plain HTML, so the live
+// Renders the app's Help, Privacy, Deletion, Plant cabinet and Guides pages, each guide and the front page to plain HTML, so the live
 // site can serve them as pages that search engines, AI tools and sign-in providers can read without running the app.
 // It does so once for each language that is ready, into <output folder>/<code>/: help.html, privacy.html,
-// deletion.html, guides.html, guides/<id>.html for each guide and front.html, plus text.json with the titles,
+// deletion.html, cabinet.html, guides.html, guides/<id>.html for each guide and front.html, plus text.json with the titles,
 // descriptions and the text around the app in index.html, and guides.json with each guide's title, description and
 // first photo. It also
 // writes <output folder>/languages.json, the ready languages in order. The deploy runs it before
@@ -45,6 +45,7 @@ services.AddSingleton<IJSRuntime, NoJSRuntime>();
 services.AddSingleton<NavigationManager, StaticNavigationManager>();
 services.AddSingleton<DeviceFiles>();
 services.AddSingleton<PageScripts>();
+services.AddSingleton<CabinetView>();
 services.AddSingleton(AccountSettings.From(config, isDevelopment: false));
 services.AddSingleton<AccountService>();
 // A guide only reads these when it was opened from a plant, a cutting or a pest case (?from=), which a plain
@@ -71,6 +72,7 @@ foreach (var language in ready)
     await Render<Help>(folder, "help.html", new() { [nameof(Help.Complete)] = true });
     await Render<Privacy>(folder, "privacy.html");
     await Render<Deletion>(folder, "deletion.html");
+    await Render<Cabinet>(folder, "cabinet.html", new() { [nameof(Cabinet.Standalone)] = true });
     await Render<FrontPage>(folder, "front.html");
     await Render<GuidesIndex>(folder, "guides.html");
     Directory.CreateDirectory(Path.Combine(folder, "guides"));
