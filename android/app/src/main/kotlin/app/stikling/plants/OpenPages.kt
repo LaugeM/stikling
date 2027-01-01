@@ -313,7 +313,8 @@ internal fun OpenPages(
             }
             // The same for a propagation
             "editbatch", "newbatch", "sow", "inboxbatch" -> {
-                val (about, formId) = id.split('|', limit = 2)
+                val parts = id.split('|', limit = 3)
+                val (about, formId) = parts
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("editbatch:")
@@ -324,7 +325,7 @@ internal fun OpenPages(
                     else -> PlantFormSubject(about, false)
                 }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else BatchFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
+                else BatchFormRoute(app, subject, formId, active, view.revision, label, startAtWater = !isNew && parts.getOrNull(2) == "water", leave = back, saved = {
                     close(if (isNew) "propagation:$formId" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }

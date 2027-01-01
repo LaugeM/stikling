@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r22_batch_plants">Planter fra den</string>
+    <string name="r22_batch_in_collection">I samlingen</string>
+    <string name="r22_batch_watered">Sidst vandet</string>
+    <string name="r22_batch_water_changed">Vand skiftet</string>
+    <string name="r22_batch_water_reminder">Påmindelse om vandskift</string>
+    <string name="r22_batch_set_reminder">Mind mig om at skifte vandet</string>
+    <plurals name="r22_batch_water_interval">
+        <item quantity="one">Hver dag</item>
+        <item quantity="other">Hver %1$d. dag</item>
+    </plurals>
+    <string name="r22_germination_changed">Spireprøven er ændret eller slettet. Din kladde er her stadig.</string>
+    <string name="r22_germination_new">Brug kladden til en ny spireprøve</string>
+</resources>

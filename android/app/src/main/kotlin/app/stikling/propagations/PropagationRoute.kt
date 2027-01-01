@@ -404,6 +404,7 @@ internal fun PropagationRoute(
                                                     notice = notice,
                                                     open = { actions.open(it, batch.id, view.space) },
                                                     openPlant = openPlant ?: { pages = listOf("plant:$it") },
+                                                    editWater = { pages = listOf("editbatch:${batch.id}|${Uuid.random()}|water") },
                                                     dismissNotice = actions::dismissNotice,
                                                     openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
                                                         pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))

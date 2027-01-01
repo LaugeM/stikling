@@ -63,6 +63,7 @@ class Batch internal constructor(
     everydayNames: EverydayNameBook? = null,
     internal val experimentPlaceId: String? = null,
     internal val failedGroup: FailedBatchGroup? = null,
+    internal val places: Places? = null,
 ) {
     val id = propagation.id
     // Unknown wire values are displayed as Other in the list, but must not be used as evidence for a known group.
@@ -211,7 +212,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
             val cross = fields.id("seedLotId")?.let(crossOfLot::get)?.let(crossNames::get)
             Batch(p, fields, photos[p.id to false].orEmpty().sortedByDescending { it.takenAt },
                 photos[p.id to true].orEmpty().sortedByDescending { it.takenAt },
-                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id, failedGroups[p.id])
+                cross ?: plant, plant, cross != null, places.nameOf(p.placeId), today, language, everyday, places.find(p.placeId)?.id, failedGroups[p.id], places)
         }, language)
     }
 }

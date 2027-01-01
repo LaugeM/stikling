@@ -66,6 +66,7 @@ data class BatchHistory(
     val shelfPhotos: List<HistoryShelfPhoto> = emptyList(),
     val generation: ProfileGeneration? = null,
     val origin: LineageNotes.Fact? = null,
+    val children: List<BatchChild> = emptyList(),
 )
 
 /**
@@ -101,6 +102,7 @@ suspend fun PropagationLoader.history(
         failedComparison = batch.failedGroup?.comparison(careRows),
         shelfPhotos = shelfHistory(store, space, zone, app.stikling.core.care.SubjectType.Propagation, batch.id),
         generation = batchProfileGeneration(batch, language),
+        children = childLinks(batch, language),
         origin = if (batch.parentId == null) null else LineageNotes.read(store, space, language).propagation(batch.id).fact,
     )
 }
