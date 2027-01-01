@@ -96,13 +96,29 @@ class WeekBodyTest {
         assertEquals(plant.id, opened)
     }
 
-    @Test fun emptyDaysHaveNoLoggingButton() {
+    @Test @Config(qualifiers = "da-rDK-w360dp-h640dp", fontScale = 2f)
+    fun stackedListSkipsEmptyDatesAndKeepsTheAwayDayWithoutALoggingButton() {
         val empty = WeekDay(today, emptyList(), emptyList(), false)
-        val read = WeekRead(today, WeekPageData(listOf(empty, day(1)), true, emptyMap()))
-        show { WeekBody(read, false, "en", true, "guest", false, false, false, null,
+        val away = empty.copy(day = today.plus(2, DateTimeUnit.DAY), away = true)
+        val read = WeekRead(today, WeekPageData(listOf(empty, day(1), away), false, emptyMap()))
+        show { WeekBody(read, false, "da", false, "guest", false, false, false, null,
             {}, {}, {}, {}, {}, clear = {}, mark = {}, undo = {}) }
-        ui.onNodeWithText("Nothing").assertExists()
-        ui.onAllNodesWithText("Mark day as done").assertCountEquals(1)
+        ui.onNodeWithText("Intet").assertDoesNotExist()
+        ui.onNodeWithText("I morgen").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Væk eller stille tid", substring = true).performScrollTo().assertIsDisplayed()
+        ui.onAllNodesWithText("Markér dagen som klaret").assertCountEquals(1)
+    }
+
+    @Test fun noItemsInTheVisibleWeekOffersCareIntervalsInsteadOfEmptyPanels() {
+        val eighth = day(7)
+        val read = WeekRead(today, WeekPageData(WeekPageRules.columns(listOf(eighth), today), true, emptyMap()))
+        var opened = false
+        show { WeekBody(read, false, "en", true, "guest", false, false, false, null,
+            {}, {}, {}, {}, { opened = true }, clear = {}, mark = {}, undo = {}) }
+        ui.onNodeWithText("Nothing is due over the next week.", substring = true).assertExists()
+        ui.onNodeWithText("Mark day as done").assertDoesNotExist()
+        ui.onNodeWithText("Care intervals").performScrollTo().performClick()
+        assertTrue(opened)
     }
 
     @Test fun emptyShowsCareLinkAndReadErrorCanBeRetried() {
