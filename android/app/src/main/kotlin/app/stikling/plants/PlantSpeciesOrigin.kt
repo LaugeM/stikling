@@ -55,12 +55,13 @@ internal fun PlantSpeciesOrigin(
                 books.regions().plantOrigin(plant.genus, plant.species, plant.nameQualifier?.name, books::dictionary)
             }
         }
-        val found = origin ?: return@key
-        val family = found.family?.takeIf { it.isNotBlank() }
-        if (family == null && found.areas.isEmpty()) return@key
-        FoldRow(stringResource(R.string.plant_species_origin_heading), "", expanded, { expanded = !expanded }) {
-            family?.let { OriginFamily(it, books, language, openDictionary) }
-            if (found.areas.isNotEmpty()) OriginAreas(found.areas, allAreas) { allAreas = true }
+        val found = origin
+        val family = found?.family?.takeIf { it.isNotBlank() }
+        if (found != null && (family != null || found.areas.isNotEmpty())) {
+            FoldRow(stringResource(R.string.plant_species_origin_heading), "", expanded, { expanded = !expanded }) {
+                family?.let { OriginFamily(it, books, language, openDictionary) }
+                if (found.areas.isNotEmpty()) OriginAreas(found.areas, allAreas) { allAreas = true }
+            }
         }
     }
 }
