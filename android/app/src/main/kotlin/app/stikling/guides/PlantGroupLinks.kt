@@ -26,6 +26,7 @@ internal fun GenusGuideFact(genus: String, family: String?) {
     val guide = PlantGroupGuide.forName(genus, family) ?: return
     key(genus, guide) {
         FactRow(stringResource(R.string.group_guide_fact)) { GroupLink(guide, genus) }
+        GenusOutsideLinks(genus, guide)
     }
 }
 

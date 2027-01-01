@@ -1,7 +1,6 @@
 package app.stikling.wishes
 
 import app.stikling.displayFormats
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +20,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +74,7 @@ internal fun wishlistViewModelKey(space: RecordSpace) = "wishlist|${space.owner.
 
 /** The wishlist of the collection, under More. */
 @Composable
-internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, backLabel: Int = R.string.back) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -93,12 +90,12 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
         model.load(collection, language, fallbacks)
     }
     // A failed save is told where it happened, not the next time the page is opened. A turn keeps it.
-    var opened by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    var opened by rememberSaveable(collection.space.id) { mutableStateOf(false) }
+    LaunchedEffect(collection.space.id) {
         if (!opened) model.clearError()
         opened = true
     }
-    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack)
+    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack, backLabel)
 }
 
 @Composable
@@ -111,11 +108,12 @@ internal fun WishlistScreen(
     resources: android.content.res.Resources,
     fallbacks: WishFallbacks,
     onBack: () -> Unit,
+    backLabel: Int = R.string.back,
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
-    var level by rememberSaveable { mutableStateOf<WishPriority?>(null) }
-    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var shareOpen by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable(collection.space.id) { mutableStateOf("") }
+    var level by rememberSaveable(collection.space.id) { mutableStateOf<WishPriority?>(null) }
+    var pages by rememberSaveable(collection.space.id) { mutableStateOf(emptyList<String>()) }
+    var shareOpen by rememberSaveable(collection.space.id) { mutableStateOf(false) }
     // The wish whose "Got it" choices are open, and the one whose orders are picked between
     var choosing by rememberSaveable(collection.space.id, active?.canEdit) { mutableStateOf<String?>(null) }
     var pickingOrder by rememberSaveable(collection.space.id, active?.canEdit) { mutableStateOf<String?>(null) }
@@ -150,27 +148,20 @@ internal fun WishlistScreen(
             modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding(),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    itemVerticalAlignment = Alignment.CenterVertically) {
-                    LinkButton(stringResource(R.string.back), onBack)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WishlistHeader(backLabel, onBack, mayAdd = listing?.mayEdit == true) {
+                        pages = listOf("wish-new:|${Uuid.random()}")
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         itemVerticalAlignment = Alignment.CenterVertically) {
                         if (active != null) LinkButton(stringResource(R.string.r7_transfer_compare_entrylink),
                             onClick = { pages = listOf("compare:") })
-                        if (listing?.mayEdit == true) {
-                            LinkButton(stringResource(R.string.wishes_wishlist_add),
-                                onClick = { pages = listOf("wish-new:|${Uuid.random()}") })
-                        }
                         if (listing?.shareAllowed == true) {
                             LinkButton(stringResource(R.string.wishes_wishlist_share_as_text),
                                 onClick = { shareOpen = true })
                         }
                     }
                 }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.wishes_wishlist_title), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineLarge)
             }
             when {
                 model.failed -> item(span = { GridItemSpan(maxLineSpan) }) {
@@ -215,10 +206,6 @@ internal fun WishlistScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FirstRunCard(stringResource(R.string.wishes_wishlist_title),
                                     stringResource(R.string.wishes_wishlist_empty))
-                                if (listing.mayEdit) {
-                                    LinkButton(stringResource(R.string.wishes_wishlist_add),
-                                        onClick = { pages = listOf("wish-new:|${Uuid.random()}") })
-                                }
                                 LinkButton(stringResource(R.string.wishes_wishlist_help_link),
                                     onClick = { pages = listOf("help:buying/wishlist") })
                             }
@@ -353,10 +340,8 @@ private fun OpenWishCard(
     onPickOrder: (String) -> Unit,
     onNewOrder: () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    val body: @Composable () -> Unit = {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+    WishPanel(if (mayEdit) onOpen else null) {
+        Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val picture = card.wish.thumbnail?.let { PlantPicture(it, null, null) }
             if (picture != null) {
@@ -410,11 +395,6 @@ private fun OpenWishCard(
                 }
             }
         }
-    }
-    if (mayEdit) {
-        Surface(onClick = onOpen, shape = shape, border = border) { body() }
-    } else {
-        Surface(shape = shape, border = border) { body() }
     }
 }
 
@@ -470,10 +450,8 @@ private fun GotWishCard(
     failed: Boolean,
     shouldBringIntoView: () -> Boolean,
 ) {
-    val shape = MaterialTheme.shapes.medium
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    val body: @Composable () -> Unit = {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+    WishPanel(if (mayEdit) onEdit else null) {
+        Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val picture = card.wish.thumbnail?.let { PlantPicture(it, null, null) }
             if (picture != null) {
@@ -521,25 +499,13 @@ private fun GotWishCard(
             }
         }
     }
-    if (mayEdit) {
-        Surface(onClick = onEdit, shape = shape, border = border) { body() }
-    } else {
-        Surface(shape = shape, border = border) { body() }
-    }
 }
 
 /** A plant or propagation the search found in the collection. A tap opens it. */
 @Composable
 private fun HaveRow(name: String, sub: String?, subItalic: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            if (sub != null) Meta(sub, italic = subItalic)
-        }
+    WishPanel(onClick) {
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        if (sub != null) Meta(sub, italic = subItalic)
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.guides.CuttingGuideLink
 import app.stikling.comingback.BringItBack
 import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
@@ -370,6 +371,7 @@ private fun StageSheet(
             }
         }
     }
+    CuttingGuideLink(batch, endData?.displayName(stringResource(R.string.today_language)) ?: stringResource(R.string.act_how_far))
     LinkButton(stringResource(R.string.act_stage_what)) { input.help = !input.help }
     if (input.help) {
         Text(stringResource(if (seed) R.string.act_stage_help_seed else R.string.act_stage_help),

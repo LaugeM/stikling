@@ -169,7 +169,8 @@ internal fun PlantBatchSheet(
             val changed = form != initial
             if (guard.paused(changed)) return
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
-                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed)
+                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed,
+                addOwn = remember(app, active, language) { app.careKindAdder(active, language) })
         }
         else -> BatchFields(chosen, list, rows, selection.companions, guard, problem, close) { write(it) }
     }

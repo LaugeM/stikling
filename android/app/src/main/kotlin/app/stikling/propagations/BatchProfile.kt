@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.guides.CuttingGuideLink
 import app.stikling.core.shelves.ShelfHistoryRow
 import app.stikling.core.shelves.mergeShelfHistory
 import app.stikling.shelves.HistoryShelfRow
@@ -202,6 +203,13 @@ internal fun BatchProfile(
         if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
             item(key = "room-map") {
                 OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
+            }
+        }
+        item(key = "medium") {
+            Column {
+                Text(stringResource(R.string.act_potup_grows_in), style = MaterialTheme.typography.labelLarge)
+                Text(text.medium(batch.propagation.medium))
+                CuttingGuideLink(batch.propagation, batch.displayName)
             }
         }
         items(details) { (label, value) ->

@@ -23,7 +23,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 data class WeekPageData(val days: List<WeekDay>, val offersGoingAway: Boolean, val coverPhotoIds: Map<String, String>,
-    val dateStyle: DateStyle = DateStyle.DayFirst)
+    val dateStyle: DateStyle = DateStyle.DayFirst) {
+    /** The stacked week omits empty dates, not the quiet or away days that explain a gap. */
+    val daysInList = days.filter { it.away || it.count > 0 }
+}
 
 class WeekPageLoader(private val store: RecordStore, private val person: RecordSpace) {
     suspend fun load(space: RecordSpace, role: CollectionRole, today: LocalDate, zone: TimeZone, language: String): WeekPageData {

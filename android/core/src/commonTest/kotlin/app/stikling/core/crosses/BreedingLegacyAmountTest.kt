@@ -20,6 +20,15 @@ class BreedingLegacyAmountTest {
     }.toString())
     private val pages = BreedingPages(ctx.space, listOf(old), ctx.zone, "da", CollectionRole.Editor)
 
+    @Test fun onlyTextThatNamesTheGramsUnitRepresentsAWeight() {
+        for (text in listOf("Grams", " Grams ", "1", " 01 ")) {
+            assertTrue(seedAmountInGrams(JsonPrimitive(text)), text)
+        }
+        for (value in listOf(null, JsonNull, JsonPrimitive(1), JsonPrimitive("Seeds"), JsonPrimitive("unknown"))) {
+            assertFalse(seedAmountInGrams(value), value.toString())
+        }
+    }
+
     @Test fun anUnreadableQuantityCannotCrashACrossOpenedFromAPropagation() {
         val detail = pages.detail(pages.crosses.single())
         assertFalse(detail.showFirstLot)
