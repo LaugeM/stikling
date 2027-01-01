@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlantDetail.LastYear, Plants.Calendar* and Core Care.Calendar*, as on the web. -->
+<resources>
+    <string name="plant_care_year_last_year">Det seneste år</string>
+    <string name="plant_care_year_summary">Seneste 12 måneder: vandet %1$s, gødet %2$s, %3$s</string>
+    <string name="plant_care_year_day_format">d. MMM</string>
+    <string name="plant_care_year_day_mark">%1$s: %2$s</string>
+    <string name="plant_care_year_hint">Tryk på en måned for at se dagene.</string>
+    <string name="plant_care_year_watered">Vandet</string>
+    <string name="plant_care_year_watered_day">vandet</string>
+    <string name="plant_care_year_fed">Gødet</string>
+    <string name="plant_care_year_fed_day">gødet</string>
+    <string name="plant_care_year_reading">Måling</string>
+    <string name="plant_care_year_reading_day">måling</string>
+    <plurals name="plant_care_year_times">
+        <item quantity="one">%1$d gang</item>
+        <item quantity="other">%1$d gange</item>
+    </plurals>
+    <plurals name="plant_care_year_readings">
+        <item quantity="one">%1$d fugtmåling</item>
+        <item quantity="other">%1$d fugtmålinger</item>
+    </plurals>
+    <plurals name="plant_care_year_month_days">
+        <item quantity="one">%1$s %2$d: %3$d dag med pleje</item>
+        <item quantity="other">%1$s %2$d: %3$d dage med pleje</item>
+    </plurals>
+</resources>
