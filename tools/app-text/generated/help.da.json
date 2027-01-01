@@ -868,6 +868,13 @@
               ]
             },
             {
+              "id": "select-range",
+              "question": "Kan jeg vælge mange planter på en gang?",
+              "answer": [
+                "På siden <b>Stiklinger</b> kan du trykke på <b>Vælg</b> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <b>Vælg alle viste</b>. På siden <b>Planter</b> kan du gøre det samme hvis du kan redigere samlingen."
+              ]
+            },
+            {
               "id": "keep-plant-at-top-list",
               "question": "Hvordan holder jeg en plante øverst på listen?",
               "answer": [
@@ -1243,6 +1250,13 @@
               "question": "Kan jeg tilføje gamle billeder fra før jeg begyndte at bruge appen?",
               "answer": [
                 "Ja. Tryk på <b>Tilføj et billede</b> på dens side, og vælg dem blandt dine billeder. Hvert billede lander på den dag det blev taget, aflæst fra selve billedet, så historikken starter helt fra begyndelsen."
+              ]
+            },
+            {
+              "id": "add-photos-from-google-photos",
+              "question": "Kan jeg tilføje billeder fra Google Fotos?",
+              "answer": [
+                "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <b>Tilføj et billede</b> og derefter <b>Vælg fra galleri</b>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den."
               ]
             },
             {

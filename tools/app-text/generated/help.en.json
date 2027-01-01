@@ -868,6 +868,13 @@
               ]
             },
             {
+              "id": "select-range",
+              "question": "Can I pick a lot of plants at once?",
+              "answer": [
+                "On <b>Propagations</b>, tap <b>Select</b> and tap the rows you want. To pick a whole group, filter the list first and tap <b>Select all shown</b>. You can do the same on <b>Plants</b> if you can edit the collection."
+              ]
+            },
+            {
               "id": "keep-plant-at-top-list",
               "question": "How do I keep a plant at the top of the list?",
               "answer": [
@@ -1243,6 +1250,13 @@
               "question": "Can I add old photos from before I used the app?",
               "answer": [
                 "Yes. Tap <b>Add a photo</b> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning."
+              ]
+            },
+            {
+              "id": "add-photos-from-google-photos",
+              "question": "Can I add photos from Google Photos?",
+              "answer": [
+                "If you can log care, open the plant or propagation and tap <b>Add a photo</b>, then <b>Choose from gallery</b>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead."
               ]
             },
             {
