@@ -194,7 +194,7 @@ class ProblemReader(
                     return type?.let { entryPhotos[Triple(it, problem.subjectId, id)] }.orEmpty()
                 }
                 ProblemRead(
-                    problem, plantsById[problem.subjectId], fields.string("note"), fields.string("outcome"),
+                    problem, plantsById[problem.subjectId], fields.string("note"), fields.closedOutcome()?.name,
                     updates[problem.id].orEmpty()
                         .sortedWith(compareByDescending<ProblemUpdate> { it.occurredOn }
                             .thenByDescending { it.createdAt })

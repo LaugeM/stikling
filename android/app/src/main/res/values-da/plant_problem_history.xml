@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_problem_history_heading">Problemer</string>
+    <string name="plant_problem_history_all">Vis alle %1$d</string>
+</resources>

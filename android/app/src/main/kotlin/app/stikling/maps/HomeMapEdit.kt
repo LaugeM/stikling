@@ -46,8 +46,8 @@ internal fun HomeArrangeView(s: MapsSession, book: MapBook, back: () -> Unit, op
         Title(stringResource(R.string.map_home_edit_title))
         Muted(stringResource(R.string.map_home_edit_hint))
         MapDrawing(home.maxOf { it.box.x + it.box.width }, home.maxOf { it.box.y + it.box.depth }, .5,
-            homeTiles(book, home), DrawingView.Angled, 0, at.id, stringResource(R.string.map_home_room_to_move)) { id ->
-            if (enabled) picked = book.items.find { it.id == id }?.let { book.room(it.at)?.id } ?: id
+            homeTiles(book, home), DrawingView.Angled, 0, MapHit(at.id), stringResource(R.string.map_home_room_to_move)) { hit ->
+            if (enabled) picked = hit.place
         }
         Panel {
             Label(stringResource(R.string.map_home_room_to_move))

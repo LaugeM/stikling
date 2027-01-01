@@ -8,6 +8,8 @@ import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
+import app.stikling.core.problems.ClosedPlantProblem
+import app.stikling.core.problems.profileProblems
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.RawRecord
@@ -54,6 +56,7 @@ class PlantPage internal constructor(
     val yieldMoney: PlantYield? = null,
     val notLogged: List<NotLoggedStretch> = emptyList(),
     val collectorOrigin: PlantCollectorOrigin? = null,
+    val closedProblems: List<ClosedPlantProblem> = emptyList(),
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -243,6 +246,9 @@ private suspend fun PlantReader.read(
     val ownNames = careNames(reader)
     val careRows = all.mentioning(space, RecordKinds.careLogs.name, id)
     val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, history.changes, places)
+    val problems = profileProblems(store.forSubject(space, RecordKinds.problems.name, id)) { fields ->
+        readable { reader.decode<Problem>(fields) }
+    }
     return PlantPage(
         row = row,
         notLogged = reader.profilePeriods(fields),
@@ -255,8 +261,8 @@ private suspend fun PlantReader.read(
             ?.let { DotNetEnum.parse(it.content, PlantWater.entries) },
         diary = diary,
         unreadable = unreadable,
-        problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
-            .filter { it.subjectId == id && it.closedOn == null }.sortedBy { it.startedOn },
+        problems = problems.open,
+        closedProblems = problems.closed,
         pests = cases.filter { it.isOpen }.sortedBy { it.startedOn },
         lastChecked = PestService.lastChecked(plant, cases, treatments, places),
         propagations = ownBatches,

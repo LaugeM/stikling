@@ -27,12 +27,12 @@ import kotlin.math.*
 internal typealias DrawingView = app.stikling.core.maps.MapView
 /** The drawing can be tapped, but every room, spot and individual plant also has a separately focusable control below. */
 @Composable
-internal fun MapDrawing(w:Double,d:Double,h:Double,tiles:List<MapTile>,view:DrawingView,turn:Int,selected:String?,label:String,floorPaint:MapPaint=MapPaint.Plants,floorLight:Int?=null,onPick:(String)->Unit){
+internal fun MapDrawing(w:Double,d:Double,h:Double,tiles:List<MapTile>,view:DrawingView,turn:Int,selected:MapHit?,label:String,floorPaint:MapPaint=MapPaint.Plants,floorLight:Int?=null,onPick:(MapHit)->Unit){
     val palette=MaterialTheme.colorScheme;val onPickNow by rememberUpdatedState(onPick)
     val pixelsPerDp=LocalDensity.current.density
     Canvas(Modifier.fillMaxWidth().height(238.dp).semantics{contentDescription=label}
         .pointerInput(w,d,h,tiles,view,turn,pixelsPerDp){detectTapGestures{q->
-            projectMap(tiles,w,d,h,view,turn,size.width.toFloat(),size.height.toFloat(),density=pixelsPerDp).pick(q.x,q.y)?.let(onPickNow)
+            projectMap(tiles,w,d,h,view,turn,size.width.toFloat(),size.height.toFloat(),density=pixelsPerDp).hitAt(q.x,q.y)?.let(onPickNow)
         }}){
         val dark=palette.surface.luminance()<.5f
         val colors=listOf(palette.primary,palette.tertiary,palette.secondary,palette.error,palette.outline)
@@ -45,7 +45,7 @@ internal fun MapDrawing(w:Double,d:Double,h:Double,tiles:List<MapTile>,view:Draw
                 s.dot&&s.paint==MapPaint.Pests->if(s.group==MapPest.Seen.ordinal)palette.error else palette.outline
                 s.dot->colors[s.group.mod(colors.size)]
                 s.paint==MapPaint.Light&&s.light!=null->lightColour(dark,s.light)
-                s.id==selected->palette.primaryContainer
+                s.hit==selected->palette.primaryContainer
                 s.level< -1->palette.surfaceVariant
                 s.level<0->palette.secondaryContainer
                 else->palette.surface
@@ -57,7 +57,7 @@ internal fun MapDrawing(w:Double,d:Double,h:Double,tiles:List<MapTile>,view:Draw
             drawPath(path,fill)
             val outlined=s.paint==MapPaint.Light&&s.light==null&&!s.dot
             val dash=if(outlined||s.origin)PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(),3.dp.toPx())) else null
-            val strong=s.id==selected||s.target||s.origin
+            val strong=s.hit==selected||s.target||s.origin
             val edge=if(strong)palette.primary else palette.outline
             val stroke=if(strong)3.dp.toPx() else 1.dp.toPx()
             if(s.wallFace && s.points.all { it.y == s.points.first().y }){

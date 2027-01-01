@@ -404,7 +404,7 @@ internal fun PropagationRoute(
                                                     openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
                                                         pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
                                                     } },
-                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
+                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id, cutting = true)) },
                                                     addPhoto = { addPhoto(Modifier) },
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
