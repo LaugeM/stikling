@@ -12,9 +12,8 @@ namespace Stikling.Web.Services;
 
 public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 
-public sealed class RestoreLockException(bool unavailable) : InvalidOperationException
+public sealed class RestoreBusyException() : InvalidOperationException
 {
-    public bool Unavailable { get; } = unavailable;
 }
 
 public sealed class RestoreSourceChangedException() : InvalidOperationException
@@ -353,11 +352,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         }
         catch (JSException error) when (error.Message.Contains("RestoreBusy", StringComparison.Ordinal))
         {
-            throw new RestoreLockException(unavailable: false);
-        }
-        catch (JSException error) when (error.Message.Contains("RestoreLocksUnavailable", StringComparison.Ordinal))
-        {
-            throw new RestoreLockException(unavailable: true);
+            throw new RestoreBusyException();
         }
     }
 
@@ -410,6 +405,10 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         try
         {
             restored = await snapshot.Rows.InvokeAsync<RestoredMedia>("commitRestore", changes, photos, files, reader);
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreBusy", StringComparison.Ordinal))
+        {
+            throw new RestoreBusyException();
         }
         catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
         {

@@ -490,9 +490,6 @@
   <data name="BackupRestoreBusy" xml:space="preserve">
     <value>Stikling is busy in another tab. Nothing was restored. Wait for it to finish or close that tab, then try again.</value>
   </data>
-  <data name="BackupRestoreNoLock" xml:space="preserve">
-    <value>This browser can't keep other tabs from changing your collection during a restore. Nothing was restored. Try a regular window outside private browsing.</value>
-  </data>
   <data name="BackupRestoreSwitched" xml:space="preserve">
     <value>The open collection changed. Nothing was restored. Open the collection you want and choose the backup again.</value>
   </data>
@@ -508,7 +505,7 @@
     <comment>Used for any other number, including 0</comment>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
-    <value>An item changed while Stikling was preparing to restore it. Nothing was restored. Try again.</value>
+    <value>Your collection or sign-in changed while Stikling was preparing the restore. Nothing was restored. Check which collection is open and try again.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Restoring…</value>

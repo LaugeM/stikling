@@ -1888,7 +1888,7 @@ test("switching collections invalidates both the safety copy and the restore, ev
     await db.openCollection(null);
     const change = { plants: [{ id: "absent-in-both" }] };
     await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
-    assert.equal(snapshot.isCurrent(), false);
+    assert.equal(await snapshot.isCurrent(), false);
     assert.equal(await db.count("plants"), 0);
     await db.openCollection(COLLECTION);
     await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
@@ -1896,21 +1896,61 @@ test("switching collections invalidates both the safety copy and the restore, ev
     await assert.rejects(db.restoreSnapshot(["plants"], null), /RestoreSourceChanged/);
 });
 
-test("sync and restore cannot overlap, and a lock failure leaves the restore available for retry", async () => {
+test("without Web Locks a restore still checks the database and rows and can restore into an empty collection", async () => {
+    install();
+    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+    const db = await importFresh(DB, "restore-no-locks");
+    const empty = await db.restoreSnapshot(["plants"]);
+    await empty.commitRestore({ plants: [{ id: "p" }] }, [], []);
+    await empty.release();
+    assert.deepEqual(await db.get("plants", "p"), { id: "p" });
+
+    const existing = await db.restoreSnapshot(["plants"], null, true);
+    await db.put("plants", { id: "p", nickname: "Updated" });
+    await assert.rejects(existing.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await db.openCollection(COLLECTION);
+    assert.equal(await existing.isCurrent(), false);
+    await assert.rejects(existing.commitRestore({ plants: [{ id: "new" }] }, [], []), /RestoreSourceChanged/);
+    await existing.release();
+    assert.equal(await db.count("plants"), 0);
+});
+
+test("sync can run during a safety copy, but the commit must wait for a retry and check what changed", async () => {
     install();
     const db = await importFresh(DB, "restore-sync");
     const sync = await importFresh("../../src/Stikling.Web/wwwroot/js/sync.js", "restore-sync");
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    const change = { plants: [{ id: "from-backup" }] };
     try {
         await sync.runLocked({ async invokeMethodAsync() {
-            await assert.rejects(db.restoreSnapshot(["plants"]), /RestoreBusy/);
+            await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreBusy/);
+            await db.put("plants", { id: "synced" });
         } }, "RunAsync");
+        await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+        assert.equal(await db.get("plants", "from-backup"), null);
     } finally {
         sync.forget();
+        await snapshot.release();
     }
-    const retry = await db.restoreSnapshot(["plants"]);
+    const retry = await db.restoreSnapshot(["plants"], null, true);
+    await retry.commitRestore(change, [], []);
     await retry.release();
-    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
-    await assert.rejects(db.restoreSnapshot(["plants"]), /RestoreLocksUnavailable/);
+    assert.equal(await db.count("plants"), 2);
+});
+
+test("a sign-out can finish during a stalled safety copy and invalidates it even if no record changed", async () => {
+    install();
+    const db = await importFresh(DB, "restore-sign-out");
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    await navigator.locks.request("stikling-session", { ifAvailable: true }, async lock => {
+        assert.ok(lock);
+        await db.forgetSyncState("sign-out");
+    });
+    assert.equal(await snapshot.isCurrent(), false);
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.count("plants"), 0);
 });
 
 test("two restores cannot race a file deletion against a later part bringing back just the bytes", async () => {
@@ -1981,4 +2021,27 @@ test("a new image or file queued during upload survives the old acknowledgement 
     await db.removeFileUploads(files);
     assert.deepEqual(await db.getPhotoUploads(null, 10), ["p"]);
     assert.deepEqual(await db.getFileUploads(null, 10), ["f"]);
+});
+
+test("late safety copy downloads cannot put another collection's media in the main database after sign-out", async t => {
+    install();
+    const db = await import(DB);
+    const photos = await import("../../src/Stikling.Web/wwwroot/js/photos.js");
+    const attachments = await import("../../src/Stikling.Web/wwwroot/js/attachments.js");
+    await db.openCollection(COLLECTION);
+    let finish;
+    const pending = new Promise(resolve => { finish = resolve; });
+    t.mock.method(globalThis, "fetch", async () => {
+        await pending;
+        return new Response(new Uint8Array([1, 2, 3]));
+    });
+    const photo = photos.download("photo", "token", "p", false);
+    const file = attachments.download("file", "token", "f");
+    await db.openCollection(null);
+    await db.put("photos", { id: "p" });
+    await db.put("files", { id: "f" });
+    finish();
+    await Promise.all([photo, file]);
+    assert.equal(await db.hasBlob("p"), false);
+    assert.equal(await db.hasFileBlob("f"), false);
 });

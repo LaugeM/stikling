@@ -415,12 +415,6 @@
             Names.SettingsChanged();
             message = BackupMessages.Import(summary);
         }
-        catch (RestoreLockException ex)
-        {
-            message = ex.Unavailable ? Strings.Account.BackupRestoreNoLock : Strings.Account.BackupRestoreBusy;
-            busy = false;
-            return;
-        }
         catch (IncompleteSafetyCopyException ex)
         {
             Logger.LogWarning(ex, "Could not make a complete backup before restoring");
@@ -438,9 +432,9 @@
             busy = false;
             return;
         }
-        catch (RestoreSourceChangedException)
+        catch (Exception ex) when (ex is RestoreSourceChangedException or RestoreBusyException)
         {
-            message = Strings.Account.BackupRestoreChanged;
+            message = ex is RestoreBusyException ? Strings.Account.BackupRestoreBusy : Strings.Account.BackupRestoreChanged;
             if (safetyCopy is not null)
                 message += " " + BackupMessages.SafetyCopy(safetyCopy);
             saveFailed = !saveFirst;

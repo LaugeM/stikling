@@ -70,11 +70,20 @@ export async function forget() {
     }
 }
 
-// Asks for permission to write to the folder. It has to be called straight from a tap, before anything slow,
-// since the tap only counts for a few seconds. False when there is no folder or the answer was no.
-export async function requestPermission() {
+// Keep the handle that was chosen when the backup started. Another tab can
+// change the setting between permission, writing a part and reading it back.
+export async function destination() {
     const folder = await handle();
-    if (!folder) return false;
+    if (!folder) return null;
+    return {
+        getName: () => folder.name,
+        requestPermission: () => requestPermission(folder),
+        write: (name, bytes) => write(folder, name, bytes),
+        matches: (name, bytes) => matches(folder, name, bytes)
+    };
+}
+
+async function requestPermission(folder) {
     try {
         const options = { mode: "readwrite" };
         if ((await folder.queryPermission(options)) === "granted") return true;
@@ -86,16 +95,13 @@ export async function requestPermission() {
 
 // Writes the file into the folder under a name that isn't taken, adding (2), (3) and so on, so nothing there is
 // ever replaced. Returns the name it got, or null when it couldn't be written, e.g. the folder is gone.
-export async function write(fileName, bytes) {
+async function write(folder, fileName, bytes) {
     // All collections share the folder. If another tab is choosing a name or
     // writing it, take the usual download path instead of risking an overwrite.
     try {
         if (!navigator.locks?.request) return null;
-        return await navigator.locks.request("stikling-backup-folder", { ifAvailable: true }, async lock => {
-            if (!lock) return null;
-            const folder = await handle();
-            return folder ? writeIn(folder, fileName, bytes) : null;
-        });
+        return await navigator.locks.request("stikling-backup-folder", { ifAvailable: true }, lock =>
+            lock ? writeIn(folder, fileName, bytes) : null);
     } catch {
         return null;
     }
@@ -124,9 +130,7 @@ async function writeIn(folder, fileName, bytes) {
     return name;
 }
 
-export async function matches(fileName, expected) {
-    const folder = await handle();
-    if (!folder) return false;
+async function matches(folder, fileName, expected) {
     let reader;
     let finished = false;
     try {

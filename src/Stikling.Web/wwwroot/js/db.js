@@ -483,10 +483,24 @@ export async function putMany(storeName, values) {
     });
 }
 
-// Sync holds this lock in shared mode. A restore needs it exclusively from the
-// snapshot through the safety copy and commit, including restores in other tabs.
-// Never queue behind a busy tab. The page can offer retry and cancel immediately.
+// A slow safety copy only excludes another restore in this collection. Sync
+// and sign-out share the session lock with the final transaction alone.
 export const sessionLock = "stikling-session";
+
+async function withRestoreLock(name, work) {
+    if (!navigator.locks?.request) return work();
+    return navigator.locks.request(name, { ifAvailable: true }, lock => {
+        if (!lock) throw new Error("RestoreBusy");
+        return work();
+    });
+}
+
+// A sign-out can leave all records in place. Ignore cursor advances while
+// checking that the same account and collection are still using the database.
+function restoreSession(entries) {
+    return entries.filter(row => ["destination", "kept", "released", "differentSignIn", "state"].includes(row.id))
+        .map(row => row.id === "state" ? { id: row.id, collectionId: row.collectionId } : row);
+}
 
 export async function restoreSnapshot(kinds, collectionId = null, saveFirst = false) {
     const name = collectionId ? MAIN_DB + "-" + collectionId : MAIN_DB;
@@ -496,33 +510,31 @@ export async function restoreSnapshot(kinds, collectionId = null, saveFirst = fa
     let release;
     const held = new Promise(done => { release = done; });
     let finished;
-    let acquired;
-    try {
-        acquired = await new Promise((resolve, reject) => {
-            finished = navigator.locks.request(sessionLock, { ifAvailable: true }, lock => {
-                resolve(!!lock);
-                if (lock) return held;
-            }).catch(reject);
-        });
-    } catch {
-        throw new Error("RestoreLocksUnavailable");
-    }
-    if (!acquired) throw new Error("RestoreBusy");
+    await new Promise((resolve, reject) => {
+        finished = withRestoreLock("stikling-restore-" + name, () => {
+            resolve();
+            return held;
+        }).catch(reject);
+    });
 
-    const isCurrent = () => !!release && connection === dbPromise && name === openName && !onlyLooking();
+    const isOpen = () => !!release && connection === dbPromise && name === openName && !onlyLooking();
     const close = () => {
         release?.();
         release = null;
         return finished;
     };
     try {
-        if (!isCurrent()) throw new Error("RestoreSourceChanged");
+        if (!isOpen()) throw new Error("RestoreSourceChanged");
+        let session;
         const rows = new Map();
         const sizes = {};
-        const stores = saveFirst ? [...kinds, "photoBlobs", "fileBlobs"] : kinds;
+        const stores = [...kinds, "syncState"];
+        if (saveFirst) stores.push("photoBlobs", "fileBlobs");
         // Keep raw rows here. Reading into page models can change a date's spelling,
         // fill a missing field or turn a null into an empty list.
         await transactIn(db, stores, "readonly", tx => {
+            const state = tx.objectStore("syncState").getAll();
+            state.onsuccess = () => session = restoreSession(state.result);
             for (const kind of kinds) {
                 const request = tx.objectStore(kind).getAll();
                 request.onsuccess = () => rows.set(kind, new Map(request.result.map(row => [row.id, row])));
@@ -538,15 +550,23 @@ export async function restoreSnapshot(kinds, collectionId = null, saveFirst = fa
                 };
             }
         });
-        if (!isCurrent()) throw new Error("RestoreSourceChanged");
+        if (!isOpen()) throw new Error("RestoreSourceChanged");
         return {
-            isCurrent,
+            async isCurrent() {
+                if (!isOpen()) return false;
+                return transactIn(db, "syncState", "readonly", tx => {
+                    const state = tx.objectStore("syncState").getAll();
+                    return () => isOpen() && sameRestoreValue(restoreSession(state.result), session);
+                });
+            },
             release: close,
             mediaSizes: () => sizes,
             getAll: kind => [...rows.get(kind).values()],
             async commitRestore(changes, photos, files, media) {
-                if (!isCurrent()) throw new Error("RestoreSourceChanged");
-                return commitRestore(db, rows, changes, photos, files, media);
+                return withRestoreLock(sessionLock, () => {
+                    if (!isOpen()) throw new Error("RestoreSourceChanged");
+                    return commitRestore(db, rows, session, changes, photos, files, media);
+                });
             }
         };
     } catch (error) {
@@ -566,38 +586,36 @@ function sameRestoreValue(actual, expected) {
         key === current[index] && sameRestoreValue(actual[key], expected[key]));
 }
 
-// The comparison, records, images, files and upload lists share one transaction. Include
-// media records even if the merge kept them, as a later part can supply just their bytes.
-async function commitRestore(db, rows, changes, photos, files, media) {
-    const kinds = new Set(Object.keys(changes));
-    if (photos.length) kinds.add("photos");
-    if (files.length) kinds.add("files");
-    if (!kinds.size) return { photos: 0, files: 0 };
-    const stores = [...kinds, "changes"];
+// Read each store again under the session lock, in the same transaction as
+// the writes. A safety copy can have taken long enough for a sync or sign-out.
+async function commitRestore(db, rows, session, changes, photos, files, media) {
+    const stores = [...rows.keys(), "syncState", "changes"];
     if (photos.length) stores.push("photoBlobs", "photoUploads");
-    if (kinds.has("files")) stores.push("fileBlobs", "fileUploads");
+    if (changes.files || files.length) stores.push("fileBlobs", "fileUploads");
 
     let failure;
     try {
         const count = await transactIn(db, stores, "readwrite", tx => {
             const restored = { photos: 0, files: 0 };
-            for (const kind of kinds) {
-                const writes = new Map((changes[kind] ?? []).map(row => [row.id, row]));
-                const ids = new Set(writes.keys());
-                const live = kind === "photos" ? photos : kind === "files" ? files : [];
-                for (const id of live) ids.add(id);
-                const store = tx.objectStore(kind);
-                for (const id of ids) {
-                    const request = store.get(id);
-                    request.onsuccess = () => {
-                        if (!sameRestoreValue(request.result, rows.get(kind).get(id))) {
-                            failure = new Error("RestoreSourceChanged");
-                            tx.abort();
-                            return;
-                        }
-                        if (writes.has(id)) writeRecord(tx, kind, writes.get(id), request.result, true);
-                    };
-                }
+            function changed() {
+                failure = new Error("RestoreSourceChanged");
+                tx.abort();
+            }
+            const state = tx.objectStore("syncState").getAll();
+            state.onsuccess = () => {
+                if (!sameRestoreValue(restoreSession(state.result), session)) changed();
+            };
+            for (const [kind, before] of rows) {
+                const request = tx.objectStore(kind).getAll();
+                request.onsuccess = () => {
+                    if (request.result.length !== before.size ||
+                        request.result.some(row => !sameRestoreValue(row, before.get(row.id)))) {
+                        changed();
+                        return;
+                    }
+                    for (const row of changes[kind] ?? [])
+                        writeRecord(tx, kind, row, before.get(row.id), true);
+                };
             }
 
             // Only one image or file is unpacked at a time. A synchronous WebAssembly call

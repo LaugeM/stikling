@@ -27,22 +27,35 @@ public sealed class BackupFolder(IJSRuntime js) : JsModule(js, ModulePath)
     public async Task ForgetAsync() =>
         await (await Module).InvokeVoidAsync("forget");
 
-    /// <summary>
-    /// Asks the browser for permission to write to the folder, which it takes back when the app is closed. This has to be
-    /// the first thing a tap does, since the tap stops counting after a few seconds. False when no folder is set or the
-    /// answer was no.
-    /// </summary>
-    public async Task<bool> RequestPermissionAsync() =>
-        await (await Module).InvokeAsync<bool>("requestPermission");
+    /// <summary>Keep the same folder for permission, every part and any readback.</summary>
+    internal async Task<Destination?> OpenAsync()
+    {
+        if (await (await Module).InvokeAsync<IJSObjectReference?>("destination") is not { } handle)
+            return null;
+        try
+        {
+            var name = await handle.InvokeAsync<string>("getName");
+            var writable = await handle.InvokeAsync<bool>("requestPermission");
+            return new Destination(handle, name, writable);
+        }
+        catch
+        {
+            await handle.DisposeAsync();
+            throw;
+        }
+    }
 
-    /// <summary>
-    /// Writes the file into the folder. A name that is already there gets (2), (3) and so on, so an old backup is never
-    /// replaced. Returns the name it was saved as, or null when it couldn't be written.
-    /// </summary>
-    public async Task<string?> WriteAsync(string fileName, byte[] bytes) =>
-        await (await Module).InvokeAsync<string?>("write", fileName, bytes);
+    internal sealed class Destination(IJSObjectReference handle, string name, bool writable) : IAsyncDisposable
+    {
+        public string Name => name;
+        public bool Writable => writable;
 
-    /// <summary>Checks a saved file against the bytes that were verified before saving it.</summary>
-    public async Task<bool> MatchesAsync(string fileName, byte[] bytes) =>
-        await (await Module).InvokeAsync<bool>("matches", fileName, bytes);
+        public ValueTask<string?> WriteAsync(string fileName, byte[] bytes) =>
+            handle.InvokeAsync<string?>("write", fileName, bytes);
+
+        public ValueTask<bool> MatchesAsync(string fileName, byte[] bytes) =>
+            handle.InvokeAsync<bool>("matches", fileName, bytes);
+
+        public ValueTask DisposeAsync() => handle.DisposeAsync();
+    }
 }

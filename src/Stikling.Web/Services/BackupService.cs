@@ -67,25 +67,16 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// more photos than <see cref="BackupParts.MaxPartBytes"/> is saved as several ZIP files, each a whole backup.
     /// </summary>
     /// <param name="allowSmall">False to include full size images even when the small option is set.</param>
-    public async Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true) =>
-        await ExportAsync(filePrefix, allowSmall, await DestinationAsync(beforeRestore: false), safetyCopy: null);
-
-    private readonly record struct Destination(string? Folder, bool Writable);
-
-    // Permission may need a tap. Ask before reading the ZIP or decoding the collection.
-    // The count only avoids a prompt on an empty device. The snapshot decides whether to save.
-    private async Task<Destination> DestinationAsync(bool beforeRestore)
+    public async Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true)
     {
-        if (await folder.GetNameAsync() is not { } name || (beforeRestore && !await HasAnythingToSaveAsync()))
-            return default;
-        return new(name, await folder.RequestPermissionAsync());
+        await using var destination = await folder.OpenAsync();
+        return await ExportAsync(filePrefix, allowSmall, destination, safetyCopy: null);
     }
 
-    private async Task<BackupExport> ExportAsync(string filePrefix, bool allowSmall, Destination destination,
+    private async Task<BackupExport> ExportAsync(string filePrefix, bool allowSmall, BackupFolder.Destination? destination,
         (BackupData Data, IndexedDb.RestoreSnapshot Snapshot)? safetyCopy)
     {
-        var useFolder = destination.Writable;
-        var folderFailed = destination.Folder is not null && !useFolder;
+        var folderFailed = destination is { Writable: false };
         // The extra pages embed every cover as text. A safety copy only needs the records
         // and original files, and the ZIP being restored is already in memory.
         var options = safetyCopy is null ? await files.GetBackupOptionsAsync() : new BackupOptions(Readable: false);
@@ -186,12 +177,12 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             }
 
             var fileName = BackupParts.FileName(filePrefix, today, part.Number, plan.Count, small);
-            if (useFolder)
+            if (!folderFailed && destination is not null)
             {
                 var bytes = buffer.ToArray();
-                if (await folder.WriteAsync(fileName, bytes) is { } writtenAs)
+                if (await destination.WriteAsync(fileName, bytes) is { } writtenAs)
                 {
-                    if (expected is not null && !await folder.MatchesAsync(writtenAs, bytes))
+                    if (expected is not null && !await destination.MatchesAsync(writtenAs, bytes))
                         throw new IncompleteSafetyCopyException();
                     firstFile ??= writtenAs;
                     savedInFolder = true;
@@ -199,7 +190,6 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 }
 
                 // The folder was removed or the browser said no, so this part and the rest are downloaded
-                useFolder = false;
                 folderFailed = true;
             }
             firstFile ??= fileName;
@@ -219,7 +209,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             await files.SetLastBackupAsync(today, collections.OpenId);
         }
 
-        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? destination.Folder : null,
+        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? destination?.Name : null,
             folderFailed, firstFile, missingPhotos, missingFiles);
     }
 
@@ -443,7 +433,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst, Action<BackupExport?>? ready = null)
     {
         var collectionId = collections.OpenId;
-        var destination = saveFirst ? await DestinationAsync(beforeRestore: true) : default;
+        // Ask while the tap still counts. The snapshot decides whether a copy is needed.
+        await using var destination = saveFirst && await HasAnythingToSaveAsync() ? await folder.OpenAsync() : null;
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         var data = await ReadAsync(zip);
         var photoIds = BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted).Select(p => p.Id).ToArray();
@@ -451,21 +442,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var media = new RestoreMedia(zip);
         media.CheckLengths(photoIds, fileIds);
 
-        try
-        {
-            await sync.PauseAsync();
-            await using var snapshot = await db.SnapshotAsync(collectionId, saveFirst);
-            return await RestoreAsync(snapshot, data, photoIds, fileIds, media, saveFirst, destination, ready);
-        }
-        finally
-        {
-            sync.Resume();
-        }
-    }
-
-    private async Task<ImportSummary> RestoreAsync(IndexedDb.RestoreSnapshot snapshot, BackupData data,
-        Guid[] photoIds, Guid[] fileIds, RestoreMedia media, bool saveFirst, Destination destination, Action<BackupExport?>? ready)
-    {
+        await using var snapshot = await db.SnapshotAsync(collectionId, saveFirst);
         var existing = await ReadSnapshotAsync(snapshot);
         BackupExport? saved = null;
         if (saveFirst && BackupData.Lists.Any(list => list.Kind.IsContent && list.ListOrNull(existing)!.Count > 0))
@@ -495,9 +472,19 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                     JsonSerializer.SerializeToElement(record, record.GetType(), Json)).ToList());
         }
 
-        var restored = await db.CommitRestoreAsync(snapshot, changes, photoIds, fileIds, media);
-        Restored?.Invoke();
-        return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restored.Photos, restored.Files);
+        // Downloading missing media or writing to a folder can stall. Only pause
+        // sync for the final comparison and write.
+        try
+        {
+            await sync.PauseAsync();
+            var restored = await db.CommitRestoreAsync(snapshot, changes, photoIds, fileIds, media);
+            Restored?.Invoke();
+            return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restored.Photos, restored.Files);
+        }
+        finally
+        {
+            sync.Resume();
+        }
     }
 
     /// <summary>

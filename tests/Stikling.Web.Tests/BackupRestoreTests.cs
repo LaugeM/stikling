@@ -349,6 +349,7 @@ public class BackupRestoreTests
         await backup.ImportAsync(BackupWithImages([], []), saveFirst: true);
         Assert.Equal(1, device.Commits);
         Assert.Equal(2, device.ReadBack);
+        Assert.Equal(2, device.ClosedFolders);
         Assert.Equal(2, device.Releases);
     }
 
@@ -370,6 +371,8 @@ public class BackupRestoreTests
         Assert.NotNull(saved);
         Assert.Equal(2, saved.Parts);
         Assert.Equal(1, device.ReadBack);
+        Assert.Equal(1, device.Destinations);
+        Assert.Equal(1, device.ClosedFolders);
         Assert.StartsWith("stikling-before-restore", Assert.Single(device.Downloads));
         foreach (var message in new[] { BackupMessages.Export(saved), BackupMessages.SafetyCopy(saved) })
         {
@@ -410,19 +413,22 @@ public class BackupRestoreTests
     }
 
     [Theory]
-    [InlineData("RestoreBusy", false)]
-    [InlineData("RestoreLocksUnavailable", true)]
-    public async Task A_busy_or_unavailable_lock_stops_even_a_restore_without_a_copy(string problem, bool unavailable)
+    [InlineData("restoreSnapshot")]
+    [InlineData("commitRestore")]
+    public async Task A_busy_lock_stops_before_writing_and_allows_a_retry(string step)
     {
-        var device = new ImagesOnDevice { LockError = problem };
+        var device = new ImagesOnDevice { BusyAt = step };
+        device.Records["plants"] = $"[{Json(Guid.NewGuid())}]";
         var backup = BackupOn(device);
-        var error = await Assert.ThrowsAsync<RestoreLockException>(() =>
-            backup.ImportAsync(BackupWithImages([], []), saveFirst: false));
-        Assert.Equal(unavailable, error.Unavailable);
+        await Assert.ThrowsAsync<RestoreBusyException>(() =>
+            backup.ImportAsync(BackupWithImages([], []), saveFirst: true));
         Assert.Equal(0, device.Commits);
-        device.LockError = null;
-        await backup.ImportAsync(BackupWithImages([], []), saveFirst: false);
-        Assert.Equal(1, device.Releases);
+        Assert.Equal(step == "commitRestore" ? 1 : 0, device.Downloads.Count);
+        Assert.Equal(device.Snapshots, device.Releases);
+        device.BusyAt = null;
+        await backup.ImportAsync(BackupWithImages([], []), saveFirst: true);
+        Assert.Equal(1, device.Commits);
+        Assert.Equal(device.Snapshots, device.Releases);
     }
 
     [Theory]
@@ -586,13 +592,15 @@ public class BackupRestoreTests
         public List<Guid> Written { get; } = [];
         public bool Full { get; set; }
         public bool Conflict { get; set; }
-        public string? LockError { get; set; }
+        public string? BusyAt { get; set; }
         public bool Current { get; set; } = true;
         public int Releases { get; set; }
         public Dictionary<string, long> Sizes { get; } = here.SelectMany(id =>
             new[] { $"photoBlobs/{id}", $"photoBlobs/{id}:thumb", $"fileBlobs/{id}" })
             .ToDictionary(key => key, _ => (long)WebP.Length);
         public string? Folder { get; set; }
+        public int Destinations { get; set; }
+        public int ClosedFolders { get; set; }
         public int FolderLimit { get; set; } = int.MaxValue;
         public bool Matches { get; set; } = true;
         public int ReadBack { get; set; }
@@ -614,6 +622,7 @@ public class BackupRestoreTests
 
             public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
             {
+                if (identifier == device.BusyAt) throw new JSException("RestoreBusy");
                 object? answer = null;
                 switch (identifier)
                 {
@@ -629,7 +638,6 @@ public class BackupRestoreTests
                         answer = device.Sizes;
                         break;
                     case "restoreSnapshot":
-                        if (device.LockError is { } problem) throw new JSException(problem);
                         device.Snapshots++;
                         answer = new Module(device, "snapshot");
                         break;
@@ -673,16 +681,27 @@ public class BackupRestoreTests
                     case "downloadStream":
                         device.Downloads.Add((string)args![0]!);
                         break;
+                    case "destination":
+                        if (device.Folder is not null)
+                        {
+                            device.Destinations++;
+                            answer = new Module(device, "destination");
+                        }
+                        break;
                     case "getName":
+                        Assert.Equal("destination", path);
                         answer = device.Folder;
                         break;
                     case "requestPermission":
+                        Assert.Equal("destination", path);
                         answer = true;
                         break;
                     case "write":
+                        Assert.Equal("destination", path);
                         answer = device.FolderLimit-- > 0 ? args![0] : null;
                         break;
                     case "matches":
+                        Assert.Equal("destination", path);
                         device.ReadBack++;
                         answer = device.Matches;
                         break;
@@ -700,7 +719,11 @@ public class BackupRestoreTests
             public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
                 InvokeAsync<TValue>(identifier, args);
 
-            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+            public ValueTask DisposeAsync()
+            {
+                if (path == "destination") device.ClosedFolders++;
+                return ValueTask.CompletedTask;
+            }
         }
     }
 }

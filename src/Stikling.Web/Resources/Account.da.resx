@@ -438,9 +438,6 @@
   <data name="BackupRestoreBusy" xml:space="preserve">
     <value>Stikling er i gang i en anden fane. Intet blev gendannet. Vent til Stikling er færdig, eller luk den anden fane og prøv igen.</value>
   </data>
-  <data name="BackupRestoreNoLock" xml:space="preserve">
-    <value>Browseren kan ikke forhindre at andre faner ændrer din samling under gendannelsen. Intet blev gendannet. Prøv i et almindeligt vindue uden privat browsing.</value>
-  </data>
   <data name="BackupRestoreSwitched" xml:space="preserve">
     <value>Du har nu en anden samling åben. Intet blev gendannet. Åbn den ønskede samling, og vælg sikkerhedskopien igen.</value>
   </data>
@@ -454,7 +451,7 @@
     <value>Stikling har gendannet {0} vedhæftede filer.</value>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
-    <value>Noget blev ændret mens Stikling gjorde klar til at gendanne det. Intet blev gendannet. Prøv igen.</value>
+    <value>Der er sket ændringer i din samling eller dit login. Intet blev gendannet. Tjek hvilken samling der er åben, og prøv igen.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Gendanner…</value>
