@@ -23,6 +23,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
@@ -35,6 +36,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
@@ -665,7 +667,14 @@ class PhotoRoundsTest {
             val first = photos.state.value.waiting!!.single().id
             assertTrue(draft in photos.state.value.later)
             assertNull(photos.placeEntry(listOf(first), target, null, null, MeasureDraft(), draft))
-            val retry = photos.retryEntry(draft).single()
+            val startTogether = CyclicBarrier(2)
+            val attempts = List(2) {
+                async(Dispatchers.IO) {
+                    startTogether.await(10, TimeUnit.SECONDS)
+                    photos.retryEntry(draft)
+                }
+            }
+            val retry = attempts.flatMap { it.await() }.single()
             assertTrue(retryOpen.await(10, TimeUnit.SECONDS))
             assertTrue(photos.retryEntry(draft).isEmpty())
             releaseRetry.countDown()
