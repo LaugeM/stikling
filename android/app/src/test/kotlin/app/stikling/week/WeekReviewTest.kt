@@ -1,6 +1,7 @@
 package app.stikling.week
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
@@ -10,6 +11,8 @@ import app.stikling.core.care.*
 import app.stikling.core.model.Plant
 import app.stikling.core.storage.*
 import app.stikling.core.today.*
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.*
@@ -63,6 +66,31 @@ class WeekReviewTest {
     @After fun finish() {
         app.sync.hidden()
         runBlocking { app.records.close() }
+    }
+
+    @Test fun moreWeekOpensThePlantFromItsCareDayAndReturnsWithoutLogging() {
+        val name = "Window fern"
+        val start = today
+        val due = start.plus(3, DateTimeUnit.DAY).toJavaLocalDate()
+        seedPlant(1, name)
+        row("careIntervals", 20, """"kind":"Rotated","startsOn":"$start","every":3,"unit":"Days"""")
+        val before = liveLogs().associate { it.key.id to it.data }
+        enterWeek()
+        await(name)
+        ui.onNodeWithText(due.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)))
+            .performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Nothing").assertDoesNotExist()
+        ui.onNode(hasText(name) and hasClickAction()).performScrollTo().performClick()
+        val back = hasContentDescription("The week ahead") and hasClickAction()
+        val heading = hasText(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        ui.waitUntil(15_000) {
+            ui.onAllNodes(back).fetchSemanticsNodes().isNotEmpty() &&
+                ui.onAllNodes(heading).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(back).performClick()
+        await("Mark day as done")
+        ui.onNode(hasText(name) and hasClickAction()).assertExists()
+        assertEquals(before, liveLogs().associate { it.key.id to it.data })
     }
 
     @Test fun aRestoredVisitKeepsBothReceiptsButANewVisitCannotUndoOldLogs() {
