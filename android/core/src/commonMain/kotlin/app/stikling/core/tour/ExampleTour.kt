@@ -2,9 +2,9 @@ package app.stikling.core.tour
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
-import app.stikling.core.media.hasAnyPhoto
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.storage.*
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.nextUpdatedPast
@@ -17,6 +17,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
+
+class TourClockException : IllegalStateException()
 
 enum class TourStop { Today, Plant, Cutting, Watering, Data, Closing }
 
@@ -32,7 +34,9 @@ enum class TourRoute(plant: Boolean, cutting: Boolean) {
     }
 }
 
-data class BundledShot(val full: ByteArray, val thumbnail: ByteArray, val width: Int, val height: Int)
+data class BundledShot(val full: ByteArray, val thumbnail: ByteArray, val width: Int, val height: Int) {
+    internal fun bytes(size: PhotoSize) = if (size == PhotoSize.Full) full else thumbnail
+}
 
 /** The caller pauses sync using the same gate as a received copy. */
 class ExampleTour(private val store: RecordStore, private val media: MediaStore, private val space: RecordSpace) {
@@ -67,7 +71,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
     private fun RawRecord.nextStamp(now: Instant, zone: TimeZone): JsonPrimitive {
         val next = nextUpdatedPast(data, now, zone)
         for ((key, value) in data) {
-            if (key.isWebField("updatedAt")) timestamp(value.string, zone)?.let { check(next > it) }
+            if (key.isWebField("updatedAt")) timestamp(value.string, zone)?.let { if (next <= it) throw TourClockException() }
         }
         return JsonPrimitive(RecordStamp.text(next))
     }
@@ -89,16 +93,10 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     for (kind in listOf("timeline", "careLogs", "propagationCareLogs", "photos")) {
                         for (row in store.list(space, kind)) {
                             if (!row.isLiveForLinks()) {
-                                if (kind == "photos" && row.key.id in bundled) {
-                                    check(row.exampleTombstone())
-                                    images.add(row.key.id)
-                                }
+                                if (kind == "photos" && row.key.id in bundled && row.exampleTombstone()) images.add(row.key.id)
                                 continue
                             }
-                            if (!row.belongsToFamily()) {
-                                check(kind != "photos" || row.key.id !in bundled)
-                                continue
-                            }
+                            if (!row.belongsToFamily()) continue
                             targets.add(row)
                             if (kind == "photos") images.add(row.key.id)
                         }
@@ -147,32 +145,57 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
         guard()
         store.withPullLock { guard(); replay() }?.let { return it }
         val shots = ColeusFamily.photos.associateWith { guard(); read(it) }
-        val rows = ColeusFamily.records(space, now, zone, person, words) { shots.getValue(it).let { s -> s.width to s.height } }
         var written = false
         try {
             return media.withSpaceLock(space) {
                 store.withPullLock {
                     guard()
                     replay()?.let { return@withPullLock it }
-                    val originals = rows.associate { it.key to store.find(it.key) }
-                    val existing = originals.values.filterNotNull()
-                    // A server tombstone can contain just the id and dates. Require the family together
-                    // and never replace a live row or bytes without a matching deleted photo.
-                    check(existing.all { it.exampleTombstone() })
-                    check(shots.keys.none { originals[RecordKey(space, "photos", it.id)] == null && media.hasAnyPhoto(space, it.id) })
-                    val fresh = if (existing.isEmpty()) rows else {
-                        check(existing.count { it.key.kind == "plants" || it.key.kind == "propagations" } >= 2)
-                        rows.map { row ->
-                            // A missing row may still be on its way from another device. Keep the seed's epoch.
-                            val previous = originals[row.key] ?: return@map row
-                            row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(now, zone)))
+                    val family = profiles()
+                    check(family.isEmpty() || family.size >= 2 && family.all { it.exampleTombstone() })
+                    val photos = shots.keys.associate { it.id to store.find(RecordKey(space, "photos", it.id)) }
+                    val omitted = mutableSetOf<String>()
+                    val reuse = mutableMapOf<String, Set<PhotoSize>>()
+                    for ((photo, shot) in shots) {
+                        val old = photos[photo.id]
+                        if (old != null) {
+                            // A photo may have been moved to a different plant. Never link it back.
+                            val survives = old.isLiveForLinks() && old.belongsToFamily() &&
+                                guid(old.data.webField("subjectId").string) == photo.subject
+                            val restore = family.isNotEmpty() && old.exampleTombstone()
+                            if (!survives && !restore) omitted.add(photo.id)
+                            continue
                         }
+                        val here = PhotoSize.entries.filterTo(mutableSetOf()) { media.hasPhoto(space, photo.id, it) }
+                        if (here.isEmpty()) continue
+                        if (here.all { media.photo(space, photo.id, it).contentEquals(shot.bytes(it)) }) reuse[photo.id] = here
+                        else omitted.add(photo.id)
                     }
+                    val rows = ColeusFamily.records(space, now, zone, person, words, omitted) {
+                        shots.getValue(it).let { s -> s.width to s.height }
+                    }
+                    val originals = rows.associate { row ->
+                        row.key to if (row.key.kind == "photos") photos[row.key.id] else store.find(row.key)
+                    }
+                    // Ordinary profile deletion leaves notes and pictures live. Keep their edits and upload marks.
+                    val fresh = rows.mapNotNull { row ->
+                        val previous = originals[row.key] ?: return@mapNotNull row
+                        if (family.isEmpty() || !previous.exampleTombstone()) return@mapNotNull null
+                        row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(now, zone)))
+                    }
+                    val writePhotos = fresh.filter { it.key.kind == "photos" }.map { it.key.id }
                     withContext(NonCancellable) {
                         media.duringRestore(space) { batch ->
                             for ((photo, shot) in shots) {
+                                if (photo.id !in writePhotos) continue
                                 guard()
-                                media.putPhoto(space, photo.id, shot.full, shot.thumbnail)
+                                val here = reuse[photo.id]
+                                if (here == null) media.putPhoto(space, photo.id, shot.full, shot.thumbnail)
+                                else {
+                                    for (size in PhotoSize.entries) if (size !in here)
+                                        media.putFetchedPhoto(space, photo.id, size, shot.bytes(size))
+                                    media.queuePhotoUpload(space, photo.id)
+                                }
                             }
                             media.flushRestore(space)
                             store.saveRestore(fresh, originals, batch, ::guard)

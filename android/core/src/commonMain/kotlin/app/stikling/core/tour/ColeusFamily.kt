@@ -36,6 +36,7 @@ object ColeusFamily {
 
     fun records(
         space: RecordSpace, now: Instant, zone: TimeZone, person: String?, words: ExampleWords,
+        omittedPhotos: Set<String> = emptySet(),
         size: (ExamplePhoto) -> Pair<Int, Int>,
     ): List<RawRecord> = buildList {
         val today = now.toLocalDateTime(zone).date
@@ -55,7 +56,8 @@ object ColeusFamily {
         }
         fun plant(id: String, nickname: String, day: LocalDate, cover: ExamplePhoto, fields: JsonObjectBuilder.() -> Unit) =
             record("plants", id, day) {
-                species(nickname); put("status", "Active"); put("medium", "Soil"); put("coverPhotoId", cover.id)
+                species(nickname); put("status", "Active"); put("medium", "Soil")
+                if (cover.id !in omittedPhotos) put("coverPhotoId", cover.id)
                 putJsonArray("tags") { add(words.tag) }; fields()
             }
         plant(mother, words.mother, acquired, motherShot) {
@@ -75,10 +77,11 @@ object ColeusFamily {
             put("pottedUpCount", 1); put("stage", "Done"); put("finishedOn", ago(28).toString())
         }
         cutting(current, words.current, 12) {
-            put("firstRootOn", ago(6).toString()); put("stage", "Rooting"); put("coverPhotoId", rootShot.id)
+            put("firstRootOn", ago(6).toString()); put("stage", "Rooting")
+            if (rootShot.id !in omittedPhotos) put("coverPhotoId", rootShot.id)
             put("notes", words.cuttingNotes)
         }
-        for (photo in photos) record("photos", photo.id, ago(photo.daysAgo)) {
+        for (photo in photos) if (photo.id !in omittedPhotos) record("photos", photo.id, ago(photo.daysAgo)) {
             val (width, height) = size(photo)
             require(width > 0 && height > 0)
             put("subjectType", photo.kind); put("subjectId", photo.subject); put("takenAt", noon(ago(photo.daysAgo)))
@@ -87,9 +90,9 @@ object ColeusFamily {
         fun type(id: String) = if (id == mother || id == young) "Plant" else "Propagation"
         fun entry(id: String, subject: String, day: LocalDate, kind: String, text: String? = null,
                   photo: ExamplePhoto? = null, related: String? = null, event: String? = null, line: String? = null) =
-            record("timeline", id, day) {
+            if (kind != "Photo" || photo?.id !in omittedPhotos) record("timeline", id, day) {
                 put("subjectType", type(subject)); put("subjectId", subject); put("occurredAt", noon(day)); put("kind", kind)
-                putJsonArray("photoIds") { if (photo != null) add(photo.id) }
+                putJsonArray("photoIds") { if (photo != null && photo.id !in omittedPhotos) add(photo.id) }
                 if (related != null) { put("relatedId", related); put("relatedType", type(related)) }
                 if (event != null) put("event", event)
                 if (text != null) put("text", text)

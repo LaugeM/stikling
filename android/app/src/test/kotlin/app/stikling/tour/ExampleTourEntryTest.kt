@@ -15,6 +15,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.tour.ColeusFamily
+import app.stikling.core.tour.TourClockException
 import app.stikling.core.tour.TourRoute
 import app.stikling.today.TodayUi
 import kotlinx.coroutines.runBlocking
@@ -125,6 +126,27 @@ class ExampleTourEntryTest {
         ui.onNode(hasText(word(R.string.tour_remove)) and hasAnyAncestor(isDialog())).performClick()
         visible(word(R.string.tour_show))
         assertTrue(snapshot().all { it.isDeleted() })
+    }
+
+    @Test fun aSlowClockExplainsWhyBothActionsStopped() {
+        Restart(ui).show {
+            StiklingTheme {
+                val owner = ActiveRecords()
+                val tour = rememberTour(owner, true) { throw TourClockException() }
+                val ask = rememberExampleRemoval(owner, { throw TourClockException() }) {}
+                androidx.compose.foundation.layout.Column {
+                    StartTour(tour, { tour.load!! {} })
+                    androidx.compose.material3.Button(onClick = checkNotNull(ask)) {
+                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.tour_remove_it))
+                    }
+                }
+            }
+        }
+        click(R.string.tour_show)
+        visible(word(R.string.tour_clock))
+        click(R.string.tour_remove_it)
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
+        ui.onNode(hasText(word(R.string.tour_clock)) and hasAnyAncestor(isDialog())).assertExists()
     }
 
     @Test fun failedRemovalCanBeRetriedAndChangingAccessClosesTheQuestion() {

@@ -43,6 +43,7 @@
     <string name="tour_remove_it">Fjern den</string>
     <string name="tour_remove_confirm">Fjern eksempelplanterne, deres stiklinger og de noter, billeder og den pleje du har tilføjet til dem? Planter og stiklinger du har lavet ud fra dem, beholder du.</string>
     <string name="tour_remove_failed">Eksemplet blev ikke helt fjernet. Prøv igen.</string>
+    <string name="tour_clock">Datoen eller klokkeslættet på din telefon kan være forkert. Tjek begge dele, og prøv igen.</string>
     <string name="tour_failed">Eksemplet kunne ikke åbnes. Dine planter er ikke ændret.</string>
     <string name="tour_images_pending">Eksemplet er gemt. Start appen igen for at gøre billederne klar.</string>
 </resources>
