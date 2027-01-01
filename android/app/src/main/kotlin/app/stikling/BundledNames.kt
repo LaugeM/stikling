@@ -3,6 +3,7 @@ package app.stikling
 import android.util.Log
 import app.stikling.core.dictionary.DictionaryBrowser
 import app.stikling.core.dictionary.RegionBook
+import app.stikling.core.plantcare.SpeciesCareBook
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.names.EverydayNames
 import app.stikling.core.names.NameSearchIndex
@@ -29,6 +30,7 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     private val everydayBooks = mutableMapOf<String, Deferred<EverydayNameBook>>()
     private val browsers = mutableMapOf<String, Deferred<DictionaryBrowser>>()
     private var regions: Deferred<RegionBook>? = null
+    private var care: Deferred<SpeciesCareBook>? = null
 
     suspend fun dictionary(): PlantDictionary = readDictionary().await()
 
@@ -50,6 +52,16 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
     /** Where the species grow wild. */
     suspend fun regions(): RegionBook = readRegions().await()
 
+    suspend fun speciesCare(): SpeciesCareBook = readCare().await()
+
+    @Synchronized
+    private fun readCare() = care ?: scope.async(Dispatchers.IO) {
+        read("plant-care.json", SpeciesCareBook::read) ?: SpeciesCareBook.Empty.also { forgetCare() }
+    }.also { care = it }
+
+    @Synchronized
+    private fun forgetCare() { care = null }
+
     /** Lets go of the names when the phone is short of memory. They are read again when they are asked for. */
     @Synchronized
     fun clear() {
@@ -58,6 +70,7 @@ internal class BundledNames(private val scope: CoroutineScope, private val open:
         searchIndexes.clear()
         everydayBooks.clear()
         browsers.clear()
+        care = null
         regions = null
     }
 

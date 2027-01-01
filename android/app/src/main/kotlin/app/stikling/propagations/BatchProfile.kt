@@ -210,6 +210,9 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
+        if (!batch.propagation.genus.isNullOrBlank()) item(key = "species-care") {
+            app.stikling.plantcare.ProfilePetCare(batch.propagation)
+        }
         if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
     }

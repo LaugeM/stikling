@@ -57,10 +57,12 @@ internal fun PlantSpeciesSection(
         val family = match?.origin?.family?.takeIf { it.isNotBlank() }
         val areas = match?.origin?.areas.orEmpty()
         val guide = match?.guide
-        if (family != null || areas.isNotEmpty() || guide != null) {
+        val careBook = app.stikling.plantcare.rememberSpeciesCare(books)
+        if (family != null || areas.isNotEmpty() || guide != null || !careBook.isEmpty) {
             FoldRow(stringResource(R.string.group_guide_species), "", expanded, { expanded = !expanded }) {
                 family?.let { OriginFamily(it, books, language, openDictionary) }
                 if (areas.isNotEmpty()) OriginAreas(areas, allAreas) { allAreas = true }
+                app.stikling.plantcare.ProfilePetCare(plant, careBook)
                 if (guide != null) PlantGuideLink(guide, plant)
             }
         }
