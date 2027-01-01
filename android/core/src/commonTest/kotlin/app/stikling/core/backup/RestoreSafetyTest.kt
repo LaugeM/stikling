@@ -1,0 +1,54 @@
+package app.stikling.core.backup
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class RestoreSafetyTest {
+    @Test fun noLocalContentNeedsNoBackupOrSecondQuestion() = runTest {
+        var merged = 0
+        protectRestore({ false }, { error("unexpected backup") }, { error("unexpected question") }, { merged++ })
+        assertEquals(1, merged)
+    }
+
+    @Test fun aVerifiedFullCopyPrecedesTheMerge() = runTest {
+        val actions = mutableListOf<String>()
+        protectRestore({ true }, { actions += "save"; true }, { error("unexpected question") }, { actions += "merge" })
+        assertEquals(listOf("save","merge"), actions)
+    }
+
+    @Test fun anUnverifiedCopyCanBeRetriedWithoutMergingTwice() = runTest {
+        val actions = mutableListOf<String>()
+        var first = true
+        protectRestore({ true }, { actions += "save"; (!first).also { first = false } },
+            { actions += "retry"; true }, { actions += "merge" })
+        assertEquals(listOf("save","retry","save","merge"), actions)
+    }
+
+    @Test fun onlyAnExplicitSkipPermitsMergeAfterFailedPublication() = runTest {
+        val actions = mutableListOf<String>()
+        protectRestore({ true }, { actions += "save"; false }, { actions += "skip"; false }, { actions += "merge" })
+        assertEquals(listOf("save","skip","merge"), actions)
+    }
+
+    @Test fun anUnreadableSourceCannotOfferTheSkipOrWrite() = runTest {
+        var calls = 0
+        assertFailsWith<IllegalStateException> {
+            protectRestore({ true }, { error("unreadable local records") }, { calls++; false }, { calls++ })
+        }
+        assertEquals(0, calls)
+    }
+
+    @Test fun cancellingEitherPickerOrWarningDoesNotRestore() = runTest {
+        var merged = 0
+        for (inPicker in listOf(true, false)) {
+            assertFailsWith<CancellationException> {
+                protectRestore({ true }, { if (inPicker) throw CancellationException(); false },
+                    { throw CancellationException() }, { merged++ })
+            }
+        }
+        assertEquals(0, merged)
+    }
+}

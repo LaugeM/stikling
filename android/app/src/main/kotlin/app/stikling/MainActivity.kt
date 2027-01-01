@@ -429,11 +429,11 @@ class MainActivity : StiklingActivity() {
                                 BackupRow(app.backupDays.read(active.space), openBackup)
                             }
                         },
-                        backup = { back ->
+                        backup = { back, importPlants ->
                             if (active == null) CollectionUnavailable(sync)
                             else RecordsPage(active) {
                                 val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.let { collectionName(it) }
-                                BackupSettings(app, active, name, back)
+                                BackupSettings(app, active, name, back, importPlants)
                             }
                         },
                     ) {
@@ -542,7 +542,7 @@ internal fun StiklingApp(
     onSystemColoursChanged: (Boolean) -> Unit,
     openToday: Int = 0,
     collections: @Composable (() -> Unit) -> Unit = {},
-    backup: @Composable (() -> Unit) -> Unit = {},
+    backup: @Composable (() -> Unit, () -> Unit) -> Unit = { _, _ -> },
     onOnePlant: (() -> Unit)? = null,
     todayButtons: app.stikling.today.TodayButtonActions? = null,
     careActions: TodayCareActions? = null,
@@ -666,12 +666,14 @@ internal fun StiklingApp(
         }
     }
     fun startsOver(tab: Tab) = tab != current || searchOpen || problems != null
-    fun dropsOnTab(tab: Tab, resume: Boolean = false, replacesPlants: Boolean = false): (UnsavedForm, Boolean) -> Boolean =
+    fun dropsOnTab(tab: Tab, resume: Boolean = false, replacesPlants: Boolean = false,
+        restartList: Boolean = false): (UnsavedForm, Boolean) -> Boolean =
         { form, drawn ->
-            startsOver(tab) && drawn || when (form.place) {
+            val restart = startsOver(tab) || restartList
+            restart && drawn || when (form.place) {
                 // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
                 FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More, FormPlace.PhotoInbox -> true
-                FormPlace.Propagate -> startsOver(tab) && !resume && (tab == Tab.Propagate ||
+                FormPlace.Propagate -> restart && !resume && (tab == Tab.Propagate ||
                     current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
                 // Plants keeps its pages for each collection, until a new plant or the whole list takes their place
                 FormPlace.Plants -> replacesPlants && form.space == collection.space.id
@@ -680,15 +682,16 @@ internal fun StiklingApp(
     fun selectTab(
         tab: Tab, newPlant: Boolean = false, newPropagation: Boolean = false, figure: Boolean = false,
         page: MoreDestination? = null, agreed: List<String>? = null, overSearch: Boolean = false,
-        month: GoodMonthKind? = null, after: () -> Unit = {},
+        month: GoodMonthKind? = null, leaveImport: (() -> Unit)? = null, after: () -> Unit = {},
     ) {
-        val allPlants = (figure || month != null) && tab == Tab.Plants
+        val importList = leaveImport != null
+        val allPlants = (figure || importList || month != null) && tab == Tab.Plants
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
         // The person may visit other tabs before returning to a saved propagation sheet.
-        val resume = tab == Tab.Propagate && !newPropagation &&
+        val resume = tab == Tab.Propagate && !newPropagation && !importList &&
             unsaved.hasCoveredPropagation(collection.space.id)
-        val startsOver = startsOver(tab)
-        val drops = dropsOnTab(tab, resume, newPlant || allPlants)
+        val startsOver = startsOver(tab) || importList
+        val drops = dropsOnTab(tab, resume, newPlant || allPlants, restartList = importList)
         // A new visit can use the same Activity-scoped form model as a covered page. Keep the
         // old tab only if this visit doesn't replace a draft; otherwise use the normal guarded reset.
         val keepTab = overSearch && !unsaved.wouldDrop(drops)
@@ -698,6 +701,9 @@ internal fun StiklingApp(
                 openSearchPage(checkNotNull(page))
                 return@ask
             }
+            // The import finished; close the receipt on its real source stack before
+            // starting a fresh list. Only do this once the ordinary navigation guard agrees.
+            leaveImport?.invoke()
             if (startsOver && !resume) {
                 covered.removeState(tab.name)
                 if (tab == Tab.Propagate) propagation.startOver()
@@ -880,6 +886,10 @@ internal fun StiklingApp(
                 LocalMapRound provides { request -> if (sync.active?.canLog == true) onStartRound(request) },
                 LocalTourMark provides marked,
                 LocalUnsavedForms provides unsaved,
+                app.stikling.imports.LocalImportList provides { kind, leaveImport ->
+                    selectTab(if (kind == app.stikling.core.imports.ImportKind.Plants) Tab.Plants else Tab.Propagate,
+                        leaveImport = leaveImport)
+                },
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
                 // A local function reference can compare equal across collection switches.
                 LocalOpenProblem provides { page -> openProblems(page) },
@@ -1045,7 +1055,7 @@ internal fun StiklingApp(
                                 MoreDestination.People -> app.stikling.account.PeoplePage(account, signIn, sync, peopleSync, refresh, ::closeMore)
                                 MoreDestination.Migration -> MigrationGuide(::closeMore)
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
-                                MoreDestination.Backup -> backup(::closeMore)
+                                MoreDestination.Backup -> backup(::closeMore) { openMore(BackupImportPlantsPage) }
                                 MoreDestination.Settings -> menu.SaveableStateProvider(settingsState) {
                                     AppearanceSettings(
                                         systemColours,
