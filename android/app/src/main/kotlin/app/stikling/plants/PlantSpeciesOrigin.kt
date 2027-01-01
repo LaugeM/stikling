@@ -27,18 +27,19 @@ import app.stikling.BundledNames
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.dictionary.DictionaryPage
-import app.stikling.core.dictionary.PlantRegionInfo
-import app.stikling.core.dictionary.plantOrigin
+import app.stikling.core.guides.plantGuideMatch
 import app.stikling.core.model.Plant
 import app.stikling.dictionary.dictionaryPath
 import app.stikling.dictionary.dictionaryText
+import app.stikling.dictionary.rememberRead
+import app.stikling.guides.PlantGuideLink
 import app.stikling.plantform.FoldRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Facts about this name, shown in the plant's About card. Both books are assets shipped with the app. */
 @Composable
-internal fun PlantSpeciesOrigin(
+internal fun PlantSpeciesSection(
     plant: Plant, openDictionary: ((String) -> Unit)?,
     books: BundledNames = (LocalContext.current.applicationContext as StiklingApplication).names,
 ) {
@@ -49,18 +50,18 @@ internal fun PlantSpeciesOrigin(
     // The profile only needs this plant's facts. Release the bundled region index when the card leaves.
     DisposableEffect(books) { onDispose { books.forgetRegions() } }
     // A name can be changed while this page is open. Do not display the old origin while reading the new one.
-    key(books, plant.id, plant.genus, plant.species, plant.nameQualifier, language) {
-        val origin by produceState<PlantRegionInfo?>(null) {
-            value = withContext(Dispatchers.Default) {
-                books.regions().plantOrigin(plant.genus, plant.species, plant.nameQualifier?.name, books::dictionary)
-            }
-        }
-        val found = origin
-        val family = found?.family?.takeIf { it.isNotBlank() }
-        if (found != null && (family != null || found.areas.isNotEmpty())) {
-            FoldRow(stringResource(R.string.plant_species_origin_heading), "", expanded, { expanded = !expanded }) {
+    key(books, plant.id, plant.genus, plant.species, plant.nameQualifier) {
+        val match = rememberRead {
+            books.regions().plantGuideMatch(plant.genus, plant.species, plant.nameQualifier?.name, books::dictionary)
+        }.value
+        val family = match?.origin?.family?.takeIf { it.isNotBlank() }
+        val areas = match?.origin?.areas.orEmpty()
+        val guide = match?.guide
+        if (family != null || areas.isNotEmpty() || guide != null) {
+            FoldRow(stringResource(R.string.group_guide_species), "", expanded, { expanded = !expanded }) {
                 family?.let { OriginFamily(it, books, language, openDictionary) }
-                if (found.areas.isNotEmpty()) OriginAreas(found.areas, allAreas) { allAreas = true }
+                if (areas.isNotEmpty()) OriginAreas(areas, allAreas) { allAreas = true }
+                if (guide != null) PlantGuideLink(guide, plant)
             }
         }
     }

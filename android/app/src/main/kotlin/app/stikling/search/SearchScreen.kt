@@ -72,6 +72,8 @@ import app.stikling.core.search.RecentSearches
 import app.stikling.CollectionView
 import app.stikling.MoreDestination
 import app.stikling.HelpQueryPage
+import app.stikling.HelpTopicPage
+import app.stikling.core.search.HelpAnswers
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -161,7 +163,9 @@ internal fun SearchScreen(
         val session = remember(scope) { SearchSession(scope) }
         val state by session.state.collectAsStateWithLifecycle()
         // Out here, so the list is also where it was after an opened hit. A loaded search stays loaded while typing.
-        val list = rememberKeptListState(collection.space.id, ready = state.load is SearchLoadState.Ready)
+        val help = rememberHelpMatches(query, language, onPage != null)
+        val list = rememberKeptListState(collection.space.id,
+            ready = state.load is SearchLoadState.Ready && !state.searching && help != null)
 
         // The account behind the open collection. Past searches and the pages it may open belong to it,
         // and stay untouched while some other collection is the open one.
@@ -261,6 +265,13 @@ internal fun SearchScreen(
                 pageMatches = pageMatches,
                 showAllPages = allMatches,
                 togglePages = { allMatches = !allMatches },
+                help = help,
+                onHelpAnswer = { topic, entry ->
+                    onPage?.let { open ->
+                        keepQuery(query)
+                        open(HelpTopicPage(topic, entry))
+                    }
+                },
                 onSearchHelp = onPage?.let { open -> {
                     keepQuery(query)
                     open(HelpQueryPage(query.trim()))
@@ -300,6 +311,8 @@ private fun SearchBody(
     pageMatches: List<SearchPage>,
     showAllPages: Boolean,
     togglePages: () -> Unit,
+    help: HelpAnswers?,
+    onHelpAnswer: (String, String?) -> Unit,
     onSearchHelp: (() -> Unit)?,
     onOpenPage: (SearchPage) -> Unit,
     onSubmit: () -> Unit,
@@ -398,12 +411,13 @@ private fun SearchBody(
                         )
                     }
                 }
-                state.load is SearchLoadState.Loading || state.searching -> {
+                state.load is SearchLoadState.Loading || state.searching ||
+                    (help == null && state.results.isEmpty && pageMatches.isEmpty()) -> {
                     item(key = "loading") {
                         CircularProgressIndicator(Modifier.padding(top = 16.dp))
                     }
                 }
-                state.results.isEmpty && pageMatches.isEmpty() && !state.searching -> {
+                state.results.isEmpty && pageMatches.isEmpty() && help?.isEmpty == true && !state.searching -> {
                     item(key = "empty") {
                         EmptyBox(query.trim(), onSearchHelp)
                     }
@@ -442,6 +456,9 @@ private fun SearchBody(
                         }
                     }
                 }
+            }
+            if (help != null && !help.isEmpty && onSearchHelp != null) {
+                helpAnswerRows(help, query.trim(), onHelpAnswer, onSearchHelp)
             }
             // These are normal, available destinations from More; they don't depend on a readable record index.
             if (query.isBlank() && allPages.isNotEmpty()) {
@@ -714,7 +731,7 @@ private fun SubjectText(
     }
 }
 
-private fun markedSnippet(text: String, ranges: List<TextRange>): AnnotatedString = buildAnnotatedString {
+internal fun markedSnippet(text: String, ranges: List<TextRange>): AnnotatedString = buildAnnotatedString {
     append(text)
     for (range in ranges) {
         val end = (range.start + range.length).coerceAtMost(text.length)
