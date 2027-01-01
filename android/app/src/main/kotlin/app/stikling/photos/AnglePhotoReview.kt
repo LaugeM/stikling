@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import app.stikling.R
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -56,10 +59,11 @@ internal fun AnglePhotoReview(
             dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.viewer_cancel)) } })
         return
     }
-    // Keep the window the same size as the inbox replaces the loading line with the
-    // thumbnail and fields. Only the form scrolls when the measurements open.
+    // Give the form one width. Measuring the date row at both the platform dialog's
+    // preferred width and its final width can keep changing where the row wraps.
     AlertDialog(onDismissRequest = ::leave,
-        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.9f),
         title = { Text(stringResource(R.string.photos_add_one), Modifier.focusable()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
