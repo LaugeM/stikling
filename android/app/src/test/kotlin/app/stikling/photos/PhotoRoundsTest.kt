@@ -5,6 +5,9 @@ import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.MeasureKind
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -20,6 +23,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
@@ -32,10 +36,12 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,13 +83,13 @@ class PhotoRoundsTest {
     private fun inbox() = PhotoInbox(context, clock)
 
     /** The app as it is after a start. Everything it knows from before is on the phone. */
-    private fun start(store: RecordStore = records, media: MediaStore = images, inbox: PhotoInbox = inbox()): Photos {
+    private fun start(store: RecordStore = records, media: MediaStore = images, inbox: PhotoInbox = inbox(), photoClock: Clock = clock): Photos {
         val mine = ++process
         return Photos(
             CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ -> }), inbox,
             // One that was stopped can't tidy up after itself either
             { if (stopped == mine) throw Stopped() else store }, { media },
-            { active }, { }, clock, { TimeZone.UTC },
+            { active }, { }, photoClock, { TimeZone.UTC },
         )
     }
 
@@ -592,6 +598,114 @@ class PhotoRoundsTest {
             val photos = impatient().also { it.load().join() }
             assertEquals(1, photos.state.value.waiting!!.size)
             assertEquals(1, photos.state.value.missing.count { it.failure == PhotoFailure.SubjectGone })
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun partialGalleryEntryWaitsForRetryAndSavesBothPhotosToThePlantOnce() = runBlocking {
+        plant()
+        val height = MeasurementForm.fields(emptyList(), emptyList(), MeasureDraft()).single { it.kind == MeasureKind.Height }
+        val reading = MeasurementForm.type(height, "7,5", emptyList(), MeasureDraft(), false, true)
+        val gate = CountDownLatch(1)
+        val photos = impatient()
+        try {
+            photos.add(listOf(photo("first", "files.test"), hanging("second", gate)), draft)!!.join()
+            val first = photos.state.value.waiting!!.single().id
+            photos.missingSeen(photos.state.value.missing)
+            assertEquals(setOf(draft), photos.state.value.later)
+            assertEquals(null, photos.placeEntry(listOf(first), target, null, null, reading, draft))
+            assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
+            gate.countDown()
+            photos.retryEntry(draft).single().join()
+            assertTrue(photos.state.value.later.isEmpty())
+            val waiting = photos.state.value.waiting!!
+            assertEquals(2, waiting.size)
+            assertTrue(waiting.all { it.draft == draft.id && it.draftType == target.type })
+            photos.placeEntry(listOf(first), target, null, null, reading, draft)!!.join()
+            assertEquals(PhotoFailure.NotSaved, photos.state.value.button?.failure)
+            photos.placeEntry(waiting.map { it.id }, target, null, null, reading, draft, id(71))!!.join()
+            assertEquals(waiting.map { it.id }.toSet(), all("photos").map { it.key.id }.toSet())
+            assertTrue(all("photos").all { it.text("subjectId") == target.id })
+            assertEquals("7.5", all("measurements").single().text("value"))
+            assertTrue(restarted().state.value.waiting!!.isEmpty())
+            nothingLeft()
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun failedFinishKeepsTheDraftBlockedAndOnlyOneRetryCanRun() = runBlocking {
+        plant()
+        val firstOpen = CountDownLatch(1)
+        val retryOpen = CountDownLatch(1)
+        val releaseRetry = CountDownLatch(1)
+        val second = photo("second") { attempt ->
+            if (attempt == 1) firstOpen.await()
+            else {
+                retryOpen.countDown()
+                releaseRetry.await()
+            }
+        }
+        val finishFailsOnce = object : Clock {
+            var calls = 0
+            override fun now(): Instant {
+                // The first call dates the gallery round, the second checks its staged photos.
+                if (++calls == 2) error("Could not finish the import")
+                return clock.now()
+            }
+        }
+        val photos = start(inbox = PhotoInbox(context, clock, patience = { uri ->
+            if (uri == second && firstOpen.count > 0) 300.milliseconds else 30.seconds
+        }), photoClock = finishFailsOnce)
+        try {
+            photos.add(listOf(photo("first", "files.test"), second), draft)!!.join()
+            firstOpen.countDown()
+            assertEquals(PhotoFailure.NotSaved, photos.state.value.button?.failure)
+            val first = photos.state.value.waiting!!.single().id
+            assertTrue(draft in photos.state.value.later)
+            assertNull(photos.placeEntry(listOf(first), target, null, null, MeasureDraft(), draft))
+            val startTogether = CyclicBarrier(2)
+            val attempts = List(2) {
+                async(Dispatchers.IO) {
+                    startTogether.await(10, TimeUnit.SECONDS)
+                    photos.retryEntry(draft)
+                }
+            }
+            val retry = attempts.flatMap { it.await() }.single()
+            assertTrue(retryOpen.await(10, TimeUnit.SECONDS))
+            assertTrue(photos.retryEntry(draft).isEmpty())
+            releaseRetry.countDown()
+            retry.join()
+            assertFalse(draft in photos.state.value.later)
+            val waiting = photos.state.value.waiting!!
+            assertEquals(2, waiting.size)
+            assertTrue(waiting.all { it.draft == draft.id })
+        } finally {
+            firstOpen.countDown()
+            releaseRetry.countDown()
+        }
+    }
+
+    @Test
+    fun leavingAPartialPropagationEntryCancelsTheDeferredPhotoAcrossRestart() = runBlocking {
+        val form = draft.copy(type = SubjectType.Propagation)
+        val gate = CountDownLatch(1)
+        val photos = impatient()
+        try {
+            photos.add(listOf(photo("loose")), null)!!.join()
+            val loose = photos.state.value.waiting!!.single().id
+            photos.add(listOf(photo("first", "files.test"), hanging("second", gate)), form)!!.join()
+            assertEquals(setOf(form), photos.state.value.later)
+            assertEquals(2, photos.state.value.waiting!!.size)
+            photos.drop(form).join()
+            gate.countDown()
+            val next = restarted()
+            assertEquals(listOf(loose), next.state.value.waiting!!.map { it.id })
+            assertTrue(next.state.value.later.isEmpty() && all("photos").isEmpty())
+            nothingLeft()
         } finally {
             gate.countDown()
         }
