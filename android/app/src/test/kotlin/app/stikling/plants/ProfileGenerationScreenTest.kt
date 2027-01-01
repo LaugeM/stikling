@@ -60,7 +60,7 @@ class ProfileGenerationScreenTest {
         ui.onNodeWithText("Fern cutting").performClick()
         waitFor("3rd generation")
         ui.reachItem("generation", 10_000)
-        ui.onNodeWithText("3rd generation from Window fern").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithText("3rd generation from Window fern").performScrollTo().assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         waitFor("Window fern")
         ui.onNodeWithText("3rd generation").assertDoesNotExist()
     }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -437,7 +438,7 @@ class UnsavedFormsTest {
             shadowOf(Looper.getMainLooper()).idle()
             runCatching { ui.onNode(hasScrollToNodeAction()).performScrollToNode(button) }.isSuccess
         }
-        ui.onNode(button).performClick()
+        ui.onNode(button).performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         return promise
     }
 

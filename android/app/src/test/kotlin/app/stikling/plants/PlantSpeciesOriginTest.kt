@@ -76,7 +76,7 @@ class PlantSpeciesOriginTest {
             StiklingTheme {
                 CompositionLocalProvider(LocalDensity provides density) {
                     Column(Modifier.width(270.dp).verticalScroll(rememberScrollState())) {
-                        PlantSpeciesOrigin(plant, { opened += it }, books)
+                        PlantSpeciesSection(plant, { opened += it }, books)
                     }
                 }
             }
