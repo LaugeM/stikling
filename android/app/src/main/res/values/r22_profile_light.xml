@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="r22_profile_light">Light</string>
-    <string name="r22_profile_likes">Likes</string>
-    <string name="r22_profile_light_darker">Stands somewhere darker than it likes</string>
-    <string name="r22_profile_light_brighter">Stands somewhere brighter than it likes</string>
-</resources>

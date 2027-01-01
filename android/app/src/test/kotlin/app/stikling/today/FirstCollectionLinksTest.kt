@@ -63,7 +63,7 @@ class FirstCollectionLinksTest {
         val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         val label = SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(word(R.string.today))))
         ui.onNode(label and button).performScrollTo().performClick()
-        exists(R.string.r22_home_first_quick)
+        exists(R.string.home_first_quick)
     }
 
     @Test fun anEmptyCollectionOpensThreeRealDestinationsAndBackReturnsToToday() {
@@ -74,9 +74,9 @@ class FirstCollectionLinksTest {
         assertTrue(before.isEmpty())
         show(active)
         for ((entry, content) in listOf(
-            R.string.r22_home_first_quick to R.string.quick_names,
-            R.string.r22_home_first_import to R.string.r7_transfer_account_importpastelabel,
-            R.string.r22_home_first_help to R.string.guides_help_help_intro,
+            R.string.home_first_quick to R.string.quick_names,
+            R.string.home_first_import to R.string.r7_transfer_account_importpastelabel,
+            R.string.home_first_help to R.string.guides_help_help_intro,
         )) {
             click(entry)
             exists(content)

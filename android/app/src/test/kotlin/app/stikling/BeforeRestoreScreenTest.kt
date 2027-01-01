@@ -34,11 +34,11 @@ class BeforeRestoreScreenTest {
         val backup = app.activity.getString(R.string.backup_title)
         app.waitUntil(10_000) { app.onAllNodesWithText(backup).fetchSemanticsNodes().isNotEmpty() }
         app.onNodeWithText(backup).performScrollTo().performClick()
-        val importText = app.activity.getString(R.string.r22_backup_import)
+        val importText = app.activity.getString(R.string.backup_import)
         app.onNodeWithText(importText).performScrollTo().performClick()
         app.waitUntil(10_000) { app.onAllNodesWithText(backup).fetchSemanticsNodes().isNotEmpty() }
-        val cuttings = app.activity.getString(R.string.r22_import_cuttings)
-        val plants = app.activity.getString(R.string.r22_import_plants)
+        val cuttings = app.activity.getString(R.string.import_cuttings)
+        val plants = app.activity.getString(R.string.import_plants)
         app.waitUntil(10_000) { app.onAllNodesWithText(cuttings).fetchSemanticsNodes().isNotEmpty() }
         app.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("Fern row")
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)

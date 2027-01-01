@@ -27,16 +27,16 @@ internal fun ProfileStandingLight(light: ProfileLightFacts) {
     }
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         if (stands != null) {
-            Text(stringResource(R.string.r22_profile_light), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.profile_light), style = MaterialTheme.typography.titleSmall)
             Text(label(stands))
         }
         if (likes != null) {
-            Text(stringResource(R.string.r22_profile_likes), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.profile_likes), style = MaterialTheme.typography.titleSmall)
             Text(label(likes))
         }
         val mismatch = when (light.fit) {
-            LightFit.Darker -> R.string.r22_profile_light_darker
-            LightFit.Brighter -> R.string.r22_profile_light_brighter
+            LightFit.Darker -> R.string.profile_light_darker
+            LightFit.Brighter -> R.string.profile_light_brighter
             null -> null
         }
         if (mismatch != null) Text(stringResource(mismatch), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -230,7 +230,7 @@ internal class BackupViewModel(
     }
 
     private suspend fun saveBeforeRestore(folder: File): Boolean {
-        mutable.value = BackupState.Busy(R.string.r22_backup_before)
+        mutable.value = BackupState.Busy(R.string.backup_before)
         val options = choices.options.value
         // Packing can fail on unreadable local records: never offer the bypass in that case.
         val (result, day) = app.sync.export(active, folder, small = false,
@@ -282,7 +282,7 @@ internal class BackupViewModel(
                 result = BackupOutcome(
                     when (mutable.value) {
                         BackupState.Busy(R.string.backup_restoring) -> R.string.backup_restore_failed
-                        BackupState.Busy(R.string.r22_backup_before) -> R.string.r22_backup_not_saved
+                        BackupState.Busy(R.string.backup_before) -> R.string.backup_not_saved
                         else -> error
                     },
                 )

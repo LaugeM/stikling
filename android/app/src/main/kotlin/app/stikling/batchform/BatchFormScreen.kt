@@ -130,7 +130,7 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
         open.value += BatchFold.entries.filter { fold -> fold.fields.any { it in wrong } }
     }, edits = BatchFormWords(batch.text, ui, batch.draft.otherParent), first = {
         if (batch.draft.isNew) Hint(stringResource(R.string.batch_form_intro))
-        if (startAtWater && batch.shows.waterChange) Group(R.string.r22_batch_water_reminder) { WaterChange(ui) }
+        if (startAtWater && batch.shows.waterChange) Group(R.string.batch_water_reminder) { WaterChange(ui) }
         NameGroup(batch, numberOnTop, openSure)
         batch.lastTime?.let { LastTime(batch, it) }
         HowGroup(batch, addPlant)

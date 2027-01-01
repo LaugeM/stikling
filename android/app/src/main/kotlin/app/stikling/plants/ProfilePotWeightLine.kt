@@ -23,15 +23,15 @@ internal fun ProfilePotWeightLine(weights: ProfilePotWeights) {
     val dry = weights.dry?.let(::format)
     val watered = weights.watered?.let(::format)
     val line = when {
-        dry != null && watered != null -> stringResource(R.string.r22_pot_weight_both, dry, watered)
-        dry != null -> stringResource(R.string.r22_pot_weight_dry, dry)
-        watered != null -> stringResource(R.string.r22_pot_weight_watered, watered)
+        dry != null && watered != null -> stringResource(R.string.pot_weight_both, dry, watered)
+        dry != null -> stringResource(R.string.pot_weight_dry, dry)
+        watered != null -> stringResource(R.string.pot_weight_watered, watered)
         else -> return
     }
     Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(stringResource(R.string.r22_pot_weight_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.pot_weight_title), style = MaterialTheme.typography.titleSmall)
         Text(line)
-        if (weights.beforeRepot) Text(stringResource(R.string.r22_pot_weight_old),
+        if (weights.beforeRepot) Text(stringResource(R.string.pot_weight_old),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

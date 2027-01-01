@@ -8,7 +8,7 @@ import kotlinx.datetime.TimeZone
 import org.junit.Assert.*
 import org.junit.Test
 
-class R22GerminationSessionTest {
+class GerminationReceiptSessionTest {
     @Test fun changedResultSurvivesRetryAndANewTestNeedsANewId() = runBlocking<Unit> {
         val store = MemoryRecordStore()
         val s = BreedingSession(store, ActiveRecords(), "en", { true }, {}, zone = TimeZone.UTC)

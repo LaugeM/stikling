@@ -27,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w320dp-h740dp", fontScale = 2.0f)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class R22BatchProfileScreenTest {
+class BatchProfileWaterScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
     @After fun closeStore() = runBlocking { app.records.close() }
@@ -52,15 +52,15 @@ class R22BatchProfileScreenTest {
     @Test fun profileReminderOpensTheRealBatchEditorAtItsWaterField() {
         val batch = "dc220000-0000-4000-8000-000000000022"
         val draft = RawRecord.read(MainSpaces.collection, "propagations",
-            """{"id":"$batch","nickname":"R22 window cutting","genus":"Testus","medium":"Water","startedOn":"2026-04-04","notes":"R22 water details"}""")
+            """{"id":"$batch","nickname":"Window cutting","genus":"Testus","medium":"Water","startedOn":"2026-04-04","notes":"Water details"}""")
         runBlocking { app.records.open().saveLocal(listOf(draft)) }
         ui.onNodeWithText("Propagate").performClick()
         waitFor("Search propagations")
         ui.onNode(hasScrollToIndexAction()).performScrollToKey(batch)
-        ui.onNodeWithText("R22 window cutting").performClick()
-        waitFor("R22 water details")
+        ui.onNodeWithText("Window cutting").performClick()
+        waitFor("Water details")
         ui.onNode(hasScrollToIndexAction()).performScrollToKey("water-details")
-        ui.onNodeWithText(app.getString(R.string.r22_batch_set_reminder), substring = true).performScrollTo().performClick()
+        ui.onNodeWithText(app.getString(R.string.batch_set_reminder), substring = true).performScrollTo().performClick()
         waitFor(app.getString(R.string.batch_form_water_change), substring = true)
         ui.onAllNodesWithText(app.getString(R.string.batch_form_water_change), substring = true)[0].assertExists()
     }

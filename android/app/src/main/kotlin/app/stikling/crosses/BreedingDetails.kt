@@ -141,8 +141,8 @@ import kotlinx.datetime.LocalDate
             Input(t("Note"),note,!job.busy,false){note=it}
             Muted(t("TestFormHint"))
             if (conflictFor == token) {
-                Text(stringResource(R.string.r22_germination_changed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Command(stringResource(R.string.r22_germination_new), !job.busy) {
+                Text(stringResource(R.string.germination_changed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Command(stringResource(R.string.germination_new), !job.busy) {
                     // Reuse the draft, not the id of a changed or removed test.
                     opening = Uuid.random().toString(); conflictFor = null
                 }

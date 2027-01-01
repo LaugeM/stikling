@@ -18,7 +18,7 @@ import app.stikling.plants.statusLabel
 @Composable
 internal fun BatchChildLink(child: BatchChild, finished: Boolean, openPlant: (String) -> Unit) {
     val state = when {
-        finished && child.status == PlantStatus.Active -> child.room ?: stringResource(R.string.r22_batch_in_collection)
+        finished && child.status == PlantStatus.Active -> child.room ?: stringResource(R.string.batch_in_collection)
         // The outcome names a gone plant's actual status; the active profile instead uses StatusOf.
         finished && child.status != null -> stringResource(statusLabel(child.status))
         finished -> child.statusWire ?: stringResource(R.string.plants_unknown_status)
@@ -36,13 +36,13 @@ internal fun BatchChildLink(child: BatchChild, finished: Boolean, openPlant: (St
 @Composable
 internal fun BatchWaterDetails(facts: BatchWaterFacts, date: (kotlinx.datetime.LocalDate) -> String, edit: (() -> Unit)?) {
     Column {
-        facts.watered?.let { Text(stringResource(R.string.prop_pair, stringResource(R.string.r22_batch_watered), date(it))) }
-        facts.changed?.let { Text(stringResource(R.string.prop_pair, stringResource(R.string.r22_batch_water_changed), date(it))) }
+        facts.watered?.let { Text(stringResource(R.string.prop_pair, stringResource(R.string.batch_watered), date(it))) }
+        facts.changed?.let { Text(stringResource(R.string.prop_pair, stringResource(R.string.batch_water_changed), date(it))) }
         val interval = facts.interval
         if (interval != null || facts.offerReminder) {
-            val value = if (interval == null) stringResource(R.string.r22_batch_set_reminder)
-                else pluralStringResource(R.plurals.r22_batch_water_interval, interval, interval)
-            val label = stringResource(R.string.prop_pair, stringResource(R.string.r22_batch_water_reminder), value)
+            val value = if (interval == null) stringResource(R.string.batch_set_reminder)
+                else pluralStringResource(R.plurals.batch_water_interval, interval, interval)
+            val label = stringResource(R.string.prop_pair, stringResource(R.string.batch_water_reminder), value)
             if (edit == null) Text(label) else TextButton(onClick = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
         }
     }

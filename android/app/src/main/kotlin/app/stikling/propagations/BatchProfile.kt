@@ -205,7 +205,7 @@ internal fun BatchProfile(
             BatchWaterDetails(batchWaterFacts(history.care, p.medium, p.waterChangeDays, p.isActive, actions.canEdit),
                 text::date, actions.editWater.takeIf { actions.canEdit })
         }
-        if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.r22_batch_plants) }
+        if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.batch_plants) }
         items(history.children, key = { "child:" + it.id }) { child ->
             BatchChildLink(child, !batch.propagation.isActive, actions.openPlant)
         }

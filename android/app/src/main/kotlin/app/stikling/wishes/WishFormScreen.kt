@@ -361,7 +361,7 @@ private fun WishFormBody(
     val needsSpecies = refused(WishError.QualifierNeedsSpecies) { listOf(it.species, it.nameQualifier) }
     val needsGenus = refused(WishError.QualifierNeedsGenus) { listOf(it.genus, it.nameQualifier) }
     val priceError = when {
-        draft.groupedPrice -> R.string.r22_purchase_grouped_price
+        draft.groupedPrice -> R.string.purchase_grouped_price
         draft.priceWrong -> R.string.plant_form_err_not_number
         refused(WishError.NegativePrice) { it.priceText } -> R.string.wishes_wish_price_negative
         else -> null
@@ -389,7 +389,7 @@ private fun WishFormBody(
                 if (state.errors.isNotEmpty()) {
                     val lines = state.errors.map { error ->
                         val grouped = error == WishError.PriceNotNumber && state.refused?.groupedPrice == true
-                        stringResource(if (grouped) R.string.r22_purchase_grouped_price else error.message)
+                        stringResource(if (grouped) R.string.purchase_grouped_price else error.message)
                     }
                     Notice(stringResource(R.string.plant_form_errors), Modifier.focusRequester(errorsFocus).focusable(), lines)
                 }

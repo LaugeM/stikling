@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
-class R22BatchProfileTest {
+class BatchProfileWaterTest {
     private fun id(n: Int) = "dc220000-0000-4000-8000-" + n.toString().padStart(12, '0')
     private val space = RecordSpace(RecordOwner.Collection, id(12))
     private val day = LocalDate(2026, 12, 4)
