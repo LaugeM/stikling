@@ -51,7 +51,8 @@ class ReservedSubjectEntryTest {
         val application = app
         ui.waitUntil(20_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
-            application.sync.state.value.active?.space == application.space
+            val sync = application.sync.state.value
+            sync.active?.space == application.space && sync.localLoaded && !sync.running
         }
         val active = requireNotNull(app.sync.state.value.active)
         assertEquals(app.memberRole, active.role)
