@@ -825,6 +825,34 @@ class SellersScreenTest {
     }
 
     @Test
+    fun theSameSellerOpenedFromItsCuttingLeavesWhatWasTypedGuarded() {
+        val guard = showGuarded(seller(1, "Plant shop"),
+            RawRecord.read(space, "propagations",
+                """{"id":"${id(11)}","nickname":"Synthetic cutting","sellerId":"${id(1)}","type":"Cutting","startedOn":"2026-03-01"}"""))
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Garden centre")
+        tap("Synthetic cutting")
+        val link = hasText("Plant shop", substring = true) and hasClickAction()
+        app.waitUntil(10_000) {
+            runCatching { app.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(link) }.isSuccess
+        }
+        app.onNode(link).performScrollTo().performClick()
+        waitFor("HOW THEY HAVE DONE")
+        field("Name").assertTextContains("Plant shop")
+        assertTrue(guard().knowsUndrawn(sellerForm(space, id(1))))
+
+        // Leaving the inner one leaves the first one's text where it was
+        pressBack()
+        app.waitUntil(10_000) { app.onAllNodes(hasContentDescription("Edit propagation")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(guard().knows(sellerForm(space, id(1))))
+        pressBack()
+        waitFor("HOW THEY HAVE DONE")
+        field("Name").assertTextContains("Garden centre")
+        app.runOnIdle { guard().ask({ _, _ -> true }) { throw AssertionError("It left without asking") } }
+        assertEquals(1, guard().asked.size)
+    }
+
+    @Test
     fun aReadingThatFailsAfterASaveSaysSo() {
         val store = heldStore()
         val guard = showGuarded(seller(1, "Plant shop"))

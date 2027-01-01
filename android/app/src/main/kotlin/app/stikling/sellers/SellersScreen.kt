@@ -106,8 +106,9 @@ private val sellerModeSaver = Saver<SellerMode, String>(
     { SellerMode.valueOf(it) },
 )
 
-/** The id the edit form of a seller is guarded under. */
-private fun sellerForm(space: RecordSpace, sellerId: String) = "seller|${space.id}|$sellerId"
+/** The id the edit form of a seller is guarded under. The same seller can be open more than once, at each [depth]. */
+internal fun sellerForm(space: RecordSpace, sellerId: String, depth: Int = 0) =
+    "seller|${space.id}|$sellerId" + if (depth == 0) "" else "|$depth"
 
 // A seller can open another seller through a cutting or an order. Each keeps its own load and form.
 private val LocalSellerDepth = compositionLocalOf { 0 }
@@ -148,7 +149,7 @@ internal fun SellersScreen(
     val guard = LocalUnsavedForms.current
     fun drop(sellerId: String) {
         holder.removeState("seller|$sellerId")
-        guard?.forget(sellerForm(collection.space, sellerId))
+        guard?.forget(sellerForm(collection.space, sellerId, depth))
         if (typedIn == sellerId) typedIn = null
         if (model.question.form == sellerId) model.question.clear()
     }
@@ -163,7 +164,7 @@ internal fun SellersScreen(
         if (done.action == SellerAction.Saved && done.targetId == null) {
             // The form can't take it while it isn't drawn, and what was typed in it is stored
             if (formHidden || done.sellerId != openSellerId) {
-                guard?.forget(sellerForm(collection.space, done.sellerId))
+                guard?.forget(sellerForm(collection.space, done.sellerId, depth))
                 if (typedIn == done.sellerId) typedIn = null
             }
             return@LaunchedEffect
@@ -195,7 +196,7 @@ internal fun SellersScreen(
     // unless something is typed in it, which Save then asks about
     val gone = pages != null && pages.redirect == null && pages.detail == null
     LaunchedEffect(gone, openSellerId) {
-        if (gone) openSellerId?.takeIf { it != typedIn }?.let { guard?.forget(sellerForm(collection.space, it)) }
+        if (gone) openSellerId?.takeIf { it != typedIn }?.let { guard?.forget(sellerForm(collection.space, it, depth)) }
     }
 
     var askingUndrawn by rememberSaveable(openSellerId) { mutableStateOf(false) }
@@ -211,7 +212,7 @@ internal fun SellersScreen(
         if (openPages.isNotEmpty()) openPages = openPages.dropLast(1)
         else if (id == null) onBack()
         // Before the form is drawn, only the guard knows that something was typed in it
-        else if (pages == null && guard?.knows(sellerForm(collection.space, id)) == true) askingUndrawn = true
+        else if (pages == null && guard?.knows(sellerForm(collection.space, id, depth)) == true) askingUndrawn = true
         else leaveSeller(id)
     }
     BackHandler(onBack = back)
@@ -334,7 +335,7 @@ private fun SellerDetail(
     val entry = detail?.entry
     val today = model.clock.now().toLocalDateTime(model.zone).date
     val guard = LocalUnsavedForms.current
-    val formId = sellerForm(collection.space, sellerId)
+    val formId = sellerForm(collection.space, sellerId, LocalSellerDepth.current)
 
     // What is typed, kept through a turn of the phone and a stop by Android
     var draft by rememberSaveable(sellerId, stateSaver = sellerDraftSaver) { mutableStateOf<SellerDraft?>(null) }
