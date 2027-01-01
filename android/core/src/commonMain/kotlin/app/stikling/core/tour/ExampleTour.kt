@@ -9,6 +9,7 @@ import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.sync.string
+import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -46,9 +47,8 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
             "propagationCareLogs" -> id("propagationId") in ColeusFamily.propagations
             else -> {
                 val subject = id("subjectId")
-                // Older photos may have just the subject id, even for a cutting.
                 val type = data.webField("subjectType")
-                    ?: return subject in ColeusFamily.plants || subject in ColeusFamily.propagations
+                    ?: return subject in ColeusFamily.plants
                 when ((type as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }) {
                     SubjectType.Plant -> subject in ColeusFamily.plants
                     SubjectType.Propagation -> subject in ColeusFamily.propagations
@@ -62,6 +62,16 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
     private fun RawRecord.exampleTombstone() = data.isDeletedToAll() &&
         (key.kind !in listOf("photos", "timeline") || data.webField("subjectId") == null || belongsToFamily())
 
+    // A very slow clock makes the usual edit rule fall back to local time. Refuse the
+    // whole batch if that would leave any previous spelling of updatedAt ahead.
+    private fun RawRecord.nextStamp(now: Instant, zone: TimeZone): JsonPrimitive {
+        val next = nextUpdatedPast(data, now, zone)
+        for ((key, value) in data) {
+            if (key.isWebField("updatedAt")) timestamp(value.string, zone)?.let { check(next > it) }
+        }
+        return JsonPrimitive(RecordStamp.text(next))
+    }
+
     /** Only follow the subject of an entry. Parent and related ids can point to the example from real plants. */
     suspend fun remove(now: Instant, zone: TimeZone, checkAccess: () -> Unit, committed: () -> Unit) {
         val caller = currentCoroutineContext()
@@ -73,16 +83,20 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     guard()
                     val family = profiles()
                     check(family.size >= 2 && family.any { it.isLiveForLinks() })
-                    val images = ColeusFamily.photos.mapTo(mutableSetOf()) { it.id }
+                    val bundled = ColeusFamily.photos.map { it.id }
+                    val images = mutableSetOf<String>()
                     val targets = family.filterTo(mutableListOf()) { it.isLiveForLinks() }
                     for (kind in listOf("timeline", "careLogs", "propagationCareLogs", "photos")) {
                         for (row in store.list(space, kind)) {
                             if (!row.isLiveForLinks()) {
-                                if (kind == "photos" && row.key.id in images) check(row.exampleTombstone())
+                                if (kind == "photos" && row.key.id in bundled) {
+                                    check(row.exampleTombstone())
+                                    images.add(row.key.id)
+                                }
                                 continue
                             }
                             if (!row.belongsToFamily()) {
-                                check(kind != "photos" || row.key.id !in images)
+                                check(kind != "photos" || row.key.id !in bundled)
                                 continue
                             }
                             targets.add(row)
@@ -90,7 +104,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                         }
                     }
                     val deleted = targets.map { row ->
-                        val stamp = JsonPrimitive(RecordStamp.text(nextUpdatedPast(row.data, now, zone)))
+                        val stamp = row.nextStamp(now, zone)
                         row.editToSave(row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp))
                     }
                     withContext(NonCancellable) {
@@ -149,9 +163,9 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     val fresh = if (existing.isEmpty()) rows else {
                         check(existing.count { it.key.kind == "plants" || it.key.kind == "propagations" } >= 2)
                         rows.map { row ->
-                            val previous = originals[row.key]
-                            val stamp = previous?.let { nextUpdatedPast(it.data, now, zone) } ?: now
-                            row.editToSave(row.data.setEdits("updatedAt", JsonPrimitive(RecordStamp.text(stamp))))
+                            // A missing row may still be on its way from another device. Keep the seed's epoch.
+                            val previous = originals[row.key] ?: return@map row
+                            row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(now, zone)))
                         }
                     }
                     withContext(NonCancellable) {

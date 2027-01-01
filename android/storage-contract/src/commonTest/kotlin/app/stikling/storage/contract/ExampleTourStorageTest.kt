@@ -1,7 +1,9 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.media.*
+import app.stikling.core.plants.PlantReader
 import app.stikling.core.storage.*
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
@@ -150,6 +152,91 @@ class ExampleTourStorageTest {
             fail = false
         }
         assertEquals(0, saves)
+    }
+
+    @Test fun untypedNotesAndPhotosBelongToThePlantEvenWhenACuttingSharesItsId() = runTest {
+        start()
+        val owner = ColeusFamily.current
+        val plant = RawRecord.read(space, "plants", """{"id":"$owner","nickname":"Mine"}""")
+        val note = RawRecord.read(space, "timeline", """{"id":"${id(1)}","subjectId":"$owner","kind":"Note"}""")
+        val photo = RawRecord.read(space, "photos", """{"id":"${id(2)}","subjectId":"$owner"}""")
+        val mine = listOf(plant, note, photo)
+        store.saveLocal(mine)
+        media.putPhoto(space, photo.key.id, image.full, image.thumbnail)
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        assertEquals(mine, mine.map { store.find(it.key) })
+        assertContentEquals(image.full, media.photo(space, photo.key.id, PhotoSize.Full))
+    }
+
+    private fun removedPlant(id: String) = RawRecord.read(space, "plants",
+        """{"id":"$id","updatedAt":"$now","deletedAt":"$now"}""")
+
+    @Test fun interruptedPullOnlyAdvancesTheTwoTombstonesAlreadyHere() = runTest {
+        val known = ColeusFamily.plants.map(::removedPlant)
+        store.saveLocal(known)
+        start()
+        for (old in known) assertTrue(SyncRules.replaces(store.find(old.key)!!.json, old.json, TimeZone.UTC))
+        for (kind in listOf("propagations", "timeline", "photos")) {
+            val rows = store.list(space, kind)
+            assertTrue(rows.isNotEmpty())
+            for (row in rows) {
+                assertEquals(SyncRules.adoptedAt, RecordStamp.read(row.json, TimeZone.UTC)?.updatedAt)
+                val incoming = """{"id":"${row.key.id}","updatedAt":"2026-03-30T12:00:00Z"}"""
+                assertTrue(SyncRules.shouldApplyPull(incoming, row.json, TimeZone.UTC))
+            }
+        }
+    }
+
+    @Test fun slowClockRefusesRemovalAndReloadBeforeStagingAnyMedia() = runTest {
+        val slow = Instant.parse("2026-03-29T12:00:00Z")
+        var staged = false
+        val watching = object : MediaStore by media {
+            override suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T {
+                staged = true
+                return media.duringRestore(space, block)
+            }
+        }
+        val tour = ExampleTour(store, watching, space)
+        start()
+        val key = RecordKey(space, "plants", ColeusFamily.mother)
+        val edited = RawRecord.read(space, "plants", """{"id":"${key.id}","updatedAt":"$now"}""")
+        store.saveLocal(listOf(edited))
+        assertFailsWith<IllegalStateException> { tour.remove(slow, TimeZone.UTC, {}) {} }
+        assertFalse(staged)
+        assertEquals(edited, store.find(key))
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        val deleted = store.find(key)
+        assertFailsWith<IllegalStateException> { tour.start(slow, TimeZone.UTC, null, words, { image }, {}) {} }
+        assertFalse(staged)
+        assertEquals(deleted, store.find(key))
+    }
+
+    @Test fun missingPhotoMetadataProtectsOrphanBytesAndAnEmptySlotCanBeReloaded() = runTest {
+        val shot = ColeusFamily.photos.first()
+        val family = ColeusFamily.records(space, now, TimeZone.UTC, null, words) { image.width to image.height }
+        store.saveLocal(family.filterNot { it.key.id == shot.id })
+        val orphan = byteArrayOf(99)
+        media.putPhoto(space, shot.id, orphan, null, queue = false)
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        assertContentEquals(orphan, media.photo(space, shot.id, PhotoSize.Full))
+        assertFailsWith<IllegalStateException> { start() }
+        media.removePhoto(space, shot.id)
+        assertEquals(TourRoute.Full, start())
+        assertContentEquals(image.full, media.photo(space, shot.id, PhotoSize.Full))
+    }
+
+    @Test fun plantPottedFromTheExampleSurvivesWithNoBrokenCover() = runTest {
+        start()
+        val cutting = ColeusFamily.current
+        val cover = ColeusFamily.photos.last { it.subject == cutting }.id
+        val child = RawRecord.read(space, "plants",
+            """{"id":"${id(3)}","fromPropagationId":"$cutting","coverPhotoId":"$cover","nickname":"Mine"}""")
+        store.saveLocal(listOf(child))
+        assertTrue(media.hasAnyPhoto(space, cover))
+        ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
+        assertEquals(child, store.find(child.key))
+        assertFalse(media.hasAnyPhoto(space, cover))
+        assertNull(assertNotNull(PlantReader(store, space, TimeZone.UTC).loadOne(child.key.id)).cover)
     }
 
     @Test fun removeAndReloadBeatPendingChangesWithoutRestoringMyAdditions() = runTest {
