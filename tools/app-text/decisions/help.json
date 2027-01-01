@@ -1042,7 +1042,12 @@
     },
     "select-range": {
       "web": "18ae80e1fc99",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On <em>Propagations</em>, tap <em>Select</em> and tap the rows you want. To pick a whole group, filter the list first and tap <em>Select all shown</em>. You can do the same on <em>Plants</em> if you can edit the collection.",
+          "da": "På siden <em>Stiklinger</em> kan du trykke på <em>Vælg</em> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <em>Vælg alle viste</em>. På siden <em>Planter</em> kan du gøre det samme hvis du kan redigere samlingen."
+        }
+      ]
     },
     "keep-plant-at-top-list": {
       "web": "0a3d7df4f6f9",
@@ -1507,7 +1512,12 @@
     },
     "add-photos-from-google-photos": {
       "web": "7397d104bcff",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "If you can log care, open the plant or propagation and tap <em>Add a photo</em>, then <em>Choose from gallery</em>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <em>Add to history</em> to save the photo.",
+          "da": "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <em>Tilføj et billede</em> og derefter <em>Vælg fra galleri</em>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <em>Føj til historikken</em> for at gemme billedet."
+        }
+      ]
     },
     "attach-files": {
       "web": "fb62dfd68678",

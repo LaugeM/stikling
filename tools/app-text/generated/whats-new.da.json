@@ -54,6 +54,10 @@
           "text": "Fortryder du en vanding på en runde, bliver gødningen fra samme vanding nu også fortrudt."
         },
         {
+          "text": "Hjælp har en side for hvert emne, en søgning der viser de bedste svar først, og et par svar at starte med.",
+          "page": "help"
+        },
+        {
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
         },
         {
@@ -71,6 +75,15 @@
         {
           "text": "På den nye side Optælling kan du gå rummene igennem en gang eller to om året og markere hver plante som Her, Kan ikke finde den eller Etiket væk. Et svar bekræfter kun at planten stadig er der, og bagefter samler resultatet de planter du skal kigge på, med en knap til at markere dem som væk.",
           "page": "stocktake"
+        },
+        {
+          "text": "Kan du redigere samlingen, kan du lave og starte en behandlingsplan på en aktiv skadedyrssag der ikke allerede har en plan i gang."
+        },
+        {
+          "text": "I Hurtig tilføjelse kan du vælge ét rum til alle de planter du tilføjer."
+        },
+        {
+          "text": "Når du kan redigere en aktiv stikling, viser trinknappen næste skridt. Åbn den for at rette datoen for den første rod eller det første blad. For frø kan du rette datoen for den første spire samme sted."
         },
         {
           "text": "Åbn Krydsninger og frø på Stiklinger for at skifte mellem krydsninger, frøpartier og pollen. Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\".",
@@ -185,6 +198,9 @@
           "page": "settings/tidy-up/removed"
         },
         {
+          "text": "Vælg \"Meld en fejl\" under Mere eller på siden Hjælp for at beskrive hvad der gik galt. Du kan åbne en mailkladde og selv bestemme om du vil sende den."
+        },
+        {
           "text": "Bland en batch jord med dato ud fra en blanding, fyld på når den er ved at slippe op, og vælg hvilken batch en plante står i. Når du blander en batch jord eller en kande gødning, kan det du brugte, trækkes fra lageret, når du har set mængderne efter.",
           "page": "soil-mixes"
         },
@@ -236,7 +252,7 @@
           "text": "Log en udsætning af rovmider eller andre nyttedyr på en sag, med datoen, adskilt fra sprøjtning."
         },
         {
-          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på Vand planter og på plantesitterarket."
+          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. På plantens side kan du se hvad du har valgt. Vand planter og plantesitterarket kan også minde dig om at bruge regnvand eller demineraliseret vand."
         },
         {
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
@@ -302,7 +318,7 @@
           "page": "pests"
         },
         {
-          "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra.",
+          "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra. Kan du redigere samlingen, finder du stiklingeguiden i den tomme stiklingeliste og guiden om vægevanding under selvvanding i potteformularen.",
           "page": "guides"
         },
         {
@@ -353,6 +369,9 @@
           "text": "Et eksperiment kan deles som billede: hvert vækstmedie med hvor mange der slog rødder, og hvor lang tid det tog."
         },
         {
+          "text": "Når du registrerer den første rod eller det første blad på en stikling, kan du se hvor mange dage det tog. Første gang du potter stiklingen op som en ny plante, kan du åbne planten fra beskeden."
+        },
+        {
           "text": "Planter i LECA eller PON kan have en fyldlinje, en note om hvor fyldt reservoiret er når du ser til, og en skylle-påmindelse der gælder dem alle."
         },
         {
@@ -364,11 +383,15 @@
           "page": "settings?section=look"
         },
         {
+          "text": "Hjælp forklarer hvordan du sletter en plante du har tilføjet ved en fejl.",
+          "page": "help"
+        },
+        {
           "text": "En potte måles nu på ydersiden, sådan som potter bliver solgt, også yderpotter. Skriv hvor bred kanten er, så viser siden Potter hvor bred potten er indvendigt.",
           "page": "pots"
         },
         {
-          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er.",
+          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er. Billedet står også i historikken for hver plante på det.",
           "page": "shelf"
         },
         {
@@ -403,7 +426,7 @@
           "page": "orders"
         },
         {
-          "text": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
+          "text": "Når du har registreret både moderplanten og dens moderplante, står generationen under navnet på planten eller stiklingen. For planter kan du også se generationen i slægtstræet, i plantetabellen og i den udskrevne historie."
         },
         {
           "text": "Se dig omkring i fem trin med et paletblad som eksempel. Start fra I dag eller Indstillinger."
