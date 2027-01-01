@@ -24,6 +24,9 @@ object ColeusFamily {
     const val first = "dcb06f2f-8458-4ffe-bcb0-98dcecfaa774"
     const val current = "3a2b6072-d59d-48ef-a2b8-9a0509697dd4"
 
+    val plants = setOf(mother, young)
+    val propagations = setOf(first, current)
+
     private val motherShot = ExamplePhoto("891ec11d-4cfd-4d27-b77f-80b1760313f8", "mother.jpg", "Plant", mother, 12)
     private val dayShot = ExamplePhoto("76c4d9f6-b797-4073-967e-69a1d079496d", "cutting-day-1.jpg", "Propagation", current, 12)
     private val rootShot = ExamplePhoto("9948c964-d5be-4864-af62-7bb79dea41f3", "first-roots.jpg", "Propagation", current, 6)

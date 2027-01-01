@@ -3,6 +3,10 @@ package app.stikling.storage.contract
 import app.stikling.core.media.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
+import app.stikling.core.tidy.RecentlyRemoved
+import app.stikling.core.tidy.RemovedKind
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.tour.*
 import kotlin.test.*
@@ -146,5 +150,82 @@ class ExampleTourStorageTest {
             fail = false
         }
         assertEquals(0, saves)
+    }
+
+    @Test fun removeAndReloadBeatPendingChangesWithoutRestoringMyAdditions() = runTest {
+        val person = "550e8400-e29b-41d4-a716-446655440000"
+        val tour = ExampleTour(store, media, space)
+        suspend fun load() = tour.start(now, TimeZone.UTC, person, words, { image }, {}) { saves++ }
+        suspend fun remove() = tour.remove(now, TimeZone.UTC, {}) { saves++ }
+        fun row(n: Int, kind: String, fields: String) = RawRecord.read(space, kind,
+            """{"id":"550e8400-e29b-41d4-a716-44665544000$n","updatedAt":"$now",$fields}""")
+        val plant = ColeusFamily.mother
+        val cutting = ColeusFamily.current
+        val mine = listOf(
+            row(1, "plants", """"parentPlantId":"$plant","fromPropagationId":"$cutting""""),
+            row(2, "propagations", """"parentPlantId":"$plant""""),
+            row(3, "timeline", """"subjectId":"$plant","subjectType":"Pot""""),
+        )
+        val extras = listOf(
+            row(4, "careLogs", """"plantId":"$plant""""),
+            row(5, "propagationCareLogs", """"propagationId":"$cutting""""),
+            row(6, "timeline", """"kind":"Note","text":"Mine","subjectId":"$plant""""),
+            row(7, "photos", """"subjectType":"Propagation","subjectId":"$cutting""""),
+        )
+        load()
+        store.saveLocal(mine + extras)
+        media.putPhoto(space, extras.last().key.id, image.full, image.thumbnail)
+        val kinds = (mine + extras).map { it.key.kind }.toSet()
+        val sending = store.pending(space, kinds, 100, null)
+        remove()
+        store.markSent(sending)
+        val removed = store.pending(space, kinds, 100, null)
+        assertEquals(26, removed.size)
+        assertTrue(removed.all { it.record!!.isDeleted() })
+        assertTrue(media.photoUploads(space, null, 50).isEmpty())
+        assertFalse(media.hasAnyPhoto(space, extras.last().key.id))
+        val plants = store.list(space, "plants")
+        val batches = store.list(space, "propagations")
+        val entries = store.list(space, "timeline")
+        val photos = store.list(space, "photos")
+        assertTrue(RecentlyRemoved.list(plants, batches, photos, entries, emptySet(), now, TimeZone.UTC).items.isEmpty())
+        assertFalse(RecentlyRemoved.putBack(RemovedKind.Note, extras[2].key.id, plants, batches, photos, entries,
+            emptySet(), now, TimeZone.UTC, person, CollectionRole.Editor).putBack)
+        load()
+        store.markSent(removed)
+        val back = store.pending(space, kinds, 100, null)
+        assertEquals(22, back.size)
+        for (change in back) {
+            val old = removed.single { it.key == change.key }.record!!
+            assertTrue(SyncRules.replaces(change.record!!.json, old.json, TimeZone.UTC))
+            assertTrue(change.record!!.isLiveForLinks())
+        }
+        assertTrue(extras.all { store.find(it.key)!!.isDeleted() })
+        assertEquals(5, media.photoUploads(space, null, 50).size)
+        remove()
+        assertTrue(back.all { store.find(it.key)!!.isDeleted() })
+        assertEquals(mine, mine.map { store.find(it.key) })
+        assertEquals(4, saves)
+    }
+
+    @Test fun accessLostAtCommitOrFailedWriteKeepsTheWholeFamilyAndBothImages() = runTest {
+        start()
+        val uploads = media.photoUploads(space, null, 10)
+        var allowed = true
+        val failing = object : RecordStore by store {
+            override suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+                                             batch: RestoreBatch?, checkActive: () -> Unit) {
+                allowed = false
+                store.saveRestore(records, originals, batch, checkActive)
+            }
+        }
+        assertFailsWith<IllegalStateException> {
+            ExampleTour(failing, media, space).remove(now, TimeZone.UTC, { check(allowed) }) { saves++ }
+        }
+        assertEquals(1, saves)
+        assertEquals(uploads, media.photoUploads(space, null, 10))
+        for (photo in ColeusFamily.photos) for (size in PhotoSize.entries) assertTrue(media.hasPhoto(space, photo.id, size))
+        assertTrue(store.list(space, "plants").all { it.isLiveForLinks() })
+        assertTrue(store.list(space, "timeline").all { it.isLiveForLinks() })
     }
 }
