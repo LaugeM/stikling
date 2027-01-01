@@ -96,7 +96,7 @@ import app.stikling.core.today.WateringForms
 import app.stikling.dictionary.DictionaryLink
 import app.stikling.dictionary.NameLinks
 import app.stikling.dictionary.NameNoteLines
-import app.stikling.photos.AddPhoto
+import app.stikling.photos.subjectPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
 import app.stikling.settings.LocalUnits
@@ -165,10 +165,10 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     }
     val mentions = rememberMentionSource(app, CollectionView(active.space, revision), plantId)
     val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
+    val addPhoto = subjectPhotoButton(PhotoTarget(active.space, SubjectType.Plant, plantId))
     WithNoteLinks(mentions, outgoing, active.canEdit, links.mentionPage) {
-        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet, growth = growth, openPhoto = openPhoto) {
-            AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
-        }
+        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
+            growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
     }
 }
 

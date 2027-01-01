@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,20 +40,26 @@ import app.stikling.MainActivity
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
 
 /**
  * A button that adds photos to one plant or propagation, from the camera or the gallery, and says under itself how it
- * went. The photos are saved at once with their own dates. Someone who can't add photos doesn't see it, and nor does
+ * went. A plant or propagation offers the editor a draft before saving. Someone who can't add photos doesn't see it, and nor does
  * a page that shows another collection than the open one.
  */
 @Composable
 internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
+    if (!target.draft && target.type in setOf(SubjectType.Plant, SubjectType.Propagation)) {
+        subjectPhotoButton(target)(modifier)
+        return
+    }
     val activity = LocalActivity.current as? MainActivity ?: return
     val app = activity.application as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val photos by app.photos.state.collectAsStateWithLifecycle()
     val active = sync.active
-    if (active == null || active.space != target.space || !active.canLog) return
+    if (active == null || active.space != target.space) return
+    if (!active.canLog) return
     AddPhotoButton(
         busy = target in photos.busy,
         result = photos.button?.takeIf { it.target == target },
@@ -62,6 +69,19 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
         missing = photos.missingFor(target),
         onMissingSeen = app.photos::missingSeen,
     )
+}
+
+/** Call at the profile level. Only the returned button belongs in a scrolling list. */
+@Composable
+internal fun subjectPhotoButton(target: PhotoTarget): @Composable (Modifier) -> Unit {
+    val activity = LocalActivity.current as? MainActivity ?: return {}
+    val app = activity.application as StiklingApplication
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val photos by app.photos.state.collectAsStateWithLifecycle()
+    val active = sync.active?.takeIf { it.space == target.space }
+    return key(target.space.id, target.type.name, target.id) {
+        subjectPhotoEntry(target, app, activity.photoLaunchers, photos, active?.canEdit == true, active?.canLog == true)
+    }
 }
 
 @Composable
