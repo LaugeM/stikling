@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_answers_group">Help</string>
+    <string name="search_answers_context">%1$s · %2$s</string>
+    <plurals name="search_answers_all">
+        <item quantity="one">Search Help for \"%1$s\" (%2$d answer)</item>
+        <item quantity="other">Search Help for \"%1$s\" (%2$d answers)</item>
+    </plurals>
+</resources>

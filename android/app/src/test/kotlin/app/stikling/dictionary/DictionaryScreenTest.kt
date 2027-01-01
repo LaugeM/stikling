@@ -1,5 +1,6 @@
 package app.stikling.dictionary
 
+import app.stikling.reachItem
 import android.os.Looper
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -213,6 +214,7 @@ class DictionaryScreenTest {
         ui.onNodeWithContentDescription("Go to M").assertHeightIsAtLeast(48.dp).performClick()
         waitFor("Monstera")
         ui.onNodeWithText("Monstera").assertIsDisplayed().performClick()
+        ui.reachItem("species", 30_000)
         waitFor("Filter the species")
         ui.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("adansonii")
         waitFor("Monstera adansonii")

@@ -1,47 +1,23 @@
 package app.stikling.guides
 
-import app.stikling.core.model.SearchText
+import androidx.core.text.HtmlCompat
+import app.stikling.core.search.HelpAnswer
+import app.stikling.core.search.HelpAnswerIndex
 
 internal data class HelpHit(val topic: HelpTopic, val entry: HelpEntry)
 
-/**
- * The answers with every word of [query] in them, the likeliest first. A word matches the start of a word, and counts
- * most in the question and least in the answer.
- */
-internal fun HelpText.search(query: String): List<HelpHit> {
-    val wanted = SearchText.words(query).flatMap(::splitWords)
-    if (wanted.isEmpty()) return emptyList()
-    return topics.flatMap { topic ->
-        topic.groups.flatMap { group ->
-            group.entries.map { entry ->
-                val places = listOf(
-                    entry.question to 8, group.title to 4, topic.title to 3,
-                    entry.answer.joinToString(" ").replace(Tag, " ") to 1,
-                ).map { (text, weight) -> splitWords(SearchText.fold(text)) to weight }
-                HelpHit(topic, entry) to score(wanted, places)
-            }
+/** From the same localised paragraphs that the Help page can actually open; links and HTML tags are not keywords. */
+internal fun HelpText.indexAnswers(): HelpAnswerIndex = HelpAnswerIndex(topics.flatMap { topic ->
+    topic.groups.flatMap { group ->
+        group.entries.map { entry ->
+            val plain = HtmlCompat.fromHtml(entry.answer.joinToString(" "), HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
+            HelpAnswer(topic.id, topic.title, topic.lead, group.title, entry.id, entry.question, plain, entry.essential)
         }
-    }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
-}
-
-/** Zero unless every word is there. A whole word counts double. */
-private fun score(wanted: List<String>, places: List<Pair<List<String>, Int>>): Int {
-    var sum = 0
-    for (word in wanted) {
-        val best = places.maxOf { (words, weight) ->
-            when {
-                word in words -> weight * 2
-                words.any { it.startsWith(word) } -> weight
-                else -> 0
-            }
-        }
-        if (best == 0) return 0
-        sum += best
     }
-    return sum
+})
+
+/** All answers to the same query as global search, in the same order. */
+internal fun HelpText.search(query: String): List<HelpHit> = answers.search(query).hits.map { hit ->
+    val topic = checkNotNull(topic(hit.row.topicId))
+    HelpHit(topic, topic.entries.first { it.id == hit.row.id })
 }
-
-private fun splitWords(folded: String) = folded.split(NotInWord).filter { it.isNotEmpty() }
-
-private val Tag = Regex("<[^>]*>|&[a-z#0-9]+;")
-private val NotInWord = Regex("[^\\p{L}\\p{N}]+")
