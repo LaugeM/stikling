@@ -1,7 +1,10 @@
 package app.stikling.photos
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,7 +56,11 @@ internal fun AnglePhotoReview(
             dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.viewer_cancel)) } })
         return
     }
-    AlertDialog(onDismissRequest = ::leave, title = { Text(stringResource(R.string.photos_add_one)) },
+    // Keep the window the same size as the inbox replaces the loading line with the
+    // thumbnail and fields. Only the form scrolls when the measurements open.
+    AlertDialog(onDismissRequest = ::leave,
+        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f),
+        title = { Text(stringResource(R.string.photos_add_one), Modifier.focusable()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (readFailed) {
