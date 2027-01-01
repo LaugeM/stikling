@@ -67,7 +67,7 @@ class NotLoggedPeriodScreenTest {
         }
         ui.onNode(hasText("Change") and edit).performScrollTo().performClick()
         chooseThirdOfDecember(2020)
-        ui.onNodeWithText("Save").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Save").assertIsDisplayed().assertIsEnabled().performClick()
         ui.awaitUiSignal("The edited period is saved", 15_000) {
             runBlocking { app.records.open().find(plant.key) }?.data?.webField("notLogged")?.jsonArray
                 ?.any { it.jsonObject.webField("from")?.jsonPrimitive?.content == "2020-12-03" } == true

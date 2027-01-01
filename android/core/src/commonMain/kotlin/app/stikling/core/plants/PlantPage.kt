@@ -51,6 +51,7 @@ class PlantPage internal constructor(
     val waterType: PlantWater? = null,
     val generation: ProfileGeneration? = null,
     val notLogged: List<NotLoggedStretch> = emptyList(),
+    val collectorOrigin: PlantCollectorOrigin? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -241,6 +242,7 @@ private suspend fun PlantReader.read(
     return PlantPage(
         row = row,
         notLogged = reader.profilePeriods(fields),
+        collectorOrigin = PlantCollectorOrigin.read(this, row, rows, language),
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
         wateringSeasons = previousWatering(row, places, person, today, careRows, changes),

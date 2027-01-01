@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_species_origin_heading">Om arten</string>
+    <string name="plant_species_origin_family">Plantefamilie</string>
+    <string name="plant_species_origin_areas">Vokser vildt i</string>
+    <plurals name="plant_species_origin_more">
+        <item quantity="one">og %1$s mere</item>
+        <item quantity="other">og %1$s mere</item>
+    </plurals>
+</resources>
