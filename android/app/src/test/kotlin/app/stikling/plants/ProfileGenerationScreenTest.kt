@@ -3,6 +3,7 @@ package app.stikling.plants
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.reachItem
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
@@ -58,8 +59,8 @@ class ProfileGenerationScreenTest {
         waitFor("Fern cutting")
         ui.onNodeWithText("Fern cutting").performClick()
         waitFor("3rd generation")
-        ui.onNode(hasScrollToIndexAction()).performScrollToKey("generation")
-        ui.onNodeWithText("3rd generation from Window fern").performClick()
+        ui.reachItem("generation", 10_000)
+        ui.onNodeWithText("3rd generation from Window fern").performScrollTo().assertIsDisplayed().performClick()
         waitFor("Window fern")
         ui.onNodeWithText("3rd generation").assertDoesNotExist()
     }
