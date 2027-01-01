@@ -1,9 +1,13 @@
 package app.stikling.today
 
 import android.content.pm.PackageManager
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import app.stikling.ActiveRecords
+import app.stikling.Announced
 import app.stikling.R
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.BoardChanged
@@ -158,11 +162,17 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
         }
         val close = { if (angle == token) angle = null }
         val current = { angle == token && owner == app.sync.state.value.active && owner.space == target.space &&
-            app.photos.state.value.busy.isEmpty() }
+            app.photos.state.value.let { inbox ->
+                inbox.busy.isEmpty() && inbox.button?.let { it.target == target && it.id != before.value } != true
+            } }
         // A restored shutter may already have handed its JPEG to the inbox.
         if (actions.photoResult != null || earlier?.photos?.isEmpty() == true || target.space != owner.space) {
             LaunchedEffect(token) { close() }
-        } else if (recovered && earlier != null) {
+        } else if (!recovered || earlier == null) {
+            AlertDialog(onDismissRequest = close, confirmButton = {},
+                title = { Text(stringResource(R.string.profile_angle_title)) },
+                text = { Announced { Text(stringResource(R.string.photos_loading)) } })
+        } else {
             ProfileAngleCamera(app, owner, target, target, earlier, view.revision, actions.cameraBusy,
                 canCapture = current, picker = {
                     if (current()) {

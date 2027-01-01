@@ -14,7 +14,9 @@ data class TodayButtonsBoard(
     val lost: LostScopeUi?,
     val heldWater: Map<String, RowUi> = emptyMap(),
 )
-data class PhotoButtonRow(val row: RowUi, val type: SubjectType, val hasEarlierPhoto: Boolean)
+data class PhotoButtonRow(val row: RowUi, val type: SubjectType) {
+    val hasEarlierPhoto get() = row.photoId != null
+}
 data class LostPlaceUi(val id: String, val name: String, val room: String?)
 data class LostScopeUi(
     val plants: List<WateringBase>, val rooms: List<LostPlaceUi>,
@@ -51,7 +53,7 @@ internal fun todayButtonsBoard(
         val meta = listOfNotNull(due.location?.takeIf(String::isNotBlank), last).joinToString(" · ")
         PhotoButtonRow(RowUi(due.subject.id, due.name, meta = meta, thumb = Thumb(if (plant) ThumbKind.Plant else ThumbKind.Propagation),
             subjectId = due.subject.id, photoId = earlier?.id, description = "${due.name}, $meta",
-            open = (if (plant) "plant:" else "propagation:") + due.subject.id), type, earlier != null)
+            open = (if (plant) "plant:" else "propagation:") + due.subject.id), type)
     }
     val lost = if (!s.holding || s.away) null else lostScope(data, resources)
     val holds = if (s.allowsWaterReplies) data.putOffs.waterEnds(data, s.day) else emptyMap()

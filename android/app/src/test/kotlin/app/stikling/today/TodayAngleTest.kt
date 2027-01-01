@@ -13,7 +13,9 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.Restart
 import app.stikling.StiklingApplication
+import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.model.*
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.webField
@@ -60,6 +62,34 @@ class TodayAngleTest {
         assertTrue(offers(earlier.copy(isReference = true)).isEmpty())
         assertTrue(offers(earlier.copy(deletedAt = TodayRecords.now)).isEmpty())
         assertTrue(offers(earlier.copy(subjectType = SubjectType.Plant)).isEmpty())
+    }
+
+    @Test fun onlyPeopleWhoCanLogGetSameAngleOnPhonesWithACamera() {
+        val activity = ui.activity
+        val owner = ActiveRecords()
+        val editor = ActiveRecords(Login("synthetic"), id(90), id(91), CollectionRole.Editor)
+        var active by mutableStateOf(owner)
+        var device by mutableStateOf(true)
+        var offered = false
+        restart.show {
+            key(device) {
+                val actions = rememberTodayButtons(app, active, activity.photoLaunchers) {}
+                SideEffect { offered = actions?.sameAngle != null }
+            }
+        }
+        fun checkOffer(who: ActiveRecords, camera: Boolean, expected: Boolean) {
+            ui.runOnIdle {
+                shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, camera)
+                device = camera
+                active = who
+            }
+            ui.runOnIdle { assertEquals(expected, offered) }
+        }
+        checkOffer(owner, false, false)
+        checkOffer(owner, true, true)
+        checkOffer(editor, true, true)
+        checkOffer(editor.copy(role = CollectionRole.Helper), true, true)
+        checkOffer(editor.copy(role = CollectionRole.Viewer), true, false)
     }
 
     @Test fun aCuttingShotGoesStraightToItsHistoryOnceAcrossRotation() {
