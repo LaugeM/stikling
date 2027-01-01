@@ -1,0 +1,7 @@
+<resources>
+    <string name="more_like_plant">Add another like this</string>
+    <string name="more_like_plant_hint">Same names, room and growing setup</string>
+    <string name="more_like_same_date">Same date as %1$s (%2$s)</string>
+    <string name="more_photos_new_plant">New plant</string>
+    <string name="more_photos_new_batch">New propagation</string>
+</resources>

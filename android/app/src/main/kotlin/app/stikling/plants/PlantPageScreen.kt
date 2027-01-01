@@ -133,9 +133,10 @@ internal class PlantLinks(
     /** The calendar of when plants flower. */
     val flowering: (() -> Unit)? = null,
     val mentionPage: (String) -> Unit = {},
+    val copyPlant: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage, copyPlant)
 }
 
 @Composable

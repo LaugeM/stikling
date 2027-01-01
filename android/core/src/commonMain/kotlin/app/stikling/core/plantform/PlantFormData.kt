@@ -224,7 +224,8 @@ class PlantFormRecords internal constructor(
      * The form for a new plant, or for a young plant of [parentId]. A parent that is gone gives an empty form. [name] is
      * filled in when the plant is added from the dictionary.
      */
-    fun new(id: String, parentId: String?, now: Instant, name: NameInUse? = null): PlantFormDraft {
+    fun new(id: String, parentId: String?, now: Instant, name: NameInUse? = null, copyOf: String? = null): PlantFormDraft {
+        if (copyOf != null) edit(copyOf)?.let { source -> return source.anotherPlant(id, today(now)) }
         val parent = raw(RecordKinds.plants).firstOrNull { it.key.id == parentId }?.data?.takeUnless { it.isDeleted() }?.let(::PlantRow)
         return PlantFormDraft.new(id, today(now), settings.quarantineNew, settings.quarantineDays, parent, parentId,
             parent?.id("placeId")?.let { places.find(it)?.id }, name)
