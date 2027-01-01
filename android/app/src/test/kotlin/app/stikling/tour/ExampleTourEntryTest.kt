@@ -142,9 +142,9 @@ class ExampleTourEntryTest {
                 }
             }
         }
-        click(R.string.tour_show)
+        ui.onNodeWithText(word(R.string.tour_show)).performClick()
         visible(word(R.string.tour_clock))
-        click(R.string.tour_remove_it)
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
         ui.onNodeWithText(word(R.string.tour_remove)).performClick()
         ui.onNode(hasText(word(R.string.tour_clock)) and hasAnyAncestor(isDialog())).assertExists()
     }
