@@ -76,6 +76,8 @@ class Batch internal constructor(
         everydayNames?.of(genus, PlantNames.speciesToLookUp(species, nameQualifier?.name), cultivar)
     }
     val parentId = fields.id("parentPlantId")
+    internal val sellerId = fields.id("sellerId")
+    val standingId get() = places?.find(propagation.placeId)?.id
     val number = fields.text("collectionNumber")?.let(::normalize)
     val stage = fields.value("stage", PropagationStage.Started)
     val started = propagation.startedOn.takeUnless { it == MIN_DAY }
