@@ -12,7 +12,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.forSubject
-import app.stikling.core.storage.select
+import app.stikling.core.storage.selectSubjects
 import app.stikling.core.storage.subjectId
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordKinds
@@ -38,7 +38,7 @@ internal suspend fun RecordStore.yieldHistory(
 
     // The tablet/phone store can select while reading. Keep only the plant's diary and a few fields per priced sale.
     val sales = mutableListOf<Handover>()
-    val changes = select(space, timeline) { raw ->
+    val changes = selectSubjects(space, timeline, batchIds + plantId) { raw ->
         val fields = raw.data
         val subject = fields.subjectId()
         if (subject in batchIds && !fields.isDeleted() && fields.matches("subjectType", SubjectType.Propagation) &&

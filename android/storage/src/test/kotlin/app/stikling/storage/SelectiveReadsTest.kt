@@ -204,6 +204,20 @@ class SelectiveReadsTest {
     }
 
     @Test
+    fun severalSubjectsReadOnlyTheirHistoryInRecordOrderAcrossQueryBatches() = runBlocking {
+        fun entry(n: Int, subject: Int) = RawRecord.read(
+            home, "timeline", """{"id":"${id(n)}","subjectId":"${id(subject).uppercase()}"}""",
+        )
+        store.saveLocal(listOf(entry(3, 1), entry(2, 502), entry(1, 501)))
+        val counting = CountingStore(store)
+        val subjects = (1..501).mapTo(linkedSetOf(), ::id)
+        val found = counting.selectSubjects(home, "timeline", subjects) { it.key.id }
+        assertEquals(listOf(id(1), id(3)), found)
+        assertEquals(1, counting.lists)
+        assertEquals(2, counting.records)
+    }
+
+    @Test
     fun waitingChangesAreCountedWithoutReadingThem() = runBlocking {
         store.saveLocal((1..120).map { log(it) })
         assertEquals(120, store.countPending(home, setOf(kind, "plants")))
