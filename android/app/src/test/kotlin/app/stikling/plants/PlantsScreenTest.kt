@@ -41,6 +41,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -720,7 +721,7 @@ class PlantsScreenTest {
         // The photo at the top can be scrolled as well, so the page itself is the first of the two
         ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("diary")
         // The key to the year above the diary uses the same word
-        val diary = ui.onNodeWithText("Diary").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom
+        val diary = ui.onNodeWithText("Plant diary").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom
         assertTrue(ui.onAllNodes(entry).fetchSemanticsNodes().any { it.boundsInRoot.top >= diary && it.boundsInRoot.height > 0 })
         ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(0)
         ui.onNodeWithContentDescription("Back to plants").performClick()
