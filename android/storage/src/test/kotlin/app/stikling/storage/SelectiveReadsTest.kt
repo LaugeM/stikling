@@ -14,7 +14,9 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.countPending
+import app.stikling.core.storage.isLiveForLinks
 import app.stikling.core.storage.mentioning
+import app.stikling.core.storage.subjectId
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -231,7 +233,8 @@ class SelectiveReadsTest {
     fun aChangeInALargerCollectionOnlyReadsWhatItTouches() = runBlocking {
         val made = LargeCollectionGenerator.generate(CollectionSpec.scaled(0.02))
         made.populate(store)
-        val counting = CountingStore(store)
+        val selected = mutableListOf<String>()
+        val counting = CountingStore(store) { if (it.key.kind == "timeline") selected += it.key.id }
         val loader = TodayLoader(counting, made.personSpace, kept)
         val first = loader.load(made.collectionSpace, made.today, zone)
         assertTrue(counting.records > 1_000)
@@ -250,14 +253,24 @@ class SelectiveReadsTest {
             second.toString(),
         )
 
-        val plant = second.careLogs.first().plantId
+        val liveBatches = store.list(made.collectionSpace, "propagations").filter { it.isLiveForLinks() }
+        val plant = (liveBatches.first().data.getValue("parentPlantId") as JsonPrimitive).content
         fun mentions(records: List<RawRecord>) = records.count { plant in it.json }
-        val long = listOf(kind, "timeline").sumOf { mentions(store.list(made.collectionSpace, it)) }
+        // The profile also needs the handovers of this plant's batches to calculate income.
+        val batches = liveBatches.filter {
+            it.data["parentPlantId"] == JsonPrimitive(plant)
+        }.mapTo(mutableSetOf()) { it.key.id }
+        val subjects = batches + plant
+        val history = store.list(made.collectionSpace, "timeline").filter { it.data.subjectId() in subjects }
+        val long = mentions(store.list(made.collectionSpace, kind)) + history.size
         val short = listOf("plants", "photos", "places", "problems", "pots", "pestCases", "pestTreatments", "propagations", "feeds",
             "products", "ownCareKinds").sumOf { store.list(made.collectionSpace, it).size }
+        selected.clear()
         counting.records = 0
         PlantReader(counting, made.collectionSpace, zone).page(plant, "en", null, CollectionRole.Editor, made.today)
-        // Each short list once, the plants again by id as parents of the propagations, and only this plant's own history
+        assertTrue(history.any { it.data.subjectId() in batches })
+        assertEquals(history.map { it.key.id }, selected)
+        // Each short list once, the plants again as parents, and only the history checked above.
         val plants = store.list(made.collectionSpace, "plants").size
         assertTrue(counting.records <= short + plants + long, "${counting.records} records for one plant")
     }

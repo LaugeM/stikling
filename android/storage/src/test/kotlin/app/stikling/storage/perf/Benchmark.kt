@@ -57,7 +57,10 @@ fun main() = runBlocking {
 }
 
 /** Counts the records that lists and lookups hand over. */
-internal class CountingStore(private val store: SqlRecordStore) : RecordStore by store, SelectiveStore {
+internal class CountingStore(
+    private val store: SqlRecordStore,
+    private val onSubjectRead: ((RawRecord) -> Unit)? = null,
+) : RecordStore by store, SelectiveStore {
     var lists = 0
     var records = 0
 
@@ -74,7 +77,7 @@ internal class CountingStore(private val store: SqlRecordStore) : RecordStore by
         space: RecordSpace, kind: String, subjects: Set<String>, read: (RawRecord) -> T?,
     ): List<T> {
         lists++
-        return store.selectSubjects(space, kind, subjects) { records++; read(it) }
+        return store.selectSubjects(space, kind, subjects) { records++; onSubjectRead?.invoke(it); read(it) }
     }
 
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
