@@ -35,7 +35,7 @@ class SpeciesFactsSheetTest {
     private val app get() = ui.activity.application as StiklingApplication
     @After fun close() = runBlocking { app.records.close() }
 
-    @Test fun theUnsurePlantAndTheDictionarySpeciesOfferDifferentLookupsWithoutOpeningTheNetwork() {
+    @Test fun anUnsurePlantOffersFactsAboutItsGenusOnly() {
         runBlocking {
             app.sync.active()
             app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Synthetic desk plant","genus":"Monstera","species":"deliciosa","nameQualifier":"Sp"}""")
@@ -53,6 +53,10 @@ class SpeciesFactsSheetTest {
         }
         ui.onNodeWithText("About this genus").assertHasClickAction()
         ui.onNodeWithText("About this species").assertDoesNotExist()
+    }
+
+    @Test fun theDictionaryOffersFactsAboutTheSpeciesItself() {
+        runBlocking { app.sync.active() }
         Restart(ui).show(app, listOf(dictionaryPath(DictionaryPage.Species("Monstera", "deliciosa"))))
         ui.waitUntil(20_000) {
             ui.onAllNodesWithTag("dictionary-name").fetchSemanticsNodes().isNotEmpty()
