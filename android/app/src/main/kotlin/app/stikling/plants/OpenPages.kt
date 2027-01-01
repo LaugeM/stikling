@@ -346,6 +346,11 @@ internal fun OpenPages(
                     }
                 }
             }
+            "collector-code" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                if (sync.active?.space != view.space) Loading(Modifier.padding(32.dp))
+                else PlantsScreen(app, view, initialCode = Uri.decode(id), backToPlace = back)
+            }
             "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
             "dictionary", "collection" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()

@@ -49,6 +49,7 @@ import app.stikling.labels.LabelSelectionHost
 import app.stikling.core.model.FloweringStage
 import app.stikling.growing.FloweringBadge
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.plantform.LineageNotes
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
 import app.stikling.share.PlantListShareSheet
@@ -73,11 +74,14 @@ internal fun PlantsScreen(
     /** A room opens a fresh Plants page on the calling stack, not over the filters the Plants tab remembers. */
     initialPlace: String? = null,
     backToPlace: (() -> Unit)? = null,
+    initialCode: String? = null,
     load: suspend (StiklingApplication, CollectionView, String, Boolean) -> ListSnapshot = ::loadList,
 ) {
     val initial = InitialGoodMonth.current
-    var query by rememberSaveable(view.space.id, initialPlace, stateSaver = querySaver) {
-        mutableStateOf(PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
+    var linkedCode by rememberSaveable(view.space.id, initialCode) { mutableStateOf(initialCode) }
+    var query by rememberSaveable(view.space.id, initialPlace, initialCode, stateSaver = querySaver) {
+        mutableStateOf(if (initialCode != null) PlantQuery(status = PlantGroup.All)
+            else PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
     }
     // A view the user opens, or a different room or spot they choose, replaces the link's explicit filter.
     var linkedPlace by rememberSaveable(view.space.id, initialPlace) { mutableStateOf(initialPlace) }
@@ -150,9 +154,14 @@ internal fun PlantsScreen(
                 pickLost = false
             }
         }
-        LaunchedEffect(view.revision, logs, attempt) {
+        LaunchedEffect(view.revision, logs, attempt, linkedCode) {
             try {
-                val loaded = withContext(Dispatchers.Default) { load(app, view, language, logs) }
+                val wanted = linkedCode
+                val loaded = withContext(Dispatchers.Default) {
+                    val snapshot = load(app, view, language, logs)
+                    if (wanted == null) snapshot else snapshot.copy(collectorCode = wanted, collectorIds =
+                        LineageNotes.read(app.records.open(), view.space, language).sharing(wanted))
+                }
                 query = loaded.plants.available(query, linkedPlace)
                 snapshot = loaded
                 failed = false
@@ -170,7 +179,7 @@ internal fun PlantsScreen(
             pages.isNotEmpty() -> Unit
             picks.labels.value != null -> LabelSelectionHost(view, null, null, fromPlants = picks.labels) { picks.labels.value = null }
             failed -> if (list == null || batch.versions.isEmpty()) Retry(R.string.plants_failed, ::retryLoad)
-            loaded == null || list == null -> Loading(Modifier.padding(32.dp))
+            loaded == null || list == null || linkedCode != null && loaded.collectorCode != linkedCode -> Loading(Modifier.padding(32.dp))
             else -> {
                 LaunchedEffect(list) {
                     // Never silently apply a change to only the survivors of a selection.
@@ -189,8 +198,9 @@ internal fun PlantsScreen(
                 val cells = remember(loaded, settings, words, today) {
                     TableCells(loaded.order, words, DiaryText(app.resources, language), today, list, settings)
                 }
-                val visible = remember(loaded, query, month, display) {
-                    val filtered = list.filter(query, month, loaded.order)
+                val visible = remember(loaded, query, month, display, linkedCode) {
+                    val rows = list.filter(query, month, loaded.order)
+                    val filtered = if (linkedCode == null) rows else rows.filter { it.plant.id in loaded.collectorIds }
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort, query)
                 }
@@ -208,6 +218,7 @@ internal fun PlantsScreen(
                     }
                 }
                 fun applyView(saved: SavedPlantView) {
+                    linkedCode = null
                     linkedPlace = null
                     query = list.available(saved.filters)
                     display = saved.apply(display)
@@ -288,7 +299,7 @@ internal fun PlantsScreen(
                                         if (table) TextButton({ columnsOpen = true }) { Text(stringResource(R.string.list_columns)) }
                                         else TextButton({ display = display.copy(layout = PlantLayout.Table) }) { Text(stringResource(R.string.list_viewtable)) }
                                     }
-                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked.keys.toList() else emptyList() },
+                                    if (linkedCode == null && list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked.keys.toList() else emptyList() },
                                         enabled = visible.isNotEmpty() || picked.isNotEmpty(),
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.plant_list_share_as_text))
@@ -320,6 +331,7 @@ internal fun PlantsScreen(
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
                                     Filters(list, query, month, expanded, { expanded = !expanded }, ::changeFilters)
+                                    linkedCode?.let { code -> CollectorCodeChip(code) { linkedCode = null } }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (!table && (expanded || display.sort != PlantSort.Name)) {
                                             val labels = listOf(R.string.list_sortname, R.string.list_sortnewest,
@@ -331,7 +343,7 @@ internal fun PlantsScreen(
                                             TextButton({ viewsOpen = true }) {
                                                 Text(stringResource(if (loaded.views.views.isEmpty()) R.string.list_savethisview else R.string.list_views))
                                             }
-                                        for (saved in loaded.views.views) Choice(saved.matches(query, display),
+                                        for (saved in loaded.views.views) Choice(linkedCode == null && saved.matches(query, display),
                                             { applyView(saved) }, saved.name)
                                     }
                                 }
@@ -362,7 +374,7 @@ internal fun PlantsScreen(
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
                                     Text(stringResource(R.string.plants_no_match))
-                                    TextButton(onClick = { changeFilters(PlantQuery(status = PlantGroup.All)) }) {
+                                    TextButton(onClick = { linkedCode = null; changeFilters(PlantQuery(status = PlantGroup.All)) }) {
                                         Text(stringResource(R.string.plants_clear))
                                     }
                                 }
@@ -482,6 +494,7 @@ internal fun PlantsScreen(
     }
 
     OpenPages(app, view, pages, R.string.plants_back, quickAdded = {
+        linkedCode = null
         changeFilters(PlantQuery())
         pages = emptyList()
     }) { pages = it }
