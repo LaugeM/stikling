@@ -967,8 +967,8 @@ private fun LazyListScope.profile(
         }
     }
     if (harvest != null) item(key = "harvest") { HarvestLine(harvest, today, text) }
-    if (row.plant.notLogged.isNotEmpty()) item(key = "not-logged") {
-        NotLoggedPeriodLine(row.plant.notLogged, links.edit != null) { doing.open(it) }
+    if (page.notLogged.isNotEmpty()) item(key = "not-logged") {
+        NotLoggedPeriodLine(page.notLogged, links.edit != null) { doing.open(it) }
     }
     if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
         WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())
