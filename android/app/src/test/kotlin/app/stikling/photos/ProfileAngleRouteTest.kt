@@ -363,7 +363,8 @@ class ProfileAngleRouteTest {
             waitUntilReady { ui.onAllNodes(hasContentDescription(shutter) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithContentDescription(shutter).performScrollTo().performClick()
             waitFor(add)
-            ui.onNodeWithText("First shot").assertDoesNotExist()
+            // The saved note is in the diary behind the form, so look only in the fields
+            ui.onNode(hasSetTextAction() and hasText("First shot")).assertDoesNotExist()
             ui.onNodeWithText(label(R.string.photos_note)).performTextInput(note)
             ui.onNodeWithText(add).performClick()
             waitUntilReady { rows("photos").size == before + n + 1 && ui.onAllNodesWithText(add).fetchSemanticsNodes().isEmpty() }
