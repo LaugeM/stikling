@@ -10,7 +10,9 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.*
@@ -61,7 +63,8 @@ class BeforeRestoreWorkflowTest {
         val deadline = System.currentTimeMillis() + 20_000
         while (state.value !is T && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+            // Wakes as soon as the state arrives, and lets the main looper run in between.
+            runBlocking { withTimeoutOrNull(10) { state.first { it is T } } }
         }
         assertTrue("Expected ${T::class.simpleName}, saw ${state.value}", state.value is T)
         return state.value as T
