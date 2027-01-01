@@ -58,6 +58,8 @@ More → Rooms lists the rooms; More → Map of the home opens their map, before
 
 Under More, Treatment recipes is in Care; Soil mixes, Fertiliser and products, and Feed mixes follow Pots in Supplies. All supplies opens these same catalogues as well as Orders, Sellers, Money and Pots. Use-by rows and search hits open the matching entry. An existing plant with no feeds can open Feed mixes from its watering form; logging a treatment with no recipes can open Treatment recipes. Back returns to the form without discarding it. Viewers and helpers can read feeds and treatment recipes and measure a mix without recording it. Soil mixes, products and catalogue writes are for editors.
 
+In Soil mixes, Measure out keeps the volume and unit and recalculates the amounts when the recipe changes. If the recipe cannot be read, the sheet hides the old amounts until a retry succeeds. Mixing a batch or topping one up still checks the records against the copies the form opened with.
+
 ## Adding a page under More
 
 In a new file in the `app.stikling` package, declare an internal `@Serializable data object` that implements `MoreDestination.CollectionPage`. Use a serializable data class if it takes arguments. Keep the name stable because Android saves it with the stack. Its `@Composable override fun Content(context: MorePageContext)` calls the screen with `context.collection`, `context.active` as needed and `context.back`. To open another page, call `context.open(otherPage)`.
