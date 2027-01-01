@@ -79,6 +79,7 @@ internal class FormView<D : FormDraft<D>>(
     /** Null when photos aren't added here. */
     val addPhoto: (@Composable () -> Unit)?,
 ) {
+    val discardPhotos get() = photos.any { it.draft != null } || photosBusy || photoLater
     val hasPhotos get() = photos.isNotEmpty() || photosBusy || photoLater
     val unsaved get() = draft != null && (draft.changed || hasPhotos)
 }
@@ -113,10 +114,13 @@ internal fun <D : FormDraft<D>> FormRoute(
     val target = model.photos
     val photos by app.photos.state.collectAsStateWithLifecycle()
     LaunchedEffect(target) { app.photos.load() }
-    val mine = photos.waiting.orEmpty().filter { it.draft == target.id }
+    // Ordinary inbox photos remain unclaimed until Save. Removal here only deselects them for this form.
+    var omitted by rememberSaveable(formId, active.space.id) { mutableStateOf(arrayListOf<String>()) }
+    val incoming = if (state.start?.isNew == true) model.offeredInbox.toSet() - omitted.toSet() else emptySet()
+    val mine = photos.waiting.orEmpty().filter { it.draft == target.id || it.draft == null && it.id in incoming }
     // Not before both the photos and the records have been read, or a restored form would lose the day it took from them.
     // Once it is saved its photos no longer wait, and that must not change the day either.
-    val follows = photos.waiting != null && state.start?.isNew == true && !state.busy && !state.saved
+    val follows = photos.waiting != null && !photos.readFailed && state.start?.isNew == true && !state.busy && !state.saved
     if (follows) LaunchedEffect(mine, draft == null) {
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
@@ -132,7 +136,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         retry = { model.refresh(draft?.openedRow) }, save = {
             draft?.let {
                 sent = it
-                model.save(it)
+                model.save(it, incoming)
             }
         },
         leave = {
@@ -141,7 +145,9 @@ internal fun <D : FormDraft<D>> FormRoute(
             if (!model.state.value.saved) app.photos.drop(target)
             leave()
         },
-        removePhoto = { app.photos.drop(target, listOf(it)) },
+        removePhoto = { id ->
+            if (id in incoming) omitted = ArrayList(omitted + id) else app.photos.drop(target, listOf(id))
+        },
         addPhoto = if (!model.addsPhotos) null else ({
             if (activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
                 { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
@@ -151,7 +157,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     // Before the photos are read, a form that came back doesn't know whether it has some
     val known = draft != null && photos.waiting != null
     GuardForm(formId, active.space.id, target.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
-        form.hasPhotos, form.leave, saving = state.busy)
+        form.discardPhotos, form.leave, saving = state.busy)
     CompositionLocalProvider(LocalFormPhotos provides target) { screen(form) }
 }
 
@@ -188,7 +194,7 @@ internal fun <D : FormDraft<D>> FormFrame(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(form.hasPhotos, stay = { asking = false }) {
+    if (asking) LeaveDialog(form.discardPhotos, stay = { asking = false }) {
         asking = false
         leave()
     }

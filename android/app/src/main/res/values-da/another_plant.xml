@@ -1,0 +1,7 @@
+<resources>
+    <string name="more_like_plant">Tilføj en mere som denne</string>
+    <string name="more_like_plant_hint">Samme navne, rum og opsætning</string>
+    <string name="more_like_same_date">Samme dato som %1$s (%2$s)</string>
+    <string name="more_photos_new_plant">Ny plante</string>
+    <string name="more_photos_new_batch">Ny stikling</string>
+</resources>

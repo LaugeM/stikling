@@ -186,8 +186,8 @@ class AddPhotosScreenTest {
         theirs.assertIsOff()
         compose.onNodeWithContentDescription("Photo 1, taken on 4 May 2026").assertIsOn()
 
-        waitFor("Fern")
-        scrollTo("Fern")
+        // The list of plants is read after the photos, and can start below the edge of the screen.
+        waitUntil { runCatching { scrollTo("Fern") }.isSuccess }
         compose.onNodeWithText("Fern").performClick()
         compose.onNodeWithText("Add 1 photo").performClick()
         waitFor("1 photo added to Fern.")

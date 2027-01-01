@@ -29,7 +29,7 @@ private val requestSaver = Saver<CopyRequest?, String>({ it?.let { r -> Json.enc
 
 /** Register before the order loads: the document picker can return to a freshly recreated activity. */
 @Composable
-internal fun rememberOrderFileSave(model: OrdersViewModel, order: String): OrderFileSave = key(model.fileOwner, order) {
+internal fun rememberOrderFileSave(model: AttachmentModel, order: String): OrderFileSave = key(model.fileOwner, order) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var preparing by remember { mutableStateOf(false) }
@@ -48,7 +48,7 @@ internal fun rememberOrderFileSave(model: OrdersViewModel, order: String): Order
             awaiting?.destination != null -> Unit // Ignore a second delivery while writing.
             result.resultCode != Activity.RESULT_OK -> finish(null)
             awaiting == null || awaiting.owner != model.fileOwner || awaiting.order != order || !model.current() ||
-                uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority == PhotoInbox.authority(context) -> finish(R.string.order_file_copy_failed)
+                uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == PhotoInbox.authority(context) -> finish(R.string.order_file_copy_failed)
             else -> request = awaiting.copy(destination = uri.toString())
         }
     }

@@ -1,0 +1,20 @@
+<resources>
+    <string name="profile_files_count">%1$s · %2$d</string>
+    <string name="profile_files_hint">En kvittering, et plantemærke eller et plejekort</string>
+    <plurals name="profile_files_added">
+        <item quantity="one">%1$d fil tilføjet</item>
+        <item quantity="other">%1$d filer tilføjet</item>
+    </plurals>
+    <plurals name="profile_files_unsupported">
+        <item quantity="one">%1$d fil var ikke et billede eller en PDF og blev ikke tilføjet</item>
+        <item quantity="other">%1$d filer var ikke billeder eller PDF\'er og blev ikke tilføjet</item>
+    </plurals>
+    <plurals name="profile_files_too_large">
+        <item quantity="one">%1$d fil var over 10 MB og blev ikke tilføjet</item>
+        <item quantity="other">%1$d filer var over 10 MB og blev ikke tilføjet</item>
+    </plurals>
+    <plurals name="profile_files_no_room">
+        <item quantity="one">Der er kun plads til 20 filer her, så %1$d blev ikke tilføjet</item>
+        <item quantity="other">Der er kun plads til 20 filer her, så %1$d blev ikke tilføjet</item>
+    </plurals>
+</resources>

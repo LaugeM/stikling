@@ -22,6 +22,8 @@ import app.stikling.growing.FloweringMenuRow
 import app.stikling.growing.LeafMenuRow
 import app.stikling.promises.PromiseMenuRow
 import app.stikling.R
+import app.stikling.orders.LocalProfileFiles
+import app.stikling.orders.ProfileFileMenu
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantFormDraft
@@ -63,6 +65,9 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
             part == "menu:marks" -> Marks(doing, standing)
             part == "menu:gone" -> Leave(doing, leaving)
             else -> Top(doing, standing)
+        }
+        if (part == "menu" && standing != null && doing.links.edit != null) {
+            ProfileFileMenu(LocalProfileFiles.current, doing.close)
         }
         if (part == "menu") {
             // PlantDetail's editor menu has no print action for somebody else's plant.
@@ -176,6 +181,9 @@ private fun Pot(doing: PlantDoing, standing: PlantStanding) {
         Item(R.drawable.ic_wilting_leaf, R.string.plant_actions_some_died, null) { doing.open("act:died", ActionDraft(wasCount = standing.count)) }
         Item(R.drawable.ic_parcel, R.string.plant_actions_some_given, null) { doing.open("act:gave", ActionDraft(wasCount = standing.count)) }
         Item(R.drawable.ic_plants, R.string.plant_actions_some_split, null) { doing.open("act:split", ActionDraft(wasCount = standing.count)) }
+    }
+    doing.links.copyPlant?.let { copy ->
+        Item(R.drawable.ic_sprout, R.string.more_like_plant, stringResource(R.string.more_like_plant_hint)) { doing.close(); copy() }
     }
     doing.links.young?.let { YoungRow(doing, it) }
 }

@@ -49,7 +49,10 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.guides.CareGuide
+import app.stikling.core.moving.FileSubject
 import app.stikling.guides.CareGuideLink
+import app.stikling.orders.LocalProfileFiles
+import app.stikling.orders.rememberProfileFiles
 import app.stikling.StiklingApplication
 import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
@@ -130,9 +133,10 @@ internal class PlantLinks(
     /** The calendar of when plants flower. */
     val flowering: (() -> Unit)? = null,
     val mentionPage: (String) -> Unit = {},
+    val copyPlant: (() -> Unit)? = null,
 ) {
     /** The same with another way [back]. */
-    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage)
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate, labels, breeding, story, family, roomMap, names, flowering, mentionPage, copyPlant)
 }
 
 @Composable
@@ -170,8 +174,11 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
     val addPhoto = subjectPhotoButton(PhotoTarget(active.space, SubjectType.Plant, plantId))
     WithNoteLinks(mentions, outgoing, active.canEdit, links.mentionPage) {
-        PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-            growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
+        CompositionLocalProvider(LocalProfileFiles provides files) {
+            PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
+                growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+        }
     }
 }
 
@@ -430,6 +437,13 @@ private fun Ready(
     } else null
 
     val reference = stringResource(R.string.plant_page_reference)
+    val careYear = remember(page, today) { careCalendar(page.diary, today) }
+    fun LazyListScope.careCalendarRow() {
+        if (careYear != null) item(key = "care-calendar") {
+            PlantCareYear(careYear, "${space?.id}|${page.row.plant.id}|$opening")
+        }
+    }
+
     fun LazyListScope.references() {
         if (page.row.references.isNotEmpty()) item(key = "references") {
             ReferencePhotos(page.row.references, reference, name, photos, Modifier.padding(top = 16.dp)) { viewer = it }
@@ -461,6 +475,7 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
             }
             LazyColumn(Modifier.weight(0.58f), state = historyList, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
@@ -471,6 +486,7 @@ private fun Ready(
                     }
                 }
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
@@ -484,8 +500,10 @@ private fun Ready(
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
+                item(key = "profile-files") { LocalProfileFiles.current?.card?.invoke() }
                 mentionedIn()
                 references()
+                careCalendarRow()
                 growthCurve()
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
@@ -1194,6 +1212,8 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)
                 }
                 links.names?.let { DictionaryLink(row.plant, it.open) }
+                app.stikling.speciesfacts.SpeciesFactsLink(row.plant.id, row.plant.genus, row.plant.species,
+                    row.plant.cultivar, row.plant.nameQualifier?.name)
                 Family(page, names, links)
                 CollectorRelatives(page.collectorOrigin, names, links.plant)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }

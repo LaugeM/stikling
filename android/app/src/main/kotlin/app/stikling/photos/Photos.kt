@@ -411,7 +411,8 @@ internal class Photos(
      * start goes to the record then. Its id is [savedAs], when that isn't the target's own.
      */
     suspend fun saveWith(
-        target: PhotoTarget, who: ActiveRecords, savedAs: String = target.id, resolvedOwner: () -> String = { savedAs }, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>,
+        target: PhotoTarget, who: ActiveRecords, savedAs: String = target.id, resolvedOwner: () -> String = { savedAs },
+        inboxIds: Set<String> = emptySet(), plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>,
     ) {
         require(target.draft && who.space == target.space)
         // Its own photos have to be here first, also those of a round that was cut off. Others don't matter.
@@ -421,7 +422,11 @@ internal class Photos(
             try {
                 val store = openStore()
                 recover()
-                val photos = inbox.list().filter { it.draft == target.id && it.full.length() > 0 && it.thumbnail.length() > 0 }
+                val photos = inbox.list().filter {
+                    (it.draft == target.id || it.draft == null && it.id in inboxIds) && it.full.length() > 0 && it.thumbnail.length() > 0
+                }
+                check(inboxIds.isEmpty() || (target.type == SubjectType.Plant || target.type == SubjectType.Propagation) &&
+                    photos.mapTo(mutableSetOf()) { it.id }.containsAll(inboxIds)) { "The selected photos no longer wait here." }
                 val done = media().withSpaceLock(target.space) {
                     store.withPullLock {
                         val records = plan(store, photos.map { it.photo })

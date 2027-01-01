@@ -287,8 +287,9 @@ private fun RoundBody(page: TreatmentChecklistPage, box: RoundBox, enabled: Bool
                       save: (RoundBox, TickChange?) -> Unit, done: () -> Unit) {
     Title(stringResource(if (page.round) R.string.treatment_plans_round_page_title else R.string.treatment_plans_tick_page_title))
     page.step?.let { step ->
-        Muted(stringResource(R.string.problems_treat_step, page.number.toString(), page.totalSteps.toString(), page.planName.orEmpty()))
-        step.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+        val label = stringResource(R.string.problems_treat_step, page.number.toString(), page.totalSteps.toString(), page.planName.orEmpty())
+        // One text block keeps the instruction with its step, including for TalkBack.
+        Muted(step.checklistInstruction(label))
     }
     if (page.canEdit) {
         Heading(stringResource(R.string.treatment_plans_round_what))

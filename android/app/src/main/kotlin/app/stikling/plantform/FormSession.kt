@@ -45,6 +45,8 @@ internal data class PlantFormSubject(
     val id: String, val isNew: Boolean, val parentId: String? = null, val lotId: String? = null,
     /** What the names start as, when it is added from the dictionary. */
     val name: NameInUse? = null,
+    val copyOf: String? = null,
+    val inbox: List<String> = emptyList(),
 )
 
 internal data class FormState<D>(

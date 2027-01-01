@@ -305,7 +305,8 @@ class MainActivity : StiklingActivity() {
                 fun savingNow() = writing(one?.state?.value, app.photos.state.value.busy.keys)
                 val noteTyped = one?.draft?.leftBehind(null) != null
                 val hasCover = addPhotos || onePlant != null || visit != null
-                fun lost() = unsaved.remaining(external.tabs, view.space.id, received != null)
+                fun lost() = unsaved.remaining(external.tabs, view.space.id, received != null) +
+                    (if (addPhotos) unsaved.photoForms(view.space.id) else emptyList())
                 fun beforeCover() {
                     // Capture the tab while its actual forms are still drawn, not after a Scaffold subcomposition is disposed.
                     unsaved.beforeCover?.invoke()?.let { external = external.copy(tabs = it) }
@@ -321,6 +322,7 @@ class MainActivity : StiklingActivity() {
                 fun uncover() {
                     round = null
                     onePlant = null
+                    if (addPhotos) unsaved.photoForms(view.space.id).forEach { unsaved.close(it.id) }
                     addPhotos = false
                 }
                 fun tapped() {
@@ -356,7 +358,9 @@ class MainActivity : StiklingActivity() {
                 }
                 val startOnePlant = { beforeCover(); onePlant = "$scope|${System.nanoTime()}" }
                 if (addPhotos) {
-                    AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
+                    CompositionLocalProvider(LocalUnsavedForms provides unsaved, LocalFormPlace provides FormPlace.PhotoInbox) {
+                        AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
+                    }
                 } else if (open != null) {
                     RoundRoute(checkNotNull(visit), open, checkNotNull(active), onOnePlant = {
                         round = null
@@ -665,7 +669,7 @@ internal fun StiklingApp(
         { form, drawn ->
             startsOver(tab) && drawn || when (form.place) {
                 // Any tab closes these: the pages over the tabs, the ones on Today and what is open under More
-                FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More -> true
+                FormPlace.Search, FormPlace.Problems, FormPlace.Today, FormPlace.More, FormPlace.PhotoInbox -> true
                 FormPlace.Propagate -> startsOver(tab) && !resume && (tab == Tab.Propagate ||
                     current == Tab.Propagate && form.id.startsWith("propagation-sheet|"))
                 // Plants keeps its pages for each collection, until a new plant or the whole list takes their place

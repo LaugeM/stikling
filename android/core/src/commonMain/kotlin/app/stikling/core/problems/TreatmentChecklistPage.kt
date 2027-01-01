@@ -91,6 +91,10 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
         return if (changed.isEmpty()) null else edit(original, changed, context)
     }
 }
+/** One instruction for the checklist. Hide a blank note as on the web, but keep a person's non-blank text as written. */
+fun PlanStep.checklistInstruction(label: String): String =
+    notes?.takeUnless { it.all(DotNetText::isWhiteSpace) }?.let { "$label $it" } ?: label
+
 data class TreatmentChecklistPage(val entry: TreatmentRoundEntry, val round: Boolean, val canEdit: Boolean, val groups: List<TreatmentTickGroup>,
     val recipes: List<TreatmentPlanChoice>, val planName: String?, val step: PlanStep?, val number: Int, val totalSteps: Int) {
     val progress get() = TreatmentTicks.progress(groups,entry.ticks)

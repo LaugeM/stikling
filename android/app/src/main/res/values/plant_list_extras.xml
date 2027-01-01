@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plantlist_extra_nogenus">No genus</string>
+    <string name="plantlist_extra_noroom">No room</string>
+    <string name="plantlist_extra_offerforswap">Offer %1$s for swap</string>
+    <string name="plantlist_extra_forswap">For swap</string>
+    <string name="plantlist_extra_cuttingstospare">Cuttings to spare</string>
+    <string name="plantlist_extra_upforswap">Up for swap</string>
+    <string name="plantlist_extra_notoffered">Not offered</string>
+    <string name="plantlist_extra_marknotoffered">not offered</string>
+    <string name="plantlist_extra_marked">Marked %1$s as %2$s.</string>
+    <plurals name="plantlist_extra_alreadymarked">
+        <item quantity="one">%1$s already was %2$s.</item>
+        <item quantity="other">%1$s already were %2$s.</item>
+    </plurals>
+    <plurals name="plantlist_extra_markedsome">
+        <item quantity="one">Marked %1$s as %2$s. %3$s already was.</item>
+        <item quantity="other">Marked %1$s as %2$s. %3$s already were.</item>
+    </plurals>
+</resources>

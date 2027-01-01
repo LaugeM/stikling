@@ -174,8 +174,10 @@ class ContextOutsideLinksTest {
 
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         openPlant(unknown)
-        visible(word(R.string.plant_page_about))
-        ui.onNodeWithText(heading).assertDoesNotExist()
+        // The section is there to say that nothing is known, and has no guide or link of another plant.
+        tap(heading)
+        visible(word(R.string.species_care_pets_unknown))
+        ui.onNodeWithText(word(R.string.group_guide_read_more)).assertDoesNotExist()
         ui.onNodeWithText(label).assertDoesNotExist()
         noIntent()
     }
