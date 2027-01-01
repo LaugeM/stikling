@@ -8,6 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import app.stikling.*
+import app.stikling.R
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole

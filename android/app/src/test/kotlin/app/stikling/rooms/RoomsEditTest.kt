@@ -809,6 +809,7 @@ class RoomsEditTest {
         show(room(1, "Office"))
         openPage("Office")
         openAbout()
+        waitFor(app.activity.getString(R.string.room_readings_readings_hint, "Office"))
         current = false
         app.onNodeWithText("Outdoors").performScrollTo().performClick()
 

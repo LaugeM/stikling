@@ -1,6 +1,7 @@
 package app.stikling.core.shelves
 
 import app.stikling.core.care.SubjectType
+import app.stikling.core.plantform.LineageNotes
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.PlantWater
 import app.stikling.core.plants.page
@@ -77,18 +78,24 @@ class ShelfHistoryTest {
         put("plants", 1) { put("nickname", "Fern"); put("parentPlantId", id(2)); put("waterType", "Tap") }
         put("propagations", 1) { put("nickname", "Cutting"); put("parentPlantId", id(2)) }
         put("plants", 2) { put("nickname", "Parent"); put("parentPlantId", id(3)) }
-        put("plants", 3) { put("nickname", "Grandparent") }
+        put("plants", 3) {
+            put("nickname", "Grandparent")
+            put("raisedAs", "WildCollected")
+            put("nameNote", "K 17")
+        }
         photo(6)
         mark(12, 6)
         mark(13, 6, "Propagation")
 
         val plant = assertNotNull(PlantReader(store, a, zone).page(id(1), "en", null, CollectionRole.Viewer, date))
         assertEquals(PlantWater.Tap, plant.waterType)
+        assertEquals(LineageNotes.Fact(true, "K 17"), plant.collectorOrigin?.fact)
         assertEquals(id(3), plant.generation?.oldestId)
         assertEquals(id(6), plant.diary.flatMap { it.shelfPhotos }.single().id)
 
         val loader = PropagationLoader(store, a, zone)
         val history = loader.history(loader.load(date, "en").all.single(), false, null, CollectionRole.Viewer)
+        assertEquals(plant.collectorOrigin?.fact, history.origin)
         assertEquals(plant.generation, history.generation)
         assertEquals(id(6), history.shelfPhotos.single().id)
     }
