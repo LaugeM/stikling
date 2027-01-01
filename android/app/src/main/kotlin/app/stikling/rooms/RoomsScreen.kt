@@ -113,7 +113,7 @@ private sealed interface PageState {
 }
 
 /** The sheets of this screen. */
-private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light }
+private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light, Lost }
 
 /** Immutable identity and the three raw values each answer was edited from. A later merge must not retarget an open sheet. */
 private data class LightTarget(val id: String, val name: String, val fields: String) : java.io.Serializable
@@ -661,6 +661,11 @@ internal fun RoomsScreen(
                 })
             }
             readOnlyRows()
+            if (here.plants.isNotEmpty() && here.place.leftOn == null && here.room?.leftOn == null) {
+                ActionRow(stringResource(R.string.rooms_lost_track), stringResource(R.string.rooms_lost_track_hint), {
+                    show(Sheet.Lost)
+                })
+            }
             if (!anything && here.spots.isEmpty()) {
                 ActionRow(
                     stringResource(if (spot) R.string.rooms_remove_spot else R.string.rooms_remove_room),
@@ -669,6 +674,8 @@ internal fun RoomsScreen(
                 )
             }
         }
+        Sheet.Lost -> RoomLostWatering(here, space, person, openStore,
+            onCancel = { show(Sheet.Menu) }, onDismiss = { show(null) })
         Sheet.Rename -> PlaceSheet(here.name, onDismiss = { leaveName(null) }, changed = newName != here.place.name, saving = busy) {
             val save = {
                 val name = renamed
