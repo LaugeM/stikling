@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r15_shelf_history_label">In a shelf photo</string>
+    <string name="r15_shelf_history_open">Open the shelf photo from %1$s</string>
+</resources>

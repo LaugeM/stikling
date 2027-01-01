@@ -53,6 +53,46 @@ open class PlantPageTest {
     }
 
     @Test
+    fun waterInAboutComesOnlyFromTheOpenPlantInEitherLanguage() = runTest {
+        put("plants", 1, """"waterType":"Tap"""")
+        put("plants", 2, """"waterType":"Demineralised"""")
+        put("plants", 3, """"waterType":"Rain"""")
+        put("plants", 4, """"nickname":"Unspecified"""")
+        val read = plantReader()
+        for (language in listOf("da", "en")) {
+            for ((n, expected) in listOf(3 to PlantWater.Rain, 4 to null, 2 to PlantWater.Demineralised,
+                1 to PlantWater.Tap, 3 to PlantWater.Rain)) {
+                val opened = assertNotNull(read.page(id(n), language, me, CollectionRole.Viewer, LocalDate(2026, 12, 17)))
+                assertEquals(id(n), opened.row.plant.id)
+                assertEquals(expected, opened.waterType)
+            }
+        }
+    }
+
+    @Test
+    fun waterWithoutAKnownStoredStringHasNoDetailOrFallback() = runTest {
+        val tokens = listOf("null", "\"\"", "\"  \"", "\"Pond\"", "\"rain\"", "2", "true", "[]", "{}", "\"19\"")
+        tokens.forEachIndexed { index, token -> put("plants", index + 1, """"waterType":$token""") }
+        val read = plantReader()
+        tokens.forEachIndexed { index, token ->
+            val opened = read.page(id(index + 1), "da", me, CollectionRole.Viewer, LocalDate(2026, 12, 17))
+            assertNull(assertNotNull(opened, token).waterType, token)
+        }
+    }
+
+    @Test
+    fun waterReadsTheLastSpellingAndOnlyEnumsTheWebRecognizes() = runTest {
+        put("plants", 1, """"waterType":"Tap","WaterType":" 2 """")
+        put("plants", 2, """"waterType":"Rain","WaterType":"New value"""")
+        put("plants", 3, """"waterType":"Tap, Demineralised"""")
+        val read = plantReader()
+        val actual = (1..3).map { n ->
+            assertNotNull(read.page(id(n), "en", me, CollectionRole.Editor, LocalDate(2026, 12, 17))).waterType
+        }
+        assertEquals(listOf(PlantWater.Rain, null, PlantWater.Demineralised), actual)
+    }
+
+    @Test
     fun lastTakenIsCountedFromThisParentAndNotItsSeedsOrTheSameSplitTwice() = runTest {
         val today = LocalDate(2026, 12, 17)
         put("plants", 1, """"nickname":"Mother"""")

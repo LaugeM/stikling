@@ -107,7 +107,7 @@ class PlantPageScreenTest {
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
         noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null,
-        morePhotos: List<String> = emptyList(), cuttings: Boolean = false): PlantPage {
+        morePhotos: List<String> = emptyList(), cuttings: Boolean = false, language: String = "en"): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
@@ -119,17 +119,18 @@ class PlantPageScreenTest {
             val pictures = listOfNotNull(photo) + morePhotos
             if (pictures.isNotEmpty()) store.put("photos", *pictures.toTypedArray())
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
-            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
+            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), language, id(98), role, TodayRecords.today)!!
         }
     }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null, cuttings: Boolean = false) {
-        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo, cuttings = cuttings), TodayRecords.today)
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null,
+        cuttings: Boolean = false, language: String = "en") {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo, cuttings = cuttings, language = language), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
-                    PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
+                    PlantPageScreen(state, role != CollectionRole.Viewer, language, photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
                         canMeasure = role == CollectionRole.Editor)
                     UnsavedFormsDialog(forms)
                 } }
@@ -150,6 +151,33 @@ class PlantPageScreenTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
         ui.onNodeWithText("About this plant").performClick()
         ui.onNodeWithText("Last taken yesterday · 3 in the last year").assertExists()
+    }
+
+    @Test
+    fun aboutShowsTheChosenWaterInEnglishAndClearsItWhenSwitchingPlant() =
+        shownWater("About this plant", "Water", "Gets rain water")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp", fontScale = 2f)
+    fun aboutShowsTheChosenWaterInDanishAtLargeTextAndClearsItWhenSwitchingPlant() =
+        shownWater("Om planten", "Vand", "Får regnvand")
+
+    private fun shownWater(about: String, label: String, gets: String) {
+        val language = ui.activity.getString(R.string.today_language)
+        show(role = CollectionRole.Viewer, plant = ""","waterType":"Rain"""", language = language)
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
+        ui.onNodeWithText(about).performClick()
+        ui.onNode(hasText(label) and hasText(gets)).assertExists()
+        val other = runBlocking {
+            val store = MemoryRecordStore()
+            store.put("plants", """{"id":"${id(2)}","notes":"Blue pot","waterType":"Future"}""")
+            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(2), language,
+                id(98), CollectionRole.Viewer, TodayRecords.today)!!
+        }
+        ui.runOnIdle { state = state.copy(page = other) }
+        // The second plant's facts are open, not merely folded away.
+        ui.onNodeWithText("Blue pot").assertExists()
+        ui.onNodeWithText(gets).assertDoesNotExist()
     }
 
     @Test

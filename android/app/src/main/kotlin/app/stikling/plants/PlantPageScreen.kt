@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
+import app.stikling.shelves.markedShelfRoute
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -394,7 +395,9 @@ private fun Ready(
             DiaryLinkKind.Plant -> links.plant(link.id)
             DiaryLinkKind.Propagation -> links.propagation(link.id)
             DiaryLinkKind.PestCase -> links.mentionPage("mapcase:${link.id}")
-        } }, selected = selectedEntry)
+        } }, selected = selectedEntry, openShelf = { photo ->
+            links.mentionPage(markedShelfRoute(photo, SubjectType.Plant, page.row.plant.id))
+        })
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
@@ -931,6 +934,7 @@ private fun LazyListScope.profile(
             BackRow(row, links, bar.menu)
             Name(row, names, doing)
             EverydayName(row.plant)
+            ProfileGenerationLine(page.generation)
             RecentChanges(page, today)
             if (row.plant.inCollection) FloweringBadge(growing, Modifier.padding(top = 8.dp))
             identify?.invoke()
@@ -1145,6 +1149,13 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
                     row.source?.let { Fact(R.string.plants_source, it) }
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    page.waterType?.let { water ->
+                        Fact(R.string.plant_water_detail, stringResource(when (water) {
+                            PlantWater.Tap -> R.string.plant_water_gets_tap
+                            PlantWater.Demineralised -> R.string.plant_water_gets_demineralised
+                            PlantWater.Rain -> R.string.plant_water_gets_rain
+                        }))
+                    }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
@@ -1190,6 +1201,7 @@ private fun Family(page: PlantPage, names: SubjectNames, links: PlantLinks) {
     fun batch(batch: Batch, label: Int?) = Relative(names.propagation(batch.propagation).text,
         label?.let { stringResource(it) } ?: words.summary(batch)) { links.propagation(batch.id) }
     page.parent?.let { plant(it, R.string.plant_page_parent) }
+    ProfileGenerationLine(page.generation, links.plant)
     page.cameFrom?.let { batch(it, R.string.plant_page_came_from) }
     page.pottedWith?.let { plant(it, R.string.plant_page_potted_with) }
     if (page.propagations.isNotEmpty()) {
