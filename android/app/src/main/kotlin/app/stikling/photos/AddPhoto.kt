@@ -88,9 +88,10 @@ internal fun subjectPhotoButton(target: PhotoTarget): @Composable (Modifier) -> 
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
+    sameAngle: (() -> Unit)? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose)
+        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
         MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }
@@ -132,7 +133,7 @@ internal fun missingPhotosText(missing: List<MissingPhotos>, waitingHere: Boolea
 internal fun PhotoMenuButton(
     label: String, enabled: Boolean, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
     button: Modifier = Modifier.heightIn(min = 48.dp), shape: Shape = PhotoControl,
-    style: TextStyle = MaterialTheme.typography.labelLarge,
+    style: TextStyle = MaterialTheme.typography.labelLarge, sameAngle: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -155,6 +156,9 @@ internal fun PhotoMenuButton(
                 text = { Text(stringResource(R.string.photos_choose), style = MaterialTheme.typography.bodyLarge) },
                 onClick = { open = false; onChoose() },
             )
+            sameAngle?.let { aim ->
+                ProfileAngleMenuItem { open = false; aim() }
+            }
         }
     }
 }

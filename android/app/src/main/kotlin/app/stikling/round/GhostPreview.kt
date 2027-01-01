@@ -23,8 +23,13 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-internal class RoundLens(private val capture: ImageCapture, private val front: Boolean) {
-    fun take(context: Context, photos: Photos, target: PhotoTarget, saved: () -> Unit, failed: () -> Unit) {
+/** Only the hardware is replaced in camera route tests, never the inbox or save. */
+internal fun interface RoundLens {
+    fun take(context: Context, photos: Photos, target: PhotoTarget, saved: () -> Unit, failed: () -> Unit)
+}
+
+private class CameraXLens(private val capture: ImageCapture, private val front: Boolean) : RoundLens {
+    override fun take(context: Context, photos: Photos, target: PhotoTarget, saved: () -> Unit, failed: () -> Unit) {
         try {
             val (receipt, file) = photos.prepareRoundShot(target)
             try {
@@ -86,7 +91,7 @@ internal fun GhostPreview(modifier: Modifier, ready: (RoundLens?) -> Unit, faile
                         val state = camera.cameraInfo.cameraState
                         val observer = Observer<CameraState> {
                             if (current) {
-                                onReady(if (it.type == CameraState.Type.OPEN) RoundLens(capture, front) else null)
+                                onReady(if (it.type == CameraState.Type.OPEN) CameraXLens(capture, front) else null)
                                 if (it.error?.type == CameraState.ErrorType.CRITICAL) onFailure()
                             }
                         }
