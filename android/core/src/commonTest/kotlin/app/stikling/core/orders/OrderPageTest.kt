@@ -278,13 +278,18 @@ class OrderPageTest {
     }
 
     @Test
-    fun thousandsInAnOrderFormAreReadInThePersonsLanguage() {
-        val rows = OrderRows(listOf(order()),listOf(item(2,"A")))
+    fun groupedOrderPricesNeverSaveUntilTheAmbiguousInputIsCorrected() {
+        val rows = OrderRows(listOf(order()), listOf(item(2, "A")))
         for ((language, typed) in listOf("da" to "1.250", "en" to "1,250")) {
-            val form = OrderPageRules.form(OrderPageLoader.read(records(rows),c,CollectionRole.Editor,language),today,id(1),{ id(90) })!!
-            val priced = form.copy(draft=form.draft.copy(shipping=typed).line(id(2)) { it.copy(price=typed) })
-            assertEquals(listOf("1250","1250"),save(priced,rows).flatMap { w ->
-                fields(w).filterKeys { it == "shipping" || it == "price" }.values.map { it.toString() } },language)
+            val form = OrderPageRules.form(OrderPageLoader.read(records(rows), c, CollectionRole.Editor, language),
+                today, id(1), { id(90) })!!
+            val priced = form.copy(draft = form.draft.copy(shipping = typed).line(id(2)) { it.copy(price = typed) })
+            assertEquals(setOf("shipping", id(2)), OrderPageRules.errors(priced)
+                .filter { it.problem == OrderProblem.GroupedPrice }.map { it.field }.toSet(), language)
+            assertFailsWith<IllegalArgumentException> { save(priced, rows) }
+            val corrected = priced.copy(draft = priced.draft.copy(shipping = "1250").line(id(2)) { it.copy(price = "1250") })
+            assertEquals(listOf("1250", "1250"), save(corrected, rows).flatMap { w ->
+                fields(w).filterKeys { it == "shipping" || it == "price" }.values.map { it.toString() } }, language)
         }
     }
 
@@ -342,16 +347,20 @@ class OrderPageTest {
     }
 
     @Test
-    fun pricesAreReadWithACommaAndRoundedOnlyWhenShown() {
-        fun price(text: String, language: String) = OrderPageRules.parsePrice(text,language)?.jsonPrimitive?.content
-        assertEquals("12.5",price(" 12,500 ","da"))
-        for (language in listOf("da","en")) {
-            assertEquals(JsonNull,OrderPageRules.parsePrice(" ",language))
-            for (bad in listOf("1e3","abc","9".repeat(40))) assertNull(price(bad,language),bad)
+    fun orderPriceInputsFollowTheCurrentWebDecimalBoxWithoutThousandsOrCentRounding() {
+        fun price(text: String) = app.stikling.core.stock.PurchaseNumbers.read(text)?.let { it.jsonPrimitive.content }
+        assertEquals("12.5", price(" 12,500 "))
+        assertEquals(JsonNull, app.stikling.core.stock.PurchaseNumbers.read(" "))
+        for (bad in listOf("1e3", "abc", "9".repeat(40), "1.250,50", "1,250.50")) assertNull(price(bad), bad)
+        assertEquals("1.25", price("1,25"))
+        assertEquals("1.25", price("1.25"))
+        for ((language, mark) in listOf("da" to ",", "en" to ".")) {
+            assertEquals("1" + mark + "235", OrderPageRules.priceText("1.235", language))
+            for (typed in listOf("1.250", "1,250", "12,500")) {
+                val draft = OrderDraft(id(1), true, seller = "Fern", orderedOn = "2026-04-04", shipping = typed)
+                assertEquals(OrderProblem.GroupedPrice, OrderPageRules.errors(open(draft).copy(language = language)).single().problem)
+            }
         }
-        assertEquals("1250",price("1.250","da")); assertEquals("1.25",price("1,25","da")); assertEquals("1250.5",price("1.250,50","da").orEmpty().trimEnd('0'))
-        assertEquals("1250",price("1,250","en")); assertEquals("1.25",price("1.250","en")); assertEquals("1250.5",price("1,250.50","en").orEmpty().trimEnd('0'))
-        assertEquals("1,24",OrderPageRules.priceText("1.235","da"))
         assertEquals("79228162514264337593543950335",OrderPageAmounts.add("79228162514264337593543950334","1"))
         assertEquals("-1.34",OrderPageAmounts.add("-4.25","2.91"))
         assertEquals("0",OrderPageAmounts.add("-4.25","4.25"))

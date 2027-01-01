@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r22_purchase_grouped_price">Write the number without a comma or point for thousands.</string>
+</resources>
