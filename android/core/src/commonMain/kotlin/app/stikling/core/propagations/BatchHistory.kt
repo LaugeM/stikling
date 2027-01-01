@@ -2,7 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.shelves.HistoryShelfPhoto
 import app.stikling.core.shelves.shelfHistory
-
+import app.stikling.core.plantform.LineageNotes
 import app.stikling.core.model.historyLines
 import app.stikling.core.model.timelineFields
 import app.stikling.core.plants.ProfileGeneration
@@ -65,6 +65,7 @@ data class BatchHistory(
     val failedComparison: FailedBatchComparison? = null,
     val shelfPhotos: List<HistoryShelfPhoto> = emptyList(),
     val generation: ProfileGeneration? = null,
+    val origin: LineageNotes.Fact? = null,
 )
 
 /**
@@ -94,11 +95,13 @@ suspend fun PropagationLoader.history(
         BatchCare(data.day("occurredOn") ?: return@mapNotNull null, timestamp(data.text("createdAt"), zone),
             data.value("kind", PropagationCareKind.Watered), data.int("moisture"), data.text("feedName"))
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })
+    val language = if (danish) "da" else "en"
     return BatchHistory(
         entries, care,
         failedComparison = batch.failedGroup?.comparison(careRows),
         shelfPhotos = shelfHistory(store, space, zone, app.stikling.core.care.SubjectType.Propagation, batch.id),
-        generation = batchProfileGeneration(batch, if (danish) "da" else "en"),
+        generation = batchProfileGeneration(batch, language),
+        origin = if (batch.parentId == null) null else LineageNotes.read(store, space, language).propagation(batch.id).fact,
     )
 }
 

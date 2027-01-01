@@ -52,6 +52,7 @@ class PlantPage internal constructor(
     val ownFields: List<PlantFieldValue> = emptyList(),
     /** Prices for the private profile only. Never include these in a printed or shared story. */
     val yieldMoney: PlantYield? = null,
+    val collectorOrigin: PlantCollectorOrigin? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -243,6 +244,7 @@ private suspend fun PlantReader.read(
     val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, history.changes, places)
     return PlantPage(
         row = row,
+        collectorOrigin = PlantCollectorOrigin.read(this, row, rows, language),
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
         wateringSeasons = previousWatering(row, places, person, today, careRows, history.changes),

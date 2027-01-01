@@ -151,6 +151,7 @@ internal fun BatchProfile(
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
                 ProfileGenerationLine(history.generation)
+                app.stikling.plants.CollectorFact(history.origin)
                 identify?.invoke()
                 rooting()
             }
