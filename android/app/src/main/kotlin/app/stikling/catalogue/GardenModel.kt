@@ -37,9 +37,12 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
     private var writing: GardenOwner? by mutableStateOf(null)
     private var result: Pair<GardenOwner,GardenData>? by mutableStateOf(null)
     private var error: Pair<GardenOwner,Trouble>? by mutableStateOf(null)
+    // An unread soil revision is a property of the displayed recipes, not a dismissible form error.
+    private var unreadSoil: GardenOwner? by mutableStateOf(null)
     private var receipt: GardenReceipt? by mutableStateOf(null)
     fun data(owner: GardenOwner) = result?.takeIf { it.first == owner }?.second
     fun trouble(owner: GardenOwner) = error?.takeIf { it.first == owner }?.second
+    fun readFailed(owner: GardenOwner) = unreadSoil == owner || trouble(owner) == Trouble.Read
     fun saving(owner: GardenOwner) = writing == owner
     fun saved(owner: GardenOwner) = receipt?.takeIf { it.owner == owner }
     fun clear(owner: GardenOwner) { if (error?.first == owner) error = null }
@@ -63,10 +66,15 @@ internal class GardenModel(application: Application) : AndroidViewModel(applicat
                 val page = withContext(Dispatchers.Default) { session.load(owner.page,language,labels,soilNames) }
                 if (live(owner) && seq == readingSeq) {
                     result = owner to page
+                    if (unreadSoil == owner) unreadSoil = null
                     if (trouble(owner) == Trouble.Read) clear(owner)
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (live(owner) && seq == readingSeq) error = owner to Trouble.Read }
+            catch (_: Exception) {
+                if (live(owner) && seq == readingSeq) {
+                    if (owner.page == FeedCatalogue.SoilMix) unreadSoil = owner else error = owner to Trouble.Read
+                }
+            }
         }
     }
     fun write(owner: GardenOwner, request: String, operation: suspend GardenSession.() -> Unit) {

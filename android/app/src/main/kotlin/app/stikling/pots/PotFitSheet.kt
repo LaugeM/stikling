@@ -31,10 +31,12 @@ import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.NurserySize
 import app.stikling.core.pots.PotFitKind
 import app.stikling.core.pots.PotFitResult
+import app.stikling.core.pots.PotFitWidth
 import app.stikling.core.pots.PotFits
 import app.stikling.core.pots.PotsLibrary
 import app.stikling.plants.Meta
 import app.stikling.plantform.TextBox
+import app.stikling.problems.ErrorLine
 import app.stikling.rooms.PickChip
 
 /**
@@ -53,13 +55,15 @@ internal fun PotFitSheet(library: PotsLibrary, startPotId: String?, onDismiss: (
     // Each time the sheet opens it starts on the pot that was asked for, and a typed width starts empty
     var picked by rememberSaveable { mutableStateOf(startPotId) }
     var typing by rememberSaveable { mutableStateOf(false) }
-    var typed by rememberSaveable { mutableStateOf("") }
+    var typedCm by rememberSaveable { mutableStateOf<String?>(null) }
+    // A unit change reformats the accepted width rather than reinterpreting its digits.
+    var typed by rememberSaveable(library.inches) { mutableStateOf(text.cmToInput(typedCm)) }
+    var widthProblem by rememberSaveable(library.inches) { mutableStateOf<PotFitWidth.Problem?>(null) }
 
     val typingWidth = nurseryPots.isEmpty() || typing
     // The nursery pot picked, or the first when the picked one is gone. Null when typing a width.
     val selected = if (typingWidth) null
         else nurseryPots.firstOrNull { row -> row.potId == picked } ?: nurseryPots.firstOrNull()
-    val typedCm = text.cmFromInput(typed)?.takeIf { width -> width != "0" && !width.startsWith('-') }
     val nursery = selected?.let { row -> NurserySize.of(row.pot) }
         ?: typedCm?.let { width -> NurserySize.width(width) }
 
@@ -91,9 +95,19 @@ internal fun PotFitSheet(library: PotsLibrary, startPotId: String?, onDismiss: (
                 }
             }
             if (typingWidth) {
-                TextBox(typed, { value -> typed = value },
-                    stringResource(R.string.pots_across_top, text.lengthUnit),
-                    keyboard = KeyboardType.Decimal)
+                val error = when (widthProblem) {
+                    PotFitWidth.Problem.NotNumber -> stringResource(R.string.pot_fit_enter_number)
+                    PotFitWidth.Problem.BelowZero -> stringResource(R.string.pot_fit_minimum_width, 0)
+                    null -> null
+                }
+                TextBox(typed, { value ->
+                    val width = PotFitWidth(typedCm).change(value, library.inches)
+                    typed = value
+                    typedCm = width.cm
+                    widthProblem = width.problem
+                }, stringResource(R.string.pots_across_top, text.lengthUnit),
+                    keyboard = KeyboardType.Decimal, error = error, showsError = false)
+                if (error != null) ErrorLine(error)
             }
 
             if (!anyFree) {
