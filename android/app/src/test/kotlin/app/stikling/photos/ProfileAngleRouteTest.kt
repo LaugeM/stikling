@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.core.app.ActivityOptionsCompat
 import app.stikling.*
+import app.stikling.R
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
