@@ -14,7 +14,9 @@ data class TodayButtonsBoard(
     val lost: LostScopeUi?,
     val heldWater: Map<String, RowUi> = emptyMap(),
 )
-data class PhotoButtonRow(val row: RowUi, val type: SubjectType)
+data class PhotoButtonRow(val row: RowUi, val type: SubjectType) {
+    val hasEarlierPhoto get() = row.photoId != null
+}
 data class LostPlaceUi(val id: String, val name: String, val room: String?)
 data class LostScopeUi(
     val plants: List<WateringBase>, val rooms: List<LostPlaceUi>,
@@ -44,12 +46,14 @@ internal fun todayButtonsBoard(
 ): TodayButtonsBoard {
     val photos = if (!s.photoRoundShows || s.away) emptyList() else s.photosDue.map { due ->
         val plant = due.subject is Plant
+        val type = if (plant) SubjectType.Plant else SubjectType.Propagation
+        val earlier = data.newestPhotos[due.subject.id]?.takeIf { it.subjectType == type && !it.isReference && !it.isDeleted }
         val last = due.lastPhoto?.let { resources.getString(R.string.td_button_photo_row_last_photo, displayDate(it)) }
             ?: resources.getString(R.string.td_button_photo_row_no_photos)
         val meta = listOfNotNull(due.location?.takeIf(String::isNotBlank), last).joinToString(" · ")
         PhotoButtonRow(RowUi(due.subject.id, due.name, meta = meta, thumb = Thumb(if (plant) ThumbKind.Plant else ThumbKind.Propagation),
-            subjectId = due.subject.id, photoId = data.newestPhotos[due.subject.id]?.id, description = "${due.name}, $meta",
-            open = (if (plant) "plant:" else "propagation:") + due.subject.id), if (plant) SubjectType.Plant else SubjectType.Propagation)
+            subjectId = due.subject.id, photoId = earlier?.id, description = "${due.name}, $meta",
+            open = (if (plant) "plant:" else "propagation:") + due.subject.id), type)
     }
     val lost = if (!s.holding || s.away) null else lostScope(data, resources)
     val holds = if (s.allowsWaterReplies) data.putOffs.waterEnds(data, s.day) else emptyMap()
