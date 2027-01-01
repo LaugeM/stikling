@@ -108,6 +108,7 @@ class RoomToolsPagesTest {
         app.onNodeWithText("Living room").performClick()
         shown("About the room")
         app.onNodeWithText("About the room").performClick()
+        shown(app.activity.getString(R.string.room_readings_readings_hint, "Living room"))
         shown("Readings")
         app.onNodeWithText("Readings").performScrollTo().performClick()
         shown("Readings in Living room")
