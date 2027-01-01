@@ -180,15 +180,17 @@ internal class ProblemsSession(
             // the same fresh local day as the write, so today's click cannot reuse a
             // receipt from yesterday (or become duplicated when the screen reloads).
             val day = context.now.toLocalDateTime(context.zone).date
-            val recordId = UUID.nameUUIDFromBytes("case-neighbour:$checkId:$day".toByteArray(Charsets.UTF_8)).toString()
-            val key = RecordKey(space, RecordKinds.pestTreatments.name, recordId)
-            val previous = store.find(key)
-            if (previous != null) {
+            // A check corrected to another day or deleted since stays as it is, and the click gets the next id.
+            for (attempt in generateSequence(0) { it + 1 }) {
+                val name = "case-neighbour:$checkId:$day" + if (attempt == 0) "" else ":$attempt"
+                val recordId = UUID.nameUUIDFromBytes(name.toByteArray(Charsets.UTF_8)).toString()
+                val previous = store.find(RecordKey(space, RecordKinds.pestTreatments.name, recordId))
+                    ?: return@write listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId),
+                        context.copy(newId = { recordId }), role, day, null))
                 val receipt = RecordReader(zone).decode<PestTreatment>(previous.data)
-                require(receipt != null && receipt.isCheckOf(plantId) && receipt.occurredOn == day)
-                emptyList()
-            } else listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId), context.copy(newId = { recordId }),
-                role, day, null))
+                if (receipt != null && receipt.isCheckOf(plantId) && receipt.occurredOn == day) break
+            }
+            emptyList()
         }
     }
 

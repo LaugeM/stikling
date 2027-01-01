@@ -267,7 +267,7 @@ class BackupZipMediaTest : TempFolders() {
     }
 
     @Test
-    fun whatOnlyOneSpellingCallsDeletedIsNotMissedWhenItIsNotHere() = runTest {
+    fun missingMediaCountsWhenTheLastSpellingMakesItsRecordLive() = runTest {
         val source = device()
         source.plant(1)
         for ((number, syncDeleted) in listOf(2 to LATER, 3 to null)) {
@@ -287,8 +287,8 @@ class BackupZipMediaTest : TempFolders() {
         }
         val (built, zip) = backUp(source)
 
-        assertEquals(listOf(0, 0, 0), listOf(built.missingPhotos, built.missingFiles, built.missingThumbnails))
-        assertTrue(built.complete)
+        assertEquals(listOf(1, 1, 0), listOf(built.missingPhotos, built.missingFiles, built.missingThumbnails))
+        assertFalse(built.complete)
         assertEquals(1, entryNames(zip).size)
     }
 }

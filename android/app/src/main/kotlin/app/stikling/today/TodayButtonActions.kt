@@ -1,8 +1,13 @@
 package app.stikling.today
 
+import android.content.pm.PackageManager
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
 import app.stikling.ActiveRecords
+import app.stikling.Announced
 import app.stikling.R
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.BoardChanged
@@ -13,6 +18,9 @@ import app.stikling.edits.sheetOwner
 import app.stikling.photos.PhotoResult
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.PhotoTarget
+import app.stikling.photos.ProfileAngleCamera
+import app.stikling.photos.profileReferences
+import app.stikling.photos.readTarget
 import app.stikling.photos.saveTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +43,7 @@ internal interface TodayButtonActions {
     val photoResult: PhotoResult? get() = null
     val photoName: String? get() = null
     val cameraBusy: Boolean get() = false
+    val sameAngle: ((PhotoButtonRow) -> Unit)? get() = null
     fun hidePhoto() {}
     fun camera(type: SubjectType, id: String, name: String)
 }
@@ -51,7 +60,9 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
     val cameraFor = key(active?.sheetOwner) { rememberSaveable { mutableStateOf<String?>(null) } }
     val cameraName = key(active?.sheetOwner) { rememberSaveable { mutableStateOf<String?>(null) } }
     val before = key(active?.sheetOwner) { rememberSaveable { mutableStateOf<String?>(null) } }
-    return remember(active) {
+    val device = remember(app) { app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    var angle by key(active?.sheetOwner) { rememberSaveable { mutableStateOf<String?>(null) } }
+    val actions = remember(active) {
         active?.let { ownerAtOpen -> object : TodayButtonActions {
             override val owner = ownerAtOpen
             override val waterReplies get() = answered.value
@@ -123,14 +134,53 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
             override val photoName get() = cameraName.value
             override val cameraBusy get() = photos.cameraOpen || photosState.busy.isNotEmpty()
             override fun hidePhoto() { cameraFor.value = null; cameraName.value = null }
-            override fun camera(type: SubjectType, id: String, name: String) {
-                if (app.sync.state.value.active != owner || !owner.canLog || cameraBusy) return
+            override val sameAngle: ((PhotoButtonRow) -> Unit)? = if (device && owner.canLog) { photo ->
+                if (photo.hasEarlierPhoto) start(photo.type, photo.row.key, photo.row.name, true)
+            } else null
+            override fun camera(type: SubjectType, id: String, name: String) = start(type, id, name, false)
+            private fun start(type: SubjectType, id: String, name: String, overlay: Boolean) {
+                if (app.sync.state.value.active != owner || !owner.canLog || cameraBusy || angle != null) return
                 val target = PhotoTarget(owner.space, type, id)
                 cameraFor.value = saveTarget(target)
                 cameraName.value = name
                 before.value = photosState.button?.id
-                photos.takePhoto(target)
+                if (overlay) angle = cameraFor.value else photos.takePhoto(target)
             }
         } }
     }
+    // Keep the camera above the list. A refresh can move or remove the row during capture.
+    val token = angle
+    if (token != null && actions != null && actions.owner.canLog && device) key(token) {
+        val owner = actions.owner
+        val target = remember(token) { readTarget(token) }
+        val view by app.collectionView.collectAsState()
+        val earlier = profileReferences(app, owner, target, true, view.revision, null)
+        var recovered by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            app.photos.load().join()
+            recovered = true
+        }
+        val close = { if (angle == token) angle = null }
+        val current = { angle == token && owner == app.sync.state.value.active && owner.space == target.space &&
+            app.photos.state.value.let { inbox ->
+                inbox.busy.isEmpty() && inbox.button?.let { it.target == target && it.id != before.value } != true
+            } }
+        // A restored shutter may already have handed its JPEG to the inbox.
+        if (actions.photoResult != null || earlier?.photos?.isEmpty() == true || target.space != owner.space) {
+            LaunchedEffect(token) { close() }
+        } else if (!recovered || earlier == null) {
+            AlertDialog(onDismissRequest = close, confirmButton = {},
+                title = { Text(stringResource(R.string.profile_angle_title)) },
+                text = { Announced { Text(stringResource(R.string.photos_loading)) } })
+        } else {
+            ProfileAngleCamera(app, owner, target, target, earlier, view.revision, actions.cameraBusy,
+                canCapture = current, picker = {
+                    if (current()) {
+                        close()
+                        photos.chooseFromGallery(target)
+                    }
+                }, close = close, onCaptured = close)
+        }
+    }
+    return actions
 }

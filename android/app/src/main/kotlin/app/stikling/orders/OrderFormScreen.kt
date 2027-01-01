@@ -76,7 +76,7 @@ internal val OrderProblem.message get() = when (this) {
     OrderProblem.ExpectedBeforeOrdered -> R.string.orders_order_expected_before_ordered
     OrderProblem.PriceNegative -> R.string.orders_order_item_price_negative
     OrderProblem.NameNeeded -> R.string.orders_order_item_needs_name
-    OrderProblem.GroupedPrice -> R.string.r22_purchase_grouped_price
+    OrderProblem.GroupedPrice -> R.string.purchase_grouped_price
     OrderProblem.NotANumber -> R.string.plant_form_err_not_number
 }
 

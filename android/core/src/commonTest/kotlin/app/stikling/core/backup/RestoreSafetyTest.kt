@@ -33,12 +33,23 @@ class RestoreSafetyTest {
         assertEquals(listOf("save","skip","merge"), actions)
     }
 
-    @Test fun anUnreadableSourceCannotOfferTheSkipOrWrite() = runTest {
-        var calls = 0
-        assertFailsWith<IllegalStateException> {
-            protectRestore({ true }, { error("unreadable local records") }, { calls++; false }, { calls++ })
+    @Test fun unreadableLocalRecordsCanBeRetriedOrExplicitlySkipped() = runTest {
+        var attempts = 0
+        var decisions = 0
+        var merges = 0
+        protectRestore({ true }, { attempts++; error("unreadable local records") },
+            { ++decisions == 1 }, { merges++ })
+        assertEquals(2, attempts)
+        assertEquals(2, decisions)
+        assertEquals(1, merges)
+    }
+
+    @Test fun aFailureReadingTheIncomingBackupCannotBeSkipped() = runTest {
+        var decisions = 0
+        assertFailsWith<BackupFormatException> {
+            protectRestore({ true }, { true }, { decisions++; false }, { throw BackupFormatException("input") })
         }
-        assertEquals(0, calls)
+        assertEquals(0, decisions)
     }
 
     @Test fun cancellingEitherPickerOrWarningDoesNotRestore() = runTest {

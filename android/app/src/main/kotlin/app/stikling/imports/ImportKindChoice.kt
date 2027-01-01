@@ -27,8 +27,8 @@ internal val LocalImportList = androidx.compose.runtime.compositionLocalOf<((Imp
 internal fun ImportKindChoice(kind: ImportKind, enabled: Boolean, select: (ImportKind) -> Unit) {
     // Vertical rows leave room at 200%; selection and name are one accessible control.
     Column(Modifier.fillMaxWidth().selectableGroup()) {
-        Text(stringResource(R.string.r22_import_kind), Modifier.semantics { heading() })
-        listOf(ImportKind.Plants to R.string.r22_import_plants, ImportKind.Propagations to R.string.r22_import_cuttings)
+        Text(stringResource(R.string.import_kind), Modifier.semantics { heading() })
+        listOf(ImportKind.Plants to R.string.import_plants, ImportKind.Propagations to R.string.import_cuttings)
             .forEach { (entry, label) ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .selectable(kind == entry, enabled = enabled, role = Role.RadioButton) { select(entry) },

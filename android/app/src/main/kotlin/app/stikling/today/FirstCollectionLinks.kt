@@ -11,9 +11,9 @@ import app.stikling.OutlineButton
 import app.stikling.R
 
 internal enum class FirstCollectionLink(@StringRes val title: Int) {
-    QuickAdd(R.string.r22_home_first_quick),
-    Import(R.string.r22_home_first_import),
-    Help(R.string.r22_home_first_help),
+    QuickAdd(R.string.home_first_quick),
+    Import(R.string.home_first_import),
+    Help(R.string.home_first_help),
 }
 
 /** Three ways into an empty collection. Opening a destination does not add a record. */

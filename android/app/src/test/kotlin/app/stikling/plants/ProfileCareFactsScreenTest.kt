@@ -40,8 +40,8 @@ class ProfileCareFactsScreenTest {
                 }
             }
         }
-        for (res in listOf(R.string.r22_pot_weight_title, R.string.r22_pot_weight_old, R.string.r22_profile_light,
-            R.string.r22_profile_likes, R.string.r22_profile_light_darker)) {
+        for (res in listOf(R.string.pot_weight_title, R.string.pot_weight_old, R.string.profile_light,
+            R.string.profile_likes, R.string.profile_light_darker)) {
             val label = ui.activity.getString(res)
             val layout = mutableListOf<TextLayoutResult>()
             ui.onNodeWithText(label, useUnmergedTree = true).performScrollTo().fetchSemanticsNode()
@@ -62,7 +62,7 @@ class ProfileCareFactsScreenTest {
             }
         }
         ui.onNodeWithText("91", useUnmergedTree = true).assertExists()
-        ui.onNodeWithText(ui.activity.getString(R.string.r22_profile_light_darker), useUnmergedTree = true).assertExists()
+        ui.onNodeWithText(ui.activity.getString(R.string.profile_light_darker), useUnmergedTree = true).assertExists()
     }
 
     @Test @Config(qualifiers = "en-rGB-w320dp-h640dp", fontScale = 2.0f)

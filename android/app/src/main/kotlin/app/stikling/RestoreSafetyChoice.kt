@@ -20,12 +20,12 @@ internal fun RestoreSafetyChoice(retry: () -> Unit, skip: () -> Unit, cancel: ()
         title = { Text(stringResource(R.string.backup_restore)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.r22_backup_not_saved))
-                Text(stringResource(R.string.r22_backup_loss))
-                TextButton(onClick = skip) { Text(stringResource(R.string.r22_backup_skip)) }
+                Text(stringResource(R.string.backup_not_saved))
+                Text(stringResource(R.string.backup_loss))
+                TextButton(onClick = skip) { Text(stringResource(R.string.backup_skip)) }
             }
         },
-        confirmButton = { Button(onClick = retry) { Text(stringResource(R.string.r22_backup_retry)) } },
+        confirmButton = { Button(onClick = retry) { Text(stringResource(R.string.backup_retry)) } },
         dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

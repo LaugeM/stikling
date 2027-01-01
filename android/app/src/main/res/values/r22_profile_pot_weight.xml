@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="r22_pot_weight_title">Pot weight</string>
-    <string name="r22_pot_weight_both">Dry %1$s · just watered %2$s</string>
-    <string name="r22_pot_weight_dry">Dry %1$s</string>
-    <string name="r22_pot_weight_watered">Just watered %1$s</string>
-    <string name="r22_pot_weight_old">Weighed before it was repotted</string>
-</resources>

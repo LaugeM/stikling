@@ -476,7 +476,10 @@ class MapsScreenTest {
         tap("Bench")
         tap(text(R.string.map_seen_no_signs))
         waitFor(text(R.string.map_pests_checked))
-        app.onNodeWithTag("map-key-Pests-${MapPest.Checked.ordinal}").assertExists()
+        // The map reads its marks again when the saved records arrive, and the key is away while it does.
+        app.waitUntil(10000) {
+            app.onAllNodesWithTag("map-key-Pests-${MapPest.Checked.ordinal}").fetchSemanticsNodes().isNotEmpty()
+        }
         app.onNodeWithTag("map-key-Pests-${MapPest.ToCheck.ordinal}").assertDoesNotExist()
         app.onNode(button(text(R.string.map_seen_no_signs))).assertDoesNotExist()
         app.onNode(button(text(R.string.map_colour_pests))).assertIsSelected()

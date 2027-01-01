@@ -14,7 +14,7 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-class PurchasePrecisionR22Test {
+class PurchasePrecisionTest {
     private val space = RecordSpace(RecordOwner.Collection, "synthetic-order")
     private val day = LocalDate(2026, 12, 19)
     private fun id(n: Int) = "ca000000-0000-0000-0000-" + n.toString().padStart(12, '0')

@@ -181,7 +181,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                     Text(stringResource(R.string.backup_csv_intro))
                     OutlineButton(onClick = { model.export(Export.Plants) }) { Text(stringResource(R.string.backup_plants_csv)) }
                     OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
-                    if (active.canEdit) OutlineButton(onClick = importPlants) { Text(stringResource(R.string.r22_backup_import)) }
+                    if (active.canEdit) OutlineButton(onClick = importPlants) { Text(stringResource(R.string.backup_import)) }
                 }
             }
             is BackupState.Confirm -> RestoreConfirmation(
@@ -234,7 +234,7 @@ internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfir
                 Text(stringResource(R.string.backup_date, date(summary.day)))
                 Text(stringResource(R.string.backup_counts, summary.plants, summary.propagations, summary.photos, summary.files))
                 Text(stringResource(R.string.backup_explain))
-                if (summary.saveFirst) Text(stringResource(R.string.r22_backup_plan))
+                if (summary.saveFirst) Text(stringResource(R.string.backup_plan))
                 if (summary.noOriginals) Text(stringResource(R.string.backup_no_originals))
                 if (summary.unknown) Text(stringResource(R.string.backup_unknown))
             }

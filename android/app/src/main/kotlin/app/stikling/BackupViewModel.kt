@@ -14,8 +14,10 @@ import app.stikling.core.backup.BackupTooNewException
 import app.stikling.core.backup.hasRestoreContent
 import app.stikling.core.backup.protectRestore
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.storage.EarlierRestoreUnfinishedException
 import app.stikling.storage.RestoreCleanupException
+import app.stikling.storage.RestoreSourceChanged
 import app.stikling.storage.backup.BackupWriteResult
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.IncompleteBackup
@@ -126,8 +128,10 @@ internal class BackupViewModel(
         BackupOutcome(if (uri == null) R.string.backup_folder_stopped else R.string.backup_folder_set)
     }
 
-    /** False when the files are saved but could not be read back. */
-    private suspend fun save(folder: File, names: List<String>, tree: Uri? = null): Boolean {
+    /** False when the published files could not be verified. Safety copies have their own retry prompt. */
+    private suspend fun save(
+        folder: File, names: List<String>, tree: Uri? = null, fallbackToPicker: Boolean = true,
+    ): Boolean {
         val parts = names.map { File(folder, it) }
         fun checkActive() = check(app.sync.state.value.active == active)
         checkActive()
@@ -137,8 +141,9 @@ internal class BackupViewModel(
                 return app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 checkActive()
+                if (!fallbackToPicker) throw e
                 choices.folder(null)
             }
         }
@@ -210,44 +215,55 @@ internal class BackupViewModel(
             )
             mutable.value = confirmation
             confirmation.confirmed.await()
-            protectRestore(
-                // Check again: something may have been added while the confirmation was open.
-                hasContent = { app.records.open().hasRestoreContent(active.space) },
-                saveWholeCopy = { saveBeforeRestore(folder) },
+            // The final transaction checks for edits since this point, even when the
+            // collection was empty or a sync finished while the picker was open.
+            var guarded = app.records.forRestore(active.space, active.person)
+            var tree = choices.options.value.folder
+            val restored = protectRestore(
+                hasContent = { guarded.hasRestoreContent(active.space) },
+                saveWholeCopy = { saveBeforeRestore(folder, guarded, tree) },
                 retryRatherThanSkip = {
+                    if (app.sync.state.value.active != active || !active.canEdit) throw RestoreAccessDenied()
+                    // Let the person pick another location on retry, even if a saved folder failed.
+                    tree = null
                     val choice = BackupState.SafetyChoice()
                     mutable.value = choice
-                    choice.retry.await()
+                    val retry = choice.retry.await()
+                    if (retry) guarded = app.records.forRestore(active.space, active.person)
+                    retry
                 },
                 restore = {
                     mutable.value = BackupState.Busy(R.string.backup_restoring)
                     leavesOut = unknown
-                    app.sync.restore(active, parts)
+                    app.sync.restore(active, parts, guarded)
                 },
             )
-            BackupOutcome(R.string.backup_restored, unknown = unknown)
+            val changed = with(restored.counts) { added > 0 || updated > 0 || broughtBack > 0 }
+            val message = if (changed || restored.photos > 0 || restored.files > 0) R.string.backup_restored
+                else R.string.backup_unchanged
+            BackupOutcome(message, unknown = unknown)
         }
     }
 
-    private suspend fun saveBeforeRestore(folder: File): Boolean {
-        mutable.value = BackupState.Busy(R.string.r22_backup_before)
-        val options = choices.options.value
-        // Packing can fail on unreadable local records: never offer the bypass in that case.
-        val (result, day) = app.sync.export(active, folder, small = false,
-            pages = if (options.readable) BackupPages(app.resources) else null, prefix = "stikling-before-restore")
-        val verified = try {
-            save(folder, result.fileNames, options.folder)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+    private suspend fun saveBeforeRestore(work: File, guarded: RecordStore, tree: Uri?): Boolean {
+        mutable.value = BackupState.Busy(R.string.backup_before)
+        val folder = File(work, "safety")
+        try {
+            Files.createDirectory(folder.toPath())
+            val (result, day) = app.sync.export(active, folder, small = false,
+                pages = if (choices.options.value.readable) BackupPages(app.resources) else null,
+                prefix = "stikling-before-restore")
+            if (!result.complete) return false
+            val parts = result.fileNames.map { File(folder, it) }
+            BackupZipReader.verify(parts, guarded, active.space, active.person, TimeZone.currentSystemDefault())
+            if (!save(folder, result.fileNames, tree, fallbackToPicker = false)) return false
             check(app.sync.state.value.active == active)
-            false
+            app.backupDays.save(active.space, day)
+            app.sync.backupSaved(active)
+            return true
+        } finally {
+            folder.deleteRecursively()
         }
-        if (!result.complete || !verified) return false
-        check(app.sync.state.value.active == active)
-        app.backupDays.save(active.space, day)
-        app.sync.backupSaved(active)
-        return true
     }
 
     private fun run(message: Int, error: Int, action: suspend (File) -> BackupOutcome) {
@@ -264,6 +280,8 @@ internal class BackupViewModel(
                 }
             } catch (_: CancellationException) {
                 // A cancelled picker or operation returns to the backup choices.
+            } catch (_: RestoreSourceChanged) {
+                result = BackupOutcome(R.string.backup_changed)
             } catch (_: UnsafeBackupDestination) {
                 result = BackupOutcome(R.string.backup_choose_safe_destination)
             } catch (_: RestoreNeedsConnection) {
@@ -280,11 +298,7 @@ internal class BackupViewModel(
                 result = BackupOutcome(R.string.backup_newer)
             } catch (_: Exception) {
                 result = BackupOutcome(
-                    when (mutable.value) {
-                        BackupState.Busy(R.string.backup_restoring) -> R.string.backup_restore_failed
-                        BackupState.Busy(R.string.r22_backup_before) -> R.string.r22_backup_not_saved
-                        else -> error
-                    },
+                    if (mutable.value == BackupState.Busy(R.string.backup_restoring)) R.string.backup_restore_failed else error,
                 )
             }
         }

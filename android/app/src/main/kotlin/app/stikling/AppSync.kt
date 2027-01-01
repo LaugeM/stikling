@@ -643,7 +643,7 @@ internal class AppSync(
         }
     }
 
-    suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
+    suspend fun restore(active: ActiveRecords, parts: List<File>, guarded: RecordStore) = operations.withLock {
         fun checkAccess() {
             check(active.canEdit && active == state.value.active)
         }
@@ -667,7 +667,7 @@ internal class AppSync(
         val result = try {
             fetches.withLock {
                 BackupZipReader.restore(
-                    parts, open(), media(), active.space, active.person, Clock.System.now(),
+                    parts, guarded, media(), active.space, active.person, Clock.System.now(),
                     TimeZone.currentSystemDefault(), ::checkAccess,
                 )
             }

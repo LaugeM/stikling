@@ -30,5 +30,6 @@ class MereNavigationControlTest {
         click("Go to propagations")
         app.waitForIdle()
         app.onNodeWithText("Go to propagations").assertDoesNotExist()
+        app.waitUntil(15000){app.onAllNodesWithText("Synthetic fern").fetchSemanticsNodes().isNotEmpty()}
     }
 }
