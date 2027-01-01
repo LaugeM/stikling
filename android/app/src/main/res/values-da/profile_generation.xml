@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_generation_fact">%1$s generation</string>
+    <string name="profile_generation_from">%1$s generation fra %2$s</string>
+</resources>

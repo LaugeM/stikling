@@ -86,13 +86,14 @@ class ShelfPhotoPages internal constructor(private val places: Places, private v
     }
 
     /** The marked subject wins over a room backlink. A direct marking link never grants a write. */
-    fun detail(photoId: String, markSubject: String? = null, fromRoom: Boolean = false, marking: Boolean = false): ShelfDetail? {
+    fun detail(photoId: String, markSubject: String? = null, fromRoom: Boolean = false, marking: Boolean = false,
+               markType: SubjectType? = null): ShelfDetail? {
         val photo = photosById[guid(photoId)] ?: return null
         val place = places.find(photo.placeId)
         val name = places.nameOf(photo.placeId)
         val dots = visible[photo.id].orEmpty()
         val wanted = guid(markSubject)
-        val opened = dots.firstOrNull { it.subject.id == wanted }
+        val opened = dots.firstOrNull { it.subject.id == wanted && (markType == null || it.subject.kind == markType) }
         val listed = dots.distinctBy { it.subject.id }.sortedWith(compareBy(order) { it.subject.name })
         val back = opened?.let { ShelfBack.Subject(it.subject) }
             ?: if (fromRoom && place != null) ShelfBack.Room(place.id, name) else ShelfBack.List
@@ -145,9 +146,7 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
                 f.checkShelfPhoto(read)
                 if (f.bool("isReference") == true && type in listOf(SubjectType.Plant, SubjectType.Propagation)) hidden += row.key.id
                 if (type != SubjectType.Place) return@mapNotNull null
-                val at = f.instant("takenAt", read)
-                ShelfPicture(row.key.id, f.requiredGuid("subjectId") ?: EMPTY_ID, at, at.day(zone),
-                    f.numberInt("width"), f.numberInt("height"), f.text("description"),row.isLiveForLinks())
+                row.shelfPicture(read)
             }
             val plantModels = mutableListOf<Plant>()
             val batchModels = mutableListOf<Propagation>()
@@ -206,10 +205,7 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
             val subjects = subjects(scope(plants,"plants"),SubjectType.Plant) + subjects(scope(cuttings,"propagations"),SubjectType.Propagation)
             val dots = scope(marks,"photoMarks").mapNotNull { row ->
                 if (!row.live(read)) return@mapNotNull null
-                val f = row.data
-                f.checkPosition()
-                ShelfMarkRow(row.key.id, f.requiredGuid("photoId") ?: EMPTY_ID, f.requiredGuid("subjectId") ?: EMPTY_ID,
-                    f.subjectType(), ShelfPoint(f.position("x"), f.position("y")), f.instant("createdAt", read))
+                row.shelfMark(read)
             }
             val ordered = displayNameOrder(language.substringBefore('-').equals("da",true))
             val choices = Room.list(places, plantModels, batchModels, language).map { r ->
@@ -235,13 +231,6 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
             (!s.species.isNullOrEmpty() && s.nameQualifier !in listOf(NameQualifier.Sp, NameQualifier.Unknown)) ||
             !s.cultivar?.trim(' ', '\'', '"').isNullOrEmpty() || !s.nameNote.isNullOrEmpty()
 
-        private fun JsonObject.numberInt(name: String) = webField(name)?.jsonPrimitive?.content?.toInt() ?: 0
-        private fun JsonObject.position(name: String): Double {
-            val value = webField(name)?.jsonPrimitive?.content?.toDouble() ?: return 0.0
-            // Old or hand-imported coordinates must not produce an invalid native layout. Do not edit the row.
-            return if (value.isFinite()) value.coerceIn(0.0,1.0) else .5
-        }
-
         private fun <T : Enum<T>> JsonObject.strict(name: String, entries: List<T>, default: T): T? {
             val value = webField(name) ?: return default
             require(value is JsonPrimitive && value != JsonNull)
@@ -251,4 +240,23 @@ class ShelfPhotoPageLoader(private val store: RecordStore, private val space: Re
             return parsed
         }
     }
+}
+
+internal fun RawRecord.shelfPicture(ctx: WriteContext): ShelfPicture {
+    val at = data.instant("takenAt", ctx)
+    return ShelfPicture(key.id, data.requiredGuid("subjectId") ?: EMPTY_ID, at, at.day(ctx.zone),
+        data.numberInt("width"), data.numberInt("height"), data.text("description"), isLiveForLinks())
+}
+
+internal fun RawRecord.shelfMark(ctx: WriteContext): ShelfMarkRow {
+    data.checkPosition()
+    return ShelfMarkRow(key.id, data.requiredGuid("photoId") ?: EMPTY_ID, data.requiredGuid("subjectId") ?: EMPTY_ID,
+        data.subjectType(), ShelfPoint(data.position("x"), data.position("y")), data.instant("createdAt", ctx))
+}
+
+private fun JsonObject.numberInt(name: String) = webField(name)?.jsonPrimitive?.content?.toInt() ?: 0
+private fun JsonObject.position(name: String): Double {
+    val value = webField(name)?.jsonPrimitive?.content?.toDouble() ?: return 0.0
+    // Old or hand-imported coordinates must not produce an invalid native layout. Do not edit the row.
+    return if (value.isFinite()) value.coerceIn(0.0,1.0) else .5
 }

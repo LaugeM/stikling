@@ -49,6 +49,7 @@ import app.stikling.crosses.PropagateBookLinks
 import app.stikling.crosses.BatchCrossLinks
 import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
+import app.stikling.shelves.markedShelfRoute
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
@@ -384,7 +385,8 @@ internal fun PropagationRoute(
                                             val outgoing = remember(history) { history.entries.flatMap { it.mentions } }
                                             WithNoteLinks(checkNotNull(mentionSource), outgoing, active?.canEdit == true,
                                                 openMention ?: { pages = listOf(it) }) {
-                                                BatchProfile(batch, history, text, photos, ProfileActions(
+                                                val visibleHistory = if (active == null) history.copy(shelfPhotos = emptyList()) else history
+                                                BatchProfile(batch, visibleHistory, text, photos, ProfileActions(
                                                     canLog = active?.canLog == true,
                                                     canEdit = active?.canEdit == true,
                                                     breeding = {
@@ -397,6 +399,9 @@ internal fun PropagationRoute(
                                                     open = { actions.open(it, batch.id, view.space) },
                                                     openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                     dismissNotice = actions::dismissNotice,
+                                                    openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
+                                                        pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
+                                                    } },
                                                     onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
                                                     addPhoto = {
                                                         AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
