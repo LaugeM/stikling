@@ -231,6 +231,7 @@ internal fun OpenPages(
                 else PlantPageRoute(app, plantId, active, view.revision,
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
                         edit = { form("edit", plantId) }.takeIf { active.canEdit }, young = { form("new", plantId) }.takeIf { active.canEdit },
+                        copyPlant = { form("copyplant", plantId) }.takeIf { active.canEdit },
                         propagate = { form("newbatch", plantId) }.takeIf { active.canEdit },
                         labels = { open(labelsPage(plants = plantId)) },
                         breeding = { open("breeding:$it") },
@@ -264,12 +265,14 @@ internal fun OpenPages(
             }
             "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
-            "edit", "new" -> {
+            "edit", "new", "copyplant", "inboxplant" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
-                val isNew = page.startsWith("new:")
-                val subject = if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
+                val isNew = !page.startsWith("edit:")
+                val subject = if (page.startsWith("copyplant:")) PlantFormSubject(formId, true, copyOf = about)
+                    else if (page.startsWith("inboxplant:")) PlantFormSubject(formId, true, inbox = about.split(','))
+                    else if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
@@ -309,12 +312,13 @@ internal fun OpenPages(
                 }
             }
             // The same for a propagation
-            "editbatch", "newbatch", "sow" -> {
+            "editbatch", "newbatch", "sow", "inboxbatch" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("editbatch:")
                 val subject = when {
+                    page.startsWith("inboxbatch:") -> PlantFormSubject(formId, true, inbox = about.split(','))
                     page.startsWith("sow:") -> PlantFormSubject(formId, true, lotId = about)
                     isNew -> PlantFormSubject(formId, true, about.ifEmpty { null })
                     else -> PlantFormSubject(about, false)

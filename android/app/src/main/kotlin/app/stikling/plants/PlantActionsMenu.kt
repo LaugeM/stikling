@@ -177,6 +177,9 @@ private fun Pot(doing: PlantDoing, standing: PlantStanding) {
         Item(R.drawable.ic_parcel, R.string.plant_actions_some_given, null) { doing.open("act:gave", ActionDraft(wasCount = standing.count)) }
         Item(R.drawable.ic_plants, R.string.plant_actions_some_split, null) { doing.open("act:split", ActionDraft(wasCount = standing.count)) }
     }
+    doing.links.copyPlant?.let { copy ->
+        Item(R.drawable.ic_sprout, R.string.more_like_plant, stringResource(R.string.more_like_plant_hint)) { doing.close(); copy() }
+    }
     doing.links.young?.let { YoungRow(doing, it) }
 }
 

@@ -212,27 +212,30 @@ internal fun AddPhotosRoute(
             canMeasure = active?.canEdit == true,
         )
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            AddPhotosScreen(
-                state, destinations, access, app.media,
-                onTake = { launchers.takePhoto(null) },
-                onChoose = { launchers.chooseFromGallery(null) },
-                onPlace = app.photos::place,
-                onDiscard = { app.photos.discard(it) },
-                onMissingSeen = app.photos::missingSeen,
-                onRetry = {
-                    app.photos.load()
-                    attempt++
-                },
-                onClose = {
-                    app.photos.pageClosed()
-                    onClose()
-                },
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-                onChosen = onChosen,
-                ownMeasures = if (access.canMeasure && active?.space == view.space) photoMeasureKinds(app, view) else emptyList(),
-                onPlaceMeasured = { ids, dest, note, day, draft, receipt -> app.photos.placeEntry(ids, dest, note, day, draft, measureReceipt = receipt) },
-                savedOn = { ids, target, draft, receipt -> savedOnSubject(app, ids, target, draft, receipt) },
-            )
+            InboxNewPages(app, view) { newPage ->
+                AddPhotosScreen(
+                    state, destinations, access, app.media,
+                    onTake = { launchers.takePhoto(null) },
+                    onChoose = { launchers.chooseFromGallery(null) },
+                    onPlace = app.photos::place,
+                    onDiscard = { app.photos.discard(it) },
+                    onMissingSeen = app.photos::missingSeen,
+                    onRetry = {
+                        app.photos.load()
+                        attempt++
+                    },
+                    onClose = {
+                        app.photos.pageClosed()
+                        onClose()
+                    },
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                    onChosen = onChosen,
+                    onNew = if (active?.canEdit == true) newPage else null,
+                    ownMeasures = if (access.canMeasure && active?.space == view.space) photoMeasureKinds(app, view) else emptyList(),
+                    onPlaceMeasured = { ids, dest, note, day, draft, receipt -> app.photos.placeEntry(ids, dest, note, day, draft, measureReceipt = receipt) },
+                    savedOn = { ids, target, draft, receipt -> savedOnSubject(app, ids, target, draft, receipt) },
+                )
+            }
         }
     }
 }
@@ -345,6 +348,7 @@ internal fun AddPhotosScreen(
     ownMeasures: List<OwnKindChoice> = emptyList(),
     onPlaceMeasured: ((List<String>, PhotoTarget, String?, LocalDate?, MeasureDraft, String?) -> Job?)? = null,
     savedOn: suspend (List<String>, PhotoTarget, MeasureDraft, String?) -> Boolean = { _, _, _, _ -> false },
+    onNew: ((SubjectType, List<String>) -> Unit)? = null,
 ) {
     BackHandler(onBack = onClose)
     val choices = rememberSaveable(access.space?.id, saver = PhotoChoices.Saver) { PhotoChoices() }
@@ -405,6 +409,13 @@ internal fun AddPhotosScreen(
             }
         }
     }
+    // Never consume a photo held by an existing, unsaved form. An explicit selection containing one
+    // remains intact; neither it nor part of the selection is silently moved to a different draft.
+    val newButtons: (@Composable () -> Unit)? = onNew?.let { start -> {
+        InboxNewButtons(ticked.isNotEmpty() && ticked.all { it.draft == null } && !busy && !state.readFailed) { type ->
+            start(type, ticked.map { it.id })
+        }
+    } }
     val addButton: @Composable (Modifier) -> Unit = {
         AddButton(ticked.size, busy, enabled = !busy && !state.readFailed && ticked.isNotEmpty() && selected != null &&
             (!choices.measures.hasInput || access.canMeasure && onPlaceMeasured != null), add, it)
@@ -468,7 +479,7 @@ internal fun AddPhotosScreen(
                         Modifier.width(400.dp).fillMaxHeight(), places,
                         contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap),
                     ) {
-                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton, onSearchFocus = null)
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton, newButtons, onSearchFocus = null)
                     }
                 }
             }
@@ -488,7 +499,7 @@ internal fun AddPhotosScreen(
                         photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
                         if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
                         if (access.canMeasure || choices.measures.hasInput) item { MeasureFields(boxes, access.space.takeIf { access.canMeasure }, !busy && access.canMeasure) }
-                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null,
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null, newButtons = newButtons,
                             onSearchFocus = { searchFocused = it })
                     }
                     // The results need the room while someone searches
@@ -863,7 +874,7 @@ internal fun DayDialog(today: LocalDate, onCancel: () -> Unit, onPick: (Long) ->
 private fun LazyListScope.where(
     destinations: Destinations, access: PhotoAccess, shown: List<PhotoDestination>, selected: PhotoDestination?,
     choices: PhotoChoices, media: MediaStore, names: SubjectNames, onRetry: () -> Unit, addButton: (@Composable (Modifier) -> Unit)?,
-    onSearchFocus: ((Boolean) -> Unit)?,
+    newButtons: (@Composable () -> Unit)?, onSearchFocus: ((Boolean) -> Unit)?,
 ) {
     val space = access.space
     if (space == null || !access.canAdd) {
@@ -886,6 +897,7 @@ private fun LazyListScope.where(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), colors = fieldColors(),
                 )
             }
+            if (newButtons != null) item { newButtons() }
             if (addButton != null) item { addButton(Modifier.padding(vertical = Gap)) }
             if (shown.isEmpty()) item {
                 DashedCard {

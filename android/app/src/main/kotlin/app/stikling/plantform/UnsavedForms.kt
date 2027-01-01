@@ -28,7 +28,7 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 
 /** The parts of the app that keep a stack of open pages. What closes one of them drops every form in it. */
-internal enum class FormPlace { Today, Plants, Propagate, More, Search, Problems }
+internal enum class FormPlace { Today, Plants, Propagate, More, Search, Problems, PhotoInbox }
 
 /** Belongs to one draft in a ViewModel. Holds no screen callbacks and does not survive process death. */
 internal class FormSubmission {
@@ -158,6 +158,9 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     fun hasCoveredPropagation(space: String) = forms.values.any {
         it.needsAnswer && it.place == FormPlace.Propagate && it.space == space && it.id.startsWith("propagation-sheet|") && it.id !in drawn
     }
+
+    /** The forms above the photo inbox close with it, independently of the covered tabs. */
+    fun photoForms(space: String) = forms.values.filter { it.place == FormPlace.PhotoInbox && it.space == space && it.needsAnswer }
 
     fun knows(id: String) = forms[id]?.needsAnswer == true
 
