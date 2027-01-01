@@ -24,8 +24,9 @@ env:
   BRANCH: pr-${{ github.event.pull_request.number }}
 
 jobs:
-  # Runs the pull request's code, so it gets no secrets
-  build:
+  # Runs the pull request's code, so it gets no secrets. It isn't called build, since main can't be merged to without
+  # the check build from deploy.yml, and a check with the same name could pass for it.
+  preview-build:
     if: >-
       github.event.action != 'closed' && github.actor != 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -78,7 +79,7 @@ jobs:
           retention-days: 1
 
   deploy:
-    needs: build
+    needs: preview-build
     runs-on: ubuntu-latest
     permissions:
       actions: read
