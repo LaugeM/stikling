@@ -1,6 +1,8 @@
 package app.stikling.core.plants
 
 import app.stikling.core.care.*
+import app.stikling.core.shelves.HistoryShelfPhoto
+import app.stikling.core.shelves.shelfHistory
 import app.stikling.core.measurements.EntryMeasure
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.measurements.OwnKindChoice
@@ -19,6 +21,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
+
+/** What water this plant gets, in the order of the web's WaterType enum. */
+enum class PlantWater { Tap, Demineralised, Rain }
 
 /** What the plant page shows, read fresh from the records on the phone. */
 class PlantPage internal constructor(
@@ -43,6 +48,8 @@ class PlantPage internal constructor(
     private val isCrossParent: Boolean = false,
     /** Observed gaps from this plant only, not a change to its watering reminder. */
     val wateringSeasons: WateringSeasons? = null,
+    val waterType: PlantWater? = null,
+    val generation: ProfileGeneration? = null,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -100,7 +107,8 @@ data class CareDose(val name: String, val amount: String?, val unit: String, val
 }
 
 /** One date in the diary. [lines] are what the app wrote itself. */
-data class DiaryDay(val day: LocalDate, val entries: List<DiaryEntry>, val lines: List<DiaryLine>)
+data class DiaryDay(val day: LocalDate, val entries: List<DiaryEntry>, val lines: List<DiaryLine>,
+                    val shelfPhotos: List<HistoryShelfPhoto> = emptyList())
 
 sealed interface DiaryEntry {
     val id: String
@@ -228,12 +236,15 @@ private suspend fun PlantReader.read(
     val ownNames = careNames(reader)
     val careRows = all.mentioning(space, RecordKinds.careLogs.name, id)
     val changes = all.forSubject(space, RecordKinds.timeline.name, id)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, changes)
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, changes, places)
     return PlantPage(
         row = row,
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
         wateringSeasons = previousWatering(row, places, person, today, careRows, changes),
+        // Plant.WaterType has a tolerant, case-sensitive converter; a JSON number is not a string.
+        waterType = (fields.webField("waterType") as? JsonPrimitive)?.takeIf { it.isString }
+            ?.let { DotNetEnum.parse(it.content, PlantWater.entries) },
         diary = diary,
         unreadable = unreadable,
         problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
@@ -243,6 +254,7 @@ private suspend fun PlantReader.read(
         propagations = batches.filter { it.parentId == id },
         youngPlants = rows.filter { it.plant.id in children },
         parent = plant("parentPlantId"),
+        generation = plantProfileGeneration(id, link("parentPlantId"), stored, language),
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
         pottedWith = plant("pottedWithPlantId"),
         isCrossParent = all.mentioning(space, RecordKinds.crosses.name, id).any { cross ->
@@ -314,7 +326,7 @@ suspend fun PlantReader.correction(
 
 private suspend fun PlantReader.diary(
     all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
-    liveCases: Set<String>, careRows: List<RawRecord>, changes: List<RawRecord>,
+    liveCases: Set<String>, careRows: List<RawRecord>, changes: List<RawRecord>, places: Places,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -349,9 +361,10 @@ private suspend fun PlantReader.diary(
         if (entry is DiaryLine && entry.repeats(careWritten, timestamp(data.text("createdAt"), zone))) continue
         add(at.toLocalDateTime(zone).date, entry)
     }
+    for (shot in shelfHistory(all, space, zone, SubjectType.Plant, id, places)) add(shot.day, shot)
     return days.entries.sortedByDescending { it.key }.map { (day, all) ->
         DiaryDay(day, all.filterIsInstance<DiaryEntry>().sortedByDescending { it.at },
-            all.filterIsInstance<DiaryLine>().sortedByDescending { it.at })
+            all.filterIsInstance<DiaryLine>().sortedByDescending { it.at }, all.filterIsInstance<HistoryShelfPhoto>())
     } to unreadable
 }
 

@@ -393,10 +393,16 @@ internal fun OpenPages(
                 backLabel = label.takeIf { it == R.string.plants_back })
             "shelfphoto", "shelfphoto-mark" -> {
                 val marking = page.startsWith("shelfphoto-mark:")
-                ShelfPhotoScreen(view, id, onBack = { back() }, openSubject = { subject ->
+                val focus = id.substringAfter('?', "")
+                val type = when (focus.substringBefore('=')) {
+                    "Plant" -> SubjectType.Plant
+                    "Propagation" -> SubjectType.Propagation
+                    else -> null
+                }
+                ShelfPhotoScreen(view, id.substringBefore('?'), onBack = { back() }, openSubject = { subject ->
                     if (subject.kind == SubjectType.Plant) open("plant:${subject.id}")
                     else open("propagation:${subject.id}")
-                }, marking = marking)
+                }, marking = marking, markSubject = focus.substringAfter('=', "").takeIf { type != null }, markType = type)
             }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)

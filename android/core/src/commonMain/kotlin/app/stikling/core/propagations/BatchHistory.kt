@@ -1,7 +1,12 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.shelves.HistoryShelfPhoto
+import app.stikling.core.shelves.shelfHistory
+
 import app.stikling.core.model.historyLines
 import app.stikling.core.model.timelineFields
+import app.stikling.core.plants.ProfileGeneration
+import app.stikling.core.plants.batchProfileGeneration
 import app.stikling.core.plants.correctableEntry
 import app.stikling.core.plants.measuredEntry
 import app.stikling.core.plants.storedMentions
@@ -54,7 +59,13 @@ data class BatchCare(
     val feed: String?,
 )
 
-data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>, val failedComparison: FailedBatchComparison? = null)
+data class BatchHistory(
+    val entries: List<BatchEntry>,
+    val care: List<BatchCare>,
+    val failedComparison: FailedBatchComparison? = null,
+    val shelfPhotos: List<HistoryShelfPhoto> = emptyList(),
+    val generation: ProfileGeneration? = null,
+)
 
 /**
  * Only load the history when a profile opens. Photos have their own dated strip. [person] and [role] decide which
@@ -83,7 +94,12 @@ suspend fun PropagationLoader.history(
         BatchCare(data.day("occurredOn") ?: return@mapNotNull null, timestamp(data.text("createdAt"), zone),
             data.value("kind", PropagationCareKind.Watered), data.int("moisture"), data.text("feedName"))
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })
-    return BatchHistory(entries, care, batch.failedGroup?.comparison(careRows))
+    return BatchHistory(
+        entries, care,
+        failedComparison = batch.failedGroup?.comparison(careRows),
+        shelfPhotos = shelfHistory(store, space, zone, app.stikling.core.care.SubjectType.Propagation, batch.id),
+        generation = batchProfileGeneration(batch, if (danish) "da" else "en"),
+    )
 }
 
 /** One entry of a propagation as it is stored now, or null when it is gone. */
