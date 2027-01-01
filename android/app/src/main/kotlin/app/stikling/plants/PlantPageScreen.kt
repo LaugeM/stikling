@@ -939,6 +939,7 @@ private fun LazyListScope.profile(
             if (row.plant.inCollection) FloweringBadge(growing, Modifier.padding(top = 8.dp))
             identify?.invoke()
             links.names?.let { NameNoteLines(row.plant, it) }
+            CollectorProfileFacts(page.collectorOrigin, links.mentionPage)
             if (page.hasFamily) links.family?.let {
                 app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
             }
@@ -969,6 +970,7 @@ private fun LazyListScope.profile(
         Card(Modifier.padding(top = 16.dp)) {
             Status(page, today, text, doing)
             About(page, today, text, names, links, wide, doing)
+            PlantSpeciesOrigin(row.plant, links.names?.open)
         }
     }
     item(key = "report") {
@@ -1173,6 +1175,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                 }
                 links.names?.let { DictionaryLink(row.plant, it.open) }
                 Family(page, names, links)
+                CollectorRelatives(page.collectorOrigin, names, links.plant)
                 links.breeding?.let { open -> app.stikling.crosses.PlantCrossLinks(row.plant.id, open) }
             }
         }

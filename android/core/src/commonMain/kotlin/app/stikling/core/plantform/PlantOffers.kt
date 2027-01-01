@@ -27,7 +27,7 @@ class PlantOffers internal constructor(
             val draft = records.edit(plantId) ?: return null
             val days = SettingsReader(store.latestSettings(person, zone)?.data).days("roundDays")
             val carried = if (formText(draft.choice("nameNote")) != null) null else LineageNotes(records.raw(RecordKinds.plants), records.raw(RecordKinds.propagations),
-                store.list(space, RecordKinds.seedLots.name), store.list(space, RecordKinds.crosses.name)).carried(plantId)
+                store.list(space, RecordKinds.seedLots.name), store.list(space, RecordKinds.crosses.name), language).carried(plantId)
             return PlantOffers(records, records.choices(language), draft, RoundSchedule.next(days, today), carried)
         }
     }

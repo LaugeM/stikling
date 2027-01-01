@@ -133,7 +133,8 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
     }
 }
 
-internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews, val units: PlantFormUnits)
+internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews, val units: PlantFormUnits,
+    val collectorCode: String? = null, val collectorIds: Set<String> = emptySet())
 
 internal suspend fun loadList(app: StiklingApplication, view: CollectionView, language: String, logs: Boolean): ListSnapshot {
     val store = app.records.open()
