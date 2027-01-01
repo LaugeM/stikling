@@ -235,7 +235,7 @@ internal fun OpenPages(
                         labels = { open(labelsPage(plants = plantId)) },
                         breeding = { open("breeding:$it") },
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
-                        roomMap = { room -> open(MapPageRoute.forSubject(room, plantId)) },
+                        roomMap = { room -> open(MapPageRoute.forSubject(room, plantId, cutting = false)) },
                         names = NameLinks(view, open), flowering = { open("flowering:") }, mentionPage = open),
                     openPhoto = photoId)
             }

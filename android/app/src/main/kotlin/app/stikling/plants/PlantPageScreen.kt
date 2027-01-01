@@ -74,6 +74,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
 import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.closedProblemRows
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
@@ -445,6 +446,7 @@ private fun Ready(
         }
     }
 
+    val pastProblems = closedProblemRows(page, space?.id)
     val mentionedIn = mentionedInRows()
     val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -453,6 +455,7 @@ private fun Ready(
                 profile(page, today, harvest, text, names, photos, links, bar, large, wide = true, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -475,6 +478,7 @@ private fun Ready(
                 profile(page, today, harvest, text, names, photos, links, bar, large, wide = false, doing, addPhoto, identify, state.nameChecks, openCheck, growing) { viewer = it }
                 item(key = "flowering") { FloweringCard(growing, links.flowering, Modifier.padding(top = 16.dp)) }
                 item(key = "leaves") { LeafCard(growing, Modifier.padding(top = 16.dp)) }
+                pastProblems()
                 item(key = "promises") {
                     PromisesCard(promises, Modifier.padding(top = 16.dp))
                 }
@@ -1168,6 +1172,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                             PlantWater.Rain -> R.string.plant_water_gets_rain
                         }))
                     }
+                    page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->
                         val ago = text.ago(minOf(today, last.on), today)
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
@@ -1179,6 +1184,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     }
                     doing.standing?.let { movedLine(it, text) }?.let { Fact(R.string.plant_actions_moved, it) }
                     if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                    PlantOwnFieldFacts(page.ownFields)
                 }
                 if (page.hasFamily) links.family?.let {
                     app.stikling.story.StoryLink(stringResource(R.string.story_see_family_tree), it)

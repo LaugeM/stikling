@@ -68,7 +68,8 @@ class PhotoEntryMeasurementsScreenTest {
             val request = shadowOf(it).nextStartedActivityForResult
             it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
         }
-        waitFor { app.photos.state.value.waiting?.any { it.draft != null } == true }
+        // The sheet locks Cancel and hides its question while the photo is still being received.
+        waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.any { it.draft != null } == true } }
         ui.onNodeWithText("Measure").performScrollTo().performClick()
     }
 
@@ -161,7 +162,8 @@ class PhotoEntryMeasurementsScreenTest {
         ui.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText("Leave").performClick()
+        ui.onNodeWithText("Leave").assertIsDisplayed()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         waitFor { app.photos.state.value.waiting?.isEmpty() == true }
         assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
     }

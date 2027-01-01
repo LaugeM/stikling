@@ -51,8 +51,8 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
             val floorName=stringResource(if(scene.spots.isEmpty())R.string.map_in_the_room else R.string.map_elsewhere)
             val tiles=remember(scene,items,spot,floorName){roomTiles(scene,p.id,items,floorName,
                 MapFocus(spot=spot?.id),MapPaint.Plants,null,emptyMap(),emptyMap())}
-            MapDrawing(scene.w,scene.d,scene.h,tiles,DrawingView.Angled,MapFocus.wallTurn(spot?.side)?:0,selected,stringResource(R.string.map_choose_label)){
-                if(enabled&&badFields.isEmpty())selected=(items.firstOrNull { item->item.id==it }?.at?:it).takeUnless { id->id==p.id }
+            MapDrawing(scene.w,scene.d,scene.h,tiles,DrawingView.Angled,MapFocus.wallTurn(spot?.side)?:0,selected?.let { MapHit(it) },stringResource(R.string.map_choose_label)){
+                if(enabled&&badFields.isEmpty())selected=it.place.takeUnless { id->id==p.id }
             }
             Panel {
                 Label(stringResource(R.string.map_choose_label))
