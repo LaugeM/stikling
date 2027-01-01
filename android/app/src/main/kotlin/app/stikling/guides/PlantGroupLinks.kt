@@ -42,16 +42,16 @@ internal fun PlantSpeciesSection(
     key(books, plant.id, plant.genus, plant.species, plant.nameQualifier) {
         val match = rememberRead {
             books.regions().plantGuideMatch(plant.genus, plant.species, plant.nameQualifier?.name, books::dictionary)
-        }.value ?: return@key
-        val facts = match.origin?.takeIf { originFacts != null && (!it.family.isNullOrBlank() || it.areas.isNotEmpty()) }
-        if (match.guide == null && facts == null) return@key
-
-        FoldRow(stringResource(R.string.group_guide_species), "", expanded, { expanded = !expanded }) {
-            if (facts != null) originFacts?.invoke(facts)
-            match.guide?.let { guide ->
-                Muted(stringResource(R.string.group_guide_read_more))
-                val resources = LocalResources.current
-                GroupLink(guide, remember(resources) { SubjectNames(resources) }.plant(plant).text)
+        }.value
+        val facts = match?.origin?.takeIf { originFacts != null && (!it.family.isNullOrBlank() || it.areas.isNotEmpty()) }
+        if (match != null && (match.guide != null || facts != null)) {
+            FoldRow(stringResource(R.string.group_guide_species), "", expanded, { expanded = !expanded }) {
+                if (facts != null) originFacts?.invoke(facts)
+                match.guide?.let { guide ->
+                    Muted(stringResource(R.string.group_guide_read_more))
+                    val resources = LocalResources.current
+                    GroupLink(guide, remember(resources) { SubjectNames(resources) }.plant(plant).text)
+                }
             }
         }
     }
