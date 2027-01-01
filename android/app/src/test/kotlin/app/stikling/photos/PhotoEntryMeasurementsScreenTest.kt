@@ -1,0 +1,152 @@
+package app.stikling.photos
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Looper
+import androidx.compose.ui.test.*
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.MainActivity
+import app.stikling.Restart
+import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.MainSpaces
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PhotoEntryMeasurementsScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val restart = Restart(ui)
+    private val space = MainSpaces.collection
+    @After fun close() = runBlocking { app.records.close() }
+    private fun all(kind: String) = runBlocking { app.records.open().list(space, kind) }
+    private fun waitFor(condition: () -> Boolean) = ui.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        condition()
+    }
+
+    private fun pick(type: SubjectType) {
+        val subject = PhotoTarget(space, type, id(41))
+        val kind = if (type == SubjectType.Plant) "plants" else "propagations"
+        runBlocking { app.records.open().put(kind, """{"id":"${subject.id}","nickname":"Pip"}""") }
+        waitFor { app.sync.state.value.active?.space == space }
+        restart.show { AddPhoto(subject) }
+        ui.onNodeWithText("Add a photo").performClick()
+        ui.onNodeWithText("Choose from gallery").performClick()
+        val uri = Uri.parse("content://gallery.test/photo-entry")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        waitFor { app.photos.state.value.waiting?.any { it.draft != null } == true }
+        ui.onNodeWithText("Measure").performScrollTo().performClick()
+    }
+
+    @Test fun galleryAndDecimalSurviveAProcessRestartThenSaveToTheSamePropagationEntry() {
+        pick(SubjectType.Propagation)
+        ui.onNode(hasSetTextAction() and hasText("Height (cm)")).performScrollTo().performTextInput("7,5")
+        val photoId = app.photos.state.value.waiting!!.single().id
+        restart.now()
+        ui.onNode(hasSetTextAction() and hasText("Height (cm)")).assertTextContains("7,5")
+        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        waitFor { app.photos.state.value.button?.added == 1 }
+        val photo = all("photos").single()
+        val entry = all("timeline").single()
+        val measure = all("measurements").single()
+        assertEquals(photoId, photo.key.id)
+        assertEquals("Propagation", photo.data.getValue("subjectType").jsonPrimitive.content)
+        assertEquals(entry.key.id, measure.data.getValue("entryId").jsonPrimitive.content)
+        assertEquals(7.5, measure.data.getValue("value").jsonPrimitive.content.toDouble(), 0.0)
+    }
+
+    @Test fun invalidLeafCountKeepsBothInputsUntilLeavingIsExplicitlyConfirmed() {
+        pick(SubjectType.Plant)
+        ui.onNode(hasSetTextAction() and hasText("Leaves")).performScrollTo().performTextInput("1,5")
+        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        ui.onNodeWithText("A count has to be a whole number.").assertExists()
+        ui.onNode(hasSetTextAction() and hasText("Leaves")).assertTextContains("1,5")
+        assertEquals(1, app.photos.state.value.waiting!!.size)
+        assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("Leave").performClick()
+        waitFor { app.photos.state.value.waiting?.isEmpty() == true }
+        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
+    }
+
+    @Test fun cancellingAfterRestartWithUnreadOrFailedInboxStillAsksBeforeDroppingOnlyItsPhotos() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        runBlocking {
+            app.records.open().put("plants", """{"id":"${subject.id}","nickname":"Pip"}""")
+            app.photos.add(listOf(Uri.parse("content://gallery.test/unrelated").also {
+                shadowOf(app.contentResolver).registerInputStreamSupplier(it) { ByteArrayInputStream(TestPhotos.jpeg()) }
+            }), null)!!.join()
+        }
+        val loose = app.photos.state.value.waiting!!.single().id
+        waitFor { app.sync.state.value.active?.space == space }
+        // Keep the screen's initial inbox read pending while the real queue finishes receiving a photo.
+        val shown = mutableStateOf(PhotosState())
+        val launchers = ui.activity.photoLaunchers
+        restart.show { SubjectPhotoEntry(subject, app, launchers, shown.value, true, true, Modifier) }
+        ui.onNodeWithText("Add a photo").performClick()
+        ui.onNodeWithText("Choose from gallery").performClick()
+        val uri = Uri.parse("content://gallery.test/private")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        waitFor { app.photos.state.value.waiting?.any { it.draft != null } == true }
+        val kept = app.photos.state.value.waiting!!.single { it.draft != null }.id
+        restart.now()
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("Leave").assertExists()
+        assertTrue(app.photos.state.value.waiting!!.any { it.id == kept })
+        ui.onNodeWithText("Keep editing").performClick()
+
+        ui.runOnIdle { shown.value = PhotosState(readFailed = true) }
+        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("Leave").assertExists()
+        assertTrue(app.photos.state.value.waiting!!.any { it.id == kept })
+        ui.onNodeWithText("Leave").performClick()
+        waitFor { app.photos.state.value.waiting?.map { it.id } == listOf(loose) }
+        assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
+    }
+
+    @Test fun cancellingTheInitialPickerWithAKnownEmptyInboxNeedsNoDiscardDialog() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        runBlocking { app.records.open().put("plants", """{"id":"${subject.id}","nickname":"Pip"}""") }
+        waitFor { app.sync.state.value.active?.space == space }
+        restart.show { AddPhoto(subject) }
+        ui.onNodeWithText("Add a photo").performClick()
+        ui.onNodeWithText("Choose from gallery").performClick()
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_CANCELED, null)
+        }
+        waitFor { ui.onAllNodesWithText("Add to history").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        ui.onNodeWithText("Add a photo").assertIsEnabled()
+        assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
+    }
+
+}

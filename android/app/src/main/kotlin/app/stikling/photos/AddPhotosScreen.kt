@@ -114,6 +114,13 @@ import app.stikling.collectionName
 import app.stikling.failureMessage
 import app.stikling.rememberPhotoCache
 import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.OwnKindChoice
+import app.stikling.measures.MeasureFields
+import app.stikling.measures.DraftMeasurements
+import java.util.UUID
+import app.stikling.measures.rememberMeasureBoxes
+import kotlinx.serialization.json.Json
 import app.stikling.core.media.MediaStore
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
@@ -128,6 +135,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -171,7 +179,7 @@ internal sealed interface Destinations {
 
 /** Who the page is for. Waiting photos belong to the phone, so they show even when nobody can add them. */
 internal data class PhotoAccess(
-    val space: RecordSpace?, val canAdd: Boolean, val collection: String?, val unavailable: String? = null,
+    val space: RecordSpace?, val canAdd: Boolean, val collection: String?, val unavailable: String? = null, val canMeasure: Boolean = false,
 )
 
 @Composable
@@ -201,6 +209,7 @@ internal fun AddPhotosRoute(
             active?.space, active?.canLog == true,
             sync.memberships.firstOrNull { it.id == active?.collectionId }?.let { collectionName(it) },
             unavailable = if (active == null && sync.failed) stringResource(sync.failureMessage) else null,
+            canMeasure = active?.canEdit == true,
         )
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             AddPhotosScreen(
@@ -220,6 +229,9 @@ internal fun AddPhotosRoute(
                 },
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
                 onChosen = onChosen,
+                ownMeasures = if (access.canMeasure && active?.space == view.space) photoMeasureKinds(app, view) else emptyList(),
+                onPlaceMeasured = { ids, dest, note, day, draft, receipt -> app.photos.placeEntry(ids, dest, note, day, draft, measureReceipt = receipt) },
+                savedOn = { ids, target, draft, receipt -> savedOnSubject(app, ids, target, draft, receipt) },
             )
         }
     }
@@ -230,12 +242,34 @@ internal fun AddPhotosRoute(
 internal class PhotoChoices(
     unticked: Set<String> = emptySet(), selected: String? = null, note: String = "", day: Long? = null,
     search: String = "", confirming: Boolean = false, seen: String? = null,
-    ofForms: Set<String> = emptySet(),
+    ofForms: Set<String> = emptySet(), measures: MeasureDraft = MeasureDraft(),
+    submittedIds: List<String> = emptyList(), submittedTo: String? = null,
+    submittedReceipt: String? = null, submittedMeasures: MeasureDraft? = null,
+    submittedNote: String? = null, submittedDay: Long? = null,
 ) {
     var unticked by mutableStateOf(unticked)
     /** Photos chosen for a plant that isn't saved yet, which are only used here when they are ticked one by one. */
     var ofForms by mutableStateOf(ofForms)
     var selected by mutableStateOf(selected)
+    var measures by mutableStateOf(measures)
+    var submittedIds by mutableStateOf(submittedIds)
+    var submittedTo by mutableStateOf(submittedTo)
+    var submittedReceipt by mutableStateOf(submittedReceipt)
+    var submittedMeasures by mutableStateOf(submittedMeasures)
+
+    private var submittedNote by mutableStateOf(submittedNote)
+    private var submittedDay by mutableStateOf(submittedDay)
+
+    fun submitPhotos(ids: List<String>, target: PhotoTarget, receipt: String?) {
+        submittedNote = note
+        submittedDay = day
+        submittedIds = ids
+        submittedTo = saveTarget(target)
+        submittedMeasures = measures.copy(open = null)
+        submittedReceipt = receipt
+    }
+
+    val sameEntry get() = submittedNote == note && submittedDay == day && submittedMeasures == measures.copy(open = null)
     var note by mutableStateOf(note)
     var day by mutableStateOf(day)
     var search by mutableStateOf(search)
@@ -243,7 +277,7 @@ internal class PhotoChoices(
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
 
-    val any get() = note.isNotBlank() || day != null || selected != null || unticked.isNotEmpty() || ofForms.isNotEmpty()
+    val any get() = measures.hasInput || note.isNotBlank() || day != null || selected != null || unticked.isNotEmpty() || ofForms.isNotEmpty()
 
     fun isTicked(photo: WaitingPhoto) = if (photo.draft == null) photo.id !in unticked else photo.id in ofForms
 
@@ -257,13 +291,33 @@ internal class PhotoChoices(
         ofForms = emptySet()
     }
 
+    fun saved() {
+        tickAsAtFirst()
+        measures = MeasureDraft()
+        note = ""
+        day = null
+        confirming = false
+        submittedIds = emptyList()
+        submittedTo = null
+        submittedReceipt = null
+        submittedMeasures = null
+        submittedNote = null
+        submittedDay = null
+    }
+
     companion object {
         val Saver = listSaver<PhotoChoices, Any?>(
-            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen, ArrayList(it.ofForms)) },
+            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen, ArrayList(it.ofForms),
+                Json.encodeToString(it.measures), ArrayList(it.submittedIds), it.submittedTo, it.submittedReceipt,
+                it.submittedMeasures?.let { draft -> Json.encodeToString(draft) }, it.submittedNote, it.submittedDay) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 PhotoChoices((it[0] as List<String>).toSet(), it[1] as String?, it[2] as String, it[3] as Long?,
-                    it[4] as String, it[5] as Boolean, it[6] as String?, (it[7] as List<String>).toSet())
+                    it[4] as String, it[5] as Boolean, it[6] as String?, (it[7] as List<String>).toSet(),
+                    (it.getOrNull(8) as? String)?.let { saved -> Json.decodeFromString<MeasureDraft>(saved) } ?: MeasureDraft(),
+                    (it.getOrNull(9) as? List<String>).orEmpty(), it.getOrNull(10) as? String, it.getOrNull(11) as? String,
+                    (it.getOrNull(12) as? String)?.let { draft -> Json.decodeFromString<MeasureDraft>(draft) },
+                    it.getOrNull(13) as? String, it.getOrNull(14) as? Long)
             },
         )
     }
@@ -288,12 +342,16 @@ internal fun AddPhotosScreen(
     zone: TimeZone = TimeZone.currentSystemDefault(),
     /** Whether something is typed or picked for photos that aren't added yet. */
     onChosen: (Boolean) -> Unit = {},
+    ownMeasures: List<OwnKindChoice> = emptyList(),
+    onPlaceMeasured: ((List<String>, PhotoTarget, String?, LocalDate?, MeasureDraft, String?) -> Job?)? = null,
+    savedOn: suspend (List<String>, PhotoTarget, MeasureDraft, String?) -> Boolean = { _, _, _, _ -> false },
 ) {
     BackHandler(onBack = onClose)
-    val choices = rememberSaveable(saver = PhotoChoices.Saver) { PhotoChoices() }
+    val choices = rememberSaveable(access.space?.id, saver = PhotoChoices.Saver) { PhotoChoices() }
+    val boxes = rememberMeasureBoxes(ownMeasures.forDraft(choices.measures), emptyList(), choices.measures) { choices.measures = it }
     val waiting = state.waiting.orEmpty()
     // The photos are not read yet when the app has just come back, and the choices are still for them
-    val chosen = state.waiting?.isEmpty() != true && choices.any
+    val chosen = choices.measures.hasInput || state.waiting?.isEmpty() != true && choices.any
     SideEffect { onChosen(chosen) }
     val busy = null in state.busy
     val ticked = waiting.filter(choices::isTicked)
@@ -307,14 +365,22 @@ internal fun AddPhotosScreen(
     LaunchedEffect(result?.id, list) {
         if (result == null || result.id == choices.seen) return@LaunchedEffect
         // What happened is said at the top, and the button is at the bottom
-        list.scrollToItem(0)
+        if (waiting.isNotEmpty()) list.scrollToItem(0)
         choices.seen = result.id
-        if (result.added > 0) {
-            choices.tickAsAtFirst()
-            choices.note = ""
-            choices.day = null
-            choices.confirming = false
+        if (result.added > 0 && (result.measureReceipt == null && !choices.measures.hasInput ||
+            choices.sameEntry && choices.submittedReceipt != null && result.measureReceipt == choices.submittedReceipt)) {
+            choices.saved()
         }
+    }
+
+    LaunchedEffect(choices.submittedTo, choices.submittedIds, choices.submittedReceipt, state.waiting, state.readFailed, busy) {
+        val dest = choices.submittedTo?.let(::readTarget) ?: return@LaunchedEffect
+        val ids = choices.submittedIds
+        val draft = choices.submittedMeasures ?: return@LaunchedEffect
+        val receipt = choices.submittedReceipt
+        if (!busy && dest.space == access.space && ids.isNotEmpty() && state.waiting != null && !state.readFailed &&
+            waiting.none { it.id in ids } && savedOn(ids, dest, draft, receipt) && choices.submittedIds == ids &&
+            choices.submittedReceipt == receipt && choices.sameEntry) choices.saved()
     }
 
     val names = LocalResources.current.let { remember(it) { SubjectNames(it) } }
@@ -327,12 +393,21 @@ internal fun AddPhotosScreen(
 
     val add = {
         if (selected != null && access.space != null) {
-            onPlace(ticked.map { it.id }, PhotoTarget(access.space, selected.type, selected.id), choices.note.ifBlank { null },
-                choices.day?.let(LocalDate::fromEpochDays))
+            val ids = ticked.map { it.id }
+            val dest = PhotoTarget(access.space, selected.type, selected.id)
+            val note = choices.note.ifBlank { null }
+            val day = choices.day?.let(LocalDate::fromEpochDays)
+            if (!choices.measures.hasInput) onPlace(ids, dest, note, day)
+            else if (access.canMeasure && onPlaceMeasured != null && boxes.check()) {
+                val receipt = UUID.randomUUID().toString()
+                if (onPlaceMeasured(ids, dest, note, day, choices.measures, receipt) != null)
+                    choices.submitPhotos(ids, dest, receipt)
+            }
         }
     }
     val addButton: @Composable (Modifier) -> Unit = {
-        AddButton(ticked.size, busy, enabled = !busy && ticked.isNotEmpty() && selected != null, add, it)
+        AddButton(ticked.size, busy, enabled = !busy && !state.readFailed && ticked.isNotEmpty() && selected != null &&
+            (!choices.measures.hasInput || access.canMeasure && onPlaceMeasured != null), add, it)
     }
     val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && state.coming.isEmpty() && !state.readFailed) null else {
         {
@@ -362,6 +437,11 @@ internal fun AddPhotosScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Header(onClose)
+                if (choices.measures.hasInput) {
+                    DraftMeasurements(choices.measures)
+                    if (state.waiting != null && !state.readFailed && !busy)
+                        Text(stringResource(R.string.photos_not_saved), color = MaterialTheme.colorScheme.error)
+                }
                 when {
                     state.waiting == null && !state.readFailed ->
                         Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -381,6 +461,7 @@ internal fun AddPhotosScreen(
                         LazyColumn(state = list, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap)) {
                             photos(waiting, ticked, choices, beside, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
                             if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                            if (access.canMeasure || choices.measures.hasInput) item { MeasureFields(boxes, access.space.takeIf { access.canMeasure }, !busy && access.canMeasure) }
                         }
                     }
                     LazyColumn(
@@ -406,6 +487,7 @@ internal fun AddPhotosScreen(
                         item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
                         photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
                         if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                        if (access.canMeasure || choices.measures.hasInput) item { MeasureFields(boxes, access.space.takeIf { access.canMeasure }, !busy && access.canMeasure) }
                         where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null,
                             onSearchFocus = { searchFocused = it })
                     }
@@ -471,7 +553,7 @@ private fun Working() = Row(
 }
 
 @Composable
-private fun ErrorLine(text: String, onRetry: () -> Unit) = Column {
+internal fun ErrorLine(text: String, onRetry: () -> Unit) = Column {
     Text(
         text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
@@ -709,7 +791,7 @@ internal fun takenText(day: LocalDate, now: Instant, zone: TimeZone): String {
 
 /** The note and the day, as the web's composer has them: each photo keeps its own day until another is picked. */
 @Composable
-private fun NoteAndDay(ticked: List<WaitingPhoto>, choices: PhotoChoices, busy: Boolean, now: Instant, zone: TimeZone) {
+internal fun NoteAndDay(ticked: List<WaitingPhoto>, choices: PhotoChoices, busy: Boolean, now: Instant, zone: TimeZone) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val picked = choices.day?.let(LocalDate::fromEpochDays)
     Column(Modifier.padding(top = 16.dp)) {

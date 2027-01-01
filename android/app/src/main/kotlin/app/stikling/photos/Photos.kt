@@ -7,6 +7,8 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.lights.RoomScreenEdits
 import app.stikling.core.media.MediaStore
 import app.stikling.core.photos.PhotoDateSource
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.photos.withPhotoMeasurements
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
@@ -94,6 +96,9 @@ internal data class PhotoResult(
     /** The phone is too full to open the camera. */
     val noRoom: Boolean = false,
     val id: String = UUID.randomUUID().toString(),
+    /** Which open editor requested this result, never persisted or synced. */
+    val sourceDraft: String? = null,
+    val measureReceipt: String? = null,
 )
 
 internal data class PhotosState(
@@ -346,6 +351,18 @@ internal class Photos(
     fun place(ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?): Job? =
         if (ids.isEmpty() || !beginPage()) null else running(null) { place(ids, target, note, day, PhotoResult(target)) }
 
+    /** Adds the typed measurements in the same transaction as the images and their new history lines.
+     * [from] is a private draft on a subject page; null means the ordinary Add photos page. */
+    fun placeEntry(
+        ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, measures: MeasureDraft, from: PhotoTarget? = null, measureReceipt: String? = null,
+    ): Job? {
+        require(!target.draft && target.type in setOf(SubjectType.Plant, SubjectType.Propagation))
+        require(from == null || from.draft && from.space == target.space && from.type == target.type)
+        if (ids.isEmpty() || !beginPage(from)) return null
+        val result = PhotoResult(target, sourceDraft = from?.id, measureReceipt = measureReceipt.takeIf { measures.hasInput })
+        return running(from, fallback = result) { place(ids, target, note, day, result, measures) }
+    }
+
     fun discard(ids: List<String>): Job? = if (ids.isEmpty() || !beginPage()) null else running(null) {
         try {
             inbox.remove(ids)
@@ -423,17 +440,17 @@ internal class Photos(
         current.update { it.copy(missing = it.missing - missing.toSet()) }
     }
 
-    private fun beginPage(): Boolean {
+    private fun beginPage(target: PhotoTarget? = null): Boolean {
         while (true) {
             val before = current.value
-            if (null in before.busy) return false
-            if (current.compareAndSet(before, before.begin(null))) return true
+            if (target in before.busy) return false
+            if (current.compareAndSet(before, before.begin(target))) return true
         }
     }
 
     private fun work(target: PhotoTarget?, block: suspend () -> PhotoResult?): Job {
         current.update { it.begin(target) }
-        return running(target, block)
+        return running(target, block = block)
     }
 
     private fun PhotosState.begin(target: PhotoTarget?) = copy(
@@ -442,7 +459,7 @@ internal class Photos(
         button = if (target == null) button else null,
     )
 
-    private fun running(target: PhotoTarget?, block: suspend () -> PhotoResult?) = scope.launch(Dispatchers.IO) {
+    private fun running(target: PhotoTarget?, fallback: PhotoResult = PhotoResult(target), block: suspend () -> PhotoResult?) = scope.launch(Dispatchers.IO) {
         var result: PhotoResult? = null
         try {
             inTurn {
@@ -455,7 +472,7 @@ internal class Photos(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            result = PhotoResult(target, failure = PhotoFailure.NotSaved)
+            result = fallback.copy(failure = PhotoFailure.NotSaved)
         } finally {
             ended(target, result)
         }
@@ -713,21 +730,25 @@ internal class Photos(
 
     private suspend fun place(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, result: PhotoResult,
+        measures: MeasureDraft = MeasureDraft(),
     ): PhotoResult {
         signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
-        if (!who.canLog || (target.type in setOf(SubjectType.Pot,SubjectType.Place) && !who.canEdit)) return result.copy(failure = PhotoFailure.NotAllowed)
+        if (!who.canLog || measures.hasInput && !who.canEdit || (target.type in setOf(SubjectType.Pot,SubjectType.Place) && !who.canEdit)) return result.copy(failure = PhotoFailure.NotAllowed)
         val wanted = ids.toSet()
-        val photos = inbox.list().filter { it.id in wanted && it.full.length() > 0 && it.thumbnail.length() > 0 }
+        val photos = inbox.list().filter { it.id in wanted && it.full.length() > 0 && it.thumbnail.length() > 0 &&
+            (result.sourceDraft == null || it.draft == result.sourceDraft && it.draftType == target.type) }
         val lost = ids.size - photos.size
+        // Never attach the readings to some other day just because a selected image is missing.
+        if (lost != 0 && (measures.hasInput || result.sourceDraft != null)) return result.copy(failure = PhotoFailure.NotSaved)
         try {
             val store = openStore()
             recover()
             // A restore moves the collection's photos behind this lock, and no answer from the server may come between
             // the check of the plant and the save. The locks are always taken in this order.
             val undated = media().withSpaceLock(target.space) {
-                save(photos, target, note, day, who, store)
+                save(photos, target, note, day, who, store, measures, result.measureReceipt)
             } ?: return result.copy(failure = PhotoFailure.SubjectGone)
             unlist(photos)
             saved(who)
@@ -767,6 +788,7 @@ internal class Photos(
     /** Adds the photos. Gives the number of guessed days, or null with no plant to add to. */
     private suspend fun save(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
+        measures: MeasureDraft, measureReceipt: String?,
     ): Int? {
         var fresh = emptyList<WaitingPhoto>()
         return store.saveWrites(
@@ -791,7 +813,15 @@ internal class Photos(
                 }
                 app.stikling.core.shelves.ShelfPhotoRules.recordPhotos(owner,fresh.map {it.photo},emptyList(),
                     if(who.canEdit) CollectionRole.Editor else who.role ?: CollectionRole.Viewer,context)
-            } else PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
+            } else {
+                val role = who.role ?: CollectionRole.Editor
+                val plan = PhotoWrites(context, role).add(subject, fresh.map { it.photo }, note, day, became)
+                if (measures.hasInput) {
+                    require(fresh.size == photos.size)
+                    if (measureReceipt != null) require(store.find(RecordKey(who.space, RecordKinds.measurements.name, measureReceipt)) == null)
+                    plan.withPhotoMeasurements(context, role, measures, store.list(who.space, RecordKinds.ownMeasureKinds.name), measureReceipt)
+                } else plan
+            }
             // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
             check(writes.filterIsInstance<RecordWrite.Edit>().all { it.key == subject.key })
             val guesses = if (day != null || target.type in setOf(SubjectType.Wish, SubjectType.Pot, SubjectType.Place)) 0 else fresh.count { it.isGuess(context.now, context.zone) }
