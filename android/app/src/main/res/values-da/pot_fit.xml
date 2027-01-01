@@ -3,6 +3,8 @@
     <string name="pot_fit_title">Passer den?</string>
     <string name="pot_fit_nursery">Inderpotte</string>
     <string name="pot_fit_type_width">Skriv en bredde</string>
+    <string name="pot_fit_enter_number">Skriv et tal med komma eller punktum.</string>
+    <string name="pot_fit_minimum_width">Skriv %1$d eller derover.</string>
     <string name="pot_fit_goes_in">Kan stå i</string>
     <string name="pot_fit_hangs">Hænger på kanten</string>
     <string name="pot_fit_too_narrow">For smal</string>

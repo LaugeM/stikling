@@ -437,7 +437,7 @@
               "id": "lost-track-watering",
               "question": "I haven't logged watering for ages. Will that confuse the reminders?",
               "answer": [
-                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history."
+                "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history. The plant’s page shows the latest period you didn’t log. If you can edit the plant, tap <b>Change</b> to correct the dates."
               ]
             },
             {
@@ -608,7 +608,7 @@
               "question": "How do I log watering and feeding?",
               "answer": [
                 "Open the plant and tap <b>Care</b>, next to <b>Note</b>. Pick what you did and when, and add products, water or a note if you like. When it was last watered shows on the plant's page. A refill or top-up counts as water too.",
-                "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. For many plants one after the other, <b>Start the round</b> on Today is quicker."
+                "If you have a meter, tap <b>Add EC and pH</b> when logging a feed to note the readings. For a harvest, pick <b>Harvested</b> and add how much if you like. The plant’s page shows how many times you’ve harvested this year and adds up weight and pieces separately. For many plants one after the other, <b>Start the round</b> on Today is quicker."
               ],
               "related": [
                 "logged-care-wrong-fix",
@@ -865,6 +865,13 @@
               "question": "How many plants do I have of each kind?",
               "answer": [
                 "<b>Your collection</b> under More shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants."
+              ]
+            },
+            {
+              "id": "select-range",
+              "question": "Can I pick a lot of plants at once?",
+              "answer": [
+                "On <b>Propagations</b>, tap <b>Select</b> and tap the rows you want. To pick a whole group, filter the list first and tap <b>Select all shown</b>. You can do the same on <b>Plants</b> if you can edit the collection."
               ]
             },
             {
@@ -1243,6 +1250,13 @@
               "question": "Can I add old photos from before I used the app?",
               "answer": [
                 "Yes. Tap <b>Add a photo</b> on its page and choose them from your photos. Each photo lands on the day it was taken, read from the photo itself, so the history starts from the beginning."
+              ]
+            },
+            {
+              "id": "add-photos-from-google-photos",
+              "question": "Can I add photos from Google Photos?",
+              "answer": [
+                "If you can log care, open the plant or propagation and tap <b>Add a photo</b>, then <b>Choose from gallery</b>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <b>Add to history</b> to save the photo."
               ]
             },
             {

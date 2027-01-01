@@ -12,7 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.edits.sheetOwner
 import app.stikling.share.CardPairStart
-import app.stikling.sharing.ShareSheet
+import app.stikling.share.MemoryCardSheet
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.SettingsUnavailableException
@@ -147,7 +147,7 @@ internal fun rememberMemoryActions(owner: ActiveRecords?, settingsReady: Boolean
         val media = remember(owner) { YearMediaAccess(app, owner) { app.sync.state.value.active } }
         var pair by rememberSaveable { mutableStateOf<List<String>?>(null) }
         pair?.let { (plant, before, after, line) ->
-            ShareSheet(owner, plant, propagation = false, start = CardPairStart(before, after, line)) { pair = null }
+            MemoryCardSheet(owner, plant, CardPairStart(before, after, line)) { pair = null }
         }
         MemoryActions(
             openPlant = openPlant,

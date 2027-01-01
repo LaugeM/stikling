@@ -1,0 +1,15 @@
+<resources>
+    <string name="card_paste_open">Copy as text</string>
+    <string name="card_paste_label">Line to paste</string>
+    <string name="card_paste_reset">Use the app\'s words again</string>
+    <string name="card_paste_copy">Copy</string>
+    <string name="card_paste_copied">Copied.</string>
+    <string name="card_paste_failed">Couldn\'t copy. Select the text and copy it by hand.</string>
+    <string name="card_paste_subject">%1$s %2$s</string>
+    <string name="card_paste_day">%1$s, day %2$d</string>
+    <string name="card_paste_details">%1$s: %2$s</string>
+    <string name="card_paste_roots">roots %1$s</string>
+    <string name="card_paste_seeds">%1$d of %2$d up</string>
+    <string name="card_paste_sphagnum">Sphagnum</string>
+    <string name="card_paste_unit_cm">cm</string>
+</resources>

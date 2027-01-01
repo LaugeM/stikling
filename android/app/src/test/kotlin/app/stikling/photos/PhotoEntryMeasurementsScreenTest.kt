@@ -158,7 +158,9 @@ class PhotoEntryMeasurementsScreenTest {
         ui.onNode(hasSetTextAction() and hasText("Leaves")).assertTextContains("1,5")
         assertEquals(1, app.photos.state.value.waiting!!.size)
         assertTrue(all("photos").isEmpty() && all("measurements").isEmpty())
-        ui.onNodeWithText("Cancel").performScrollTo().performClick()
+        ui.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Leave").performClick()
         waitFor { app.photos.state.value.waiting?.isEmpty() == true }
         assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
