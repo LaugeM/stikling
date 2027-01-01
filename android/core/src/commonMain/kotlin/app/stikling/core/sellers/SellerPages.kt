@@ -134,7 +134,11 @@ object SellerPageLoader {
             val scope = (p.webField("scope") as? JsonPrimitive)?.content
             if (scope?.let { DotNetEnum.parse(it,PestScope.entries,ignoreCase=true) } != PestScope.PickedPlants) continue
             val day = p.text("startedOn")?.let(LocalDate::parse) ?: MIN_DAY
-            val ids = (p.webField("plantIds") as? JsonArray).orEmpty().map { requireNotNull(guid(it.jsonPrimitive.content)) }.toSet()
+            // StoredJson skips null slots, not malformed IDs that would change the count.
+            val ids = p.webField("plantIds")?.takeUnless { it == JsonNull }?.jsonArray.orEmpty()
+                .mapNotNullTo(mutableSetOf()) { value ->
+                    if (value == JsonNull) null else requireNotNull(guid(value.string)) { "Invalid plant id in plantIds." }
+                }
             for (plant in mine) if (plant.id in ids && (plant.acquired?.let { it.daysUntil(day) in 0..30 } == true)) {
                 caught.add(requireNotNull(p.idAt("id"))); withPests.add(plant.id)
             }
