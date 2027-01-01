@@ -111,7 +111,10 @@ internal fun sellersViewModelKey(space: RecordSpace) = "sellers|${space.owner.na
 
 /** The sellers pages, opened from More or Supplies. */
 @Composable
-internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromSupplies: Boolean = true, initialSeller: String? = null) {
+internal fun SellersScreen(
+    collection: CollectionView, onBack: () -> Unit, fromSupplies: Boolean = true, initialSeller: String? = null,
+    detailBackLabel: Int = R.string.promises_sellers_supplies_seller_back,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -228,7 +231,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit, fromS
             }
             else -> holder.KeepPage("seller|$openId") {
                 SellerDetail(pages, text, model, collection, openId, active?.canEdit == true,
-                    fromLot = initialSeller != null,
+                    backLabel = detailBackLabel,
                     typed = { if (it) typedIn = openId else if (typedIn == openId) typedIn = null }, back,
                     openPlant = { openPages = listOf("plant:$it") },
                     openPropagation = { openPages = listOf("propagation:$it") },
@@ -309,7 +312,7 @@ private fun SellerDetail(
     collection: CollectionView,
     sellerId: String,
     canEdit: Boolean,
-    fromLot: Boolean,
+    backLabel: Int,
     /** Hears whether something is typed that isn't saved. */
     typed: (Boolean) -> Unit,
     back: () -> Unit,
@@ -446,7 +449,7 @@ private fun SellerDetail(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            BackButton(stringResource(if (fromLot) R.string.breeding_nav_seed_lot else R.string.promises_sellers_supplies_seller_back),
+            BackButton(stringResource(backLabel),
                 if (current != null && editable) closeForm else back)
         }
         if (detail == null || entry == null) {

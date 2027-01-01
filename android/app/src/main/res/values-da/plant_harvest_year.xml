@@ -1,0 +1,12 @@
+<resources>
+    <string name="plant_harvest_gram">g</string>
+    <string name="plant_harvest_ounce">oz</string>
+    <string name="plant_harvest_piece_one">%1$s stk.</string>
+    <string name="plant_harvest_piece_other">%1$s stk.</string>
+    <string name="plant_harvest_and">%1$s og %2$s</string>
+    <string name="plant_harvest_total_one">I år: %1$s fra 1 høst</string>
+    <string name="plant_harvest_total_other">I år: %1$s fordelt på %2$s gange</string>
+    <string name="plant_harvest_count_one">I år: 1 gang</string>
+    <string name="plant_harvest_count_other">I år: %1$s gange</string>
+    <string name="plant_harvest_date">d. MMM yyyy</string>
+</resources>

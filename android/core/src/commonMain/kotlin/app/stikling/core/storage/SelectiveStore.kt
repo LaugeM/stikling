@@ -11,6 +11,11 @@ interface SelectiveStore {
     /** The records with this subjectId, in id order. */
     suspend fun forSubject(space: RecordSpace, kind: String, id: String): List<RawRecord>
 
+    /** Reads matching subjects in record id order. The subject ids are canonical GUIDs. */
+    suspend fun <T : Any> selectSubjects(
+        space: RecordSpace, kind: String, subjects: Set<String>, read: (RawRecord) -> T?,
+    ): List<T> = select(space, kind, null) { if (it.data.subjectId() in subjects) read(it) else null }
+
     /**
      * What [read] makes of each record of the kind, tombstones included, in id order, without holding every
      * record at once. With [mentioning], a record id in lower case, only the ones with that id in their text.
@@ -46,6 +51,16 @@ suspend fun RecordStore.forSubject(space: RecordSpace, kind: String, id: String)
     if (this is SelectiveStore) return forSubject(space, kind, id)
     val subject = guid(id) ?: return emptyList()
     return list(space, kind).filter { it.data.subjectId() == subject }
+}
+
+/** Read several subjects together, even when the store can only list the whole kind. */
+suspend fun <T : Any> RecordStore.selectSubjects(
+    space: RecordSpace, kind: String, ids: Set<String>, read: (RawRecord) -> T?,
+): List<T> {
+    val subjects = ids.mapNotNullTo(mutableSetOf(), ::guid)
+    if (subjects.isEmpty()) return emptyList()
+    if (this is SelectiveStore) return selectSubjects(space, kind, subjects, read)
+    return list(space, kind).mapNotNull { if (it.data.subjectId() in subjects) read(it) else null }
 }
 
 suspend fun RecordStore.countPending(space: RecordSpace, kinds: Set<String>): Int {

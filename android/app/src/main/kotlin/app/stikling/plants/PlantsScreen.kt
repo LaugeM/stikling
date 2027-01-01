@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.Announced
 import app.stikling.CollectionView
-import app.stikling.FirstRunCard
 import app.stikling.Loading
 import app.stikling.problems.BackButton
 import app.stikling.PickedItem
@@ -204,6 +203,13 @@ internal fun PlantsScreen(
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort, query)
                 }
+                val cleared = remember(query, linkedCode) { query.clearFiltersTarget(hasCollectorCode = linkedCode != null) }
+                val clearFilters: (() -> Unit)? = cleared?.let { target ->
+                    {
+                        linkedCode = null
+                        changeFilters(target)
+                    }
+                }
                 val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
                 val hasSavedAwayView = remember(list, loaded.views) {
                     list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
@@ -325,7 +331,7 @@ internal fun PlantsScreen(
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
                         if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
+                                EmptyPlantCollection(sync.value, view.space)
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -333,6 +339,7 @@ internal fun PlantsScreen(
                                     Filters(list, query, month, expanded, { expanded = !expanded }, ::changeFilters)
                                     linkedCode?.let { code -> CollectorCodeChip(code) { linkedCode = null } }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (visible.isNotEmpty() && clearFilters != null) ClearPlantFilters(clearFilters)
                                         if (!table && (expanded || display.sort != PlantSort.Name)) {
                                             val labels = listOf(R.string.list_sortname, R.string.list_sortnewest,
                                                 R.string.list_sortroom, R.string.list_sortgenus, R.string.list_sortactivity)
@@ -372,12 +379,8 @@ internal fun PlantsScreen(
                                 }
                             }
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column {
-                                    Text(stringResource(R.string.plants_no_match))
-                                    TextButton(onClick = { linkedCode = null; changeFilters(PlantQuery(status = PlantGroup.All)) }) {
-                                        Text(stringResource(R.string.plants_clear))
-                                    }
-                                }
+                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space)
+                                else EmptyPlantResults(query, clearFilters)
                             }
                             if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 TableLine(cells, horizontal, checked = false.takeIf { selecting }) {
@@ -611,7 +614,7 @@ private fun Filters(
                     PlantGroup.Gone -> R.string.plants_gone
                     PlantGroup.All -> R.string.plants_all
                 }
-                Choice(query.status == group, { update(query.copy(status = group, goneAs = null)) },
+                Choice(query.status == group, { update(query.copy(status = group)) },
                     stringResource(label), Modifier.semantics { role = Role.RadioButton })
             }
         }

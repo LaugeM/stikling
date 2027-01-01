@@ -82,7 +82,7 @@ class PropagationActionsTest {
 
     private fun waitFor(text: String) {
         try {
-            ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            ui.waitUntil("Shows $text", 10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         } catch (timeout: ComposeTimeoutException) {
             throw AssertionError("Missing '$text' on screen:\n" + ui.onRoot().printToString(), timeout)
         }
@@ -92,9 +92,17 @@ class PropagationActionsTest {
         ui.onNodeWithText("Propagate").performClick()
         runBlocking { app.records.open().saveLocal(listOf(record)) }
         app.collectionView.value = CollectionView(revision = 1)
+        ui.waitUntil("Shows Basil in the propagation list", 10_000) {
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Basil")) }.isSuccess
+        }
         waitFor("Basil")
         ui.onNodeWithText("Basil").performClick()
         waitFor("Care")
+    }
+
+    private fun openScrolledChoice(label: String) {
+        ui.onNode(hasText(label) and hasClickAction()).performScrollTo().assertIsDisplayed().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun press(label: String) = ui.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
@@ -465,7 +473,7 @@ class PropagationActionsTest {
         openProfile()
         ui.onNodeWithText("Rooting?").performClick()
         waitFor("Gave some away")
-        press("Gave some away")
+        openScrolledChoice("Gave some away")
         waitFor("Who got it?")
         ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).assertIsDisplayed()
     }
@@ -576,7 +584,7 @@ class PropagationActionsTest {
         ui.onNodeWithText("Rooting?").performClick()
         waitFor("Mark failed")
         ui.onNodeWithText("Mark failed").assertIsNotDisplayed()
-        press("Mark failed")
+        openScrolledChoice("Mark failed")
         waitFor("It stays in the history")
         // The profile behind the sheet has a Back button too
         ui.onNode(hasText("Back") and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText("It stays in the history", substring = true))))

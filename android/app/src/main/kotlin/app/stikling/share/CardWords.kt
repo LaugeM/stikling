@@ -38,12 +38,12 @@ internal fun JsonObject.cardPropagationType() =
 internal fun JsonObject.cardMedium() =
     webChoice("medium", GrowingMedium.entries, GrowingMedium.Water) ?: GrowingMedium.Other
 
-private fun JsonObject.cardStage() = webChoice("stage", PropagationStage.entries, PropagationStage.Started)
+internal fun JsonObject.cardStage() = webChoice("stage", PropagationStage.entries, PropagationStage.Started)
 
-private fun JsonObject.dateField(name: String): LocalDate? =
+internal fun JsonObject.dateField(name: String): LocalDate? =
     field(name)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-private fun JsonObject.intField(name: String, default: Int = 0): Int =
+internal fun JsonObject.intField(name: String, default: Int = 0): Int =
     (webField(name) as? JsonPrimitive)?.content?.toIntOrNull() ?: default
 
 private val JsonObject.startedCount: Int get() = intField("initialCount", 1) - intField("splitOffCount")
@@ -71,7 +71,7 @@ internal fun daySuffix(data: JsonObject, propagation: Boolean, day: LocalDate, t
 // --- Shared rules ---
 
 /** Days from start to the first sign of life, falling back to the rooting date. */
-private fun daysToFirstSign(data: JsonObject): Int? {
+internal fun daysToFirstSign(data: JsonObject): Int? {
     val seed = data.cardPropagationType() == PropagationType.Seed
     val startedOn = data.dateField("startedOn") ?: return null
     val firstSign = if (seed) data.dateField("firstGerminatedOn") else data.dateField("firstRootOn")
@@ -79,7 +79,7 @@ private fun daysToFirstSign(data: JsonObject): Int? {
     return startedOn.daysUntil(date).coerceAtLeast(0)
 }
 
-private fun days(n: Int, text: CardText): String = text.pluralFmt(R.plurals.card_words_days, n, n)
+internal fun days(n: Int, text: CardText): String = text.pluralFmt(R.plurals.card_words_days, n, n)
 
 private data class Figure(val number: Int, val caption: String)
 
@@ -96,7 +96,7 @@ internal fun howStarted(typeName: String?, parentName: String?, text: CardText):
     return if (parentName == null) type else text.fmt(R.string.card_words_type_from_my, arrayOf(type, parentName))
 }
 
-private fun typeWord(type: String?, text: CardText): String = text.string(
+internal fun typeWord(type: String?, text: CardText): String = text.string(
     when (type) {
         "Cutting" -> R.string.card_words_type_cutting
         "Corm" -> R.string.card_words_type_corm

@@ -2,7 +2,9 @@ package app.stikling.core.rooms
 
 import app.stikling.core.lights.RoomCondition
 import app.stikling.core.lights.RoomMeasure
-import app.stikling.core.lights.roomConditions
+import app.stikling.core.lights.RoomClimate
+import app.stikling.core.lights.roomClimate
+import app.stikling.core.lights.lightPreference
 import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
@@ -115,8 +117,10 @@ data class RoomPageView(
     /** The place as it is stored, which a form keeps while it is open. */
     val record: RawRecord? = null,
     /** Null until About asks for the latest readings. An empty map means none was measured. */
-    val conditions: Map<RoomMeasure, RoomCondition>? = null,
+    val climate: RoomClimate? = null,
 ) {
+    val conditions: Map<RoomMeasure, RoomCondition>? get() = climate?.latest
+
     val hasRound: Boolean get() = place.leftOn == null && room?.leftOn == null &&
         (plants.isNotEmpty() || propagations.isNotEmpty())
 
@@ -191,8 +195,12 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
             return at.takeUnless { it.id == place.id }
         }
 
-        val plants = reader.read<Plant>(RecordKinds.plants)
-            .filter { !it.isDeleted && it.inCollection && places.isIn(it.placeId, place.id) }
+        val lightLevels = mutableListOf<Int>()
+        val plants = store.list(space, RecordKinds.plants.name).mapNotNull { raw ->
+            val plant = reader.decodeOne<Plant>(raw)
+            if (withReadings) lightPreference(raw.data, plant, reader, places, place.id)?.let(lightLevels::add)
+            plant
+        }.filter { !it.isDeleted && it.inCollection && places.isIn(it.placeId, place.id) }
             .map { plant ->
                 val spot = spotOf(plant.placeId)
                 RoomPagePlant(plant, spot?.name, spot?.id)
@@ -226,7 +234,8 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
         return RoomPageView(
             place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations,
             detailsOf(place.id), room?.let { detailsOf(it.id) }, stored.firstOrNull { it.key.id == place.id },
-            if (withReadings) roomConditions(places, place, store.list(space, RecordKinds.placeReadings.name), zone) else null,
+            if (withReadings) roomClimate(places, place, store.list(space, RecordKinds.placeReadings.name), zone,
+                lightLevels) else null,
         )
     }
 
@@ -236,12 +245,13 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
 
     private inline fun <reified T> RecordReader.decodeAll(
         records: List<RawRecord>, keepMerges: Boolean = false,
-    ): List<T> = records.mapNotNull { raw ->
+    ): List<T> = records.mapNotNull { raw -> decodeOne<T>(raw, keepMerges) }
+
+    private inline fun <reified T> RecordReader.decodeOne(raw: RawRecord, keepMerges: Boolean = false): T? =
         try {
             decode<T>(raw.data, keepMerges)
         } catch (e: IllegalArgumentException) {
             // One unreadable record doesn't stop the rest loading
             null
         }
-    }
 }

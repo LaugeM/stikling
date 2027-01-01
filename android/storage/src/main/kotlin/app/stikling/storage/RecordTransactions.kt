@@ -60,7 +60,7 @@ internal interface RecordReader {
     /** The space and kind only, including tombstones, in id order. With [mentioning], only rows with that id in them. */
     fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow>
 
-    fun subjectRows(space: RecordSpace, kind: String, subject: String): List<StoredRow>
+    fun subjectRows(space: RecordSpace, kind: String, subjects: Set<String>): List<StoredRow>
 
     fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow>
 
@@ -227,9 +227,14 @@ internal class RecordTransactions(
             return query.executeAsList()
         }
 
-        override fun subjectRows(space: RecordSpace, kind: String, subject: String) =
-            queries.selectSubject(space.owner.storedKey, space.id, kind, subject) { id, body -> StoredRow(kind, id, body) }
-                .executeAsList()
+        override fun subjectRows(space: RecordSpace, kind: String, subjects: Set<String>): List<StoredRow> {
+            val batches = subjects.chunked(500)
+            val rows = batches.flatMap { batch ->
+                queries.selectSubjects(space.owner.storedKey, space.id, kind, batch) { id, body -> StoredRow(kind, id, body) }
+                    .executeAsList()
+            }
+            return if (batches.size <= 1) rows else rows.sortedBy { it.id }
+        }
 
         override fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow> =
             ids.chunked(500).flatMap { batch ->

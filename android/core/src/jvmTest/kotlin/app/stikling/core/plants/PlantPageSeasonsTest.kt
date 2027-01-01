@@ -43,6 +43,15 @@ class PlantPageSeasonsTest {
     private fun change(n: Int, day: String, text: String) =
         put("timeline", n, """"subjectId":"${id(1)}","kind":"Change","text":"$text","occurredAt":"$day"""")
 
+    @Test fun profileShowsOverlappingPeriodsWithoutCareLogsOrReminders() = runTest {
+        plant(extra = ""","notLogged":[null,{"from":"2020-12-01","to":"2020-12-08","other":1},
+            {"from":"2020-12-04","to":"2020-12-09","future":2}]""")
+        fun day(n: Int) = LocalDate(2020, 12, n)
+        assertEquals(listOf(NotLoggedStretch(day(1), day(8)), NotLoggedStretch(day(4), day(9))), page().notLogged)
+        plant(extra = ""","notLogged":null""")
+        assertTrue(page().notLogged.isEmpty())
+    }
+
     @Test fun ownHistoryHasBothRangesForEveryRoleAndTheHemisphereComesFromTheDevice() = runTest {
         plant(); settings(true); water()
         for (role in CollectionRole.entries) assertEquals(both, page(zone = TimeZone.of("Europe/Copenhagen"), role = role).wateringSeasons)

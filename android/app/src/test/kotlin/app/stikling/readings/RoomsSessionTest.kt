@@ -150,7 +150,10 @@ class RoomsSessionTest {
         val stored=raw("growLights",4,"\"name\":\"Desk\",\"placeId\":\""+id(1)+"\",\"watts\":30,\"hoursPerDay\":8")
         val reading=raw("placeReadings",2,"\"placeId\":\""+id(1)+"\",\"day\":\"2025-01-01\",\"lux\":890,\"temperatureC\":20")
         store.saveLocal(listOf(raw("places",1,"\"name\":\"Room\""),stored,reading))
-        for(boxes in listOf(mapOf("watts" to "40 W"),mapOf("watts" to "1,000"),mapOf("hoursPerDay" to "8 hours")))
+        for (boxes in listOf(
+            mapOf("watts" to "40 W"), mapOf("watts" to "1,000"), mapOf("watts" to "+1.500"),
+            mapOf("hoursPerDay" to "8 hours"), mapOf("hoursPerDay" to "1e1"),
+        ))
             assertTrue(boxes.toString(),runCatching{lamp(boxes,stored)}.isFailure)
         val form=requireNotNull(s.meter(id(1),false)).page.let { it.open(s.now(),it.rows.single()) }
         assertTrue(runCatching{s.meterSave(id(2),id(1),reading,PlantFormUnits(),form.copy(temperature="21 C"),

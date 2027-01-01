@@ -50,6 +50,8 @@ internal class DiaryText(private val resources: Resources, private val language:
         return displayFormats.time.format(java.time.Instant.ofEpochMilli(at.toEpochMilliseconds()).atZone(zone))
     }
 
+    fun harvestDate(day: LocalDate) = format(day, R.string.plant_harvest_date)
+
     fun fullDate(day: LocalDate) = format(day, R.string.plant_page_format_day_year)
 
     fun shortDay(day: LocalDate) = format(day, R.string.week_screen_short_day)
