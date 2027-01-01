@@ -57,6 +57,24 @@ class RoomCurveScreenTest {
 
     @After fun close() { runBlocking { app.records.close() } }
 
+    @Test fun identicalValuesOnTheSameDateInDifferentYearsHaveDistinctButtons() {
+        val store = seed()
+        val room = runBlocking {
+            store.saveLocal(listOf(record("placeReadings", 19,
+                """"day":"2025-10-02","placeId":"${id(1)}","lux":4000""")))
+            RoomReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", withReadings = true)!!
+        }
+        val curves = room.climate!!.curves
+        var opened: String? = null
+        ui.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { RoomCurve(room.place.id, room.place.name, curves) { opened = it } } }
+        }
+        ui.onNodeWithText("Readings on the curve").performClick()
+        ui.onNodeWithText("4,000 lux on 2 Oct 2026").assertHasClickAction()
+        ui.onNodeWithText("4,000 lux on 2 Oct 2025").performClick()
+        ui.runOnIdle { assertEquals(id(19), opened) }
+    }
+
     @Test fun roomDotOpensTheExactExistingReadingAndCancelReturnsToTheChart() {
         val records = seed()
         val before = runBlocking { records.list(MainSpaces.collection, "placeReadings").map { it.json } }

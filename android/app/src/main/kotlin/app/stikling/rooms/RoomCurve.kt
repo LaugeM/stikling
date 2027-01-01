@@ -45,7 +45,11 @@ internal fun RoomCurve(
     val units = LocalUnits.current.copy(danish = lang == "da")
     val formats = displayFormats
     val pattern = stringResource(R.string.week_screen_short_day)
-    val formatter = remember(formats, lang, pattern) { formats.date(pattern, Locale.forLanguageTag(lang)) }
+    val spansYears = chart.points.first().reading.day.year != chart.points.last().reading.day.year
+    val formatter = remember(formats, lang, pattern, spansYears) {
+        val locale = Locale.forLanguageTag(lang)
+        if (spansYears) formats.fullDate(locale) else formats.date(pattern, locale)
+    }
     fun date(day: LocalDate): String = formatter.format(day.toJavaLocalDate())
     fun value(point: RoomCurvePoint) = requireNotNull(point.reading.values.label(chart.measure, units))
     val first = chart.points.first()
