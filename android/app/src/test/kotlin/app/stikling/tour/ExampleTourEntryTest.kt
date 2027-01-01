@@ -128,7 +128,7 @@ class ExampleTourEntryTest {
         assertTrue(snapshot().all { it.isDeleted() })
     }
 
-    @Test fun onlyRemovalReportsASlowClock() {
+    @Test fun aSlowClockExplainsWhyBothActionsStopped() {
         Restart(ui).show {
             StiklingTheme {
                 val owner = ActiveRecords()
@@ -143,7 +143,7 @@ class ExampleTourEntryTest {
             }
         }
         ui.onNodeWithText(word(R.string.tour_show)).performClick()
-        visible(word(R.string.tour_failed))
+        visible(word(R.string.tour_clock))
         ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
         ui.onNodeWithText(word(R.string.tour_remove)).performClick()
         ui.onNode(hasText(word(R.string.tour_clock)) and hasAnyAncestor(isDialog())).assertExists()

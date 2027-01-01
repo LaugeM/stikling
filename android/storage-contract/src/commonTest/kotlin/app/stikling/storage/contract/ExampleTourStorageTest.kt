@@ -82,14 +82,6 @@ class ExampleTourStorageTest {
         replayWithout(TourStop.Cutting)
     }
 
-    @Test fun aSingleMatchingPlantIdDoesNotIdentifyAnExistingTour() = runTest {
-        val mine = RawRecord.read(space, "plants", """{"id":"${ColeusFamily.mother}","nickname":"Mine"}""")
-        store.saveLocal(listOf(mine))
-        assertFailsWith<IllegalStateException> { start() }
-        assertEquals(listOf(mine), store.list(space, "plants"))
-        assertEquals(0, saves)
-    }
-
     @Test fun interruptedWebLoadCanReplayBeRemovedAndReload() = runTest {
         val family = ColeusFamily.records(space, now, TimeZone.UTC, null, words) { 400 to 500 }
         val partial = family.filter { it.key.kind == "photos" || it.key.id == ColeusFamily.mother }
@@ -100,23 +92,14 @@ class ExampleTourStorageTest {
         assertEquals(TourRoute.Full, start())
     }
 
-    @Test fun onlyABundledNoteWithItsOwnSubjectConfirmsOneProfile() = runTest {
+    @Test fun aPartialFamilyDeletedElsewhereReloadsFromStrippedServerCopies() = runTest {
         val family = ColeusFamily.records(space, now, TimeZone.UTC, null, words) { 400 to 500 }
-        val mother = family.single { it.key.id == ColeusFamily.mother }
-        val note = family.single { it.key.kind == "timeline" && """"text":"${words.motherNote}"""" in it.json }
-        val moved = RawRecord.read(space, "timeline", note.json.replace(ColeusFamily.mother, ColeusFamily.young))
-        store.saveLocal(listOf(mother, moved))
-        assertFailsWith<IllegalStateException> { ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {} }
-        store.saveLocal(listOf(note))
-        assertEquals(TourRoute.PlantOnly, start())
-    }
-
-    @Test fun oneDeletedProfileAloneDoesNotIdentifyTheFamily() = runTest {
-        val removed = RawRecord.read(space, "plants", """{"id":"${ColeusFamily.mother}","deletedAt":"2026-03-30T12:00:00Z"}""")
-        store.saveLocal(listOf(removed))
-        assertFailsWith<IllegalStateException> { start(MemoryMediaStore { now }) }
-        assertEquals(listOf(removed), store.list(space, "plants"))
-        assertEquals(0, saves)
+        val stripped = family.filter { it.key.kind == "photos" || it.key.id == ColeusFamily.mother }.map {
+            RawRecord.read(space, it.key.kind, """{"id":"${it.key.id}","updatedAt":"$now","deletedAt":"$now"}""")
+        }
+        store.saveLocal(stripped)
+        assertEquals(TourRoute.Full, start())
+        assertTrue(family.all { store.find(it.key)?.isDeleted() == false })
     }
 
     @Test fun overlappingStartsPublishOneFamilyAndNotifyOnlyOnce() = runTest {
@@ -207,7 +190,7 @@ class ExampleTourStorageTest {
         }
     }
 
-    @Test fun slowClockStopsRemovalBeforeStagingMediaButDoesNotStopReload() = runTest {
+    @Test fun slowClockRefusesRemovalAndReloadBeforeStagingAnyMedia() = runTest {
         val slow = Instant.parse("2026-03-29T12:00:00Z")
         var staged = false
         val watching = object : MediaStore by media {
@@ -225,8 +208,10 @@ class ExampleTourStorageTest {
         assertFalse(staged)
         assertEquals(edited, store.find(key))
         ExampleTour(store, media, space).remove(now, TimeZone.UTC, {}) {}
-        assertEquals(TourRoute.Full, tour.start(slow, TimeZone.UTC, null, words, { image }, {}) {})
-        assertTrue(staged)
+        val deleted = store.find(key)
+        assertFailsWith<TourClockException> { tour.start(slow, TimeZone.UTC, null, words, { image }, {}) {} }
+        assertFalse(staged)
+        assertEquals(deleted, store.find(key))
     }
 
     @Test fun offlineReloadLosesToAnEditedNoteAndAMovedPhotoOnAnotherDevice() = runTest {

@@ -56,18 +56,9 @@ private fun RawRecord.belongsToFamily(): Boolean {
     }
 }
 
-// The web saves photos before profiles. One profile alone could be an unrelated plant with the same id.
-private suspend fun RecordStore.exampleProfiles(space: RecordSpace): List<RawRecord>? {
-    val family = findMany(space, "plants", ColeusFamily.plants) +
-        findMany(space, "propagations", ColeusFamily.propagations)
-    if (family.size != 1) return family
-    suspend fun matches(kind: String, owners: Map<String, String>) =
-        findMany(space, kind, owners.keys).any { it.data.subjectId() == owners[it.key.id] && it.belongsToFamily() }
-    return family.takeIf { matches("photos", ColeusFamily.photos.associate { it.id to it.subject }) ||
-        matches("timeline", ColeusFamily.notes) }
-}
-
-suspend fun RecordStore.hasExample(space: RecordSpace) = exampleProfiles(space)?.any { it.isLiveForLinks() } == true
+// The ids are random and fixed, so they alone say what is the example, as on the web.
+private suspend fun RecordStore.exampleProfiles(space: RecordSpace): List<RawRecord> =
+    findMany(space, "plants", ColeusFamily.plants) + findMany(space, "propagations", ColeusFamily.propagations)
 
 /** The caller pauses sync using the same gate as a received copy. */
 class ExampleTour(private val store: RecordStore, private val media: MediaStore, private val space: RecordSpace) {
@@ -75,13 +66,23 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
     private fun RawRecord.exampleTombstone() = data.isDeletedToAll() &&
         (key.kind !in listOf("photos", "timeline") || data.webField("subjectId") == null || belongsToFamily())
 
-    // Removal is an edit. Reload only answers this deletion, so even an offline reload
-    // must lose to later edits elsewhere. The next wire tick is 100 nanoseconds.
-    private fun RawRecord.nextStamp(zone: TimeZone, now: Instant? = null): JsonPrimitive {
-        val previous = data.entries.filter { it.key.isWebField("updatedAt") }
-            .mapNotNull { timestamp(it.value.string, zone) }.maxOrNull() ?: SyncRules.adoptedAt
-        val next = SyncRules.nextUpdatedAt(previous, now ?: previous)
+    private fun RawRecord.lastStamp(zone: TimeZone) = data.entries.filter { it.key.isWebField("updatedAt") }
+        .mapNotNull { timestamp(it.value.string, zone) }.maxOrNull() ?: SyncRules.adoptedAt
+
+    private fun RawRecord.removalStamp(zone: TimeZone, now: Instant): JsonPrimitive {
+        val previous = lastStamp(zone)
+        val next = SyncRules.nextUpdatedAt(previous, now)
         if (next <= previous) throw TourClockException()
+        return JsonPrimitive(RecordStamp.text(next))
+    }
+
+    // Reload only answers this deletion, so even an offline reload must lose to later edits elsewhere.
+    // The next wire tick is 100 nanoseconds. With a clock further behind, the person's next edit would
+    // be stamped before the deletion and lost.
+    private fun RawRecord.reloadStamp(zone: TimeZone, now: Instant): JsonPrimitive {
+        val previous = lastStamp(zone)
+        val next = SyncRules.nextUpdatedAt(previous, previous)
+        if (next - now > SyncRules.maxAhead) throw TourClockException()
         return JsonPrimitive(RecordStamp.text(next))
     }
 
@@ -94,7 +95,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
             media.withSpaceLock(space) {
                 store.withPullLock {
                     guard()
-                    val family = checkNotNull(store.exampleProfiles(space))
+                    val family = store.exampleProfiles(space)
                     val bundled = ColeusFamily.photos.map { it.id }
                     val images = mutableSetOf<String>()
                     val targets = family.filterTo(mutableListOf()) { it.isLiveForLinks() }
@@ -111,7 +112,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                         }
                     }
                     val deleted = targets.map { row ->
-                        val stamp = row.nextStamp(zone, now)
+                        val stamp = row.removalStamp(zone, now)
                         row.editToSave(row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp))
                     }
                     withContext(NonCancellable) {
@@ -150,14 +151,14 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
         val caller = currentCoroutineContext()
         fun guard() { caller.ensureActive(); checkAccess() }
         guard()
-        store.withPullLock { guard(); replay(checkNotNull(store.exampleProfiles(space))) }?.let { return it }
+        store.withPullLock { guard(); replay(store.exampleProfiles(space)) }?.let { return it }
         val shots = ColeusFamily.photos.associateWith { guard(); read(it) }
         var written = false
         try {
             return media.withSpaceLock(space) {
                 store.withPullLock {
                     guard()
-                    val family = checkNotNull(store.exampleProfiles(space))
+                    val family = store.exampleProfiles(space)
                     replay(family)?.let { return@withPullLock it }
                     check(family.all { it.exampleTombstone() })
                     val photos = shots.keys.associate { it.id to store.find(RecordKey(space, "photos", it.id)) }
@@ -188,7 +189,7 @@ class ExampleTour(private val store: RecordStore, private val media: MediaStore,
                     val fresh = rows.mapNotNull { row ->
                         val previous = originals[row.key] ?: return@mapNotNull row
                         if (family.isEmpty() || !previous.exampleTombstone()) return@mapNotNull null
-                        row.editToSave(row.data.setEdits("updatedAt", previous.nextStamp(zone)))
+                        row.editToSave(row.data.setEdits("updatedAt", previous.reloadStamp(zone, now)))
                     }
                     val writePhotos = fresh.filter { it.key.kind == "photos" }.map { it.key.id }
                     withContext(NonCancellable) {
