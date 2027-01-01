@@ -131,6 +131,7 @@ internal class BackupViewModel(
     /** False when the published files could not be verified. Safety copies have their own retry prompt. */
     private suspend fun save(
         folder: File, names: List<String>, tree: Uri? = null, fallbackToPicker: Boolean = true,
+        restorable: Boolean = true,
     ): Boolean {
         val parts = names.map { File(folder, it) }
         fun checkActive() = check(app.sync.state.value.active == active)
@@ -138,7 +139,7 @@ internal class BackupViewModel(
         if (tree != null) {
             mutable.value = BackupState.Busy(R.string.backup_saving)
             try {
-                return app.contentResolver.saveBackup(tree, parts, useTree = true, checkActive = ::checkActive)
+                return app.contentResolver.saveBackup(tree, parts, useTree = true, restorable = restorable, checkActive = ::checkActive)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -151,16 +152,17 @@ internal class BackupViewModel(
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
         mutable.value = BackupState.Busy(R.string.backup_saving)
-        if (parts.size > 1) return app.contentResolver.saveBackup(uri, parts, checkActive = ::checkActive)
+        if (parts.size > 1) return app.contentResolver.saveBackup(uri, parts, restorable = restorable, checkActive = ::checkActive)
         return app.pickedCopies.saving {
-            app.contentResolver.saveBackup(uri, parts, warning = app.getString(R.string.backup_csv_incomplete), checkActive = ::checkActive)
+            app.contentResolver.saveBackup(uri, parts, warning = app.getString(R.string.backup_csv_incomplete),
+                restorable = restorable, checkActive = ::checkActive)
         }
     }
 
     fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
         run(R.string.backup_export_busy, R.string.backup_export_failed) { folder ->
             val (names, result) = app.prepareExport(active, folder, type, gone, references)
-            if (names.isEmpty() || save(folder, names)) result else BackupOutcome(R.string.backup_export_unchecked)
+            if (names.isEmpty() || save(folder, names, restorable = false)) result else BackupOutcome(R.string.backup_export_unchecked)
         }
 
     fun make(pages: BackupPages? = null) = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
@@ -320,7 +322,8 @@ internal fun clearOldBackupWork(cache: File, started: Long) {
 private const val WORK_FOLDER = "backup-"
 
 // The public copy is separate from making/validating the private cache ZIPs.
-internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, warning: String? = null, checkActive: () -> Unit): Boolean {
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, useTree: Boolean = parts.size > 1, warning: String? = null,
+    restorable: Boolean = true, checkActive: () -> Unit): Boolean {
     val resolver = this
     val parent = if (useTree) DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri)) else null
     return publishBackupParts(object : BackupDocuments<Uri> {
@@ -350,7 +353,7 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, use
             if (document.scheme == ContentResolver.SCHEME_FILE) Files.deleteIfExists(File(checkNotNull(document.path)).toPath())
             else check(DocumentsContract.deleteDocument(resolver, document))
         }
-    }, if (useTree) null else uri, parts, checkActive)
+    }, if (useTree) null else uri, parts, restorable, checkActive)
 }
 
 private fun ContentResolver.backupDocumentName(document: Uri): BackupDocumentName? {
