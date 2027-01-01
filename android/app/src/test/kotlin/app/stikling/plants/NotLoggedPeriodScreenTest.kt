@@ -1,0 +1,118 @@
+package app.stikling.plants
+
+import android.view.ViewGroup
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.Restart
+import app.stikling.StiklingApplication
+import app.stikling.testStatus
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
+import app.stikling.MainActivity
+import app.stikling.StiklingTheme
+import app.stikling.core.care.NotLoggedStretch
+import app.stikling.core.edits.NotLoggedResult
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NotLoggedPeriodScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private fun d(n: Int) = LocalDate(2026, 12, n)
+    private val newest = NotLoggedStretch(d(4), d(9))
+
+    private val app get() = ui.activity.application as StiklingApplication
+
+    @After fun closeStore() = runBlocking { app.records.close() }
+
+    @Test fun thePlantPageSavesDatesInTheActualCollectionWithoutChangingTheOverlappingPeriod() {
+        val active = ActiveRecords()
+        val id = "11111111-1111-1111-1111-111111111111"
+        val status = app.testStatus()
+        status.value = status.value.copy(active = active)
+        val plant = RawRecord.read(active.space, "plants", """{"id":"$id","nickname":"Fern","notLogged":[
+            {"from":"2020-12-01","to":"2020-12-08","other":1},{"from":"2020-12-04","to":"2020-12-09","future":2}]}""")
+        runBlocking { app.records.open().saveLocal(listOf(plant)) }
+        Restart(ui).show { OpenPages(app, CollectionView(active.space), listOf("plant:$id"), R.string.back) {} }
+        ui.waitUntil(15_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("Not logged 4 Dec 2020 - 9 Dec 2020, left out of the pace"))
+        ui.onNode(hasText("Change") and hasClickAction()).performClick()
+        ui.onNodeWithText("From").performScrollTo().performClick()
+        ui.onNode(hasText("3") and hasClickAction()).performClick()
+        ui.onNodeWithText("Choose date").performClick()
+        ui.onNodeWithText("Save").performScrollTo().assertIsEnabled().performClick()
+        ui.waitUntil(15_000) {
+            runBlocking { app.records.open().find(plant.key) }?.data?.webField("notLogged")?.jsonArray
+                ?.any { it.jsonObject.webField("from")?.jsonPrimitive?.content == "2020-12-03" } == true
+        }
+        val periods = runBlocking { app.records.open().find(plant.key) }!!.data.webField("notLogged")!!.jsonArray
+        assertEquals(2, periods.size)
+        assertEquals(plant.data.webField("notLogged")!!.jsonArray.first(), periods.first())
+        assertEquals("2", periods.last().jsonObject["future"].toString())
+    }
+
+    @Test fun anEditorOpensTheExactDatesShownEvenWithAnOverlap() {
+        var picked: NotLoggedStretch? = null
+        ui.runOnUiThread { ui.activity.setContent { StiklingTheme {
+            NotLoggedPeriodLine(listOf(newest, NotLoggedStretch(d(2), d(9))), true) {
+                picked = it.notLoggedTarget()
+            }
+        } } }
+        ui.onNodeWithText("Change").performClick()
+        ui.runOnIdle { assertEquals(newest, picked) }
+    }
+
+    @Test fun theReadOnlyProfileAtLargeTextShowsThePeriodAndNoEditOrDelete() {
+        ui.runOnUiThread { ui.activity.setContent { StiklingTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                NotLoggedPeriodLine(listOf(newest), false) { error("Viewers cannot edit") }
+            }
+        } } }
+        ui.onNodeWithText("Not logged 4 Dec 2026 - 9 Dec 2026, left out of the pace").assertIsDisplayed()
+        ui.onAllNodes(hasClickAction()).assertCountEquals(0)
+    }
+
+    @Test fun dateDraftSurvivesProcessRestorationButNotAChangeOfCollection() {
+        var owner by mutableStateOf("alpha")
+        val restore = StateRestorationTester(ui)
+        ui.activityRule.scenario.onActivity { it.findViewById<ViewGroup>(android.R.id.content).removeAllViews() }
+        val sends = mutableListOf<Pair<NotLoggedStretch, NotLoggedStretch>>()
+        restore.setContent { StiklingTheme {
+            NotLoggedPeriodSheet(newest, "same-plant", owner, "visit", d(10), true, {}) { old, new ->
+                sends += old to new
+                NotLoggedResult.Saved
+            }
+        } }
+        ui.onNodeWithText("Save").assertIsNotEnabled()
+        ui.onNodeWithText("From").performScrollTo().performClick()
+        ui.onNode(hasText("3") and hasClickAction()).performClick()
+        ui.onNodeWithText("Choose date").performClick()
+        ui.onNodeWithText("Save").assertIsEnabled()
+        restore.emulateSavedInstanceStateRestore()
+        ui.onNodeWithText("Save").assertIsEnabled()
+        ui.runOnIdle { owner = "beta" }
+        ui.onNodeWithText("Save").assertIsNotEnabled()
+        ui.runOnIdle { assertEquals(emptyList<Pair<NotLoggedStretch, NotLoggedStretch>>(), sends) }
+    }
+}
