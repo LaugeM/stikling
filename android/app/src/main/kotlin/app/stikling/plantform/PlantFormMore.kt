@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.FormField
@@ -182,6 +184,10 @@ private fun PotAndSoil(ui: FormUi) {
     val draft = ui.draft
     Dropdown(stringResource(R.string.plant_form_grows_in), draft.medium.name, GrowingMedium.entries.map { it.name to ui.text.medium(it) },
         help = ui.text.mediumHelp(draft.medium)) { picked -> if (picked != null) ui.update { it.pickMedium(picked) } }
+    val from = stringResource(if (draft.isNew) R.string.plant_form_add else R.string.plant_form_edit)
+    if (draft.medium == GrowingMedium.Leca || draft.medium == GrowingMedium.Pon) {
+        CareGuideLink(CareGuide.SemiHydro, from, draft.medium)
+    }
     if (draft.offersTransition) Tick(stringResource(R.string.plant_form_track), draft.trackTransition, stringResource(R.string.plant_form_track_note)) { on ->
         ui.update { it.copy(trackTransition = on) }
     }
@@ -199,6 +205,7 @@ private fun PotAndSoil(ui: FormUi) {
                 PickChip(stringResource(R.string.plant_form_outer_stands), how == "Submerged", { ui.update { it.pick("outerPotWatering", "Submerged") } })
                 PickChip(stringResource(R.string.plant_form_outer_wick), how == "Wick", { ui.update { it.pick("outerPotWatering", "Wick") } })
             }
+            if (how == "Wick") CareGuideLink(CareGuide.Wick, from, draft.medium)
         }
     }
     NumberBox(ui, "count", stringResource(R.string.plant_form_count), example = "1", help = stringResource(R.string.plant_form_count_hint), whole = true)

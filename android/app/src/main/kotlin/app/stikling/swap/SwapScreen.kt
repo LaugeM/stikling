@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.compare.CompareCover
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.RecordReader
 import app.stikling.core.names.EverydayNameBook
@@ -22,6 +21,7 @@ import app.stikling.moving.*
 import app.stikling.numbers.yearOwnerIdentity
 import app.stikling.plantform.Chips
 import app.stikling.problems.*
+import app.stikling.propagations.PropagationText
 import app.stikling.rooms.PickChip
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -111,20 +111,15 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
             if (session.active.canEdit) Muted(stringResource(R.string.offer_swapemptyhow))
             if (plants != null) TButton(stringResource(R.string.offer_swapgotoplants)) { plants() }
         }
+        val batchWords = remember(words.res) { PropagationText(words.res) }
         for ((kind, rows) in shown.rows.groupBy { it.kind }) {
             Heading(stringResource(when (kind) {
                 Offer.Cutting -> R.string.offer_swapcuttings
                 Offer.OnRequest -> R.string.offer_swaponrequest
                 Offer.Plant -> R.string.offer_swapplants
             }))
-            for (row in rows) Panel {
-                if (kind != Offer.Cutting) CompareCover(view.space, row.cover?.id, null, true, false)
-                QuietButton(row.display, true, { open(if (kind == Offer.Cutting) "propagation:${row.id}" else "plant:${row.id}") })
-                if (kind == Offer.Cutting) {
-                    Body(if (row.count == 0) stringResource(R.string.offer_swapallreserved)
-                        else words.res.detail(kind, row.count, row.stage))
-                } else row.subtitle?.let { Muted(it) }
-                if (row.held.isNotEmpty()) Muted(stringResource(R.string.offer_swapreservedfor, row.held.joinToString { it.name }))
+            for (row in rows) SwapSubjectRow(row, view.space, batchWords) {
+                open(if (kind == Offer.Cutting) "propagation:${row.id}" else "plant:${row.id}")
             }
         }
         val n = shown.tagged.size

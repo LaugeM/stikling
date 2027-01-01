@@ -48,6 +48,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.StiklingApplication
 import app.stikling.comingback.DraftReminder
 import app.stikling.comingback.staysNote
@@ -561,7 +563,7 @@ private fun Ready(
             // Keep the opening independent of the current civil day. A deliberately edited draft is a new entry.
             val careOpening = rememberSaveable(page.row.plant.id) { Uuid.random().toString() }
             val form = drafts.care ?: CareForm.new(page, language == "da")
-            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close, actions.addCareKind) {
                 send {
                     val submitted = form.submissionTicket(careOpening)
                     val level = form.level
@@ -1165,6 +1167,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                     row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
                     row.source?.let { Fact(R.string.plants_source, it) }
                     row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    if (page.wickInOuterPot) CareGuideLink(CareGuide.Wick, doing.name, row.medium)
                     page.waterType?.let { water ->
                         Fact(R.string.plant_water_detail, stringResource(when (water) {
                             PlantWater.Tap -> R.string.plant_water_gets_tap
@@ -1178,6 +1181,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                         Text(if (last.inLastYear > 0) stringResource(R.string.plant_page_last_taken_year, ago, last.inLastYear)
                             else stringResource(R.string.plant_page_last_taken, ago))
                     }
+                    if (row.plant.quarantinedSince != null) CareGuideLink(CareGuide.CheckingForPests, doing.name)
                     page.lastChecked?.let { day ->
                         Fact(R.string.problems_last_checked, if (day.daysUntil(today) <= 1) text.ago(minOf(day, today), today).replaceFirstChar(Char::uppercase)
                             else "${text.fullDate(day)} · ${text.ago(day, today)}")

@@ -25,6 +25,8 @@ import app.stikling.CollectionView
 import app.stikling.CatalogueDestination
 import app.stikling.LeaveDialog
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.treatments.TreatmentRoute
 import app.stikling.StiklingApplication
 import app.stikling.edits.FormQuestion
@@ -333,6 +335,8 @@ private fun ListPage(nav: ProblemNav, book: ProblemBook) {
 
     Title(words.text(R.string.problems_pests_title))
     if (open.isNotEmpty()) Muted(words.plural(R.plurals.problems_open_case, open.size))
+    CareGuideLink(CareGuide.CheckingForPests, words.text(R.string.problems_pests_title))
+    app.stikling.guides.ReadGuidesAhead()
     if (book.cases.isEmpty() && problems.isEmpty()) {
         Muted(words.text(R.string.problems_pests_empty))
         if (nav.canEdit) {

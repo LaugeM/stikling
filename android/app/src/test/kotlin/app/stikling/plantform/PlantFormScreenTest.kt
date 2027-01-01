@@ -753,6 +753,27 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aCareGuideFollowsTheUnsavedMediumAndLeavesAllFormFieldsAlone() {
+        openNew()
+        type("Genus", "Trialus")
+        ui.onNode(hasText("Pot and soil") and hasClickAction()).performScrollTo().performClick()
+        val link = "How to move to semi-hydro"
+        ui.onNodeWithText(link).assertDoesNotExist()
+        tapDescription("Grows in: Soil")
+        tap("PON")
+        ui.onNode(hasText(link) and hasClickAction()).performScrollTo().performClick()
+        await("Moving a plant to semi-hydro")
+        ui.onNode(hasText("Back to Add plant") and hasClickAction()).performScrollTo().performClick()
+        awaitDescription("Grows in: PON")
+        box("Genus").assertTextContains("Trialus")
+        assertTrue(plants().isEmpty())
+        tapDescription("Grows in: PON")
+        tap("Soil")
+        awaitDescription("Grows in: Soil")
+        ui.onNodeWithText(link).assertDoesNotExist()
+    }
+
+    @Test
     fun anErrorInAFoldedPartOpensIt() {
         openNew()
         type("Genus", "Hoya")

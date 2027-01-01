@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.core.model.GrowingMedium
 import app.stikling.problems.BackButton
 import app.stikling.problems.Body
 import app.stikling.problems.Chips
@@ -79,7 +81,7 @@ internal fun GuideScreen(id: String, backLabel: String, back: () -> Unit, open: 
             when (val guide = shelf.guide(id)) {
                 // Only a page saved by another version of the app can ask for one that isn't there
                 null -> Body(stringResource(R.string.guides_help_gone))
-                else -> GuideText(guide, shelf, open)
+                else -> GuideText(guide, shelf, open = open)
             }
         }
     }
@@ -87,7 +89,7 @@ internal fun GuideScreen(id: String, backLabel: String, back: () -> Unit, open: 
 
 /** A guide from its title to its sources, for a page or a sheet. */
 @Composable
-internal fun GuideText(guide: Guide, shelf: GuideShelf, open: (String) -> Unit) = key(guide.id) {
+internal fun GuideText(guide: Guide, shelf: GuideShelf, medium: GrowingMedium? = null, open: (String) -> Unit) = key(guide.id) {
     val context = LocalContext.current
     Title(guide.title)
     Body(guide.lead)
@@ -95,7 +97,8 @@ internal fun GuideText(guide: Guide, shelf: GuideShelf, open: (String) -> Unit) 
         Heading(stringResource(R.string.guides_help_where_from))
         Muted(it)
     }
-    Blocks(guide.blocks, shelf, open)
+    val startMethod = CareGuide.entries.find { it.id == guide.id }?.startMethod(medium)
+    Blocks(guide.blocks, shelf, startMethod, open)
     if (guide.sources.isNotEmpty()) {
         Heading(stringResource(R.string.guides_help_written_from))
         for (source in guide.sources) OutsideLink(source.title, null, source.publisher) { openInBrowser(context, source.url) }
@@ -103,12 +106,12 @@ internal fun GuideText(guide: Guide, shelf: GuideShelf, open: (String) -> Unit) 
 }
 
 @Composable
-private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, open: (String) -> Unit) {
+private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, startMethod: String?, open: (String) -> Unit) {
     for (block in blocks) when (block) {
         is GuideBlock.Paragraph -> Body(block.text)
         is GuideBlock.Section -> {
             Heading(block.title)
-            Blocks(block.blocks, shelf, open)
+            Blocks(block.blocks, shelf, startMethod, open)
         }
         is GuideBlock.Points -> Points(block)
         is GuideBlock.Field -> Named(block.label, block.text)
@@ -121,7 +124,7 @@ private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, open: (String) -
             }
         }
         is GuideBlock.Photos -> for (photo in block.photos) Photo(photo)
-        is GuideBlock.Methods -> Methods(block, shelf, open)
+        is GuideBlock.Methods -> Methods(block, shelf, startMethod, open)
     }
 }
 
@@ -146,10 +149,10 @@ private fun Named(name: String, text: String) {
     }
 }
 
-/** The ways are side by side as chips and none is marked as the best, so the first is only where the page starts. */
+/** A known medium picks the opening method; after that the person chooses. None is marked as best. */
 @Composable
-private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, open: (String) -> Unit) {
-    var picked by rememberSaveable { mutableStateOf(block.methods.first().id) }
+private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, startMethod: String?, open: (String) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(block.methods.find { it.id == startMethod }?.id ?: block.methods.first().id) }
     val method = block.methods.find { it.id == picked } ?: block.methods.first()
     Heading(block.label)
     block.note?.let { Muted(it) }
@@ -158,7 +161,7 @@ private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, open: (String)
         Text(method.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface)
         method.detail?.let { Muted(it) }
-        Blocks(method.blocks, shelf, open)
+        Blocks(method.blocks, shelf, startMethod, open)
     }
 }
 

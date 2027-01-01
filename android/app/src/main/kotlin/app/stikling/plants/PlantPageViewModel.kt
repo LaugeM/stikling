@@ -104,6 +104,7 @@ internal class PlantPageViewModel(
 
     fun left() { session?.left() }
 
+    override val addCareKind = app.careKindAdder(active, language, clock)
     override val question = FormQuestion()
     override suspend fun changeNotLogged(opened: NotLoggedStretch, wanted: NotLoggedStretch) =
         app.changeNotLogged(active, plantId, opened, wanted).also { if (it == NotLoggedResult.Saved) refresh() }
@@ -138,6 +139,7 @@ internal class PlantPageViewModel(
 
 /** What the page can ask for. */
 internal interface PlantPageActions {
+    val addCareKind: AddCareKind? get() = null
     suspend fun changeNotLogged(opened: NotLoggedStretch, wanted: NotLoggedStretch): NotLoggedResult = NotLoggedResult.Denied
     suspend fun describe(): PlantDescribeFacts? = null
     fun retry()

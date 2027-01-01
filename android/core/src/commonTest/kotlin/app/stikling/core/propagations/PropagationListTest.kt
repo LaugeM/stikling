@@ -153,15 +153,16 @@ open class PropagationListTest {
             override val size get() = batches.size
             override fun get(index: Int): Batch { reads++; return batches[index] }
         }
-        val screen = BatchRows(counted, "da")
-        assertEquals(801, screen.items.size)
+        val screen = BatchRows(counted, Progress.Active, "da")
+        assertEquals(802, screen.items.size)
         val beforeDisplay = reads
         val third = assertIs<BatchListItem.Entry>(screen.items[3])
         assertSame(list.batch(third.key), third.batch)
         assertSame(third.experiment, assertIs<BatchListItem.Heading>(screen.items[2]).experiment)
         assertEquals(id(401), screen.items.last().key)
         assertEquals(beforeDisplay, reads, "Reading ready-to-display items must not walk the full list")
-        assertEquals(listOf(id(401)), BatchRows(list.filter(Progress.Active, "Mint"), "da").items.map { it.key })
+        assertEquals(listOf("stage:Started", id(401)),
+            BatchRows(list.filter(Progress.Active, "Mint"), Progress.Active, "da").items.map { it.key })
         assertNull(list.batch(null))
     }
 

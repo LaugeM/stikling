@@ -23,7 +23,8 @@ data class Held(val name: String, val price: String?)
 
 data class SwapRow(
     val kind: Offer, val id: String, val display: String, val subtitle: String?, val count: Int,
-    val stage: PropagationStage?, val cover: YearPhoto?, val held: List<Held>,
+    /** The mixed list names the kind of batch; its sort order and share text do not use that prefix. */
+    val listName: String, val type: PropagationType?, val stage: PropagationStage?, val cover: YearPhoto?, val held: List<Held>,
     internal val reserved: Boolean, internal val botanical: String?, internal val nickname: String?,
     internal val everyday: String?, internal val number: String?,
 )
@@ -81,7 +82,8 @@ suspend fun loadSwap(
     val rows = mutableListOf<SwapRow>()
     val tagged = mutableListOf<RawRecord>()
     fun add(raw: RawRecord, subject: Subject, kind: Offer, available: Int) {
-        val batch = subject is Propagation
+        val propagation = subject as? Propagation
+        val batch = propagation != null
         val of = if (batch) PromiseOf.Propagation else PromiseOf.Plant
         val held = reservations[of to subject.id].orEmpty()
         val names = held.mapNotNull { (promise, price) ->
@@ -100,8 +102,10 @@ suspend fun loadSwap(
                 (!batch && photo.subjectType == SubjectType.Propagation &&
                     photo.subjectId == guid(raw.value("fromPropagationId")))
         }
-        rows += SwapRow(kind, subject.id, subject.displayName(language),
-            if (nick != null && botanical != null) botanical else called, left, (subject as? Propagation)?.stage,
+        val display = subject.displayName(language)
+        rows += SwapRow(kind, subject.id, display,
+            if (nick != null && botanical != null) botanical else called, left,
+            if (batch) subject.displayName(language, list = true) else display, propagation?.type, propagation?.stage,
             cover?.second, names, held.isNotEmpty(), botanical, nick, called,
             if (batch) null else PlantFormChecks.number(raw.value("collectionNumber")))
     }
