@@ -4,6 +4,8 @@ import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -58,9 +60,12 @@ class NotLoggedPeriodScreenTest {
         runBlocking { app.records.open().saveLocal(listOf(plant)) }
         Restart(ui).show { OpenPages(app, CollectionView(active.space), listOf("plant:$id"), R.string.back) {} }
         ui.reachItem("not-logged", 15_000)
-        val period = hasText("Not logged 4 Dec 2020 - 9 Dec 2020, left out of the pace")
-        ui.onNode(period).assertIsDisplayed()
-        ui.onNode(hasText("Change") and hasSibling(period)).performScrollTo().performClick()
+        val period = "Not logged 4 Dec 2020 - 9 Dec 2020, left out of the pace"
+        ui.onNodeWithText(period).assertIsDisplayed()
+        val edit = SemanticsMatcher("Change the displayed period") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Change: $period"
+        }
+        ui.onNode(hasText("Change") and edit).performScrollTo().performClick()
         chooseThirdOfDecember(2020)
         ui.onNodeWithText("Save").performScrollTo().assertIsEnabled().performClick()
         ui.awaitUiSignal("The edited period is saved", 15_000) {
