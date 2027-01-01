@@ -45,7 +45,7 @@ private enum class Action(val label: Int, val logKind: String? = null) {
 @Composable
 internal fun PlantBatchSheet(
     app: StiklingApplication, view: CollectionView, list: PlantList, selection: PlantSelection,
-    close: () -> Unit, retryLoad: (() -> Unit)?, saved: (BatchResult) -> Unit,
+    close: () -> Unit, openPlant: (String) -> Unit, retryLoad: (() -> Unit)?, saved: (BatchResult) -> Unit,
 ) {
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active ?: return
@@ -127,10 +127,15 @@ internal fun PlantBatchSheet(
     when {
         chosen == null -> {
             if (guard.paused(changed = false)) return
-            val title = if (selection.quick && rows.size == 1) {
-                val name = SubjectNames(app.resources).plant(rows.single().plant).text
-                stringResource(R.string.list_quick, name)
-            } else stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
+            if (selection.quick) {
+                val row = rows.singleOrNull()
+                if (row == null) { LaunchedEffect(Unit) { close() }; return }
+                PlantRowQuickSheet(SubjectNames(app.resources).plant(row.plant).text, close,
+                    water = { action = Action.Care }, note = { action = Action.Note },
+                    openPlant = { close(); openPlant(row.plant.id) })
+                return
+            }
+            val title = stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
             ListSheet(title, close, busy) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (selection.inside) {
@@ -138,10 +143,7 @@ internal fun PlantBatchSheet(
                         TextButton({ write(PlantBatch.Checked) }, enabled = !busy) { Text(stringResource(R.string.list_checked)) }
                         if (problem != null) ProblemLine(stringResource(R.string.list_failed))
                     } else for (item in Action.entries) {
-                        if (selection.quick && item != Action.Care && item != Action.Note) continue
-                        TextButton({ action = item }) {
-                            Text(stringResource(if (selection.quick && item == Action.Care) R.string.list_water else item.label))
-                        }
+                        TextButton({ action = item }) { Text(stringResource(item.label)) }
                     }
                 }
             }

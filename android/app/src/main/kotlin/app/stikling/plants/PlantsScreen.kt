@@ -376,11 +376,14 @@ internal fun PlantsScreen(
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
+                                // The web's list and grid expose quick actions, not its table or checkboxes.
+                                val quickLabel = if (!selecting && !table && canLog) stringResource(R.string.list_quick, name.text) else null
+                                val openQuick: (() -> Unit)? = quickLabel?.let {
+                                    { batch = PlantSelection(mapOf(id to row.listVersion), quick = true) }
+                                }
                                 val quick: @Composable () -> Unit = {
-                                    if (!selecting && canLog) IconButton({
-                                        batch = PlantSelection(mapOf(id to row.listVersion), quick = true)
-                                    }) {
-                                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.list_quick, name.text))
+                                    if (openQuick != null) IconButton(openQuick) {
+                                        Icon(painterResource(R.drawable.ic_more), quickLabel)
                                     }
                                 }
                                 val body: @Composable () -> Unit = {
@@ -425,11 +428,10 @@ internal fun PlantsScreen(
                                         else MaterialTheme.colorScheme.surface,
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     ) { body() }
-                                } else Surface(
-                                    onClick = { pages = listOf("plant:$id") },
-                                    shape = MaterialTheme.shapes.medium,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                ) { body() }
+                                } else PlantRowSurface(
+                                    openPlant = { pages = listOf("plant:$id") }, quickLabel = quickLabel,
+                                    openQuick = openQuick, content = body,
+                                )
                             }
                         }
                     }
@@ -468,7 +470,7 @@ internal fun PlantsScreen(
         // A failed refresh must leave the open draft and its original selection mounted.
         if (list != null && batch.versions.isNotEmpty()) key(batch) {
             PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) },
-                retryLoad = if (failed) ::retryLoad else null) { result ->
+                openPlant = { pages = listOf("plant:$it") }, retryLoad = if (failed) ::retryLoad else null) { result ->
                 if (!batch.quick) {
                     picked = emptyMap()
                     potsWhenPicked = emptyMap()
