@@ -1,13 +1,23 @@
 package app.stikling.wishes
 
+import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.wishes.WishForm
+import app.stikling.core.wishes.WishScreenActions
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class WishFormDraftTest {
@@ -59,12 +69,78 @@ class WishFormDraftTest {
     }
 
     @Test
-    fun aPriceReadsThousandsInTheFormsOwnLanguage() {
-        val danish = draft(WishForm(genus = "Hoya"), danish = true).copy(priceText = "1.500")
-        assertEquals(1500.0, (danish.toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
-        val english = draft(WishForm(genus = "Hoya")).copy(priceText = "1,500")
-        assertEquals(1500.0, (english.toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
-        assertEquals(1.5, (danish.copy(priceText = "1.5").toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
+    fun aWishPriceNeverGuessesThousandsInEitherLanguage() {
+        for (da in listOf(false, true)) {
+            val base = draft(WishForm(genus = "Hoya"), danish = da)
+            for (typed in listOf("1,500", "1.500", "12.000.000")) {
+                val edit = base.copy(priceText = typed)
+                assertTrue(edit.groupedPrice)
+                assertTrue(edit.priceWrong)
+                assertNull(edit.toForm().mostToPay)
+            }
+            assertEquals(1.5, (base.copy(priceText = "1.5").toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
+            assertEquals(1.5, (base.copy(priceText = "1,5").toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
+        }
+    }
+
+    private val wishId = "abcdef00-1234-4567-89ab-000000000201"
+    private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+
+    private fun resumedWish(danish: Boolean, price: String): Pair<WishFormDraft, RawRecord> {
+        val sent = WishFormDraft.fromForm(wishId, true, WishForm(genus = "Hoya"), danish)
+            .copy(priceText = if (danish) (price + "00").replace('.', ',') else price + "00")
+        assertFalse(sent.priceWrong)
+        val now = RawRecord.read(space, "wishes", """{"id":"$wishId","genus":"Hoya","mostToPay":$price,
+            "foundAt":"A shop","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z"}""")
+        val stored = WishFormDraft.fromForm(wishId, false, WishScreenActions.opened(now.data), danish, now.data)
+        val restored = Json.decodeFromString<WishFormDraft>(Json.encodeToString(sent))
+        val continued = restored.continued(stored, restored)
+        val cleared = RawRecord.read(space, "wishes", """{"id":"$wishId","genus":"Hoya","mostToPay":null,
+            "foundAt":"A shop","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-03T00:00:00Z"}""")
+        return Json.decodeFromString<WishFormDraft>(Json.encodeToString(continued)) to cleared
+    }
+
+    private fun onlyTheNotesChangeAfterAnInterruptedSave(danish: Boolean, price: String) {
+        val (continued, cleared) = resumedWish(danish, price)
+        val edit = continued.copy(notes = "My note")
+        assertFalse(edit.priceWrong)
+        val merged = WishScreenActions.merged(cleared, edit.startedAs(), edit.typedAs())
+        assertNull("A newer clearing must not be overwritten by an unrelated note", merged.mostToPay)
+        assertEquals("My note", merged.notes)
+        assertEquals("A shop", merged.foundAt)
+        assertEquals(Json.parseToJsonElement(price), edit.startedAs()!!.mostToPay)
+    }
+
+    @Test
+    fun aResumedDanishWishKeepsTheNewerClearingOfAThreeDecimalPrice() =
+        onlyTheNotesChangeAfterAnInterruptedSave(danish = true, price = "1.235")
+
+    @Test
+    fun aResumedEnglishWishKeepsTheNewerClearingOfAThreeDecimalPrice() =
+        onlyTheNotesChangeAfterAnInterruptedSave(danish = false, price = "1.235")
+
+    @Test
+    fun anOrdinaryPriceStillKeepsTheNewerClearingInBothLanguages() {
+        for (danish in listOf(false, true)) onlyTheNotesChangeAfterAnInterruptedSave(danish, "1.25")
+    }
+
+    @Test
+    fun changingTheThreeDecimalPriceAfterAResumedSaveAsksBeforeOverwritingAClearing() {
+        for (danish in listOf(false, true)) {
+            val (continued, cleared) = resumedWish(danish, "1.235")
+            val edit = continued.copy(priceText = if (danish) "1,2360" else "1.2360")
+            assertFalse(edit.priceWrong)
+            val asked = assertThrows(AskFirst::class.java) {
+                WishScreenActions.merged(cleared, edit.startedAs(), edit.typedAs())
+            }
+            val conflict = (asked.question as EditQuestion.Newer).conflicts.single()
+            assertEquals("mostToPay", conflict.unit.name)
+            val mine = EditAnswers().pick(conflict, EditChoice.Mine)
+            val newer = EditAnswers().pick(conflict, EditChoice.Newer)
+            assertEquals(Json.parseToJsonElement("1.236"),
+                WishScreenActions.merged(cleared, edit.startedAs(), edit.typedAs(), mine).mostToPay)
+            assertNull(WishScreenActions.merged(cleared, edit.startedAs(), edit.typedAs(), newer).mostToPay)
+        }
     }
 
     @Test

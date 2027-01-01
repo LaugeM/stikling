@@ -76,6 +76,7 @@ internal val OrderProblem.message get() = when (this) {
     OrderProblem.ExpectedBeforeOrdered -> R.string.orders_order_expected_before_ordered
     OrderProblem.PriceNegative -> R.string.orders_order_item_price_negative
     OrderProblem.NameNeeded -> R.string.orders_order_item_needs_name
+    OrderProblem.GroupedPrice -> R.string.r22_purchase_grouped_price
     OrderProblem.NotANumber -> R.string.plant_form_err_not_number
 }
 
@@ -114,7 +115,7 @@ internal fun OrderForm(
     var tries by rememberSaveable { mutableIntStateOf(0) }
     val problems = form?.let(OrderPageRules::errors).orEmpty()
     // A number that can't be read is said at once, the rest once Save was tapped
-    val shown = if (tries > 0) problems else problems.filter { it.problem == OrderProblem.NotANumber }
+    val shown = if (tries > 0) problems else problems.filter { it.problem == OrderProblem.NotANumber || it.problem == OrderProblem.GroupedPrice }
     val errorIn = @Composable { field: String -> shown.firstOrNull { it.field == field }?.let { stringResource(it.problem.message) } }
     val save = { form?.let {
         tries++

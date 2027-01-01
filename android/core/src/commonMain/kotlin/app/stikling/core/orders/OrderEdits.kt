@@ -1,5 +1,7 @@
 package app.stikling.core.orders
 
+import app.stikling.core.stock.PurchaseNumbers
+
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditBase
 import app.stikling.core.edits.EditShape
@@ -140,7 +142,7 @@ object OrderEdits {
         put("id", line.id)
         put("orderId", form.draft.id)
         put("name", line.name.ifEmpty { null }); put("genus", line.genus); put("species", line.species); put("cultivar", line.cultivar)
-        put("price", OrderPageRules.parsePrice(line.price, form.language) ?: JsonNull)
+        put("price", PurchaseNumbers.read(line.price) ?: JsonNull)
         put("wishId", line.wishId)
         put("plantId", line.plantId)
         put("propagationId", JsonNull); put("arrivedOn", JsonNull); put("didNotCome", false)
@@ -235,7 +237,7 @@ object OrderEdits {
         ))
 
         /** As the form shows it, so "9,5" and "9,50" are the same. */
-        private fun price(typed: String): JsonElement = OrderPageRules.parsePrice(typed, language)?.takeIf { it != JsonNull }
+        private fun price(typed: String): JsonElement = PurchaseNumbers.read(typed)?.takeIf { it != JsonNull }
             ?.let { JsonPrimitive(OrderPageRules.priceText(it.jsonPrimitive.content, language)) } ?: JsonNull
     }
 }

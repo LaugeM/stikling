@@ -206,7 +206,7 @@ private fun BoughtForm(
         text.withUnit(R.string.supplies_stock_bought_amount, R.string.supplies_stock_bought_amount_unit, sheet.unit),
         error = notNumber.takeIf { sheet.amountWrong }, keyboard = KeyboardType.Decimal)
     TextBox(fields.price, { set(fields.copy(price = it)) }, stringResource(R.string.supplies_stock_bought_price),
-        error = notNumber.takeIf { sheet.priceWrong }, keyboard = KeyboardType.Decimal)
+        error = if (sheet.groupedPrice) stringResource(R.string.r22_purchase_grouped_price) else notNumber.takeIf { sheet.priceWrong }, keyboard = KeyboardType.Decimal)
     SellerBox(fields.seller, sellers.choices, sheet.opened.seller) { set(fields.copy(seller = it)) }
     if (sheet.showsPots) Tick(stringResource(R.string.supplies_stock_bought_raise_pot), fields.raisePot) { set(fields.copy(raisePot = it)) }
     Hint(stringResource(R.string.supplies_stock_bought_hint))

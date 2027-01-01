@@ -1,6 +1,6 @@
 package app.stikling.wishes
 
-import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.stock.PurchaseNumbers
 import app.stikling.core.wishes.WishForm
 import app.stikling.core.wishes.WishScreenActions
 import kotlinx.serialization.Serializable
@@ -37,28 +37,35 @@ internal data class WishFormDraft(
     /** What the form started from, for one that was new when it was saved and whose wish was changed after that. */
     val madeFrom: WishFormDraft? = null,
 ) {
-    fun toForm() = WishForm(genus, species, cultivar, nameQualifier, priority, nameNote, name, foundAt, notes, price())
+    fun toForm() = formWithPrice(price())
+
+    private fun formWithPrice(price: JsonElement?) =
+        WishForm(genus, species, cultivar, nameQualifier, priority, nameNote, name, foundAt, notes, price)
 
     /**
      * The price as a number, or null when the text can't be read. An emptied box says JsonNull rather than null when
      * the form opened with a price, so a merge sees the clearing even when neither text reads as a number.
      */
-    private fun price(): JsonElement? {
+    private fun price(checkGrouping: Boolean = true): JsonElement? {
         val text = priceText.trim()
-        if (text.isNotEmpty()) return units.read(PRICE, text)
+        if (text.isNotEmpty()) return if (checkGrouping && groupedPrice) null else PurchaseNumbers.read(text)
         return if (opened?.priceText?.isNotBlank() == true) JsonNull else null
     }
 
     /** The wish before anything was changed here, or null for a form kept from before the app remembered it. */
-    fun startedAs(): WishForm? = madeFrom?.toForm() ?: row?.let(WishScreenActions::opened)
+    fun startedAs(): WishForm? =
+        // A resumed baseline is already saved text, not newly typed input; its exact decimal can look grouped.
+        madeFrom?.let { it.formWithPrice(it.price(checkGrouping = false)) } ?: row?.let(WishScreenActions::opened)
 
     /** What is typed, where a price that wasn't touched is the one the wish had, also when the form can't read it. */
     fun typedAs(): WishForm =
         if (row == null || priceText != opened?.priceText) toForm() else toForm().copy(mostToPay = WishScreenActions.opened(row).mostToPay)
 
     /** A price that is stored already is never wrong, whatever it looks like. */
+    val groupedPrice get() = PurchaseNumbers.groupedChange(priceText, opened?.priceText)
+
     val priceWrong: Boolean
-        get() = priceText.isNotBlank() && priceText != opened?.priceText && units.read(PRICE, priceText) == null
+        get() = priceText.isNotBlank() && priceText != opened?.priceText && price() == null
 
     val changed: Boolean get() = removedPhotoIds.isNotEmpty() || opened == null || typed() != opened.typed()
 
@@ -98,11 +105,7 @@ internal data class WishFormDraft(
         }
     }
 
-    private val units get() = PlantFormUnits(danish = danish)
-
     companion object {
-        private const val PRICE = "pricePaid"
-
         /** The form as it opens, with a comma for the decimals of the price in Danish. */
         fun fromForm(id: String, isNew: Boolean, form: WishForm, danish: Boolean, row: JsonObject? = null, hadPhotos: Boolean = false): WishFormDraft {
             val price = (form.mostToPay as? JsonPrimitive)?.takeIf { it != JsonNull }?.contentOrNull.orEmpty()
