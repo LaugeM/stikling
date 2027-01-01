@@ -1,5 +1,6 @@
 package app.stikling.propagations
 
+import app.stikling.core.propagations.batchWaterFacts
 import app.stikling.core.tour.TourStop
 import app.stikling.tour.tourMark
 import app.stikling.mentions.*
@@ -69,6 +70,7 @@ internal class ProfileActions(
     val breeding: @Composable () -> Unit = {},
     val onMap: ((String) -> Unit)? = null,
     val openShelf: (String) -> Unit = {},
+    val editWater: (() -> Unit)? = null,
 )
 
 @Composable
@@ -198,6 +200,15 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        item(key = "water-details") {
+            val p = batch.propagation
+            BatchWaterDetails(batchWaterFacts(history.care, p.medium, p.waterChangeDays, p.isActive, actions.canEdit),
+                text::date, actions.editWater.takeIf { actions.canEdit })
+        }
+        if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.r22_batch_plants) }
+        items(history.children, key = { "child:" + it.id }) { child ->
+            BatchChildLink(child, !batch.propagation.isActive, actions.openPlant)
+        }
         if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
         item(key = "breeding") { actions.breeding() }
         val placeId = batch.propagation.placeId
