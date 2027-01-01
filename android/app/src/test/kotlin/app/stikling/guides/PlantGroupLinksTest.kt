@@ -30,6 +30,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.model.Plant
+import app.stikling.plants.PlantSpeciesSection
 import app.stikling.core.storage.MainSpaces
 import app.stikling.pressBackInSheet
 import app.stikling.today.TodayRecords.id
@@ -87,6 +88,9 @@ class PlantGroupLinksTest {
         visible("About the species")
         ui.onNodeWithText("Guide to aroids").assertDoesNotExist()
         ui.onNodeWithText("About the species").performScrollTo().performClick()
+        ui.onAllNodesWithText("About the species").assertCountEquals(1)
+        visible("Araceae")
+        visible("Grows wild in")
         visible("Read more")
         visible("Guide to aroids")
         ui.onNodeWithText("Guide to aroids").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
@@ -149,7 +153,7 @@ class PlantGroupLinksTest {
                 activity.setContent {
                     StiklingTheme {
                         Column {
-                            if (show.value) PlantSpeciesSection(plant.value, books) { info -> Text(info.family.orEmpty()) }
+                            if (show.value) PlantSpeciesSection(plant.value, null, books)
                         }
                     }
                 }
