@@ -61,7 +61,10 @@ internal fun PlantSpeciesSection(
             FoldRow(stringResource(R.string.group_guide_species), "", expanded, { expanded = !expanded }) {
                 family?.let { OriginFamily(it, books, language, openDictionary) }
                 if (areas.isNotEmpty()) OriginAreas(areas, allAreas) { allAreas = true }
-                if (guide != null) PlantGuideLink(guide, plant)
+                if (guide != null) {
+                    PlantGuideLink(guide, plant)
+                    app.stikling.guides.GenusOutsideLinks(match.origin?.genus ?: plant.genus, guide)
+                }
             }
         }
     }

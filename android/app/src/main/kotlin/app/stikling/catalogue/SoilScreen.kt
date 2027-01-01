@@ -8,6 +8,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.core.feeds.*
 import app.stikling.core.storage.isLiveForLinks
 import java.time.format.DateTimeFormatter
@@ -18,8 +20,12 @@ import kotlinx.serialization.json.*
 @Composable internal fun SoilScreen(view:CollectionView,back:()->Unit, backLabel: Int = LocalMenuLabel.current, shownId: String? = null) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
     val data=ui.data.soil!!
 
+    val from = stringResource(R.string.soil_mixes_mixes_title)
+    if (data.mixes.isNotEmpty()) CareGuideLink(CareGuide.Mixing, from)
     CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}
-    if(data.mixes.isEmpty()){CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint)}
+    if (data.mixes.isEmpty()) CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint) {
+        CareGuideLink(CareGuide.Mixing, from)
+    }
     val groups = remember(data.mixes) { data.mixes.groupBy { it.mix.retiredOn != null } }
     groups.forEach { (retired, mixes) ->
         Header(stringResource(if (retired) R.string.soil_mixes_mixes_no_longer_mixed else R.string.soil_mixes_mixes_your))

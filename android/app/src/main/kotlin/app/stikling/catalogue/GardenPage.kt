@@ -299,9 +299,10 @@ private val LocalSheetCancel = staticCompositionLocalOf<@Composable () -> Unit> 
     LaunchedEffect(message) { target.bringIntoView() }
 }
 
-@Composable internal fun CatalogueEmpty(title: Int, hint: Int) = Panel {
+@Composable internal fun CatalogueEmpty(title: Int, hint: Int, action: @Composable () -> Unit = {}) = Panel {
     Heading(stringResource(title))
     Muted(stringResource(hint))
+    action()
 }
 
 @Composable internal fun CataloguePrimary(label: Int, enabled: Boolean, click: () -> Unit) =

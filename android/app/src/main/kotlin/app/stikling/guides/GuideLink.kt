@@ -25,28 +25,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.problems.BackButton
-import app.stikling.rooms.LinkButton
+import app.stikling.core.model.GrowingMedium
+import app.stikling.problems.Body
 
 /** A quiet link that opens a [guide] in a sheet, from the place it is about. The page or form stays under it. */
 @Composable
 internal fun GuideLink(guide: String, text: String) = GuideLink(guide, text, null)
 
-/** A source page can name itself on the first guide's back button. Nested guides still lead back one step. */
 @Composable
-internal fun GuideLink(guide: String, text: String, backToSource: String?) {
+internal fun GuideLink(guide: String, text: String, backToSource: String?, medium: GrowingMedium? = null) {
     // The guides opened from each other, with the one that is shown last. Empty while the sheet is closed.
-    var guides by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var guides by rememberSaveable(guide) { mutableStateOf(emptyList<String>()) }
     val focus = LocalFocusManager.current
-    LinkButton(text, onClick = {
+    GuideBookButton(text, onClick = {
         focus.clearFocus(force = true)
         guides = listOf(guide)
     })
-    if (guides.isNotEmpty()) GuideSheet(guides, backToSource) { guides = it }
+    if (guides.isNotEmpty()) GuideSheet(guides, backToSource, medium) { guides = it }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GuideSheet(guides: List<String>, backToSource: String?, show: (List<String>) -> Unit) {
+private fun GuideSheet(guides: List<String>, backToSource: String?, medium: GrowingMedium?, show: (List<String>) -> Unit) {
     // Keeps the place in a guide and the way that was picked while another guide is open on top of it
     val kept = rememberSaveableStateHolder()
     ModalBottomSheet(
@@ -65,7 +65,9 @@ private fun GuideSheet(guides: List<String>, backToSource: String?, show: (List<
             kept.SaveableStateProvider(guides.key()) {
                 SheetColumn {
                     BackButton(label, back)
-                    shelf.guide(guides.last())?.let { guide -> GuideText(guide, shelf) { show(guides + it) } }
+                    val guide = shelf.guide(guides.last())
+                    if (guide == null) Body(stringResource(R.string.guides_help_gone))
+                    else GuideText(guide, shelf, medium) { show(guides + it) }
                 }
             }
         }

@@ -27,6 +27,26 @@ open class PlantPageTest {
     protected open val respelled = false
 
     private val rows = mutableMapOf<String, MutableList<String>>()
+    @Test
+    fun wickReadingNeedsBothWaterAndALiveReferencedOuterPot() = runTest {
+        put("pots", 8, """"name":"Reservoir pot"""")
+        put("pots", 9, """"deletedAt":"2026-03-04T00:00:00Z"""")
+        val wet = """"waterInOuterPot":true,"outerPotWatering":"Wick""""
+        val pot = """"outerPotId":"${id(8)}""""
+        put("plants", 1, "$pot,$wet")
+        put("plants", 2, """$pot,$wet,"WaterInOuterPot":false""")
+        put("plants", 3, """"outerPotId":"${id(9)}",$wet""")
+        put("plants", 4, """$pot,"waterInOuterPot":true""")
+        put("plants", 5, """$pot,$wet,"OuterPotWatering":"FutureValue"""")
+        put("plants", 6, """"outerPotId":"${id(7)}",$wet""")
+        put("plants", 7, """$pot,"waterInOuterPot":true,"OuterPotWatering":0""")
+        val reader = plantReader()
+        for (role in CollectionRole.entries) for (n in 1..7) {
+            val read = assertNotNull(reader.page(id(n), "en", me, role, LocalDate(2026, 12, 17)))
+            assertEquals(n in setOf(1, 7), read.wickInOuterPot, "$role: plant $n")
+        }
+    }
+
     private val me = id(900)
     private fun id(n: Int) = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"
     private fun put(kind: String, n: Int, fields: String) {

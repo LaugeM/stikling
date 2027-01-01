@@ -51,6 +51,8 @@ class PlantPage internal constructor(
     val waterType: PlantWater? = null,
     val generation: ProfileGeneration? = null,
     val collectorOrigin: PlantCollectorOrigin? = null,
+    /** Like PlantDetail.PotName and OuterPotWateringShown: a wick on an actual, current outer pot. */
+    val wickInOuterPot: Boolean = false,
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -243,6 +245,8 @@ private suspend fun PlantReader.read(
         collectorOrigin = PlantCollectorOrigin.read(this, row, rows, language),
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
+        wickInOuterPot = plant.outerPotId in pots && plant.waterInOuterPot &&
+            fields.webChoice("outerPotWatering", PotWatering.entries) == PotWatering.Wick,
         wateringSeasons = previousWatering(row, places, person, today, careRows, changes),
         // Plant.WaterType has a tolerant, case-sensitive converter; a JSON number is not a string.
         waterType = (fields.webField("waterType") as? JsonPrimitive)?.takeIf { it.isString }
