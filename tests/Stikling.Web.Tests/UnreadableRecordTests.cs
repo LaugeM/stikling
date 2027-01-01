@@ -1060,7 +1060,8 @@ public class UnreadableRecordTests
         null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), null!, TimeProvider.System);
 
     private BackupService Backup() =>
-        new(db, null!, null!, Sync(), new DeviceFiles(browser), new BackupFolder(browser), null!, TimeProvider.System);
+        new(db, null!, null!, Sync(), new DeviceFiles(browser), new BackupFolder(browser),
+            new CollectionsService(null!, null!, null!, null!, null!, browser), TimeProvider.System);
 
     private sealed class Logged : ILogger<IndexedDb>
     {

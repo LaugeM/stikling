@@ -551,7 +551,7 @@ test("a full disk on the last attachment rolls back records, earlier media and a
         assert.equal(fake.storeData("stikling", store).size, 0, store);
 
     fake.indexedDB.dbs.get("stikling").failPutKey = null;
-    assert.equal(await snapshot.commitRestore(changes, ["photo"], ["file"], restoreReader), 1);
+    assert.deepEqual(await snapshot.commitRestore(changes, ["photo"], ["file"], restoreReader), { photos: 1, files: 1 });
     assert.equal(fake.localStorage.getItem("stikling-has-records"), "1");
     assert.equal(await (await db.getBlob("photo")).text(), "photofull");
     assert.equal(await (await db.getBlob("photo:thumb")).text(), "photothumbnail");
@@ -580,17 +580,18 @@ test("later parts fill only missing sizes and a ZIP read failure rolls back the 
     const first = { invokeMethod: (method, id, size) => size === "full" ? restoreReader.invokeMethod(method, id, size) : null };
     await snapshot.commitRestore(changes, ["photo"], [], first);
     assert.equal(await db.getBlob("photo:thumb"), null);
+    await snapshot.release();
     const second = await db.restoreSnapshot(["photos"]);
     const failed = { invokeMethod() { throw new Error("Broken ZIP"); } };
     await assert.rejects(second.commitRestore({ photos: [{ id: "more" }] }, ["photo"], [], failed), /Broken ZIP/);
     assert.equal(await db.get("photos", "more"), null);
     const read = [];
-    assert.equal(await second.commitRestore({}, ["photo"], [], {
+    assert.deepEqual(await second.commitRestore({}, ["photo"], [], {
         invokeMethod(method, id, size) {
             read.push(size);
             return restoreReader.invokeMethod(method, id, size);
         }
-    }), 1);
+    }), { photos: 1, files: 0 });
     assert.deepEqual(read, ["thumbnail"]);
     assert.equal(await (await db.getBlob("photo")).text(), "photofull");
     assert.equal(await (await db.getBlob("photo:thumb")).text(), "photothumbnail");
@@ -1876,4 +1877,89 @@ test("an empty pull cannot be reused after a lost reply or an expired reservatio
     } finally {
         Date.now = now;
     }
+});
+
+test("switching collections invalidates both the safety copy and the restore, even after switching back", async () => {
+    install();
+    const db = await importFresh(DB, "restore-switch");
+    await db.openCollection(COLLECTION);
+    const snapshot = await db.restoreSnapshot(["plants"], COLLECTION);
+    await db.openCollection(null);
+    const change = { plants: [{ id: "absent-in-both" }] };
+    await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+    assert.equal(snapshot.isCurrent(), false);
+    assert.equal(await db.count("plants"), 0);
+    await db.openCollection(COLLECTION);
+    await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    await assert.rejects(db.restoreSnapshot(["plants"], null), /RestoreSourceChanged/);
+});
+
+test("sync and restore cannot overlap, and a lock failure leaves the restore available for retry", async () => {
+    install();
+    const db = await importFresh(DB, "restore-sync");
+    const sync = await importFresh("../../src/Stikling.Web/wwwroot/js/sync.js", "restore-sync");
+    try {
+        await sync.runLocked({ async invokeMethodAsync() {
+            await assert.rejects(db.restoreSnapshot(["plants"]), /RestoreBusy/);
+        } }, "RunAsync");
+    } finally {
+        sync.forget();
+    }
+    const retry = await db.restoreSnapshot(["plants"]);
+    await retry.release();
+    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+    await assert.rejects(db.restoreSnapshot(["plants"]), /RestoreLocksUnavailable/);
+});
+
+test("two restores cannot race a file deletion against a later part bringing back just the bytes", async () => {
+    install();
+    const first = await importFresh(DB, "restore-delete");
+    const other = await importFresh(DB, "restore-fill");
+    await first.put("files", { id: "f" });
+    const before = await first.restoreSnapshot(["files"]);
+    await assert.rejects(other.restoreSnapshot(["files"]), /RestoreBusy/);
+    await before.release();
+    const part = await other.restoreSnapshot(["files"]);
+    assert.deepEqual(await part.commitRestore({}, [], ["f"], restoreReader), { photos: 0, files: 1 });
+    await part.release();
+    await assert.rejects(before.commitRestore({ files: [{ id: "f", deletedAt: "2027-01-01" }] }, [], []),
+        /RestoreSourceChanged/);
+    assert.equal(await first.hasFileBlob("f"), true);
+});
+
+test("a stale acknowledgement cannot take a restored photo or file off the upload list", async t => {
+    install();
+    t.mock.method(Date, "now", () => 12345);
+    const syncing = await importFresh(DB, "restore-ack");
+    const restoring = await importFresh(DB, "restore-requeue");
+    await syncing.put("photos", { id: "p" });
+    await syncing.put("files", { id: "f" });
+    await syncing.putPhotoImages("p", null, new Blob(["small"]));
+    await syncing.putFileBytes("f", new Blob(["receipt"]));
+    const photos = await syncing.getPhotoUploads(null, 10);
+    const files = await syncing.getFileUploads(null, 10);
+    const snapshot = await restoring.restoreSnapshot(["photos", "files"]);
+    await snapshot.commitRestore({}, ["p"], ["f"], restoreReader);
+    await snapshot.release();
+    await syncing.removePhotoUploads(photos);
+    await syncing.removeFileUploads(files);
+    assert.equal(await syncing.countPhotoUploads(), 1);
+    assert.equal(await syncing.countFileUploads(), 1);
+    await syncing.removePhotoUploads(await syncing.getPhotoUploads(null, 10));
+    await syncing.removeFileUploads(await syncing.getFileUploads(null, 10));
+    assert.equal(await syncing.countPhotoUploads(), 0);
+    assert.equal(await syncing.countFileUploads(), 0);
+});
+
+test("the safety copy plans with the actual blob sizes and releases its lock if reading fails", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-sizes");
+    await db.putPhotoImages("p", new Blob(["full"]), new Blob(["thumb"]));
+    await db.putFileBytes("f", new Blob(["receipt"]));
+    fake.indexedDB.dbs.get("stikling").failMode = "abortNull";
+    await assert.rejects(db.restoreSnapshot(["photos", "files"], null, true));
+    const retry = await db.restoreSnapshot(["photos", "files"], null, true);
+    assert.deepEqual(retry.mediaSizes(), { "photoBlobs/p": 4, "photoBlobs/p:thumb": 5, "fileBlobs/f": 7 });
+    await retry.release();
 });

@@ -448,6 +448,23 @@ export function install() {
         Object.defineProperty(globalThis, "navigator", { value: { storage: fake.storage }, configurable: true, writable: true });
     }
 
+    // A restore or folder write asks once. A busy lock calls back with null.
+    const held = new Set();
+    Object.defineProperty(globalThis.navigator, "locks", {
+        configurable: true,
+        value: {
+            async request(name, options, work) {
+                if (held.has(name)) {
+                    if (!options.ifAvailable) throw new Error("Unexpected lock wait");
+                    return work(null);
+                }
+                held.add(name);
+                try { return await work({ name }); }
+                finally { held.delete(name); }
+            }
+        }
+    });
+
     globalThis.createImageBitmap = async () => {
         if (fake.bitmapError) throw fake.bitmapError;
         const bitmap = {

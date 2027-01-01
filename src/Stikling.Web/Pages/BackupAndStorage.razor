@@ -194,7 +194,7 @@
 
 @code {
     /// <summary>A chosen file, read and described, waiting for the restore to be confirmed.</summary>
-    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup);
+    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup, Guid? CollectionId);
 
     private BackupOptions backupOptions = new();
     private bool folderSupported;
@@ -348,6 +348,7 @@
     private async Task ChooseFileAsync(InputFileChangeEventArgs e)
     {
         busy = true;
+        var collectionId = Collections.OpenId;
         message = Strings.Account.BackupReading;
         await ClearPendingAsync();
         saveFailed = false;
@@ -357,8 +358,7 @@
         try
         {
             var file = e.File;
-            // 512 MB is far more than a phone-sized collection needs
-            await using (var stream = file.OpenReadStream(512L * 1024 * 1024))
+            await using (var stream = file.OpenReadStream(BackupService.MaxRestoreBytes))
                 await stream.CopyToAsync(zip);
 
             zip.Position = 0;
@@ -366,7 +366,7 @@
             // A backup saved with the thumbnails only has no full size photos in it
             zip.Position = 0;
             var smallBackup = data.Photos.Count > 0 && !BackupService.HasFullSizePhotos(zip);
-            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup);
+            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup, collectionId);
             hasData = await Backup.HasAnythingToSaveAsync();
             message = null;
         }
@@ -384,6 +384,13 @@
     {
         if (pending is not { } file)
             return;
+
+        if (file.CollectionId != Collections.OpenId)
+        {
+            await ClearPendingAsync();
+            message = Strings.Account.BackupRestoreSwitched;
+            return;
+        }
 
         busy = true;
         message = saveFirst ? Strings.Account.BackupSavingFirst : Strings.Account.BackupRestoring;
@@ -406,22 +413,18 @@
             await Language.ApplySavedAsync();
             await Display.ApplySavedAsync();
             Names.SettingsChanged();
-            message = summary switch
-            {
-                { ChangedRecords: true } =>
-                    F(Strings.Account.BackupRestored,
-                        Plural.Of(summary.Added, Strings.Account.NewItem_One, Strings.Account.NewItem_Other), summary.Updated,
-                        Plural.Of(summary.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
-                    + (summary.BroughtBack > 0 ? " " + Plural.Of(summary.BroughtBack, Strings.Account.BackupBroughtBack_One, Strings.Account.BackupBroughtBack_Other) : "")
-                    + (summary.Kept > 0 ? " " + Plural.Of(summary.Kept, Strings.Account.BackupUpToDate_One, Strings.Account.BackupUpToDate_Other) : ""),
-                { Photos: > 0 } => F(Strings.Account.BackupPicturesBack, Plural.Of(summary.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other)),
-                _ => Strings.Account.BackupAlreadyHere
-            };
+            message = BackupMessages.Import(summary);
+        }
+        catch (RestoreLockException ex)
+        {
+            message = ex.Unavailable ? Strings.Account.BackupRestoreNoLock : Strings.Account.BackupRestoreBusy;
+            busy = false;
+            return;
         }
         catch (IncompleteSafetyCopyException ex)
         {
             Logger.LogWarning(ex, "Could not make a complete backup before restoring");
-            message = Strings.Account.BackupRestoreCopyIncomplete;
+            message = ex.TooLarge ? Strings.Account.BackupRestoreTooLarge : Strings.Account.BackupRestoreCopyIncomplete;
             saveFailed = true;
             focusFallback = true;
             busy = false;

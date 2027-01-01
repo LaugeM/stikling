@@ -362,7 +362,8 @@ public class ReadCacheTests
     {
         browser.Store(RecordKinds.Plants, Monstera());
         var sync = Sync();
-        var backup = new BackupService(db, null!, null!, sync, null!, null!, null!, TimeProvider.System);
+        var backup = new BackupService(db, null!, null!, sync, null!, null!,
+            new CollectionsService(null!, null!, null!, null!, null!, browser), TimeProvider.System);
         await ListenAsync(sync: sync, backup: backup);
         await db.GetAllAsync(RecordKinds.Plants);
         Task<List<Plant>>? page = null;

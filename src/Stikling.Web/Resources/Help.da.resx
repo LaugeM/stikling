@@ -193,7 +193,7 @@
     <value>En gendannelse lægger til det der allerede er, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version, så en nyere version i sikkerhedskopien erstatter den på enheden. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange.</value>
   </data>
   <data name="MoveNewPhoneA5" xml:space="preserve">
-    <value>Har du allerede en samling her, laver Stikling først en kopi med et navn der begynder med stikling-before-restore. Stikling tjekker hver fil før den sendes til browseren, og læser den igen hvis du har valgt en mappe. Tjek selv dine downloads. Mangler der noget i kopien, bliver intet gendannet. Prøv igen, eller vælg &lt;em&gt;Gendan uden at gemme først&lt;/em&gt;. Hvis noget der skulle erstattes, bliver ændret i mellemtiden, stopper Stikling så du kan prøve igen. Med kopien kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer.</value>
+    <value>Har du allerede en samling her, laver Stikling først en kopi med et navn der begynder med stikling-before-restore. Stikling tjekker hver fil før den sendes til browseren. Stikling læser også de filer der bliver gemt i din mappe, igen. Tjek selv dine downloads, også når Stikling ikke kunne gemme i mappen. Mangler der noget i kopien, bliver intet gendannet. Prøv igen, eller vælg &lt;em&gt;Gendan uden at gemme først&lt;/em&gt;. Hvis noget der skulle erstattes, bliver ændret i mellemtiden, stopper Stikling så du kan prøve igen. Med kopien kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer.</value>
   </data>
   <data name="UseOnTwoDevicesQ" xml:space="preserve">
     <value>Kan jeg bruge den på to enheder?</value>

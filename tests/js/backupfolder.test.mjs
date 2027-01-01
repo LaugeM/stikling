@@ -63,3 +63,18 @@ test("matching a missing saved file returns false", async () => {
 
     assert.equal(await mod.matches("missing.zip", new Uint8Array([1])), false);
 });
+
+test("two tabs cannot claim the same free name, and a busy folder falls back to a download", async () => {
+    const fake = install();
+    const { mod, folder } = await withFolder(fake, "folder-first");
+    const other = await importFresh(FOLDER, "folder-second");
+    const bytes = new Uint8Array([1]);
+    const [first, second] = await Promise.all([mod.write("backup.zip", bytes), other.write("backup.zip", new Uint8Array([2]))]);
+    assert.equal(first, "backup.zip");
+    assert.equal(second, null);
+    assert.equal(await mod.matches(first, bytes), true);
+    assert.equal(await other.write("backup.zip", bytes), "backup (2).zip");
+    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+    assert.equal(await mod.write("backup.zip", bytes), null);
+    assert.equal(folder.records.length, 2);
+});

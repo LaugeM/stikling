@@ -483,21 +483,72 @@ export async function putMany(storeName, values) {
     });
 }
 
-// Keep the raw rows on this side of interop. Reading into the page models can change a
-// date's spelling, fill a missing field or turn a null into an empty list. Ask for all
-// kinds in one transaction so the safety copy and the merge see the same collection.
-export function restoreSnapshot(kinds) {
-    return transact(kinds, "readonly", tx => {
-        const rows = new Map();
-        for (const kind of kinds) {
-            const request = tx.objectStore(kind).getAll();
-            request.onsuccess = () => rows.set(kind, new Map(request.result.map(row => [row.id, row])));
-        }
-        return () => ({
-            getAll: kind => [...rows.get(kind).values()],
-            commitRestore: (changes, photos, files, media) => commitRestore(rows, changes, photos, files, media)
-        });
+// Sync holds this lock in shared mode. A restore needs it exclusively from the
+// snapshot through the safety copy and commit, including restores in other tabs.
+// Never queue behind a busy tab. The page can offer retry and cancel immediately.
+export const sessionLock = "stikling-session";
+
+export async function restoreSnapshot(kinds, collectionId = null, saveFirst = false) {
+    const name = collectionId ? MAIN_DB + "-" + collectionId : MAIN_DB;
+    if (openDatabaseName() !== name || onlyLooking()) throw new Error("RestoreSourceChanged");
+    if (!navigator.locks?.request) throw new Error("RestoreLocksUnavailable");
+    const connection = openDb();
+    const db = await connection;
+    let release;
+    const held = new Promise(done => { release = done; });
+    let finished;
+    await new Promise((resolve, reject) => {
+        finished = navigator.locks.request(sessionLock, { ifAvailable: true }, lock => {
+            if (!lock) return reject(new Error("RestoreBusy"));
+            resolve();
+            return held;
+        }).catch(() => reject(new Error("RestoreLocksUnavailable")));
     });
+
+    const isCurrent = () => !!release && connection === dbPromise && name === openName && !onlyLooking();
+    const close = () => {
+        release?.();
+        release = null;
+        return finished;
+    };
+    try {
+        if (!isCurrent()) throw new Error("RestoreSourceChanged");
+        const rows = new Map();
+        const sizes = {};
+        const stores = saveFirst ? [...kinds, "photoBlobs", "fileBlobs"] : kinds;
+        // Keep raw rows here. Reading into page models can change a date's spelling,
+        // fill a missing field or turn a null into an empty list.
+        await transactIn(db, stores, "readonly", tx => {
+            for (const kind of kinds) {
+                const request = tx.objectStore(kind).getAll();
+                request.onsuccess = () => rows.set(kind, new Map(request.result.map(row => [row.id, row])));
+            }
+            // Only the sizes cross into .NET. A cursor avoids holding all the blobs at once.
+            if (saveFirst) for (const store of ["photoBlobs", "fileBlobs"]) {
+                const request = tx.objectStore(store).openCursor();
+                request.onsuccess = () => {
+                    const cursor = request.result;
+                    if (!cursor) return;
+                    sizes[store + "/" + cursor.key] = cursor.value.size;
+                    cursor.continue();
+                };
+            }
+        });
+        if (!isCurrent()) throw new Error("RestoreSourceChanged");
+        return {
+            isCurrent,
+            release: close,
+            mediaSizes: () => sizes,
+            getAll: kind => [...rows.get(kind).values()],
+            async commitRestore(changes, photos, files, media) {
+                if (!isCurrent()) throw new Error("RestoreSourceChanged");
+                return commitRestore(db, rows, changes, photos, files, media);
+            }
+        };
+    } catch (error) {
+        await close();
+        throw error;
+    }
 }
 
 function sameRestoreValue(actual, expected) {
@@ -513,19 +564,19 @@ function sameRestoreValue(actual, expected) {
 
 // The comparison, records, images, files and upload lists share one transaction. Include
 // media records even if the merge kept them, as a later part can supply just their bytes.
-async function commitRestore(rows, changes, photos, files, media) {
+async function commitRestore(db, rows, changes, photos, files, media) {
     const kinds = new Set(Object.keys(changes));
     if (photos.length) kinds.add("photos");
     if (files.length) kinds.add("files");
-    if (!kinds.size) return 0;
+    if (!kinds.size) return { photos: 0, files: 0 };
     const stores = [...kinds, "changes"];
     if (photos.length) stores.push("photoBlobs", "photoUploads");
     if (kinds.has("files")) stores.push("fileBlobs", "fileUploads");
 
     let failure;
     try {
-        const count = await transact(stores, "readwrite", tx => {
-            let restored = 0;
+        const count = await transactIn(db, stores, "readwrite", tx => {
+            const restored = { photos: 0, files: 0 };
             for (const kind of kinds) {
                 const writes = new Map((changes[kind] ?? []).map(row => [row.id, row]));
                 const ids = new Set(writes.keys());
@@ -553,15 +604,16 @@ async function commitRestore(rows, changes, photos, files, media) {
                     const id = photos[photo++];
                     restoreBlob("photoBlobs", id, id, "full", full => {
                         restoreBlob("photoBlobs", id, id + ":thumb", "thumbnail", thumb => {
-                            if (full || thumb) addUpload(tx, "photoUploads", id);
-                            if (full === "added" || thumb === "added") restored++;
+                            if (full || thumb) addUpload(tx, "photoUploads", id, true);
+                            if (full === "added" || thumb === "added") restored.photos++;
                             next();
                         });
                     });
                 } else if (file < files.length) {
                     const id = files[file++];
                     restoreBlob("fileBlobs", id, id, "file", result => {
-                        if (result) addUpload(tx, "fileUploads", id);
+                        if (result) addUpload(tx, "fileUploads", id, true);
+                        if (result === "added") restored.files++;
                         next();
                     });
                 }
@@ -610,11 +662,16 @@ export async function getPhotoBlobKeys() {
     return new Set(await run("photoBlobs", "readonly", store => store.getAllKeys()));
 }
 
-// Puts an id on one of the upload lists, with when it was put there. One already listed keeps its time
-function addUpload(tx, storeName, id) {
+// Relisting the whole collection keeps the original orphan timeout. A restore
+// needs a fresh stamp even when it reuses bytes already waiting for upload.
+function addUpload(tx, storeName, id, renewed = false) {
     const store = tx.objectStore(storeName);
     const request = store.get(id);
-    request.onsuccess = () => store.put({ id, queuedAt: request.result?.queuedAt ?? Date.now() });
+    request.onsuccess = () => {
+        const previous = request.result?.queuedAt;
+        const queuedAt = renewed && Number.isFinite(previous) ? Math.max(Date.now(), previous + 1) : previous ?? Date.now();
+        store.put({ id, queuedAt });
+    };
 }
 
 // A photo's images, stored together with its place on the list to send to the server, unless
@@ -1439,6 +1496,26 @@ async function unlistPhotos(storeName, ids) {
 // Only the queue entry expires while its record is missing.
 const ORPHAN_AFTER = 15 * 60 * 1000;
 
+// Sync handles one page per queue at a time. Remember what it saw in this tab
+// so a late reply cannot acknowledge a replacement entry with the same id.
+const listedUploads = new Map();
+
+async function acknowledgeUploads(storeName, ids) {
+    const page = listedUploads.get(storeName);
+    if (!page || !ids.length) return;
+    await transact(storeName, "readwrite", tx => {
+        if (tx.db !== page.db) return;
+        const store = tx.objectStore(storeName);
+        for (const id of ids) {
+            if (!page.stamps.has(id)) continue;
+            const request = store.get(id);
+            request.onsuccess = () => {
+                if (request.result && request.result.queuedAt === page.stamps.get(id)) store.delete(id);
+            };
+        }
+    });
+}
+
 // Return the original page so sync can advance past an entire page of expired uploads.
 function listUploads(uploadStore, recordStore, after, max) {
     return transact([uploadStore, recordStore], "readwrite", tx => {
@@ -1456,17 +1533,21 @@ function listUploads(uploadStore, recordStore, after, max) {
                 };
             }
         };
-        return () => request.result.map(entry => entry.id);
+        return () => {
+            const stamps = new Map(request.result.map(entry => [entry.id, entry.queuedAt]));
+            listedUploads.set(uploadStore, { db: tx.db, stamps });
+            return [...stamps.keys()];
+        };
     });
 }
 
 export const getPhotoUploads = (after, max) => listUploads("photoUploads", "photos", after, max);
-export const removePhotoUploads = ids => unlistPhotos("photoUploads", ids);
+export const removePhotoUploads = ids => acknowledgeUploads("photoUploads", ids);
 export const getPhotoDownloads = (after, max) => listPhotos("photoDownloads", after, max);
 export const removePhotoDownloads = ids => unlistPhotos("photoDownloads", ids);
 
 export const getFileUploads = (after, max) => listUploads("fileUploads", "files", after, max);
-export const removeFileUploads = ids => unlistPhotos("fileUploads", ids);
+export const removeFileUploads = ids => acknowledgeUploads("fileUploads", ids);
 
 // How many photos taken or restored here haven't reached the server yet
 export async function countPhotoUploads() {

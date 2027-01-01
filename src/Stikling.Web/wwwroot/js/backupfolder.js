@@ -87,32 +87,41 @@ export async function requestPermission() {
 // Writes the file into the folder under a name that isn't taken, adding (2), (3) and so on, so nothing there is
 // ever replaced. Returns the name it got, or null when it couldn't be written, e.g. the folder is gone.
 export async function write(fileName, bytes) {
-    const folder = await handle();
-    if (!folder) return null;
+    // All collections share the folder. If another tab is choosing a name or
+    // writing it, take the usual download path instead of risking an overwrite.
+    if (!navigator.locks?.request) return null;
     try {
-        const dot = fileName.lastIndexOf(".");
-        const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
-        const extension = dot > 0 ? fileName.slice(dot) : "";
-
-        let name = fileName;
-        for (let n = 2; await exists(folder, name); n++) {
-            name = `${stem} (${n})${extension}`;
-        }
-
-        const file = await folder.getFileHandle(name, { create: true });
-        const writable = await file.createWritable();
-        try {
-            await writable.write(bytes);
-            await writable.close();
-        } catch (error) {
-            // A half-written file is removed, not left in the folder
-            await writable.abort().catch(() => {});
-            throw error;
-        }
-        return name;
+        return await navigator.locks.request("stikling-backup-folder", { ifAvailable: true }, async lock => {
+            if (!lock) return null;
+            const folder = await handle();
+            return folder ? writeIn(folder, fileName, bytes) : null;
+        });
     } catch {
         return null;
     }
+}
+
+async function writeIn(folder, fileName, bytes) {
+    const dot = fileName.lastIndexOf(".");
+    const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+    const extension = dot > 0 ? fileName.slice(dot) : "";
+
+    let name = fileName;
+    for (let n = 2; await exists(folder, name); n++) {
+        name = `${stem} (${n})${extension}`;
+    }
+
+    const file = await folder.getFileHandle(name, { create: true });
+    const writable = await file.createWritable();
+    try {
+        await writable.write(bytes);
+        await writable.close();
+    } catch (error) {
+        // A half-written file is removed, not left in the folder
+        await writable.abort().catch(() => {});
+        throw error;
+    }
+    return name;
 }
 
 export async function matches(fileName, expected) {

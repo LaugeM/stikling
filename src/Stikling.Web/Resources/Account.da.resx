@@ -435,6 +435,24 @@
   <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
     <value>Stikling kunne ikke lave og tjekke en fuld sikkerhedskopi. Intet blev gendannet. Prøv igen, eller vælg Gendan uden at gemme først.</value>
   </data>
+  <data name="BackupRestoreBusy" xml:space="preserve">
+    <value>Stikling er i gang i en anden fane. Intet blev gendannet. Vent til Stikling er færdig, eller luk den anden fane og prøv igen.</value>
+  </data>
+  <data name="BackupRestoreNoLock" xml:space="preserve">
+    <value>Browseren kan ikke forhindre at andre faner ændrer din samling under gendannelsen. Intet blev gendannet. Prøv i et almindeligt vindue uden privat browsing.</value>
+  </data>
+  <data name="BackupRestoreSwitched" xml:space="preserve">
+    <value>Du har nu en anden samling åben. Intet blev gendannet. Åbn den ønskede samling, og vælg sikkerhedskopien igen.</value>
+  </data>
+  <data name="BackupRestoreTooLarge" xml:space="preserve">
+    <value>En del af sikkerhedskopien er for stor til at blive gendannet. Intet blev gendannet. Du kan vælge Gendan uden at gemme først.</value>
+  </data>
+  <data name="BackupFilesBack_One" xml:space="preserve">
+    <value>{0} vedhæftet fil der manglede, er gendannet.</value>
+  </data>
+  <data name="BackupFilesBack_Other" xml:space="preserve">
+    <value>{0} vedhæftede filer der manglede, er gendannet.</value>
+  </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
     <value>Noget blev ændret mens Stikling gjorde klar til at gendanne det. Intet blev gendannet. Prøv igen.</value>
   </data>
@@ -457,7 +475,7 @@
     <value>{0} elementer her var allerede opdateret.</value>
   </data>
   <data name="BackupPicturesBack" xml:space="preserve">
-    <value>Billedfilerne er sat tilbage for {0} der manglede dem. Alt andet var her allerede.</value>
+    <value>Billedfilerne er sat tilbage for {0} der manglede dem.</value>
   </data>
   <data name="BackupAlreadyHere" xml:space="preserve">
     <value>Alt i den sikkerhedskopi var allerede her.</value>

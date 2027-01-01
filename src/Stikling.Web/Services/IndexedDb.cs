@@ -12,6 +12,11 @@ namespace Stikling.Web.Services;
 
 public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 
+public sealed class RestoreLockException(bool unavailable) : InvalidOperationException
+{
+    public bool Unavailable { get; } = unavailable;
+}
+
 public sealed class RestoreSourceChangedException() : InvalidOperationException
 {
 }
@@ -334,11 +339,26 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         }
     }
 
-    internal async Task<RestoreSnapshot> SnapshotAsync()
+    internal async Task<RestoreSnapshot> SnapshotAsync(Guid? collectionId, bool saveFirst)
     {
         RequireWritable();
         var kinds = RecordKinds.All.Select(kind => kind.Name).ToArray();
-        return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", (object)kinds));
+        try
+        {
+            return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", kinds, collectionId, saveFirst));
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
+        {
+            throw new RestoreSourceChangedException();
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreBusy", StringComparison.Ordinal))
+        {
+            throw new RestoreLockException(unavailable: false);
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreLocksUnavailable", StringComparison.Ordinal))
+        {
+            throw new RestoreLockException(unavailable: true);
+        }
     }
 
     internal sealed class RestoreSnapshot(IJSObjectReference rows) : IRecordSource, IAsyncDisposable
@@ -357,18 +377,39 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
             }
         }
 
-        public ValueTask DisposeAsync() => rows.DisposeAsync();
+        public ValueTask<Dictionary<string, long>> MediaSizesAsync() =>
+            rows.InvokeAsync<Dictionary<string, long>>("mediaSizes");
+
+        public async Task EnsureCurrentAsync()
+        {
+            if (!await rows.InvokeAsync<bool>("isCurrent"))
+                throw new RestoreSourceChangedException();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await rows.InvokeVoidAsync("release");
+            }
+            finally
+            {
+                await rows.DisposeAsync();
+            }
+        }
     }
 
-    internal async Task<int> CommitRestoreAsync(RestoreSnapshot snapshot,
+    internal readonly record struct RestoredMedia(int Photos, int Files);
+
+    internal async Task<RestoredMedia> CommitRestoreAsync(RestoreSnapshot snapshot,
         IReadOnlyDictionary<string, List<JsonElement>> changes, Guid[] photos, Guid[] files, RestoreMedia media)
     {
         RequireWritable();
         using var reader = DotNetObjectReference.Create(media);
-        int restored;
+        RestoredMedia restored;
         try
         {
-            restored = await snapshot.Rows.InvokeAsync<int>("commitRestore", changes, photos, files, reader);
+            restored = await snapshot.Rows.InvokeAsync<RestoredMedia>("commitRestore", changes, photos, files, reader);
         }
         catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
         {

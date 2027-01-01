@@ -128,12 +128,13 @@ public class BackupRestoreTests
             for (var megabytes = 0; megabytes <= 32; megabytes++)
                 entry.Write(chunk, 0, chunk.Length);
         });
-        // Nothing to write with, so getting as far as writing would fail in another way
-        var backup = new BackupService(null!, null!, null!, null!, null!, null!, null!, TimeProvider.System);
+        var device = new ImagesOnDevice();
+        var backup = BackupOn(device);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => backup.ImportAsync(stream, saveFirst: false));
 
         Assert.Contains("too big", error.Message);
+        Assert.Equal(0, device.Snapshots);
     }
 
     [Fact]
@@ -303,6 +304,8 @@ public class BackupRestoreTests
         Assert.Equal(button, Text("Account", "BackupRestoreWithoutSaving"));
         Assert.Contains(button, Text("Account", "BackupRestoreCopyIncomplete"));
         Assert.Contains(button, help);
+        Assert.Contains(language == "en" ? "it saves in your folder" : "gemt i din mappe", help);
+        Assert.Contains(language == "en" ? "couldn't save" : "ikke kunne gemme", help);
         Assert.DoesNotContain(saved, Text("Account", "BackupSavedAs"));
         Assert.Contains("downloads", Text("Account", "BackupSavedAs"));
         Assert.Contains("downloads", Text("BackupFolder", "SavedAsParts"));
@@ -346,19 +349,21 @@ public class BackupRestoreTests
         await backup.ImportAsync(BackupWithImages([], []), saveFirst: true);
         Assert.Equal(1, device.Commits);
         Assert.Equal(2, device.ReadBack);
+        Assert.Equal(2, device.Releases);
     }
 
     [Fact]
     public async Task A_split_safety_copy_checks_each_part_and_names_both_destinations()
     {
-        var (one, two) = (Guid.NewGuid(), Guid.NewGuid());
-        var device = new ImagesOnDevice(one, two) { Folder = "My plants", FolderLimit = 1 };
-        // Enough pixels to plan two parts without making the test allocate hundreds of MB.
-        device.Records["photos"] = JsonSerializer.Serialize(new[]
-        {
-            new Photo { Id = one, Width = 26000, Height = 26000, SubjectId = Guid.NewGuid() },
-            new Photo { Id = two, Width = 26000, Height = 26000, SubjectId = Guid.NewGuid() }
-        }, BackupZip.Json);
+        // A single plant has more than 512 MiB of photos. Report their sizes
+        // separately so the test only needs a few bytes for each image.
+        var ids = Enumerable.Range(0, 18).Select(_ => Guid.NewGuid()).ToArray();
+        var plant = Guid.NewGuid();
+        var device = new ImagesOnDevice(ids) { Folder = "My plants", FolderLimit = 1 };
+        device.Records["photos"] = JsonSerializer.Serialize(ids.Select(id =>
+            new Photo { Id = id, SubjectType = SubjectType.Plant, SubjectId = plant }), BackupZip.Json);
+        foreach (var id in ids)
+            device.Sizes[$"photoBlobs/{id}"] = 31_000_000;
         BackupExport? saved = null;
         await BackupOn(device).ImportAsync(BackupWithImages([], []), saveFirst: true, ready: copy => saved = copy);
 
@@ -370,6 +375,77 @@ public class BackupRestoreTests
         {
             Assert.Contains("My plants", message);
             Assert.Contains("downloads", message);
+        }
+    }
+
+    private sealed class OversizedPart : MemoryStream
+    {
+        public override long Length => 512L * 1024 * 1024 + 1;
+    }
+
+    [Fact]
+    public async Task A_part_larger_than_the_picker_allows_cannot_count_as_a_safety_copy()
+    {
+        using var tooLarge = new OversizedPart();
+        var error = await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+            BackupService.VerifySafetyPartAsync(tooLarge, [], SafetyPart(Guid.NewGuid(), Guid.NewGuid())));
+        Assert.True(error.TooLarge);
+    }
+
+    [Fact]
+    public async Task A_collection_switch_before_saving_the_copy_stops_both_the_download_and_the_restore()
+    {
+        var device = new ImagesOnDevice { Current = false };
+        device.Records["plants"] = $"[{Json(Guid.NewGuid())}]";
+        await Assert.ThrowsAsync<RestoreSourceChangedException>(() =>
+            BackupOn(device).ImportAsync(BackupWithImages([], []), saveFirst: true));
+        Assert.Empty(device.Downloads);
+        Assert.Equal(0, device.Commits);
+        Assert.Equal(1, device.Releases);
+    }
+
+    [Theory]
+    [InlineData("RestoreBusy", false)]
+    [InlineData("RestoreLocksUnavailable", true)]
+    public async Task A_busy_or_unavailable_lock_stops_even_a_restore_without_a_copy(string problem, bool unavailable)
+    {
+        var device = new ImagesOnDevice { LockError = problem };
+        var backup = BackupOn(device);
+        var error = await Assert.ThrowsAsync<RestoreLockException>(() =>
+            backup.ImportAsync(BackupWithImages([], []), saveFirst: false));
+        Assert.Equal(unavailable, error.Unavailable);
+        Assert.Equal(0, device.Commits);
+        device.LockError = null;
+        await backup.ImportAsync(BackupWithImages([], []), saveFirst: false);
+        Assert.Equal(1, device.Releases);
+    }
+
+    [Theory]
+    [InlineData("en", "1 missing attachment")]
+    [InlineData("da", "1 vedhæftet fil")]
+    public async Task An_attachment_restored_without_any_record_changes_is_reported(string language, string expected)
+    {
+        var device = new ImagesOnDevice();
+        var id = Guid.NewGuid();
+        device.Records["files"] = $"[{Json(id)}]";
+        using var part = Zip(zip =>
+        {
+            DataJson(zip, $$"""{"app":"Stikling","version":1,"files":[{{Json(id)}}]}""");
+            using var entry = zip.CreateEntry($"files/{id}.pdf").Open();
+            entry.Write("%PDF-1.7"u8);
+        });
+        var summary = await BackupOn(device).ImportAsync(part, saveFirst: false);
+        Assert.False(summary.ChangedRecords);
+        Assert.Equal(1, summary.Files);
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            Assert.Contains(expected, BackupMessages.Import(summary));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
         }
     }
 
@@ -505,6 +581,12 @@ public class BackupRestoreTests
         public List<Guid> Written { get; } = [];
         public bool Full { get; set; }
         public bool Conflict { get; set; }
+        public string? LockError { get; set; }
+        public bool Current { get; set; } = true;
+        public int Releases { get; set; }
+        public Dictionary<string, long> Sizes { get; } = here.SelectMany(id =>
+            new[] { $"photoBlobs/{id}", $"photoBlobs/{id}:thumb", $"fileBlobs/{id}" })
+            .ToDictionary(key => key, _ => (long)WebP.Length);
         public string? Folder { get; set; }
         public int FolderLimit { get; set; } = int.MaxValue;
         public bool Matches { get; set; } = true;
@@ -532,7 +614,17 @@ public class BackupRestoreTests
                 {
                     case "getAll":
                         return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(device.Records.GetValueOrDefault((string)args![0]!) ?? "[]", Web)!);
+                    case "release":
+                        device.Releases++;
+                        break;
+                    case "isCurrent":
+                        answer = device.Current;
+                        break;
+                    case "mediaSizes":
+                        answer = device.Sizes;
+                        break;
                     case "restoreSnapshot":
+                        if (device.LockError is { } problem) throw new JSException(problem);
                         device.Snapshots++;
                         answer = new Module(device, "snapshot");
                         break;
@@ -554,10 +646,19 @@ public class BackupRestoreTests
                             if (!device.Thumbnails.ContainsKey(id) && media.Read(id, "thumbnail") is { } thumb)
                                 device.Thumbnails[id] = thumb.Bytes;
                         }
+                        var files = 0;
                         foreach (var id in (Guid[])args[2]!)
-                            device.Queued.Add(("files", id));
-                        answer = device.Written.Count;
-                        break;
+                        {
+                            if (!device.storedFiles.Contains(id) && media.Read(id, "file") is not null)
+                            {
+                                device.storedFiles.Add(id);
+                                files++;
+                            }
+                            if (device.storedFiles.Contains(id))
+                                device.Queued.Add(("files", id));
+                        }
+                        var result = new { photos = device.Written.Count, files };
+                        return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(JsonSerializer.Serialize(result), Web)!);
                     case "count":
                         answer = device.Records.ContainsKey((string)args![0]!) ? 1L : 0L;
                         break;
