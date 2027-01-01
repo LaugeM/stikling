@@ -13,6 +13,8 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.Restart
 import app.stikling.StiklingApplication
+import app.stikling.awaitUiSignal
+import app.stikling.reachItem
 import app.stikling.testStatus
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
@@ -55,14 +57,13 @@ class NotLoggedPeriodScreenTest {
             {"from":"2020-12-01","to":"2020-12-08","other":1},{"from":"2020-12-04","to":"2020-12-09","future":2}]}""")
         runBlocking { app.records.open().saveLocal(listOf(plant)) }
         Restart(ui).show { OpenPages(app, CollectionView(active.space), listOf("plant:$id"), R.string.back) {} }
-        ui.waitUntil(15_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
-        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("Not logged 4 Dec 2020 - 9 Dec 2020, left out of the pace"))
-        ui.onNode(hasText("Change") and hasClickAction()).performClick()
-        ui.onNodeWithText("From").performScrollTo().performClick()
-        ui.onNode(hasText("3") and hasClickAction()).performClick()
-        ui.onNodeWithText("Choose date").performClick()
+        ui.reachItem("not-logged", 15_000)
+        val period = hasText("Not logged 4 Dec 2020 - 9 Dec 2020, left out of the pace")
+        ui.onNode(period).assertIsDisplayed()
+        ui.onNode(hasText("Change") and hasSibling(period)).performScrollTo().performClick()
+        chooseThirdOfDecember(2020)
         ui.onNodeWithText("Save").performScrollTo().assertIsEnabled().performClick()
-        ui.waitUntil(15_000) {
+        ui.awaitUiSignal("The edited period is saved", 15_000) {
             runBlocking { app.records.open().find(plant.key) }?.data?.webField("notLogged")?.jsonArray
                 ?.any { it.jsonObject.webField("from")?.jsonPrimitive?.content == "2020-12-03" } == true
         }
@@ -70,6 +71,13 @@ class NotLoggedPeriodScreenTest {
         assertEquals(2, periods.size)
         assertEquals(plant.data.webField("notLogged")!!.jsonArray.first(), periods.first())
         assertEquals("2", periods.last().jsonObject["future"].toString())
+    }
+
+    private fun chooseThirdOfDecember(year: Int) {
+        ui.onNodeWithText("From").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Switch to text input mode").performClick()
+        ui.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("0312$year")
+        ui.onNodeWithText("Choose date").performClick()
     }
 
     @Test fun anEditorOpensTheExactDatesShownEvenWithAnOverlap() {
@@ -105,9 +113,7 @@ class NotLoggedPeriodScreenTest {
             }
         } }
         ui.onNodeWithText("Save").assertIsNotEnabled()
-        ui.onNodeWithText("From").performScrollTo().performClick()
-        ui.onNode(hasText("3") and hasClickAction()).performClick()
-        ui.onNodeWithText("Choose date").performClick()
+        chooseThirdOfDecember(2026)
         ui.onNodeWithText("Save").assertIsEnabled()
         restore.emulateSavedInstanceStateRestore()
         ui.onNodeWithText("Save").assertIsEnabled()
