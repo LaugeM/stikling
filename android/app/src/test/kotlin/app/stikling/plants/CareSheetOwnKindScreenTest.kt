@@ -63,7 +63,7 @@ class CareSheetOwnKindScreenTest {
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    PlantsScreen(app, CollectionView())
+                    OpenPages(app, CollectionView(), listOf("plant:${id(1)}"), R.string.plants_back) {}
                 }
             }
         }
