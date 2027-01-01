@@ -274,7 +274,7 @@ private fun TrendArrows(nav: ProblemNav, trends: List<UpdateTrend>) {
 /** The plant's name leads to its page, with the room after it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlantLink(nav: ProblemNav, book: ProblemBook, plant: Plant) {
+internal fun PlantLink(nav: ProblemNav, book: ProblemBook, plant: Plant) {
     val words = nav.words
     val name = words.name(plant)
     val room = book.places.nameOf(plant.placeId)

@@ -10,7 +10,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -40,7 +42,7 @@ class BackupViewModelTest {
         val deadline = System.currentTimeMillis() + 20_000
         while (!what(state.value) && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+            runBlocking { withTimeoutOrNull(10) { state.first { what(it) } } }
         }
         return state.value
     }
@@ -126,7 +128,7 @@ class BackupViewModelTest {
         val (summary, outcome) = restored(backupWith(""""moonPhases":[{"id":"${id(9)}"}],"""))
 
         assertTrue(summary.unknown)
-        assertEquals(BackupOutcome(R.string.backup_restored, unknown = true), outcome)
+        assertEquals(BackupOutcome(R.string.backup_unchanged, unknown = true), outcome)
     }
 
     @Test
@@ -135,7 +137,7 @@ class BackupViewModelTest {
             val (summary, outcome) = restored(backupWith(extra))
 
             assertFalse(summary.unknown)
-            assertEquals(BackupOutcome(R.string.backup_restored), outcome)
+            assertEquals(BackupOutcome(R.string.backup_unchanged), outcome)
         }
     }
 

@@ -437,7 +437,7 @@
               "id": "lost-track-watering",
               "question": "Jeg har ikke logget vanding i lang tid. Forvirrer det påmindelserne?",
               "answer": [
-                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
+                "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken. På plantens side kan du se den seneste periode hvor du ikke loggede vanding. Hvis du kan redigere planten, kan du trykke på <b>Ret</b> og ændre datoerne."
               ]
             },
             {
@@ -608,7 +608,7 @@
               "question": "Hvordan logger jeg vanding og gødning?",
               "answer": [
                 "Åbn planten, og tryk på <b>Pleje</b> ved siden af <b>Note</b>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand.",
-                "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
+                "Har du en måler, kan du trykke på <b>Tilføj EC og pH</b> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <b>Høstet</b> og kan skrive hvor meget. På plantens side kan du se hvor mange gange du har høstet i år. Vægt og antal styk tælles sammen hver for sig. Skal du igennem mange planter efter hinanden, går det hurtigere med <b>Start runden</b> i I dag."
               ],
               "related": [
                 "logged-care-wrong-fix",
@@ -657,8 +657,9 @@
               "id": "watering-reminder-work",
               "question": "Hvordan virker vandingspåmindelsen?",
               "answer": [
-                "Slå den til under <b>Vandingspåmindelse</b> i Indstillinger. Den lærer hvor ofte hver plante får vand, ud fra det du har logget, og beder dig tjekke planten i I dag når den sandsynligvis er tør. Den siger aldrig at du skal vande, og den bruger aldrig en plejeguide eller et fast antal dage. Den siger ingenting om en plante før den har set nogle vandinger, så de første uger er der stille. Log vandingerne når du giver dem, så bliver den bedre. Er den i tvivl, foreslår den hellere for sent end for tidligt, for en plante der bliver tjekket en dag for sent, har det bedre end en der bliver vandet for tidligt.",
-                "Logger du fugtmålinger, lærer den hvor lang tid planten er om at tørre ned til det niveau du vander ved, og det virker så snart en vanding er blevet fulgt af en tør måling. Det gælder planter du vander fra oven. Semi-hydro (LECA og PON), knoldstativer, selvvandende potter og planter i en yderpotte med vand i tæller i stedet hvor længe reservoiret holder. En plante i vand bliver fyldt op, og det tæller på samme måde. Når måden en plante får vand på, ændrer sig, fx fra jord til LECA, begynder den at lære forfra, for de gamle vandinger siger ikke noget om den nye måde. Den lærer heller ikke af et hul hen over en rejse eller pause du har tilføjet under <b>Ude og pause</b>, medmindre der blev logget en vanding i perioden."
+                "Slå den til under <b>Vandingspåmindelse</b> i Indstillinger. Den lærer hvor ofte hver plante får vand, ud fra det du har logget, og beder dig tjekke planten i I dag når den sandsynligvis er tør. Den siger aldrig at du skal vande, og den bruger aldrig en plejeguide eller et fast antal dage. Den siger ingenting om en plante før den har set nogle vandinger, så de første uger er der stille. Log vandingerne når du giver dem, så bliver den bedre. Er den i tvivl, foreslår den hellere for sent end for tidligt, for en plante der bliver tjekket en dag for sent, har det bedre end en der bliver vandet for tidligt. Når en plante der vandes fra oven, skal tjekkes, har I dag en note under Vand, <b>Sådan kan du se, om den skal have vand</b>, med nogle måder at tjekke på, og en linje for hver måde at vande på, når du har sat, hvordan planterne vandes, på deres redigeringsside.",
+                "Logger du fugtmålinger, lærer den hvor lang tid planten er om at tørre ned til det niveau du vander ved, og det virker så snart en vanding er blevet fulgt af en tør måling. Det gælder planter du vander fra oven. Semi-hydro (LECA og PON), knoldstativer, selvvandende potter og planter i en yderpotte med vand i tæller i stedet hvor længe reservoiret holder. En plante i vand bliver fyldt op, og det tæller på samme måde. Når måden en plante får vand på, ændrer sig, fx fra jord til LECA, begynder den at lære forfra, for de gamle vandinger siger ikke noget om den nye måde. Den lærer heller ikke af et hul hen over en rejse eller pause du har tilføjet under <b>Ude og pause</b>, medmindre der blev logget en vanding i perioden.",
+                "Med påmindelsen slået til: når en plante har fået nogle vandinger i både sommerhalvåret og vinterhalvåret, står der også på dens side hvor lang tid der er gået mellem dem i hvert halvår, fx 9 til 12 dage og 15 til 24 dage. Det siger kun hvad der er sket, og påmindelsen går ikke efter det. En plante under vækstlys får ikke den linje, for årstiden siger ikke så meget om den, og et hul hvor planten hvilede, tæller ikke med."
               ],
               "related": [
                 "care-intervals"
@@ -775,7 +776,7 @@
               "id": "tags-for",
               "question": "Hvad bruger jeg tags til?",
               "answer": [
-                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle."
+                "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <b>Tags</b> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <b>Filtre</b> i Planter for kun at se de planter der har dem alle. Hvis en af dem bor hos en anden, kan du trykke på navnet over listen for at åbne plantens side."
               ]
             }
           ]
@@ -864,6 +865,13 @@
               "question": "Hvor mange planter har jeg af hver slags?",
               "answer": [
                 "<b>Din samling</b> under Mere viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne."
+              ]
+            },
+            {
+              "id": "select-range",
+              "question": "Kan jeg vælge mange planter på en gang?",
+              "answer": [
+                "På siden <b>Stiklinger</b> kan du trykke på <b>Vælg</b> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <b>Vælg alle viste</b>. På siden <b>Planter</b> kan du gøre det samme hvis du kan redigere samlingen."
               ]
             },
             {
@@ -1002,7 +1010,8 @@
               "id": "catalogue",
               "question": "Kan jeg printe en liste over mine planter?",
               "answer": [
-                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <b>Print eller gem som PDF</b>."
+                "Åbn <b>Print et katalog</b> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg hvad der skal med.",
+                "Priserne er slået fra til at begynde med. Vælg <b>Pris</b> for at få en samlet pris for hver gruppe og for hele kataloget. Mangler der priser, står der ved summen hvor mange planter der har en pris. Tryk på <b>Print eller gem som PDF</b>."
               ]
             },
             {
@@ -1244,6 +1253,13 @@
               ]
             },
             {
+              "id": "add-photos-from-google-photos",
+              "question": "Kan jeg tilføje billeder fra Google Fotos?",
+              "answer": [
+                "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <b>Tilføj et billede</b> og derefter <b>Vælg fra galleri</b>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <b>Føj til historikken</b> for at gemme billedet."
+              ]
+            },
+            {
               "id": "attach-files",
               "question": "Kan jeg gemme en kvittering eller et plantemærke?",
               "answer": [
@@ -1282,7 +1298,8 @@
               "id": "mark-up-photos",
               "question": "Kan jeg markere noget på et billede?",
               "answer": [
-                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
+                "Åbn billedet og tryk på <b>Tegn på billedet</b>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <b>Gem</b>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret.",
+                "Tryk på <b>Skjul markeringer</b> for at se billedet uden markeringer. Tryk på <b>Vis markeringer</b> for at få dem frem igen."
               ]
             },
             {
@@ -1370,6 +1387,7 @@
               "question": "Hvad betyder trinene?",
               "answer": [
                 "<b>Startet</b> er den dag du satte den i vand eller et vækstmedie. <b>Slår rødder</b> er når de første rødder viser sig. <b>Har slået rødder</b> er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen på stiklingens side viser næste skridt, fx <b>Slår rødder?</b>, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. For frø hedder de samme trin Sået, Spirer og Spiret.",
+                "For nogle stængelstiklinger kan du se hvornår de første rødder typisk viser sig. Vi tæller fra den dag du satte stiklingen i vækstmediet. Du ser kun skønnet og linket til kilden hvis både art og vækstmedie passer. Når du har tre batches af samme type i samme vækstmedie der har slået rødder, ser du i stedet hvor lang tid de var om at nå trinnet \"Har slået rødder\". For hver fem batches ser vi bort fra den hurtigste og den langsomste når vi beregner tidsrummet. Alle batches der nåede trinnet på den første eller sidste dag i tidsrummet, tæller med.",
                 "En stikling er afsluttet når det hele er pottet op, givet væk eller mislykket. Den er så <b>Færdig</b> hvis noget af den blev pottet op eller givet væk, og <b>Mislykkedes</b> hvis intet blev.",
                 "Kom du til at markere en som mislykket eller potte en op ved en fejl? Rediger stiklingen, og ret tallene under <b>Fremgang</b>. Dem der er tilovers, går tilbage til at gro, og historikken gemmer en note om rettelsen."
               ],
@@ -1564,6 +1582,13 @@
               ]
             },
             {
+              "id": "failed-differed",
+              "question": "Hvad er listen på en stikling der mislykkedes?",
+              "answer": [
+                "Når du har mindst 3 batches af samme type der slog rødder, viser en mislykket stikling hvad der var anderledes end dem: et vækstmedie, en rodhjælp eller en startmåned som få af dem havde, en rodhjælp som de fleste af dem havde, eller vand der blev skiftet meget oftere eller sjældnere. Den bruger kun det du selv har noteret, og siger det hvis intet skiller sig ud. Den viser hvad der var anderledes, ikke hvorfor det mislykkedes."
+              ]
+            },
+            {
               "id": "ready-by",
               "question": "Hvornår skal jeg starte en stikling for at den er klar til en bestemt dag?",
               "answer": [
@@ -1604,7 +1629,8 @@
               "id": "keep-or-pass",
               "question": "Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?",
               "answer": [
-                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere."
+                "Åbn menuen på frøplanten eller såningen, og vælg <b>Beholde eller fravælge</b>, som ligger under <b>Sundhed</b> på en plante. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som \"mørke nye blade\", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere.",
+                "Åbn krydsningen for at se hvor mange frøplanter du har valgt at beholde, og hvor mange du har fravalgt."
               ]
             },
             {

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r16_ophav_wild">Fra materiale indsamlet i naturen, %1$s</string>
+    <string name="r16_ophav_wild_no_note">Fra materiale indsamlet i naturen</string>
+    <string name="r16_ophav_parent_line">Lokalitet eller kode fra forældrelinjen: %1$s</string>
+    <string name="r16_ophav_same_heading">Samme kode, %1$s</string>
+    <string name="r16_ophav_code_filter">Kodefilter</string>
+    <string name="r16_ophav_remove">Fjern filteret</string>
+    <plurals name="r16_ophav_same_code">
+        <item quantity="one">Samme kode som %1$d anden plante</item>
+        <item quantity="other">Samme kode som %1$d andre planter</item>
+    </plurals>
+</resources>

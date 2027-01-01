@@ -77,7 +77,8 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
     }
     suspend fun lampSave(id: String,original:RawRecord?, boxes:Map<String,String>,touched:Set<String>,answers:EditAnswers) = write {
         val ctx=context(); val places=all("places"); val directory=RoomScreenEdits.places(places,ctx)
-        require(listOf("watts","hoursPerDay").all { numberProblem(it,boxes[it].orEmpty())==null })
+        val watts=GrowLightNumber.watts(boxes["watts"]).forSave()
+        val hours=GrowLightNumber.hours(boxes["hoursPerDay"]).forSave()
         // A lamp that lights no room or spot is shown nowhere, so it couldn't be opened or removed again
         val at=boxes["placeId"]?.ifBlank { null }
         require(at!=null && directory.find(at)!=null)
@@ -86,8 +87,8 @@ internal class RoomsSession(val store: RecordStore, val active: ActiveRecords, v
             put("name",boxes["name"].orEmpty())
             put("notes",boxes["notes"]?.ifBlank { null })
             put("placeId",at)
-            put("watts",lampNumber(boxes["watts"])?.let(::wholeWatts))
-            put("hoursPerDay",lampNumber(boxes["hoursPerDay"])?.let { Json.parseToJsonElement(it.toPlainString()) } ?: JsonNull)
+            put("watts",watts)
+            put("hoursPerDay",hours)
         }
         val latest=one("growLights",id)
         val restoring=original!=null && RoomScreenEdits.needsRestore(latest)

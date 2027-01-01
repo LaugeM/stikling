@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -99,10 +100,11 @@ internal fun Command(text: String, enabled: Boolean = true, click: () -> Unit) =
 
 /** Preserve the whole row's original single spoken label and leave the trailing icon silent. */
 @Composable
-internal fun RecordRow(label: String, open: (() -> Unit)? = null) {
+internal fun RecordRow(label: String, enabled: Boolean = true, open: (() -> Unit)? = null) {
     Panel {
         if (open == null) Body(label) else Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+            Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f)
+                .clickable(enabled = enabled, role = Role.Button) { if (enabled) open() }
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

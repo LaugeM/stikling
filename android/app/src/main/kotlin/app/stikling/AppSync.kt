@@ -573,7 +573,10 @@ internal class AppSync(
         publish(status.value.copy(active = active.copy(collectionId = member.id, role = member.role)))
     }
 
-    suspend fun export(active: ActiveRecords, folder: File, small: Boolean = false, pages: BackupPages? = null) = operations.withLock {
+    suspend fun export(
+        active: ActiveRecords, folder: File, small: Boolean = false, pages: BackupPages? = null,
+        prefix: String = "stikling-backup",
+    ) = operations.withLock {
         check(active == state.value.active)
         val store = open()
         val zone = TimeZone.currentSystemDefault()
@@ -590,7 +593,7 @@ internal class AppSync(
             check(active == state.value.active)
         }
         val result = BackupZipWriter(store, files).export(
-            active.space, active.person, now, day, small = small, readable = pages,
+            active.space, active.person, now, day, prefix = prefix, small = small, readable = pages,
             open = { checkCurrent(); File(folder, it).outputStream().buffered() },
             fetchFullPhoto = {
                 checkCurrent()
@@ -640,7 +643,7 @@ internal class AppSync(
         }
     }
 
-    suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
+    suspend fun restore(active: ActiveRecords, parts: List<File>, guarded: RecordStore) = operations.withLock {
         fun checkAccess() {
             check(active.canEdit && active == state.value.active)
         }
@@ -664,7 +667,7 @@ internal class AppSync(
         val result = try {
             fetches.withLock {
                 BackupZipReader.restore(
-                    parts, open(), media(), active.space, active.person, Clock.System.now(),
+                    parts, guarded, media(), active.space, active.person, Clock.System.now(),
                     TimeZone.currentSystemDefault(), ::checkAccess,
                 )
             }

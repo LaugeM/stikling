@@ -1,0 +1,13 @@
+<resources>
+    <string name="pleje_case_neighbours">Tjek naboerne</string>
+    <string name="pleje_case_check_neighbours">Tjek naboerne (%1$s)</string>
+    <string name="pleje_case_neighbours_hint">Andre planter i samme rum. Skadedyr spreder sig let til planter der står tæt.</string>
+    <string name="pleje_case_checked">Tjekket %1$s</string>
+    <string name="pleje_case_never_checked">Aldrig tjekket</string>
+    <string name="pleje_case_clean">Intet fundet</string>
+    <string name="pleje_case_add_to_case">Føj til sagen</string>
+    <string name="pleje_case_neighbour_checked">%1$s er tjekket, ingen tegn på skadedyr.</string>
+    <string name="pleje_case_neighbour_added">%1$s er føjet til sagen.</string>
+    <string name="pleje_case_seen_hint">Tryk Set her på de planter, du fandt dem på. De øvrige behandles stadig.</string>
+    <string name="pleje_case_plants_hint">Regnet ud fra hvor planterne står nu, så planter der kommer til mens sagen er åben, også er med.</string>
+</resources>

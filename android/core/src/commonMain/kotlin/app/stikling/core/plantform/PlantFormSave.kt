@@ -149,7 +149,10 @@ object PlantFormSave {
         for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
         val changes = changes(draft, base, today)
         // They are put together with the newer ones already when the plant was changed somewhere else
-        val fields = ownFields(draft, now, base, danish, errors) ?: draft.values["ownFields"]?.takeIf { !draft.isNew && it != draft.opened["ownFields"] }
+        val fieldBase = if (draft.isNew && draft.copyOf != null) draft.opened else base
+        val fields = ownFields(draft, now, fieldBase, danish, errors) ?: draft.values["ownFields"]?.takeIf {
+            draft.isNew && draft.copyOf != null || !draft.isNew && it != draft.opened["ownFields"]
+        }
         return if (fields == null) changes else changes + ("ownFields" to fields)
     }
 

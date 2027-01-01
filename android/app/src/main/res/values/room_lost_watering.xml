@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms_lost_track">I lost track of watering here</string>
+    <string name="rooms_lost_track_hint">Start the watering count again from today</string>
+</resources>

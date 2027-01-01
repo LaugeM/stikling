@@ -64,8 +64,11 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
 
     /** Reading a file does not require the right to edit it. */
     fun forOrder(rows: List<RawRecord>, order: String, language: String = "en"): List<OrderFile> =
+        forSubject(rows, FileSubject.Order, order, language)
+
+    fun forSubject(rows: List<RawRecord>, type: FileSubject, subjectId: String, language: String = "en"): List<OrderFile> =
         rows.scoped(c, "files").filter {
-            it.live(c) && it.data.idAt("subjectId") == id(order) && subject(it.data) == FileSubject.Order.ordinal
+            it.live(c) && it.data.idAt("subjectId") == id(subjectId) && subject(it.data) == type.ordinal
         }.sortedWith(compareByDescending<RawRecord> { it.data.instant("addedAt", c) }
             .thenBy(displayNameOrder(language)) { it.data.text("name").orEmpty() }).map {
             OrderFile(it.key.id, it.data.text("name").orEmpty(), it.data.text("contentType"), size(it.data),
@@ -145,11 +148,15 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
 
     /** Renaming an existing order attachment changes only its name. Deleted or moved files never come back without bytes. */
     fun renameOnOrder(rows: List<RawRecord>, order: String, fileId: String, openedName: String, proposed: String,
-                      answers: EditAnswers): FileRename {
+                      answers: EditAnswers): FileRename =
+        renameOnSubject(rows, FileSubject.Order, order, fileId, openedName, proposed, answers)
+
+    fun renameOnSubject(rows: List<RawRecord>, type: FileSubject, subjectId: String, fileId: String,
+                        openedName: String, proposed: String, answers: EditAnswers): FileRename {
         val all = scoped(rows)
         val clean = DotNetText.trim(proposed)
         require(AttachmentName.valid(clean))
-        val current = forOrder(all, order).firstOrNull { it.id == id(fileId) } ?: return FileRename(false, emptyList())
+        val current = forSubject(all, type, subjectId).firstOrNull { it.id == id(fileId) } ?: return FileRename(false, emptyList())
         fun field(name: String) = buildJsonObject { put("name", name) }
         val merged = EditShape().merge(field(openedName), field(clean), field(current.name), answers)
         val chosen = merged.getValue("name").jsonPrimitive.content

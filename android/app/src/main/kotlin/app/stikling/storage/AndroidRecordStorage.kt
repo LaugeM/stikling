@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.SignInStore
 import app.stikling.storage.db.RecordDatabase
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,8 @@ internal class AndroidRecordStorage(
 
     // Release the lock on the I/O thread before resuming the caller on the main thread.
     suspend fun open(): SignInStore = openStore()
+
+    suspend fun forRestore(collection: RecordSpace, person: RecordSpace) = openStore().forRestore(collection, person)
 
     /** Runs [block] while nothing is written, on the connection the app itself writes with. */
     suspend fun <T> holdingWrites(block: () -> T): T = openStore().holdingWrites(block)

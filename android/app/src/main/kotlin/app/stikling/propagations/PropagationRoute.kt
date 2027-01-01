@@ -49,7 +49,11 @@ import app.stikling.crosses.PropagateBookLinks
 import app.stikling.crosses.BatchCrossLinks
 import app.stikling.CollectionView
 import app.stikling.story.rememberGrowthRow
+import app.stikling.shelves.markedShelfRoute
 import app.stikling.R
+import app.stikling.core.moving.FileSubject
+import app.stikling.orders.rememberProfileFiles
+import app.stikling.rooms.SectionLabel
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
 import app.stikling.core.care.SubjectType
@@ -61,7 +65,7 @@ import app.stikling.dictionary.DictionaryLink
 import app.stikling.dictionary.everydayLanguage
 import app.stikling.labels.LabelSelectionBar
 import app.stikling.labels.labelsPage
-import app.stikling.photos.AddPhoto
+import app.stikling.photos.profilePhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
@@ -76,8 +80,11 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate) =
-    "propagation-actions|${space.owner.name}|${space.id}|$place"
+// A covered profile still owns its sheets. Reuse a slot only after leaving that level.
+private val LocalPropagationDepth = androidx.compose.runtime.compositionLocalOf { 0 }
+
+internal fun propagationActionsViewModelKey(space: RecordSpace, place: FormPlace = FormPlace.Propagate, depth: Int = 0) =
+    "propagation-actions|${space.owner.name}|${space.id}|$place" + if (depth == 0) "" else "|$depth"
 
 internal class PropagationVisit(val selection: MutableState<String?>, private val page: MutableState<String>) {
     val id get() = page.value
@@ -157,8 +164,9 @@ internal fun PropagationRoute(
         val resources = LocalResources.current
         val inches = LocalUnits.current.inches
         val text = remember(resources, language, inches) { PropagationText(resources, inches) }
+        val depth = LocalPropagationDepth.current
         val actions: PropagationActionsViewModel = viewModel(
-            key = propagationActionsViewModelKey(view.space, LocalFormPlace.current ?: FormPlace.Propagate),
+            key = propagationActionsViewModelKey(view.space, LocalFormPlace.current ?: FormPlace.Propagate, depth),
             factory = PropagationActionsViewModel.Factory,
         )
         SideEffect { actions.visit(visit, selected) }
@@ -196,7 +204,8 @@ internal fun PropagationRoute(
         val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
             val fromBook = pages.first().startsWith("breeding:")
-            CompositionLocalProvider(LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
+            CompositionLocalProvider(LocalPropagationDepth provides depth + 1,
+                LocalBreedingParentTitle provides batchBackName.takeIf { fromBook }) {
                 OpenPages(app, view, pages, if (fromBook || pages.first().startsWith("cutting-import:") || pages.first() in setOf("swap:", "results:", "scan-label:", "help:propagations/", "guide:taking-a-cutting")) R.string.propagate else R.string.back) { pages = it }
             }
         } else {
@@ -208,7 +217,8 @@ internal fun PropagationRoute(
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
                 CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
             }
-            doing?.let { d -> BatchMenuSheets(d) { id -> pages = listOf(labelsPage(cuttings = id)) } }
+            val profileFiles = rememberProfileFiles(app, active, FileSubject.Propagation, selected ?: start, view.revision)
+            doing?.let { d -> BatchMenuSheets(d, profileFiles) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -305,7 +315,7 @@ internal fun PropagationRoute(
                                 }
                                 // Keep the previous rows while the next search is being grouped on Dispatchers.Default.
                                 val request = Triple(list, progress, search)
-                                Load(request, { request to BatchRows(list.filter(request.second, request.third), language) }) { (loadedRequest, shown) ->
+                                Load(request, { request to BatchRows(list.filter(request.second, request.third), request.second, language) }) { (loadedRequest, shown) ->
                                     BatchList(shown, list::slowerThanUsual, search, progress, selected, state, text, photos,
                                         Modifier.fillMaxWidth().weight(1f), add,
                                         onShare = { shareName = it },
@@ -346,7 +356,9 @@ internal fun PropagationRoute(
                         }
                         if (selected != null) {
                             if (split) VerticalDivider()
-                            profiles.SaveableStateProvider(checkNotNull(selected)) {
+                            val batchId = checkNotNull(selected)
+                            profiles.SaveableStateProvider(batchId) {
+                                val addPhoto = profilePhoto(PhotoTarget(view.space, SubjectType.Propagation, batchId))
                                 Column(Modifier.weight(1.2f)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.weight(1f)) {
@@ -384,7 +396,8 @@ internal fun PropagationRoute(
                                             val outgoing = remember(history) { history.entries.flatMap { it.mentions } }
                                             WithNoteLinks(checkNotNull(mentionSource), outgoing, active?.canEdit == true,
                                                 openMention ?: { pages = listOf(it) }) {
-                                                BatchProfile(batch, history, text, photos, ProfileActions(
+                                                val visibleHistory = if (active == null) history.copy(shelfPhotos = emptyList()) else history
+                                                BatchProfile(batch, visibleHistory, text, photos, ProfileActions(
                                                     canLog = active?.canLog == true,
                                                     canEdit = active?.canEdit == true,
                                                     breeding = {
@@ -396,15 +409,19 @@ internal fun PropagationRoute(
                                                     notice = notice,
                                                     open = { actions.open(it, batch.id, view.space) },
                                                     openPlant = openPlant ?: { pages = listOf("plant:$it") },
+                                                    openPage = { pages = listOf(it) },
+                                                    editWater = { pages = listOf("editbatch:${batch.id}|${Uuid.random()}|water") },
                                                     dismissNotice = actions::dismissNotice,
-                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id)) },
-                                                    addPhoto = {
-                                                        AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
-                                                    },
+                                                    openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
+                                                        pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
+                                                    } },
+                                                    onMap = { place -> pages = listOf(MapPageRoute.forSubject(place, batch.id, cutting = true)) },
+                                                    addPhoto = { addPhoto(Modifier) },
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                                ), growth = growth, openPhoto = startPhoto)
+                                                ), growth = growth, openPhoto = startPhoto, files = profileFiles,
+                                                    rooting = { FirstRootIntervalLine(list, batch, text) })
                                             }
                                         }
                                     }
@@ -527,15 +544,12 @@ private fun BatchList(
                 Text(stringResource(R.string.prop_list_clear_search))
             }
         }
-        if (selecting) {
-            items(rows, key = { it.id }) { row ->
-                ExperimentOrBatchRow(row, null, slow(row), picked, text, photos, true, selected, onPicked, onOpen)
-            }
-        } else items(shown.items, key = { it.key }, contentType = { it is BatchListItem.Heading }) { item ->
+        items(if (selecting) shown.pickingItems else shown.items, key = { it.key }, contentType = { it::class }) { item ->
             when (item) {
                 is BatchListItem.Heading -> ExperimentHeading(item.experiment, text, onShare)
-                is BatchListItem.Entry -> ExperimentOrBatchRow(item.batch, item.experiment, slow(item.batch), picked,
-                    text, photos, false, selected, onPicked, onOpen)
+                is BatchListItem.StageHeading -> SectionLabel(stringResource(R.string.prop_list_stage_count, text.stage(item.stage), item.count))
+                is BatchListItem.Entry -> ExperimentOrBatchRow(item.batch, if (selecting) null else item.experiment,
+                    slow(item.batch), picked, text, photos, selecting, selected, onPicked, onOpen)
             }
         }
     }

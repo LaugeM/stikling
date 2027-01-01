@@ -198,7 +198,8 @@ internal object PlantRecordRules {
         val field = fields[key]
         // Tolerant enums read any value
         field == null || key in tolerant || field.kind != FieldKind.Choice || fits(key, value) ||
-            key == "status" && value is JsonPrimitive && value.intOrNull != null
+            // The web's strict enum converter still reads unnamed integer enum values.
+            (key == "status" || key == "spare") && value is JsonPrimitive && value.intOrNull != null
     }
 
     private val tolerant = setOf("nameQualifier", "raisedAs", "arrivedIn", "waterType", "verdict", "leftBecause", "getAgain")

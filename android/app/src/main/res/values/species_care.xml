@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="species_care_pets">Pets</string>
+    <string name="species_care_from">from %1$s</string>
+    <string name="species_care_suggestion_available">Suggestion available</string>
+    <string name="species_care_use">Use</string>
+    <string name="species_care_likes">Usually likes %1$s</string>
+    <string name="species_care_light_low">Low light</string>
+    <string name="species_care_light_medium">Medium light</string>
+    <string name="species_care_light_bright_indirect">Bright indirect</string>
+    <string name="species_care_light_direct_sun">Some direct sun</string>
+    <string name="species_care_water_dry_out">Dry out fully</string>
+    <string name="species_care_water_dry_partly">Dry out partly</string>
+    <string name="species_care_water_evenly_moist">Evenly moist</string>
+    <string name="species_care_humidity_low">Low humidity</string>
+    <string name="species_care_humidity_medium">Medium humidity</string>
+    <string name="species_care_humidity_high">High humidity</string>
+    <string name="species_care_season_rests_in_winter">Rests in winter</string>
+    <string name="species_care_season_rests_in_summer">Rests in summer</string>
+    <string name="species_care_season_grows_all_year">Grows all year</string>
+    <string name="species_care_rest_cooler">kept cooler</string>
+    <string name="species_care_rest_drier">kept drier</string>
+    <string name="species_care_rest_cooler_and_drier">kept cooler and drier</string>
+    <string name="species_care_rest_dies_back">dies back</string>
+    <string name="species_care_pets_both">Toxic to cats and dogs</string>
+    <string name="species_care_pets_neither">Not toxic to cats and dogs</string>
+    <string name="species_care_pets_cats_only">Toxic to cats, not to dogs</string>
+    <string name="species_care_pets_dogs_only">Toxic to dogs, not to cats</string>
+    <string name="species_care_pets_cats">Toxic to cats</string>
+    <string name="species_care_pets_not_cats">Not toxic to cats</string>
+    <string name="species_care_pets_dogs">Toxic to dogs</string>
+    <string name="species_care_pets_not_dogs">Not toxic to dogs</string>
+    <string name="species_care_pets_unknown">Nothing known about pets</string>
+    <string name="species_care_people_toxic">Toxic to people</string>
+    <string name="species_care_people_not_toxic">Not toxic to people</string>
+</resources>

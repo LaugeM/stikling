@@ -41,6 +41,9 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     val cameraOpen get() = permissionPending || pictureFile != null
     private var pictureTarget: PhotoTarget? = null
     private var pickTarget: PhotoTarget? = null
+    /** A dismissed external picker leaves an empty photo-entry sheet without changing any record. */
+    var cancelledPick by mutableStateOf<PhotoTarget?>(null)
+        private set
 
     /** The address the camera app gets for one file. A test on Windows needs another one. */
     internal var addressOf: (File) -> Uri = { FileProvider.getUriForFile(activity, PhotoInbox.authority(activity), it) }
@@ -48,10 +51,15 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     private val camera = activity.registerForActivityResult(TakeOnePicture()) { saved ->
         val file = pictureFile?.let(::File) ?: return@registerForActivityResult
         pictureFile = null
-        if (saved && file.length() > 0) app.photos.taken(file, pictureTarget) else app.photos.notTaken(file)
+        if (saved && file.length() > 0) app.photos.taken(file, pictureTarget) else {
+            app.photos.notTaken(file)
+            cancelledPick = pictureTarget
+        }
     }
 
-    private val picker = activity.registerForActivityResult(PickMultipleVisualMedia()) { app.photos.add(it, pickTarget) }
+    private val picker = activity.registerForActivityResult(PickMultipleVisualMedia()) {
+        if (it.isEmpty()) cancelledPick = pickTarget else app.photos.add(it, pickTarget)
+    }
 
     // Android also requires the declared camera permission for ACTION_IMAGE_CAPTURE.
     private val permission = activity.registerForActivityResult(RequestPermission()) { granted ->
@@ -59,7 +67,10 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
         val target = pictureTarget
         pictureTarget = null
         if (granted) launchCamera(target)
-        else Toast.makeText(activity, R.string.camera_denied, Toast.LENGTH_LONG).show()
+        else {
+            cancelledPick = target
+            Toast.makeText(activity, R.string.camera_denied, Toast.LENGTH_LONG).show()
+        }
     }
 
     init {
@@ -94,6 +105,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     fun takePhoto(target: PhotoTarget?) {
         // A second fast tap must not replace the first plant's destination or launch another camera.
         if (cameraOpen) return
+        cancelledPick = null
         if (activity.cameraAllowed()) launchCamera(target) else {
             permissionPending = true
             pictureTarget = target
@@ -115,6 +127,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
             } catch (_: SecurityException) {
                 pictureFile = null
                 app.photos.notTaken(file)
+                cancelledPick = target
                 Toast.makeText(activity, R.string.camera_denied, Toast.LENGTH_LONG).show()
             }
         } catch (_: IOException) {
@@ -123,6 +136,7 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
     }
 
     fun chooseFromGallery(target: PhotoTarget?) {
+        cancelledPick = null
         pickTarget = target
         try {
             picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))

@@ -1,7 +1,6 @@
 package app.stikling.dictionary
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,9 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -264,17 +260,10 @@ private fun GenusList(
         item(key = "back") { BackButton(links.backLabel, links.back) }
         head()
         if (letters.isNotEmpty()) stickyHeader(key = "letters") {
-            LazyRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).onSizeChanged { stripHeight = it.height }
-                .testTag("letters")) {
-                items(letters, key = { it.first }) { (letter, at) ->
-                    val label = stringResource(R.string.dictionary_jump_to, letter.toString())
-                    TextButton({
-                        scope.launch {
-                            val first = list.layoutInfo.totalItemsCount - genera.size
-                            // The letters stay at the top and would cover the row
-                            list.scrollToItem(first + at, -stripHeight)
-                        }
-                    }, Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).semantics { contentDescription = label }) { Text(letter.toString()) }
+            LetterNavigation(letters, Modifier.onSizeChanged { stripHeight = it.height }) { at ->
+                scope.launch {
+                    // The pinned strip would otherwise cover the chosen row.
+                    list.scrollToItem(list.layoutInfo.totalItemsCount - genera.size + at, -stripHeight)
                 }
             }
         }

@@ -1,0 +1,20 @@
+<resources>
+    <string name="profile_files_count">%1$s · %2$d</string>
+    <string name="profile_files_hint">A receipt, a plant tag or a care card</string>
+    <plurals name="profile_files_added">
+        <item quantity="one">Added %1$d file</item>
+        <item quantity="other">Added %1$d files</item>
+    </plurals>
+    <plurals name="profile_files_unsupported">
+        <item quantity="one">%1$d file wasn\'t an image or a PDF, so it wasn\'t added</item>
+        <item quantity="other">%1$d files weren\'t images or PDFs, so they weren\'t added</item>
+    </plurals>
+    <plurals name="profile_files_too_large">
+        <item quantity="one">%1$d file was over 10 MB, so it wasn\'t added</item>
+        <item quantity="other">%1$d files were over 10 MB, so they weren\'t added</item>
+    </plurals>
+    <plurals name="profile_files_no_room">
+        <item quantity="one">Only 20 files fit on one record, so %1$d wasn\'t added</item>
+        <item quantity="other">Only 20 files fit on one record, so %1$d weren\'t added</item>
+    </plurals>
+</resources>

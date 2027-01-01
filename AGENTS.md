@@ -38,6 +38,7 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 - **A new outside service the browser talks to**: add it to the Content Security Policy in `.github/scripts/prepare-pages.py`, or it works locally and is blocked on stikling.app. `GuardrailTests` checks the addresses in `wwwroot/js`.
 - **Merging main into a branch, or a pull request with conflicts**: read `docs/dev/merging.md`.
 - **Text people see**: read `docs/dev/translating.md`.
+- **Showing a web change before it is merged**: every web pull request gets a preview link, see `docs/dev/previews.md`. Write what to try under `## What to try` in the description before you open it, since that is what the mail about the preview says. Give the link when you hand the pull request over.
 - **Build passes locally but fails in CI**: run `git status --ignored` first. The .NET gitignore template ignores `Backup*/`, and the exception for `src/Stikling.Core/Backup` is at the end of `.gitignore`.
 
 ## In every change

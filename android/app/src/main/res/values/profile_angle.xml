@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_angle_title">Same angle</string>
+    <string name="profile_angle_hint">Line the shot up with an earlier photo</string>
+    <string name="profile_angle_retake">Retake</string>
+    <string name="profile_angle_keep_original">Keep original photo</string>
+    <string name="today_same_angle_of">Take a photo of %1$s from the same angle</string>
+</resources>

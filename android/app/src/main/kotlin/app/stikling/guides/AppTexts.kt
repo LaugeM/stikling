@@ -130,6 +130,9 @@ internal data class Method(val id: String, val title: String, val detail: String
 
 @Serializable
 internal data class HelpText(val topics: List<HelpTopic>) {
+    /** Shared by the Help page and global search for this language. */
+    val answers by lazy { indexAnswers() }
+
     fun topic(id: String): HelpTopic? = topics.find { it.id == id }
 
     fun topicOf(entry: String): HelpTopic? = topics.find { topic -> topic.entries.any { it.id == entry } }

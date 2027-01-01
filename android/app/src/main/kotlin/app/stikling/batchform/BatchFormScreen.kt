@@ -85,7 +85,7 @@ internal class BatchUi(
 @Composable
 internal fun BatchFormRoute(
     app: StiklingApplication, subject: PlantFormSubject, formId: String, active: ActiveRecords, revision: Long, backLabel: Int,
-    leave: () -> Unit, saved: () -> Unit,
+    leave: () -> Unit, saved: () -> Unit, startAtWater: Boolean = false,
     /** Opens the form for a plant that already has roots, from the parent when it has one. */
     addPlant: (parentId: String?) -> Unit,
 ) {
@@ -95,7 +95,7 @@ internal fun BatchFormRoute(
         factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val batch = batchForm(form, language)
-        FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant) }))
+        FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant, startAtWater) }))
     }
 }
 
@@ -120,7 +120,7 @@ private fun batchForm(form: FormView<BatchFormDraft>, language: String): BatchUi
 }
 
 @Composable
-private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Unit)?, modifier: Modifier, addPlant: (String?) -> Unit) {
+private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Unit)?, modifier: Modifier, addPlant: (String?) -> Unit, startAtWater: Boolean) {
     val ui = batch.ui
     // Decided when the form opens, so nothing moves while it is filled in
     val numberOnTop = rememberSaveable { batch.data.sections.numberOnTop }
@@ -130,6 +130,7 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
         open.value += BatchFold.entries.filter { fold -> fold.fields.any { it in wrong } }
     }, edits = BatchFormWords(batch.text, ui, batch.draft.otherParent), first = {
         if (batch.draft.isNew) Hint(stringResource(R.string.batch_form_intro))
+        if (startAtWater && batch.shows.waterChange) Group(R.string.batch_water_reminder) { WaterChange(ui) }
         NameGroup(batch, numberOnTop, openSure)
         batch.lastTime?.let { LastTime(batch, it) }
         HowGroup(batch, addPlant)
@@ -145,7 +146,7 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
                 else -> true
             }
         }
-        MoreDetails(shown, { it.title }, { batch.text.summary(it, batch.draft, ui) }, open.value, { open.toggle(it) }) { Inside(it, batch) }
+        MoreDetails(shown, { it.title }, { batch.text.summary(it, batch.draft, ui) }, open.value, { open.toggle(it) }) { Inside(it, batch, startAtWater) }
     }
 }
 
@@ -318,13 +319,13 @@ private fun ParentSheet(ui: FormUi, close: () -> Unit, add: (OtherParent) -> Uni
 }
 
 @Composable
-private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi) {
+private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi, startAtWater: Boolean) {
     val ui = batch.ui
     when (fold) {
         BatchFold.Number -> Number(ui)
         BatchFold.Where -> PlacePicker(ui)
         BatchFold.Arrival -> Arrival(ui)
-        BatchFold.Setup -> Setup(batch)
+        BatchFold.Setup -> Setup(batch, startAtWater)
         BatchFold.About -> About(ui)
         BatchFold.Traits -> Words(ui, "traits", ui.choices.traits, R.string.plant_form_traits_hint)
         BatchFold.Sitter -> SitterBox(ui)
@@ -334,11 +335,14 @@ private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi) {
 }
 
 @Composable
-private fun Setup(batch: BatchUi) {
+private fun WaterChange(ui: FormUi) = NumberBox(ui, "waterChangeDays", stringResource(R.string.batch_form_water_change),
+    help = stringResource(R.string.batch_form_water_change_hint), whole = true)
+
+@Composable
+private fun Setup(batch: BatchUi, startAtWater: Boolean) {
     val ui = batch.ui
     val draft = batch.draft
-    if (batch.shows.waterChange) NumberBox(ui, "waterChangeDays", stringResource(R.string.batch_form_water_change),
-        help = stringResource(R.string.batch_form_water_change_hint), whole = true)
+    if (batch.shows.waterChange && !startAtWater) WaterChange(ui)
     NameBox(draft.container.orEmpty(), { typed -> batch.update { it.copy(container = typed) } }, stringResource(R.string.prop_container),
         stringResource(R.string.batch_form_container_example), batch.data.containers, stringResource(R.string.batch_form_containers),
         made = R.string.batch_form_container_new, opened = draft.openedContainer.orEmpty())

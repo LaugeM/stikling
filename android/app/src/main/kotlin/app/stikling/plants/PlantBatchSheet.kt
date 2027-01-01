@@ -39,13 +39,13 @@ internal inline fun <reified T : Any> jsonSaver() = Saver<T, String>(
 
 private enum class Action(val label: Int, val logKind: String? = null) {
     Care(R.string.list_care, RecordKinds.careLogs.name), Note(R.string.list_note, RecordKinds.timeline.name), Tags(R.string.list_tagsadd),
-    Field(R.string.list_field), Move(R.string.list_move), Status(R.string.list_setstatus),
+    Spare(R.string.plantlist_extra_forswap), Field(R.string.list_field), Move(R.string.list_move), Status(R.string.list_setstatus),
 }
 
 @Composable
 internal fun PlantBatchSheet(
     app: StiklingApplication, view: CollectionView, list: PlantList, selection: PlantSelection,
-    close: () -> Unit, retryLoad: (() -> Unit)?, saved: (BatchResult) -> Unit,
+    close: () -> Unit, openPlant: (String) -> Unit, retryLoad: (() -> Unit)?, saved: (BatchResult) -> Unit,
 ) {
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active ?: return
@@ -127,10 +127,15 @@ internal fun PlantBatchSheet(
     when {
         chosen == null -> {
             if (guard.paused(changed = false)) return
-            val title = if (selection.quick && rows.size == 1) {
-                val name = SubjectNames(app.resources).plant(rows.single().plant).text
-                stringResource(R.string.list_quick, name)
-            } else stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
+            if (selection.quick) {
+                val row = rows.singleOrNull()
+                if (row == null) { LaunchedEffect(Unit) { close() }; return }
+                PlantRowQuickSheet(SubjectNames(app.resources).plant(row.plant).text, close,
+                    water = { action = Action.Care }, note = { action = Action.Note },
+                    openPlant = { close(); openPlant(row.plant.id) })
+                return
+            }
+            val title = stringResource(if (selection.inside) R.string.list_inside else R.string.list_actions, versions.size)
             ListSheet(title, close, busy) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (selection.inside) {
@@ -138,13 +143,14 @@ internal fun PlantBatchSheet(
                         TextButton({ write(PlantBatch.Checked) }, enabled = !busy) { Text(stringResource(R.string.list_checked)) }
                         if (problem != null) ProblemLine(stringResource(R.string.list_failed))
                     } else for (item in Action.entries) {
-                        if (selection.quick && item != Action.Care && item != Action.Note) continue
-                        TextButton({ action = item }) {
-                            Text(stringResource(if (selection.quick && item == Action.Care) R.string.list_water else item.label))
-                        }
+                        TextButton({ action = item }) { Text(stringResource(item.label)) }
                     }
                 }
             }
+        }
+        chosen == Action.Spare -> {
+            if (guard.paused(changed = false)) return
+            SpareBatchSheet(versions.size, busy, problem, close) { write(PlantBatch.Spare(it)) }
         }
         chosen == Action.Care -> {
             var failed by remember { mutableStateOf(false) }
@@ -167,7 +173,8 @@ internal fun PlantBatchSheet(
             val changed = form != initial
             if (guard.paused(changed)) return
             BatchCareSheet(form, watering, choices, today, DiaryText(app.resources, language), busy, problem,
-                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed)
+                { form = it }, close, { write(PlantBatch.Care(form.entry(today))) }, hold = true, changed = changed,
+                addOwn = remember(app, active, language) { app.careKindAdder(active, language) })
         }
         else -> BatchFields(chosen, list, rows, selection.companions, guard, problem, close) { write(it) }
     }
@@ -212,7 +219,7 @@ private fun BatchFields(action: Action, list: PlantList, rows: List<PlantRow>, c
             .takeIf { (fieldId == null || field != null) && (clear || text.isNotBlank()) }
         Action.Status -> status?.let { PlantBatch.Status(it, pots ?: "None", companions) }.takeIf { !askPots || pots != null }
         Action.Move -> if (newPlace.isNotBlank()) PlantBatch.Move(newPlace, typed = true) else PlantBatch.Move(text).takeIf { list.places.find(text) != null }
-        Action.Care -> error("care form")
+        Action.Care, Action.Spare -> error("separate action sheet")
     }
     val changed = pickedTags.isNotEmpty() || text.isNotEmpty() || newPlace.isNotBlank() || clear || status != null || fieldId != null
     if (guard.paused(changed)) return

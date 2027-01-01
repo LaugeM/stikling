@@ -1,0 +1,20 @@
+<resources>
+    <string name="species_facts_about_species">About this species</string>
+    <string name="species_facts_about_genus">About this genus</string>
+    <string name="species_facts_in_english">In English</string>
+    <string name="species_facts_cultivar_note">About the species. %1$s can look different.</string>
+    <string name="species_facts_nothing">Nothing found about this plant yet.</string>
+    <string name="species_facts_offline">This needs a connection.</string>
+    <string name="species_facts_failed">Couldn\'t load this right now.</string>
+    <string name="species_facts_wikipedia_credit">From Wikipedia, CC BY-SA 4.0</string>
+    <string name="species_facts_trefle_credit">Data: Trefle.io (CC BY 4.0)</string>
+    <string name="species_facts_height">Height</string>
+    <string name="species_facts_height_up_to">Up to %1$s</string>
+    <string name="species_facts_bloom">Flowers</string>
+    <string name="species_facts_habit">Grows as</string>
+    <string name="species_facts_habit_tree">Tree</string>
+    <string name="species_facts_habit_shrub">Shrub</string>
+    <string name="species_facts_habit_subshrub">Small shrub</string>
+    <string name="species_facts_habit_vine">Climber</string>
+    <string name="species_facts_habit_herb">Herb</string>
+</resources>

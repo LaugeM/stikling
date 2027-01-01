@@ -283,9 +283,12 @@ object PlantActionWrites {
         require(mark == null || parsed != null) { "format" }
         val plans = live(selected, ctx).mapNotNull { record ->
             val row = PlantRow(record.data)
-            if (!row.inCollection || row.text("spare") == parsed?.name) return@mapNotNull null
+            // The read record already normalizes known enum values. An unknown numeric
+            // mark is non-null too; clearing it must not be mistaken for an already cleared plant.
+            val next = JsonPrimitive(parsed?.name)
+            if (!row.inCollection || (record.data["spare"] ?: JsonNull) == next) return@mapNotNull null
             val after: MutableMap<String, JsonElement> = LinkedHashMap(record.data)
-            after["spare"] = JsonPrimitive(parsed?.name)
+            after["spare"] = next
             record to after
         }
         return saveAll(plans, ctx)

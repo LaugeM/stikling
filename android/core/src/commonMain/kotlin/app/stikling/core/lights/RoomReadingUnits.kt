@@ -77,11 +77,16 @@ fun PlantFormUnits.readRoomValues(light: String?, temperature: String?, humidity
     sheetNumber(humidity)?.let { convert(bounded(it, "1000"), 1, 0, 1, 0).toInt() },
 )
 
+// LightGuess.cs rounds the 200, 500 and 1,000 fc boundaries into stored lux.
+internal const val MEDIUM_LUX = 2153
+internal const val BRIGHT_LUX = 5382
+internal const val DIRECT_LUX = 10764
+
 enum class RoomLightGuess { Low, Medium, BrightIndirect, DirectSun }
 fun roomLightGuess(lux: Int) = when {
-    lux < 2153 -> RoomLightGuess.Low
-    lux < 5382 -> RoomLightGuess.Medium
-    lux < 10764 -> RoomLightGuess.BrightIndirect
+    lux < MEDIUM_LUX -> RoomLightGuess.Low
+    lux < BRIGHT_LUX -> RoomLightGuess.Medium
+    lux < DIRECT_LUX -> RoomLightGuess.BrightIndirect
     else -> RoomLightGuess.DirectSun
 }
 

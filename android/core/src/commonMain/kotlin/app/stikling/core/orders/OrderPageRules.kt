@@ -8,10 +8,9 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.names.NameSuggestion
 import app.stikling.core.names.PlantNames
 import app.stikling.core.plantform.PlaceFormWrites
-import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.stock.PurchaseNumbers
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
-import app.stikling.core.stock.roundedSize
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
@@ -73,7 +72,7 @@ data class OpenOrder(
     )
 }
 
-enum class OrderProblem { NeedsSeller, ShippingNegative, ExpectedBeforeOrdered, PriceNegative, NameNeeded, NotANumber }
+enum class OrderProblem { NeedsSeller, ShippingNegative, ExpectedBeforeOrdered, PriceNegative, NameNeeded, NotANumber, GroupedPrice }
 
 /** [field] is "seller", "shipping", "expectedOn" or the id of an item. */
 data class OrderError(val problem: OrderProblem, val field: String)
@@ -132,38 +131,29 @@ object OrderPageRules {
             plantId = pick.plant.id, state = OrderLineIs.Plant)
     }
 
-    fun priceText(price: String?, language: String) = price?.let(::roundedSize).orEmpty().let {
-        if (isDanish(language)) it.replace('.', ',') else it
-    }
-
-    private fun isDanish(language: String) = language.substringBefore('-').equals("da", true)
-
-    /** Null for a text that isn't a number, and JSON's null for an empty one. Thousands are read as the app's other prices are. */
-    fun parsePrice(text: String, language: String): JsonElement? {
-        val typed = orderWords(text) ?: return JsonNull
-        val raw = PlantFormUnits(danish = isDanish(language)).inOwnMarks(typed) ?: return null
-        return runCatching { storedDecimal(JsonPrimitive(raw))?.let(wireJson::parseToJsonElement) }.getOrNull()
-    }
+    fun priceText(price: String?, language: String) =
+        PurchaseNumbers.show(price, language.substringBefore('-').equals("da", true))
 
     private fun isNegative(price: JsonElement?) = (price as? JsonPrimitive)?.content?.startsWith('-') == true
 
     /**
-     * `Order.Validate` and `OrderItem.Validate`. The web quietly drops an amount that isn't a number, and the price of an item
-     * without a name. Here both are said, so nothing typed disappears.
+     * Order and line validation plus the web DecimalInput checks: no new ambiguous price or invalid amount is saved.
      */
     fun errors(form: OpenOrder): List<OrderError> = buildList {
         val draft = form.draft
         if (tidySeller(draft.seller) == null) add(OrderError(OrderProblem.NeedsSeller, "seller"))
-        val shipping = parsePrice(draft.shipping, form.language)
-        if (shipping == null) add(OrderError(OrderProblem.NotANumber, "shipping"))
-        if (isNegative(shipping)) add(OrderError(OrderProblem.ShippingNegative, "shipping"))
+        val shipping = PurchaseNumbers.read(draft.shipping)
+        if (PurchaseNumbers.groupedChange(draft.shipping, form.opened.shipping)) add(OrderError(OrderProblem.GroupedPrice, "shipping"))
+        else if (shipping == null) add(OrderError(OrderProblem.NotANumber, "shipping"))
+        else if (isNegative(shipping)) add(OrderError(OrderProblem.ShippingNegative, "shipping"))
         if (draft.expectedOn?.let { LocalDate.parse(it) < LocalDate.parse(draft.orderedOn) } == true)
             add(OrderError(OrderProblem.ExpectedBeforeOrdered, "expectedOn"))
         for (line in kept(form)) {
-            val price = parsePrice(line.price, form.language)
+            val price = PurchaseNumbers.read(line.price)
             if (line.state == OrderLineIs.Waiting && !line.hasName) add(OrderError(OrderProblem.NameNeeded, line.id))
-            if (price == null) add(OrderError(OrderProblem.NotANumber, line.id))
-            if (isNegative(price)) add(OrderError(OrderProblem.PriceNegative, line.id))
+            if (PurchaseNumbers.groupedChange(line.price, line.priceWas)) add(OrderError(OrderProblem.GroupedPrice, line.id))
+            else if (price == null) add(OrderError(OrderProblem.NotANumber, line.id))
+            else if (isNegative(price)) add(OrderError(OrderProblem.PriceNegative, line.id))
         }
     }
 
@@ -201,7 +191,7 @@ object OrderPageRules {
             put("id", draft.id)
             if (draft.isNew || draft.orderedOn != opened.orderedOn) put("orderedOn", draft.orderedOn)
             if (draft.isNew || draft.expectedOn != opened.expectedOn) put("expectedOn", draft.expectedOn)
-            if (draft.isNew || draft.shipping != opened.shipping) put("shipping", requireNotNull(parsePrice(draft.shipping, form.language)))
+            if (draft.isNew || draft.shipping != opened.shipping) put("shipping", requireNotNull(PurchaseNumbers.read(draft.shipping)))
             if (draft.isNew || draft.notes != opened.notes) put("notes", orderWords(draft.notes))
             if (draft.isNew || tidySeller(draft.seller) != tidySeller(opened.seller)) {
                 val choice = sellers(rows, c, role).choose(draft.seller, SellerKind.OnlineShop, stored?.data?.idAt("sellerId"))
@@ -223,12 +213,12 @@ object OrderPageRules {
                     put("name", line.name.ifEmpty { null }); put("genus", line.genus); put("species", line.species); put("cultivar", line.cultivar)
                 }
                 if (line.price != line.priceWas) {
-                    put("price", requireNotNull(parsePrice(line.price, form.language)))
+                    put("price", requireNotNull(PurchaseNumbers.read(line.price)))
                     repriced += line.id
                 } else if (was == null) {
                     // The plant's price can have changed since it was picked
                     val plant = rows.plants.firstOrNull { it.key.id == line.plantId && it.live(c) }
-                    put("price", if (plant != null) plant.data.webField("pricePaid") ?: JsonNull else requireNotNull(parsePrice(line.price, form.language)))
+                    put("price", if (plant != null) plant.data.webField("pricePaid") ?: JsonNull else requireNotNull(PurchaseNumbers.read(line.price)))
                 }
             }
             if (fields.isEmpty()) null else JsonObject(fields + ("id" to JsonPrimitive(line.id)))

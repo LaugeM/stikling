@@ -3,6 +3,8 @@
     <string name="pot_fit_title">Does it fit?</string>
     <string name="pot_fit_nursery">Nursery pot</string>
     <string name="pot_fit_type_width">Type a width</string>
+    <string name="pot_fit_enter_number">Enter a number using a decimal point or comma.</string>
+    <string name="pot_fit_minimum_width">Enter %1$d or more.</string>
     <string name="pot_fit_goes_in">Goes in</string>
     <string name="pot_fit_hangs">Hangs on its rim</string>
     <string name="pot_fit_too_narrow">Too narrow</string>

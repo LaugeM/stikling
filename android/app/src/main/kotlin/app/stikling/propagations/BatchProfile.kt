@@ -1,5 +1,6 @@
 package app.stikling.propagations
 
+import app.stikling.core.propagations.batchWaterFacts
 import app.stikling.core.tour.TourStop
 import app.stikling.tour.tourMark
 import app.stikling.mentions.*
@@ -25,6 +26,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.guides.CuttingGuideLink
+import app.stikling.core.shelves.ShelfHistoryRow
+import app.stikling.core.shelves.mergeShelfHistory
+import app.stikling.shelves.HistoryShelfRow
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PromiseOf
@@ -37,6 +42,7 @@ import app.stikling.growing.GrowingSheets
 import app.stikling.growing.LeafCard
 import app.stikling.growing.rememberGrowing
 import app.stikling.measures.measureLine
+import app.stikling.plants.ProfileGenerationLine
 import app.stikling.plants.ControlShape
 import app.stikling.plants.EntryMenu
 import app.stikling.plants.HistoryTarget
@@ -63,6 +69,9 @@ internal class ProfileActions(
     val delete: (BatchEntry) -> Unit = {},
     val breeding: @Composable () -> Unit = {},
     val onMap: ((String) -> Unit)? = null,
+    val openShelf: (String) -> Unit = {},
+    val openPage: (String) -> Unit = {},
+    val editWater: (() -> Unit)? = null,
 )
 
 @Composable
@@ -71,10 +80,17 @@ internal fun BatchProfile(
     list: LazyListState = rememberLazyListState(), growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     /** A photo to open full screen once the profile is read, from All photos. Nothing happens if it isn't on it. */
     openPhoto: String? = null,
+    files: app.stikling.orders.ProfileFiles? = null,
+    rooting: @Composable () -> Unit = {},
 ) = Column(Modifier.fillMaxSize()) {
     val mentionedIn = mentionedInRows()
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
+    val rows = remember(otherEntries, history.shelfPhotos) { mergeShelfHistory(otherEntries, history.shelfPhotos) { it.occurred } }
+    fun rowKey(row: ShelfHistoryRow<BatchEntry>): String = when (row) {
+        is ShelfHistoryRow.Written -> row.entry.id
+        is ShelfHistoryRow.Shelf -> "shelf:" + row.shot.id
+    }
     val details = remember(batch, text) { text.details(batch) }
     // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
     var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
@@ -139,11 +155,18 @@ internal fun BatchProfile(
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
+                BatchOutcome(batch, history.profile, actions)
+                ProfileGenerationLine(history.generation)
+                app.stikling.plants.CollectorFact(history.origin)
                 identify?.invoke()
+                rooting()
             }
         }
         actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
+        history.failedComparison?.takeIf { it.batchId == batch.id && batch.stage == PropagationStage.Failed }?.let {
+            item(key = "failed-comparison") { FailedBatchPanel(it, text) }
+        }
         batch.notes?.let { item { Text(it) } }
         mentionedIn()
         if (references.isNotEmpty()) item(key = "references") {
@@ -152,7 +175,7 @@ internal fun BatchProfile(
         if (growth != null || hadGrowth) item(key = "batch-growth") {
             growth?.invoke { id ->
                 val base = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "batch-growth" }?.index
-                val offset = batchGrowthTarget(id, latest?.id, otherEntries.map { it.id })
+                val offset = batchGrowthTarget(id, latest?.id, rows.map(::rowKey))
                 if (base != null && offset != null) historyJump.to(id) { list.scrollToItem(base + offset) }
             }
         }
@@ -161,10 +184,15 @@ internal fun BatchProfile(
                 HistoryTarget(latest.id, selectedEntry) { historyEntry(latest, Modifier.padding(14.dp)) }
             }
         }
-        if (otherEntries.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
-        if (history.entries.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
-        items(otherEntries, key = { it.id }) { entry ->
-            HistoryTarget(entry.id, selectedEntry) { historyEntry(entry, Modifier.fillMaxWidth()) }
+        if (rows.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
+        if (history.entries.isEmpty() && history.shelfPhotos.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
+        items(rows, key = ::rowKey) { row ->
+            when (row) {
+                is ShelfHistoryRow.Written -> HistoryTarget(row.entry.id, selectedEntry) {
+                    historyEntry(row.entry, Modifier.fillMaxWidth())
+                }
+                is ShelfHistoryRow.Shelf -> HistoryShelfRow(row.shot, text.diary, photos.pages, showDay = true, open = actions.openShelf)
+            }
             HorizontalDivider(Modifier.padding(top = 12.dp))
         }
         if (history.care.isNotEmpty()) {
@@ -174,11 +202,29 @@ internal fun BatchProfile(
             }
         }
         item { Section(R.string.prop_det_details) }
+        item(key = "water-details") {
+            val p = batch.propagation
+            BatchWaterDetails(batchWaterFacts(history.care, p.medium, p.waterChangeDays, p.isActive, actions.canEdit),
+                text::date, actions.editWater.takeIf { actions.canEdit })
+        }
+        if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.batch_plants) }
+        items(history.children, key = { "child:" + it.id }) { child ->
+            BatchChildLink(child, !batch.propagation.isActive, actions.openPlant)
+        }
+        if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
         item(key = "breeding") { actions.breeding() }
-        val placeId = batch.propagation.placeId
+        item(key = "profile-links") { BatchLinks(batch, history.profile, text, actions) }
+        val placeId = batch.standingId
         if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
             item(key = "room-map") {
                 OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
+            }
+        }
+        item(key = "medium") {
+            Column {
+                Text(stringResource(R.string.act_potup_grows_in), style = MaterialTheme.typography.labelLarge)
+                Text(text.medium(batch.propagation.medium))
+                CuttingGuideLink(batch.propagation, batch.displayName)
             }
         }
         items(details) { (label, value) ->
@@ -187,8 +233,12 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
+        if (!batch.propagation.genus.isNullOrBlank()) item(key = "species-care") {
+            app.stikling.plantcare.ProfilePetCare(batch.propagation)
+        }
         if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
         item(key = "promises") { PromisesCard(promises) }
+        if (files != null) item(key = "profile-files") { files.card() }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)

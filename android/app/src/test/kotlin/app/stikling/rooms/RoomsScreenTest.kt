@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasText
+import app.stikling.R
 import app.stikling.Restart
 import app.stikling.scrollFar
 import app.stikling.assertKept
@@ -205,6 +206,7 @@ class RoomsScreenTest {
         app.onNodeWithText("Living room").performClick()
         waitFor("Fern")
         app.onNodeWithText("About the room").performClick()
+        waitFor(app.activity.getString(R.string.room_readings_readings_hint, "Living room"))
         waitFor("Readings")
     }
 

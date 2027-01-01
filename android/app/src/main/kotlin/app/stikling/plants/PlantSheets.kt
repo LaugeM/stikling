@@ -32,6 +32,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
+import app.stikling.core.model.OwnCareKind
 import app.stikling.core.plants.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.measures.MeasureBoxes
@@ -166,17 +167,33 @@ internal fun CorrectNoteSheet(
 @Composable
 internal fun CareSheet(
     form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (CareForm) -> Unit, close: () -> Unit, addOwn: AddCareKind? = null, submit: () -> Unit,
 ) {
-    BatchCareSheet(form, page.form, page.choices, today, words, busy, problem, change, close, submit)
+    BatchCareSheet(form, page.form, page.choices, today, words, busy, problem, change, close, submit, addOwn = addOwn)
 }
 
 @Composable
 internal fun BatchCareSheet(
     form: CareForm, watering: WateringForm, options: CareChoices, today: LocalDate, words: DiaryText,
     busy: Boolean, problem: SaveProblem?, change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
-    hold: Boolean = false, changed: Boolean = false,
+    hold: Boolean = false, changed: Boolean = false, addOwn: AddCareKind? = null,
 ) {
+    // Bridge the short interval between the local write and the new list from that revision.
+    var justAdded by remember(options) { mutableStateOf<OwnCareKind?>(null) }
+    // As on the web, keep the unfinished fields only while this care sheet is open.
+    var unfinished by rememberSaveable(stateSaver = jsonSaver<NewCareKind>()) { mutableStateOf(NewCareKind()) }
+    form.addingKind?.let { draft ->
+        NewCareKindSheet(draft, addOwn, busy, change = { change(form.copy(addingKind = it)) },
+            cancel = {
+                unfinished = draft
+                change(form.copy(addingKind = null))
+            }) { kind ->
+            unfinished = NewCareKind()
+            justAdded = kind
+            change(form.pick(kind))
+        }
+        return
+    }
     Sheet(stringResource(R.string.plant_page_care_title), stringResource(R.string.plant_page_log_it), form.ready, busy, problem, close, submit, holds = hold, changed = changed) {
         Choices(R.string.plant_page_what) {
             // The way this plant gets its water comes first
@@ -188,8 +205,8 @@ internal fun BatchCareSheet(
                 Choice(form.isReservoir, stringResource(R.string.plant_page_level)) { change(form.pickReservoir()) }
             }
         }
-        if (options.ownKinds.isNotEmpty()) Choices(R.string.plant_page_own) {
-            for (own in options.ownKinds) Choice(form.choice == own.id, own.name.trim()) { change(form.pick(own)) }
+        CareSheetOwnChoices(options.ownKinds, justAdded, form, change, canAdd = addOwn != null, busy = busy) {
+            change(form.copy(addingKind = unfinished))
         }
         DayField(R.string.plant_page_when, form.day ?: today, today, words) { change(form.copy(day = it.takeIf { it != today })) }
         if (form.takesProducts) {
@@ -267,7 +284,7 @@ private fun ColumnScope.CareFields(form: CareForm, options: CareChoices, today: 
             Text(stringResource(R.string.plant_page_add_ec_ph))
         }
     }
-    val hint = when (form.kind.takeUnless { form.isOwn }) {
+    val hint = when (form.kind) {
         CareKind.Fertilised -> R.string.plant_page_hint_fertilised
         CareKind.Repotted -> R.string.plant_page_hint_repotted
         CareKind.Harvested -> R.string.plant_page_hint_harvested

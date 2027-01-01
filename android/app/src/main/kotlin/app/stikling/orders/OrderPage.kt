@@ -37,10 +37,9 @@ import app.stikling.problems.Muted
 import app.stikling.problems.Page
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.SecondaryButton
-import app.stikling.problems.Title
 
 /**
- * One order. [open] gets the plant or the propagation an item became. [unpackNow] opens the box at once, the first time the
+ * One order. [open] gets the seller or the plant or propagation an item became. [unpackNow] opens the box at once, the first time the
  * page is shown.
  */
 @Composable
@@ -49,8 +48,8 @@ internal fun OrderPage(
 ) {
     val data = model.data
     val order = data?.parcel(id)
-    val fileSave = rememberOrderFileSave(model, id)
-    var renaming by rememberSaveable(model.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
+    val fileSave = rememberOrderFileSave(model.attachments, id)
+    var renaming by rememberSaveable(model.attachments.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
     var asked by rememberSaveable { mutableStateOf(unpackNow) }
     var unpacking by rememberSaveable(stateSaver = unpackSaver) { mutableStateOf(null) }
     // The items another device had changed, from the last time this box was unpacked
@@ -91,7 +90,7 @@ internal fun OrderPage(
     val failed = model.job?.takeIf { it.box == order.id && it.state == OrderWorkState.Failed }
     Page {
         BackButton(stringResource(backLabel), back)
-        Title(stringResource(R.string.orders_detail_title, order.sellerName.orEmpty()))
+        OrderSellerTitle(order, open)
         Muted(text.days(order, model.today))
         if (data.canEdit) Buttons {
             if (data.mayUnpack(order)) PrimaryButton(stringResource(R.string.orders_unpack), true, {
@@ -111,14 +110,14 @@ internal fun OrderPage(
         }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        key(model.fileOwner, id) {
-            OrderAttachments(model, order, data, fileSave) { file ->
-                renaming = RenameFile.open(model.fileOwner, id, file)
+        key(model.attachments.fileOwner, id) {
+            OrderAttachments(model.attachments, id, data.canEdit, model.revision, fileSave) { file ->
+                renaming = RenameFile.open(model.attachments.fileOwner, id, file)
             }
         }
     }
-    renaming?.takeIf { data.canEdit && it.owner == model.fileOwner && it.order == id }?.let { input ->
-        key(input.form) { RenameFileSheet(model, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
+    renaming?.takeIf { data.canEdit && it.owner == model.attachments.fileOwner && it.order == id }?.let { input ->
+        key(input.form) { RenameFileSheet(model.attachments, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->

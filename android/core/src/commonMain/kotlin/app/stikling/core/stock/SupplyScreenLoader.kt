@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import app.stikling.core.feeds.storedObjectList
 import app.stikling.core.today.sortName
 import app.stikling.core.measurements.*
 import app.stikling.core.storage.*
@@ -67,8 +68,10 @@ class SupplyScreenLoader(private val store: RecordStore, private val space: Reco
         val shelf = shelf(rows)
         val offered = rows.live("products").filter { p -> shelf.supplies.none { it.form.productId == p.key.id } }
             .sortedBy { it.data.text("name").orEmpty().sortName(language) }
-        fun ingredients(kind: String) = rows.live(kind).flatMap {
-            it.data.webField("ingredients")?.jsonArray.orEmpty().mapNotNull { part -> part.jsonObject.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty) }
+        fun ingredients(kind: String) = rows.live(kind).flatMap { record ->
+            record.data.storedObjectList("ingredients").mapNotNull { part ->
+                part.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty)
+            }
         }
         val mixing = (words.mixing + ingredients("soilMixes")).distinctBy { app.stikling.core.model.DotNetText.ignoreCaseKey(it) }
         val pests = (words.pests + ingredients("treatmentRecipes")).fold(mutableListOf<String>()) { names, name ->

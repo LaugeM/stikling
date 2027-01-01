@@ -58,6 +58,8 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
 
     /** The form of something stored only takes the photo its name was found from. */
     val addsPhotos = subject.isNew
+    val offeredInbox = subject.inbox
+    private var savingInbox: Set<String> = emptySet()
 
     /** What is asked when the record was changed or deleted while the form was open. */
     val question = FormQuestion()
@@ -83,8 +85,11 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     }
 
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
-    fun save(draft: D) {
+    fun save(draft: D, inboxIds: Set<String> = emptySet()) {
         val form = session ?: return
+        if (form.state.busy || form.state.saved) return
+        // Preserve the exact submission across the asynchronous transaction, never a later UI selection.
+        savingInbox = if (draft.isNew) inboxIds.intersect(offeredInbox.toSet()) else emptySet()
         viewModelScope.launch {
             form.save(draft, question.answers)
             val state = form.state
@@ -105,7 +110,7 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     }
 
     private suspend fun saveWithPhotos(plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) =
-        app.photos.saveWith(photos, active, savedAs = subject.id, plan = plan)
+        app.photos.saveWith(photos, active, savedAs = subject.id, inboxIds = savingInbox, plan = plan)
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized

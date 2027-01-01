@@ -11,18 +11,23 @@ enum class MapView { Angled, Flat, Wall }
 data class MapFocus(
     val spot:String?=null, val subject:String?=null, val zoomed:Boolean=false,
     val moving:String?=null, val view:MapView=MapView.Angled, val turn:Int=0,
+    val subjectIsCutting:Boolean?=null,
 ) {
-    fun pick(place:String, item:String?, side:MapSide?):MapFocus {
+    /** An old saved view may have only an id. Do not guess if two records match. */
+    fun selectedItem(items: List<RoomMapItem>): RoomMapItem? = if (subject == null) null else
+        items.singleOrNull { it.at == spot && it.id == subject && (subjectIsCutting == null || it.cutting == subjectIsCutting) }
+
+    fun pick(place:String, item:String?, side:MapSide?, cutting:Boolean?=null):MapFocus {
         val camera=if(view==MapView.Wall&&side==MapSide.Middle)MapView.Angled else view
-        return copy(spot=place,subject=item,zoomed=true,view=camera,
+        return copy(spot=place,subject=item,subjectIsCutting=cutting,zoomed=true,view=camera,
             turn=if(camera==MapView.Wall)wallTurn(side)?:turn else turn)
     }
 
     fun startMove()=copy(moving=subject,zoomed=false)
-    fun whole()=if(moving!=null)copy(zoomed=false) else copy(spot=null,subject=null,zoomed=false)
-    fun follow(place:String?, item:String, side:MapSide?):MapFocus {
+    fun whole()=if(moving!=null)copy(zoomed=false) else copy(spot=null,subject=null,subjectIsCutting=null,zoomed=false)
+    fun follow(place:String?, item:String, side:MapSide?, cutting:Boolean?=null):MapFocus {
         val done=copy(moving=null)
-        return if(place==null)done.whole() else done.pick(place,item,side)
+        return if(place==null)done.whole() else done.pick(place,item,side,cutting)
     }
 
     fun look(chosen:MapView, side:MapSide?)=copy(view=chosen,zoomed=false,

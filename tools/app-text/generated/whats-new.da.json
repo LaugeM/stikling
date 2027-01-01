@@ -32,7 +32,13 @@
           "text": "Doser, vand, jordblandinger og priser vises nu med komma. Du kan skrive både komma og punktum."
         },
         {
+          "text": "For nogle stiklinger kan du nu se hvornår de første rødder typisk viser sig. Der er også et link til kilden. Når tre af dine egne batches af samme type i samme vækstmedie har slået rødder, kan du se hvor lang tid de var om det."
+        },
+        {
           "text": "Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør."
+        },
+        {
+          "text": "Når du vælger et tag på plantelisten, bliver planter med det tag nævnt over listen, hvis de bor hos en anden."
         },
         {
           "text": "I Android-appen kan en note nu sættes til at vende tilbage, og noter, hvis dag er kommet, vises på I dag under Noter der dukker op igen."
@@ -42,13 +48,20 @@
           "page": "guides/taking-a-cutting"
         },
         {
+          "text": "På Planter og Stiklinger bliver din søgning og dine filtre stående når du åbner en plante eller stikling og går tilbage."
+        },
+        {
           "text": "Fortryder du en vanding på en runde, bliver gødningen fra samme vanding nu også fortrudt."
+        },
+        {
+          "text": "Hjælp har en side for hvert emne, en søgning der viser de bedste svar først, og et par svar at starte med.",
+          "page": "help"
         },
         {
           "text": "Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side."
         },
         {
-          "text": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt.",
+          "text": "Du kan love en stikling, en plante, et frøparti eller noget pollen væk og skrive antal og pris. På din bytteliste kan du se hvem stiklingerne er reserveret til, og hvor mange der er tilbage. Reserverede stiklinger dukker op på I dag når de har slået rødder.",
           "page": "swap"
         },
         {
@@ -64,7 +77,17 @@
           "page": "stocktake"
         },
         {
-          "text": "Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\"."
+          "text": "Kan du redigere samlingen, kan du lave og starte en behandlingsplan på en aktiv skadedyrssag der ikke allerede har en plan i gang."
+        },
+        {
+          "text": "I Hurtig tilføjelse kan du vælge ét rum til alle de planter du tilføjer."
+        },
+        {
+          "text": "Når du kan redigere en aktiv stikling, viser trinknappen næste skridt. Åbn den for at rette datoen for den første rod eller det første blad. For frø kan du rette datoen for den første spire samme sted."
+        },
+        {
+          "text": "Åbn Krydsninger og frø på Stiklinger for at skifte mellem krydsninger, frøpartier og pollen. Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\".",
+          "page": "crosses"
         },
         {
           "text": "På et rums side er planterne nu samlet under den plads de står på, og noten, lyset og resten er foldet sammen under \"Om rummet\". Omdøber du et rum til et navn du allerede bruger, spørger Stikling nu før de bliver slået sammen."
@@ -96,7 +119,7 @@
           "text": "Planter kan have en laveste temperatur, og Kold nat på plantelisten viser hvilke der ikke tåler en kold nat."
         },
         {
-          "text": "Sæt hvor du er i Indstillinger, så får du dagens dagslystimer i noten om korte dage.",
+          "text": "Sæt hvor du er i Indstillinger, så får du dagens dagslystimer ved et rums vækstlys og i noten om korte dage.",
           "page": "settings?section=where"
         },
         {
@@ -112,7 +135,7 @@
           "text": "Et problem viser nu hvad der skete med planten i de 30 dage før det begyndte."
         },
         {
-          "text": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+          "text": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller. Du kan rette datoerne for den seneste periode på plantens side."
         },
         {
           "text": "Dine egne felter kan rumme et link, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i."
@@ -175,6 +198,9 @@
           "page": "settings/tidy-up/removed"
         },
         {
+          "text": "Vælg \"Meld en fejl\" under Mere eller på siden Hjælp for at beskrive hvad der gik galt. Du kan åbne en mailkladde og selv bestemme om du vil sende den."
+        },
+        {
           "text": "Bland en batch jord med dato ud fra en blanding, fyld på når den er ved at slippe op, og vælg hvilken batch en plante står i. Når du blander en batch jord eller en kande gødning, kan det du brugte, trækkes fra lageret, når du har set mængderne efter.",
           "page": "soil-mixes"
         },
@@ -200,15 +226,15 @@
           "page": "dictionary"
         },
         {
-          "text": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark.",
+          "text": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. Ryd op under Mere viser mangler og dubletter. Du kan markere en moderplante som et gæt og importere planter og stiklinger fra et regneark.",
           "page": "settings/tidy-up"
         },
         {
-          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys.",
+          "text": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys. Når du tilføjer eller fjerner en lampe, kan du se det i historikken på de planter den lyser på. Når dagene bliver kortere, viser I dag dig hvilke planter der har brug for meget lys og står uden vækstlys.",
           "page": "rooms"
         },
         {
-          "text": "Etiketter kan have en QR-kode der åbner planten eller stiklingen."
+          "text": "Du kan printe QR-koder på etiketark til glas og potter. Vælg Scan en etiket under Mere for at åbne planten eller stiklingen."
         },
         {
           "text": "Når du flytter, kan du fortælle hvor hvert rum kom hen, beholde de gamle rum og placere de planter der mangler et rum. Du kan også lave din egen rækkefølge for runden i et rum.",
@@ -226,13 +252,13 @@
           "text": "Log en udsætning af rovmider eller andre nyttedyr på en sag, med datoen, adskilt fra sprøjtning."
         },
         {
-          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. Det vises på Vand planter og på plantesitterarket."
+          "text": "Skriv hvilket vand en plante får: postevand, demineraliseret vand eller regnvand. På plantens side kan du se hvad du har valgt. Vand planter og plantesitterarket kan også minde dig om at bruge regnvand eller demineraliseret vand."
         },
         {
           "text": "Vej en potte når den er tør og lige efter vanding, så du eller en plantesitter kan tjekke den ved at løfte den."
         },
         {
-          "text": "Skriv hvor meget du høstede, i gram eller stk.."
+          "text": "Skriv hvor meget du høstede, i gram eller stk., og se årets samlede høst på planten."
         },
         {
           "text": "En stikling i vand kan minde dig om at skifte vandet med et par dages mellemrum, og resultatsiden sammenligner hvor ofte du skiftede det."
@@ -261,7 +287,7 @@
           "text": "Åbn et billede på en plante eller stikling og sammenlign to billeder ved siden af hinanden eller med en skyder."
         },
         {
-          "text": "Sammenlign dine lister med en liste en ven har sendt, og se hvad I kan bytte.",
+          "text": "Sammenlign dine lister med en vens side eller en liste din ven har sendt, og se hvad I kan bytte.",
           "page": "compare"
         },
         {
@@ -292,7 +318,7 @@
           "page": "pests"
         },
         {
-          "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra.",
+          "text": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra. Kan du redigere samlingen, finder du stiklingeguiden i den tomme stiklingeliste og guiden om vægevanding under selvvanding i potteformularen.",
           "page": "guides"
         },
         {
@@ -302,7 +328,7 @@
           "text": "Under Der er noget galt finder du nu Hvad kan det være?: de sandsynlige årsager til det du ser, med hvad du kan se efter og hvor hver kommer fra. Der er også seks nye tegn, fx klistrede eller krøllede blade."
         },
         {
-          "text": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
+          "text": "Når du tilføjer eller retter en plante eller stikling, kan du slå navnet op på nettet ud fra et billede. Tryk på et forslag for at udfylde navnet."
         },
         {
           "text": "Sager kan have billeder. Tilføj dem når du opretter en sag eller logger en behandling eller et tjek, og fjern en behandling du kom til at logge."
@@ -314,6 +340,9 @@
           "text": "En ny sag foreslår nu hvor ofte du skal behandle for det skadedyr du vælger og siger hvorfor, du kan søge i plantelisten i den, og limfælden er et tilbud i stedet for noget, der tages for givet."
         },
         {
+          "text": "Du kan rette datoerne for første rod og første blad på en stikling og for den første spire i en såning. Inden du sletter en post i historikken, kan du se om datoen for første rod eller blad også bliver slettet."
+        },
+        {
           "text": "Hvert rum og hver plads viser de planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre eller døde der.",
           "page": "rooms-and-tags"
         },
@@ -321,20 +350,29 @@
           "text": "Dit år kan laves til en video: kortene afspilles efter hinanden som en MP4 til Reels eller TikTok."
         },
         {
-          "text": "Ugen, der kommer, under Mere, viser, hvad der kommer de næste syv dage, dag for dag, og du kan markere en hel dag som klaret.",
+          "text": "Åbn \"Ugen, der kommer\" under Mere for at se de næste syv dage og markere en hel dag som klaret. Bruger du vandingspåmindelser eller plejeintervaller, kan du også få en genvej på I dag.",
           "page": "week"
+        },
+        {
+          "text": "Noten i I dag om, hvordan du kan se, om en plante skal have vand, går nu også efter, hvordan planten vandes: fra bunden, fra toppen eller i blød."
+        },
+        {
+          "text": "På en plantes side står der hvor lang tid der er gået mellem vandingerne i sommerhalvåret og vinterhalvåret, når den har fået nogle i hvert."
         },
         {
           "text": "Skriv en plantes historie ud: én side med billeder, noter, hvor den kom fra og hvad der er kommet fra den, til at give med planten eller til at gemme. Det ligger under Mere på plantens side, og du vælger selv hvad der skal med."
         },
         {
-          "text": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
+          "text": "En stikling der mislykkedes, viser nu hvad der var anderledes end dine af samme type der slog rødder. Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
         },
         {
           "text": "Et eksperiment kan deles som billede: hvert vækstmedie med hvor mange der slog rødder, og hvor lang tid det tog."
         },
         {
-          "text": "Planter i LECA eller PON kan have en fyldlinje og en note om hvor fyldt reservoiret er når du ser til."
+          "text": "Når du registrerer den første rod eller det første blad på en stikling, kan du se hvor mange dage det tog. Første gang du potter stiklingen op som en ny plante, kan du åbne planten fra beskeden."
+        },
+        {
+          "text": "Planter i LECA eller PON kan have en fyldlinje, en note om hvor fyldt reservoiret er når du ser til, og en skylle-påmindelse der gælder dem alle."
         },
         {
           "text": "\"Passer den?\" på siden Potter viser hvilke af dine ledige yderpotter en inderpotte kan stå i.",
@@ -345,11 +383,15 @@
           "page": "settings?section=look"
         },
         {
+          "text": "Hjælp forklarer hvordan du sletter en plante du har tilføjet ved en fejl.",
+          "page": "help"
+        },
+        {
           "text": "En potte måles nu på ydersiden, sådan som potter bliver solgt, også yderpotter. Skriv hvor bred kanten er, så viser siden Potter hvor bred potten er indvendigt.",
           "page": "pots"
         },
         {
-          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er.",
+          "text": "Hyldebilleder: tag et billede af en hylde eller et rum og sæt en prik på hver plante. Tryk på en prik for at se hvilken plante det er. Billedet står også i historikken for hver plante på det.",
           "page": "shelf"
         },
         {
@@ -384,7 +426,7 @@
           "page": "orders"
         },
         {
-          "text": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
+          "text": "Når du har registreret både moderplanten og dens moderplante, står generationen under navnet på planten eller stiklingen. For planter kan du også se generationen i slægtstræet, i plantetabellen og i den udskrevne historie."
         },
         {
           "text": "Se dig omkring i fem trin med et paletblad som eksempel. Start fra I dag eller Indstillinger."

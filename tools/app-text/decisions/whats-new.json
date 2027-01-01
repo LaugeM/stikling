@@ -5,7 +5,7 @@
     "Dec2026DecimalComma": "same",
     "Dec2026CrossesLine": {
       "web": "345e5f27bf43",
-      "leave": "Only about the web app."
+      "leave": "The entry on Propagate is covered by Dec2026BreedingTabs."
     },
     "Dec2026StocktakeRoom": {
       "web": "7a0a9f0b8bbf",
@@ -19,10 +19,7 @@
       "web": "44aac6ccba95",
       "leave": "About a fix in the web app."
     },
-    "Dec2026RootTiming": {
-      "web": "e1b63c888d66",
-      "leave": "The app doesn't have this yet."
-    },
+    "Dec2026RootTiming": "same",
     "Dec2026KeepNewerPages": {
       "web": "d6cf66f0daee",
       "leave": "About a fix in the web app."
@@ -52,10 +49,7 @@
       "web": "81ff50747c0a",
       "leave": "About a fix in the web app."
     },
-    "Dec2026TaggedElsewhere": {
-      "web": "224f5c2e430c",
-      "leave": "About a fix in the web app."
-    },
+    "Dec2026TaggedElsewhere": "same",
     "Dec2026AndroidBringItBack": "same",
     "Dec2026MeasureDecimals": {
       "web": "cd875b0b84b3",
@@ -76,7 +70,8 @@
     },
     "Dec2026FiltersStay": {
       "web": "2b58c39070f3",
-      "leave": "Only about the web app."
+      "en": "On Plants and Propagate, your search and filters stay in place when you open a plant or cutting and go back.",
+      "da": "På Planter og Stiklinger bliver din søgning og dine filtre stående når du åbner en plante eller stikling og går tilbage."
     },
     "Dec2026RoundFeedUndo": "same",
     "Dec2026SmallPhotosBack": {
@@ -89,13 +84,24 @@
     },
     "Dec2026HelpTopics": {
       "web": "5e5b15bbb351",
-      "leave": "Only about the web app."
+      "en": [
+        [
+          " On a large screen the answer opens beside the questions.",
+          ""
+        ]
+      ],
+      "da": [
+        [
+          " På en stor skærm åbner svaret ved siden af spørgsmålene.",
+          ""
+        ]
+      ]
     },
     "Dec2026NameChecked": "same",
     "Dec2026PromisedReserved": {
       "web": "80210013ab50",
-      "en": "Promise a cutting, a plant, a seed lot or some pollen to someone, with how many and an asking price if you want. A reserved cutting that has roots shows up on Today, so it doesn't get forgotten.",
-      "da": "Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling der har slået rødder, dukker op på I dag, så den ikke bliver glemt."
+      "en": "You can promise someone a cutting, a plant, a seed lot or some pollen and add a quantity and a price. Your swap list shows who the cuttings are for and how many are still available. Reserved cuttings show up on Today once they have roots.",
+      "da": "Du kan love en stikling, en plante, et frøparti eller noget pollen væk og skrive antal og pris. På din bytteliste kan du se hvem stiklingerne er reserveret til, og hvor mange der er tilbage. Reserverede stiklinger dukker op på I dag når de har slået rødder."
     },
     "Dec2026GerminationTests": "same",
     "Dec2026PublicPageParts": {
@@ -110,21 +116,23 @@
     "Dec2026Stocktake": "same",
     "Dec2026PestCasePage": {
       "web": "eda735155160",
-      "leave": "Only about the web app."
+      "en": "If you can edit the collection, you can make and start a treatment plan from an active pest case that has no plan running.",
+      "da": "Kan du redigere samlingen, kan du lave og starte en behandlingsplan på en aktiv skadedyrssag der ikke allerede har en plan i gang."
     },
     "Dec2026AddForms": {
       "web": "a62b9c260ab1",
-      "leave": "Only about the web app."
+      "en": "In Quick add, choose one room for all the plants you're adding.",
+      "da": "I Hurtig tilføjelse kan du vælge ét rum til alle de planter du tilføjer."
     },
     "Dec2026Cuttings": {
       "web": "fa65c44f5985",
-      "leave": "Only about the web app."
+      "en": "When you can edit an active cutting, the stage button shows the next step. Open it to change the date of the first root or first leaf. For seeds, you can change the first seedling date there.",
+      "da": "Når du kan redigere en aktiv stikling, viser trinknappen næste skridt. Åbn den for at rette datoen for den første rod eller det første blad. For frø kan du rette datoen for den første spire samme sted."
     },
     "Dec2026BreedingTabs": {
       "web": "4728a5aa7ea3",
-      "page": "propagations",
-      "en": "The batches of an experiment say what sets them apart, like Corm · Living room.",
-      "da": "Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\"."
+      "en": "On Propagate, open Crosses and seeds to switch between crosses, seed lots and pollen. The batches of an experiment say what sets them apart, like Corm · Living room.",
+      "da": "Åbn Krydsninger og frø på Stiklinger for at skifte mellem krydsninger, frøpartier og pollen. Batchene i et forsøg viser hvad der adskiller dem, fx \"Knold · Stuen\"."
     },
     "Dec2026SettingsSections": {
       "web": "57024d5631a3",
@@ -158,11 +166,7 @@
     "Dec2026MapActions": "same",
     "Dec2026HomeMap": "same",
     "Dec2026ColdNight": "same",
-    "Dec2026Daylight": {
-      "web": "39f80080cb1a",
-      "en": "Set where you are in Settings to see today's daylight hours in the short days note.",
-      "da": "Sæt hvor du er i Indstillinger, så får du dagens dagslystimer i noten om korte dage."
-    },
+    "Dec2026Daylight": "same",
     "Dec2026WildOrigin": {
       "web": "d9fb580c748a",
       "leave": "The app doesn't have this yet."
@@ -173,8 +177,8 @@
     "Dec2026LeadUp": "same",
     "Dec2026NotLogged": {
       "web": "4fd874456e18",
-      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count.",
-      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller."
+      "en": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count. You can correct the dates of the latest period on the plant’s page.",
+      "da": "Vælg under Velkommen tilbage hvornår du holdt op med at logge vanding, så de tidligere vandinger stadig tæller. Du kan rette datoerne for den seneste periode på plantens side."
     },
     "Dec2026CurveEvents": {
       "web": "c581f5be1ab7",
@@ -223,7 +227,7 @@
     "Nov2026RecentlyRemoved": "same",
     "Nov2026ReadablePages": {
       "web": "7db5018440a1",
-      "leave": "The app doesn't have this yet."
+      "leave": "The app already covers readable backups in its own December entry."
     },
     "Nov2026BackupFolder": {
       "web": "ad1f2211b20a",
@@ -231,7 +235,8 @@
     },
     "Nov2026WriteToMe": {
       "web": "2224c047ab9d",
-      "leave": "Only about the web app."
+      "en": "Choose Report a problem under More or on the Help page to describe what went wrong. You can open an email draft and decide whether to send it.",
+      "da": "Vælg \"Meld en fejl\" under Mere eller på siden Hjælp for at beskrive hvad der gik galt. Du kan åbne en mailkladde og selv bestemme om du vil sende den."
     },
     "Nov2026Batches": "same",
     "Nov2026Pollen": "same",
@@ -270,18 +275,18 @@
     },
     "Nov2026NotesAndTidying": {
       "web": "fdf6b6879c6a",
-      "en": "Type @ in a note to link to another plant, propagation or pot, and the plant gets a Mentioned in card. A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
-      "da": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. En ny side, Ryd op, viser huller og dubletter, du kan markere en moderplante som et gæt, og du kan importere planter fra et regneark."
+      "en": "Type @ in a note to link to another plant, cutting or pot. Each plant shows where you mentioned it. Tidy up under More lists gaps and duplicates. You can mark a parent as a guess and import plants and cuttings from a spreadsheet.",
+      "da": "Skriv @ i en note for at linke til en anden plante, en stikling eller en potte. På planten kan du se hvor den er nævnt. Ryd op under Mere viser mangler og dubletter. Du kan markere en moderplante som et gæt og importere planter og stiklinger fra et regneark."
     },
     "Nov2026Light": {
       "web": "bad9fdeeee30",
-      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
-      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys."
+      "en": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light. When you add or remove a grow light, the change appears in the history of the plants it covers. As the days get shorter, Today points out plants that need bright light but have no grow light.",
+      "da": "Hvert rum og hver plads kan nu have vækstlys med watt og timer, vinduernes retning og et lystjek med tre spørgsmål der giver et groft bud på lyset. Filtrér planterne efter lys, eller se dem der står under vækstlys. Når du tilføjer eller fjerner en lampe, kan du se det i historikken på de planter den lyser på. Når dagene bliver kortere, viser I dag dig hvilke planter der har brug for meget lys og står uden vækstlys."
     },
     "Nov2026QrLabels": {
       "web": "2f4f5076ad38",
-      "en": "Labels can carry a QR code that opens the plant or cutting.",
-      "da": "Etiketter kan have en QR-kode der åbner planten eller stiklingen."
+      "en": "You can print sheets of stickers with QR codes for jars and pots. Choose Scan a label under More to open the plant or cutting.",
+      "da": "Du kan printe QR-koder på etiketark til glas og potter. Vælg Scan en etiket under Mere for at åbne planten eller stiklingen."
     },
     "Nov2026Moving": "same",
     "Nov2026TreatmentRound": "same",
@@ -310,32 +315,18 @@
       "en": [
         [
           "It shows on the plant, on Water plants and on the plant-sitter sheet.",
-          "It shows on Water plants and on the plant-sitter sheet."
+          "Your choice is shown on the plant's page. Water plants and the plant-sitter sheet can also remind you to use rain or demineralised water."
         ]
       ],
       "da": [
         [
           "Det vises på planten, på Vand planter og på plantesitterarket.",
-          "Det vises på Vand planter og på plantesitterarket."
+          "På plantens side kan du se hvad du har valgt. Vand planter og plantesitterarket kan også minde dig om at bruge regnvand eller demineraliseret vand."
         ]
       ]
     },
     "Nov2026WeighPot": "same",
-    "Nov2026HarvestAmount": {
-      "web": "5b9670cff598",
-      "en": [
-        [
-          ", and see the year's total on the plant.",
-          "."
-        ]
-      ],
-      "da": [
-        [
-          ", og se årets samlede høst på planten.",
-          "."
-        ]
-      ]
-    },
+    "Nov2026HarvestAmount": "same",
     "Nov2026WaterChange": "same",
     "Nov2026ReadyBy": "same",
     "Nov2026PropagationFeed": "same",
@@ -380,11 +371,7 @@
       "en": "Open a photo on a plant or propagation and compare two photos side by side or with a slider.",
       "da": "Åbn et billede på en plante eller stikling og sammenlign to billeder ved siden af hinanden eller med en skyder."
     },
-    "Nov2026Compare": {
-      "web": "7eb736f9e792",
-      "en": "Compare your lists with a list a friend sent, to see what you could swap.",
-      "da": "Sammenlign dine lister med en liste en ven har sendt, og se hvad I kan bytte."
-    },
+    "Nov2026Compare": "same",
     "Nov2026PlantGroupGuides": {
       "web": "206fc01cb258",
       "en": "Guides for nine plant groups, from aroids to prayer plants.",
@@ -402,8 +389,8 @@
     "Nov2026PestGuides": "same",
     "Nov2026Guides": {
       "web": "e641f2e4fb7f",
-      "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
-      "da": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra."
+      "en": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from. If you can edit the collection, the empty cuttings list links to the cutting guide and the pot form's self-watering section links to the wick-watering guide.",
+      "da": "Guider: korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord. De virker uden forbindelse og siger hvor de kommer fra. Kan du redigere samlingen, finder du stiklingeguiden i den tomme stiklingeliste og guiden om vægevanding under selvvanding i potteformularen."
     },
     "Nov2026IdentifyOnPage": "same",
     "Nov2026StartRetry": {
@@ -426,15 +413,16 @@
     },
     "Nov2026Identify": {
       "web": "7d58106e1968",
-      "en": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name.",
-      "da": "Stikling kan nu genkende en plante ud fra et billede. Tag eller vælg et mens du tilføjer eller retter en plante, og tryk på et forslag for at udfylde navnet."
+      "en": "When you add or edit a plant or cutting, you can look up its name online from a photo. Tap a suggestion to fill in the name.",
+      "da": "Når du tilføjer eller retter en plante eller stikling, kan du slå navnet op på nettet ud fra et billede. Tryk på et forslag for at udfylde navnet."
     },
     "Nov2026PestPhotos": "same",
     "Nov2026PestFoundOn": "same",
     "Nov2026PestHints": "same",
     "Nov2026FirstSignDates": {
       "web": "71e4e32a7c80",
-      "leave": "The app doesn't have this yet."
+      "en": "You can correct the dates for the first root, the first leaf and the first seedling to come up. Before you delete a history entry, you can see if it will clear a first root or leaf date.",
+      "da": "Du kan rette datoerne for første rod og første blad på en stikling og for den første spire i en såning. Inden du sletter en post i historikken, kan du se om datoen for første rod eller blad også bliver slettet."
     },
     "Nov2026SpotHistory": {
       "web": "aff115dd7e32",
@@ -448,47 +436,24 @@
     "Nov2026YearVideo": "same",
     "Nov2026WeekAhead": {
       "web": "babf45b548b5",
-      "en": [
-        [
-          "linked from Today",
-          "under More"
-        ]
-      ],
-      "da": [
-        [
-          "med et link fra I dag",
-          "under Mere"
-        ]
-      ]
+      "en": "Open The week ahead under More to see the next seven days and mark a whole day as done. You may also see a shortcut on Today when you use watering reminders or care intervals.",
+      "da": "Åbn \"Ugen, der kommer\" under Mere for at se de næste syv dage og markere en hel dag som klaret. Bruger du vandingspåmindelser eller plejeintervaller, kan du også få en genvej på I dag."
     },
     "Nov2026PlantLink": {
       "web": "bcc441a25546",
       "leave": "The app doesn't have this yet."
     },
-    "Nov2026CheckByMethod": {
-      "web": "5c3e10b249e6",
-      "leave": "The app doesn't have this yet."
-    },
-    "Nov2026WateringSeasons": {
-      "web": "6ab1ed61c3a0",
-      "leave": "The app doesn't have this yet."
-    },
+    "Nov2026CheckByMethod": "same",
+    "Nov2026WateringSeasons": "same",
     "Nov2026PlantStory": "same",
-    "Nov2026FairComparison": {
-      "web": "b420cb2ffb76",
-      "en": "An experiment and the results page say so when the batches differ in more than one thing.",
-      "da": "Et eksperiment og resultatsiden siger det, når batchene er forskellige på mere end ét punkt."
-    },
+    "Nov2026FairComparison": "same",
     "Nov2026ExperimentPicture": "same",
     "Nov2026Moments": {
       "web": "d324cae19913",
-      "leave": "The app doesn't have this yet."
+      "en": "When you mark a cutting's first root or first leaf, its page shows how many days it took. The first time you pot it up as a new plant, you can open the plant from the confirmation.",
+      "da": "Når du registrerer den første rod eller det første blad på en stikling, kan du se hvor mange dage det tog. Første gang du potter stiklingen op som en ny plante, kan du åbne planten fra beskeden."
     },
-    "Nov2026SemiHydro": {
-      "web": "fe012eb2966b",
-      "en": "Plants in LECA or PON can have a fill line, and a note of how full the reservoir is when you check.",
-      "da": "Planter i LECA eller PON kan have en fyldlinje og en note om hvor fyldt reservoiret er når du ser til."
-    },
+    "Nov2026SemiHydro": "same",
     "Nov2026PotFit": "same",
     "Nov2026QuickActions": {
       "web": "0c84a856976c",
@@ -501,7 +466,9 @@
     },
     "Nov2026PotTiles": {
       "web": "16aba4ac1257",
-      "leave": "Only about the web app."
+      "en": "Help explains how to delete a plant you added by mistake.",
+      "da": "Hjælp forklarer hvordan du sletter en plante du har tilføjet ved en fejl.",
+      "page": "help"
     },
     "Nov2026DictionaryWide": {
       "web": "b5249d0dafc7",
@@ -516,21 +483,7 @@
       "leave": "Only about the web app."
     },
     "Nov2026PotOutsideSize": "same",
-    "Nov2026ShelfPhotos": {
-      "web": "7d7606aa96cd",
-      "en": [
-        [
-          " The photo also shows on the history of each plant in it.",
-          ""
-        ]
-      ],
-      "da": [
-        [
-          " Billedet står også i historikken for hver plante på det.",
-          ""
-        ]
-      ]
-    },
+    "Nov2026ShelfPhotos": "same",
     "Nov2026Wick": "same",
     "Nov2026PotColours": "same",
     "Nov2026AddPhotos": {
@@ -562,8 +515,8 @@
     "Nov2026Orders": "same",
     "Nov2026Generation": {
       "web": "a3a7115910d4",
-      "en": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera.",
-      "da": "Slægtstræet viser hvilken generation hver plante og stikling er, og det står også i en plantes udskrevne historie, som 3. generation fra Monstera i køkkenet."
+      "en": "When a plant or cutting has a known grandparent, you can see its generation under its name. For plants, you can also find it in the family tree, the plant table and the printed story.",
+      "da": "Når du har registreret både moderplanten og dens moderplante, står generationen under navnet på planten eller stiklingen. For planter kan du også se generationen i slægtstræet, i plantetabellen og i den udskrevne historie."
     },
     "Nov2026Tour": {
       "web": "3676665cc842",
@@ -605,9 +558,9 @@
     ]
   },
   "pages the app doesn't have": {
-    "propagations": "The experiments are on the Propagations tab, which a reading link cannot open.",
-    "scan": "The app can't scan a label yet.",
+    "scan": "Scan a label opens from More, but a link from What's new cannot open it.",
     "add-photos": "Add photos opens over the tabs from its own row under More, and a link can't open it yet.",
-    "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet."
+    "today/one-plant": "Just one plant opens over the tabs from Today, and a link can't open it yet.",
+    "plants": "A link from What's new cannot open the Plants tab."
   }
 }

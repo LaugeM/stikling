@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_seasons_watered">It has gone %1$s between waterings in the brighter half of the year, %2$s in the darker half.</string>
+    <string name="plant_seasons_refilled">It has gone %1$s between refills in the brighter half of the year, %2$s in the darker half.</string>
+    <string name="plant_seasons_topped_up">It has gone %1$s between top-ups in the brighter half of the year, %2$s in the darker half.</string>
+    <string name="plant_seasons_range">%1$d to %2$d days</string>
+    <plurals name="plant_seasons_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+</resources>

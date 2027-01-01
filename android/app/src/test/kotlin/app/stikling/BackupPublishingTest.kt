@@ -247,6 +247,51 @@ class BackupPublishingTest {
         assertTrue(docs.files.isEmpty())
     }
 
+    @Test fun aTruncatedFinalDocumentIsNotVerifiedByItsTemporaryBytes() = withExport { file ->
+        val docs = Documents()
+        docs.renameAnswer = { name ->
+            if (name == file.name) docs.files[docs.files.keys.single()] = byteArrayOf(file.readBytes().first())
+            name
+        }
+        val result = runCatching { publishBackupParts(docs, null, listOf(file)) {} }
+        assertTrue(result.exceptionOrNull() is IOException)
+    }
+
+    @Test fun aPartThatDisappearsWhileTheNextIsWrittenCannotCountAsVerified() = withExport { file ->
+        val docs = Documents().apply { renameable = false }
+        val other = File(file.parentFile, "second.csv").apply { writeText("second") }
+        docs.opened = { if (it == other.name) docs.files.remove(file.name) }
+        assertFalse(publishBackupParts(docs, null, listOf(file, other)) {})
+    }
+
+    @Test fun temporaryNamesKeepThePartNumber() = withExport { file ->
+        val docs = Documents()
+        val part = File(file.parentFile, "stikling-before-restore-2027-01-01-part-1-of-2.zip").apply { writeText("first") }
+        docs.opened = { name ->
+            assertTrue(name.contains("-part-1-of-2"))
+            assertTrue(name.endsWith(".partial"))
+        }
+        publishBackupParts(docs, null, listOf(part)) {}
+    }
+
+    @Test fun aProviderCanGiveAWholeZipTheNameOfAnIncompleteBackup() = withExport { file ->
+        val part = File(file.parentFile, "collection.zip").apply { writeText("whole") }
+        val docs = Documents().apply {
+            renameAnswer = { name -> if (name.endsWith(".zip")) "collection-part-1-of-2.zip" else name }
+        }
+        assertFalse(publishBackupParts(docs, null, listOf(part)) {})
+        assertArrayEquals(part.readBytes(), docs.files["collection-part-1-of-2.zip"])
+    }
+
+    @Test fun aZipOfPhotosCanHaveANameThatLooksLikeAPart() = withExport { file ->
+        val photos = File(file.parentFile, "photos.zip").apply { writeText("photos") }
+        val docs = Documents().apply {
+            renameAnswer = { name -> if (name.endsWith(".zip")) "photos-part-1-of-2.zip" else name }
+        }
+        assertTrue(publishBackupParts(docs, null, listOf(photos), restorable = false) {})
+        assertArrayEquals(photos.readBytes(), docs.files["photos-part-1-of-2.zip"])
+    }
+
     @Test fun aProviderThatAnswersTheFinalRenameWithAnotherNameSucceeds() = withExport { file ->
         val docs = Documents().apply { renameAnswer = { name -> name.replace(".csv", " (1).csv") } }
         assertTrue(publishBackupParts(docs, null, listOf(file)) {})

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="care_guide_cutting">How to take a cutting</string>
+    <string name="care_guide_semi_hydro">How to move to semi-hydro</string>
+    <string name="care_guide_mixing">How to mix soil</string>
+</resources>

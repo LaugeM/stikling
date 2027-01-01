@@ -338,6 +338,22 @@ class WishFormScreenTest {
     }
 
     @Test
+    fun aGroupedPriceKeepsTheOldValueAndTheDraftUntilTheUserCorrectsIt() {
+        showPage(listOf("wish-edit:${id(1)}|${id(3)}"),
+            wish(1, """"genus":"Monstera","mostToPay":7.5,"createdAt":"2024-01-01T00:00:00Z""""))
+        await("Genus")
+        type("The most you would pay", "1,500")
+        tap("Save")
+        awaitNotice().assertTextContains("Write the number without a comma or point for thousands.")
+        assertEquals("7.5", wishes().single().text("mostToPay"))
+        box("The most you would pay").assertTextContains("1,500")
+
+        type("The most you would pay", "1,5001")
+        tap("Save")
+        ui.waitUntil("Stores the exact price", 10_000) { wishes().single().text("mostToPay") == "1.5001" }
+    }
+
+    @Test
     fun aWrongPriceIsListedOnTopOnlyAfterATryAndTogetherWithAMissingName() {
         showPage(listOf("wish-new:|${id(2)}"))
         await("Genus")

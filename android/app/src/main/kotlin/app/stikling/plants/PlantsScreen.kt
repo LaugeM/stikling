@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.Announced
 import app.stikling.CollectionView
-import app.stikling.FirstRunCard
 import app.stikling.Loading
 import app.stikling.problems.BackButton
 import app.stikling.PickedItem
@@ -49,6 +48,7 @@ import app.stikling.labels.LabelSelectionHost
 import app.stikling.core.model.FloweringStage
 import app.stikling.growing.FloweringBadge
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.plantform.LineageNotes
 import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
 import app.stikling.share.PlantListShareSheet
@@ -73,11 +73,14 @@ internal fun PlantsScreen(
     /** A room opens a fresh Plants page on the calling stack, not over the filters the Plants tab remembers. */
     initialPlace: String? = null,
     backToPlace: (() -> Unit)? = null,
+    initialCode: String? = null,
     load: suspend (StiklingApplication, CollectionView, String, Boolean) -> ListSnapshot = ::loadList,
 ) {
     val initial = InitialGoodMonth.current
-    var query by rememberSaveable(view.space.id, initialPlace, stateSaver = querySaver) {
-        mutableStateOf(PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
+    var linkedCode by rememberSaveable(view.space.id, initialCode) { mutableStateOf(initialCode) }
+    var query by rememberSaveable(view.space.id, initialPlace, initialCode, stateSaver = querySaver) {
+        mutableStateOf(if (initialCode != null) PlantQuery(status = PlantGroup.All)
+            else PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
     }
     // A view the user opens, or a different room or spot they choose, replaces the link's explicit filter.
     var linkedPlace by rememberSaveable(view.space.id, initialPlace) { mutableStateOf(initialPlace) }
@@ -94,7 +97,7 @@ internal fun PlantsScreen(
     var columnsOpen by rememberSaveable(view.space.id) { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     // A plant, and the rooms, propagations and plants its page led to
-    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var pages by rememberSaveable(view.space.id) { mutableStateOf(emptyList<String>()) }
     val scroll = rememberLazyGridState()
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
@@ -124,7 +127,7 @@ internal fun PlantsScreen(
         var pickLost by picks.lost
         var batch by picks.batch
         var cold by rememberSaveable { mutableStateOf(false) }
-        var updated by remember { mutableStateOf<Int?>(null) }
+        var updated by remember { mutableStateOf<BatchResult?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
         // Keep the scope of a selected share even if sync removes the last picked plant.
         var shareSelection by picks.share
@@ -150,9 +153,14 @@ internal fun PlantsScreen(
                 pickLost = false
             }
         }
-        LaunchedEffect(view.revision, logs, attempt) {
+        LaunchedEffect(view.revision, logs, attempt, linkedCode) {
             try {
-                val loaded = withContext(Dispatchers.Default) { load(app, view, language, logs) }
+                val wanted = linkedCode
+                val loaded = withContext(Dispatchers.Default) {
+                    val snapshot = load(app, view, language, logs)
+                    if (wanted == null) snapshot else snapshot.copy(collectorCode = wanted, collectorIds =
+                        LineageNotes.read(app.records.open(), view.space, language).sharing(wanted))
+                }
                 query = loaded.plants.available(query, linkedPlace)
                 snapshot = loaded
                 failed = false
@@ -170,7 +178,7 @@ internal fun PlantsScreen(
             pages.isNotEmpty() -> Unit
             picks.labels.value != null -> LabelSelectionHost(view, null, null, fromPlants = picks.labels) { picks.labels.value = null }
             failed -> if (list == null || batch.versions.isEmpty()) Retry(R.string.plants_failed, ::retryLoad)
-            loaded == null || list == null -> Loading(Modifier.padding(32.dp))
+            loaded == null || list == null || linkedCode != null && loaded.collectorCode != linkedCode -> Loading(Modifier.padding(32.dp))
             else -> {
                 LaunchedEffect(list) {
                     // Never silently apply a change to only the survivors of a selection.
@@ -189,10 +197,25 @@ internal fun PlantsScreen(
                 val cells = remember(loaded, settings, words, today) {
                     TableCells(loaded.order, words, DiaryText(app.resources, language), today, list, settings)
                 }
-                val visible = remember(loaded, query, month, display) {
-                    val filtered = list.filter(query, month, loaded.order)
+                val visible = remember(loaded, query, month, display, linkedCode) {
+                    val rows = list.filter(query, month, loaded.order)
+                    val filtered = if (linkedCode == null) rows else rows.filter { it.plant.id in loaded.collectorIds }
                     if (table) loaded.order.table(filtered, settings, cells::show)
                     else loaded.order.sorted(filtered, display.sort, query)
+                }
+                val cleared = remember(query, linkedCode) { query.clearFiltersTarget(hasCollectorCode = linkedCode != null) }
+                val clearFilters: (() -> Unit)? = cleared?.let { target ->
+                    {
+                        linkedCode = null
+                        changeFilters(target)
+                    }
+                }
+                val sections = remember(visible, display.sort, display.layout, language) {
+                    plantListSections(visible, display.sort, display.layout, language)
+                }
+                val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
+                val hasSavedAwayView = remember(list, loaded.views) {
+                    list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
                 }
                 fun addPicks(rows: List<PlantRow>) {
                     val added = rows.filter { it.plant.id !in picked }
@@ -204,6 +227,7 @@ internal fun PlantsScreen(
                     }
                 }
                 fun applyView(saved: SavedPlantView) {
+                    linkedCode = null
                     linkedPlace = null
                     query = list.available(saved.filters)
                     display = saved.apply(display)
@@ -218,6 +242,7 @@ internal fun PlantsScreen(
                 // Wider tiles for larger text, so a name in the grid has room
                 val tile = 144.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
                 Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().imePadding()) {
+                    if (sections.showLetters) PlantListJump(sections, scroll)
                     LazyVerticalGrid(
                         columns = if (table) GridCells.Fixed(1) else GridCells.Adaptive(if (grid) tile else 320.dp),
                         state = scroll,
@@ -284,7 +309,7 @@ internal fun PlantsScreen(
                                         if (table) TextButton({ columnsOpen = true }) { Text(stringResource(R.string.list_columns)) }
                                         else TextButton({ display = display.copy(layout = PlantLayout.Table) }) { Text(stringResource(R.string.list_viewtable)) }
                                     }
-                                    if (list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked.keys.toList() else emptyList() },
+                                    if (linkedCode == null && list.rows.isNotEmpty()) TextButton(onClick = { shareSelection = if (selecting) picked.keys.toList() else emptyList() },
                                         enabled = visible.isNotEmpty() || picked.isNotEmpty(),
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.plant_list_share_as_text))
@@ -308,15 +333,17 @@ internal fun PlantsScreen(
                             }
                         }
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
-                        if (list.rows.isEmpty()) {
+                        if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
+                                EmptyPlantCollection(sync.value, view.space)
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column {
                                     Filters(list, query, month, expanded, { expanded = !expanded }, ::changeFilters)
+                                    linkedCode?.let { code -> CollectorCodeChip(code) { linkedCode = null } }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (visible.isNotEmpty() && clearFilters != null) ClearPlantFilters(clearFilters)
                                         if (!table && (expanded || display.sort != PlantSort.Name)) {
                                             val labels = listOf(R.string.list_sortname, R.string.list_sortnewest,
                                                 R.string.list_sortroom, R.string.list_sortgenus, R.string.list_sortactivity)
@@ -327,7 +354,7 @@ internal fun PlantsScreen(
                                             TextButton({ viewsOpen = true }) {
                                                 Text(stringResource(if (loaded.views.views.isEmpty()) R.string.list_savethisview else R.string.list_views))
                                             }
-                                        for (saved in loaded.views.views) Choice(saved.matches(query, display),
+                                        for (saved in loaded.views.views) Choice(linkedCode == null && saved.matches(query, display),
                                             { applyView(saved) }, saved.name)
                                     }
                                 }
@@ -344,28 +371,45 @@ internal fun PlantsScreen(
                                     }
                                 }
                             }
-                            if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column {
-                                    Text(stringResource(R.string.plants_no_match))
-                                    TextButton(onClick = { changeFilters(PlantQuery(status = PlantGroup.All)) }) {
-                                        Text(stringResource(R.string.plants_clear))
+                            if (elsewhere.isNotEmpty()) item(key = "elsewhere-heading", span = { GridItemSpan(maxLineSpan) }) {
+                                Meta(stringResource(R.string.r15_plants_tagged_elsewhere), Modifier.semantics { heading() })
+                            }
+                            // Names open profiles, also while selecting. They never enter visible, picks or quick care.
+                            items(elsewhere, key = { "elsewhere:${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { link ->
+                                Box {
+                                    TextButton({ pages = listOf("plant:${link.id}") }, Modifier.heightIn(min = 48.dp)) {
+                                        Text(link.name)
                                     }
                                 }
+                            }
+                            if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space)
+                                else EmptyPlantResults(query, clearFilters)
                             }
                             if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                                 TableLine(cells, horizontal, checked = false.takeIf { selecting }) {
                                     display = display.with(settings.tap(it))
                                 }
                             }
-                            items(visible, key = { it.plant.id }) { row ->
+                            items(sections.lines, key = { it.key }, span = { line ->
+                                GridItemSpan(if (line is PlantListLine.Heading) maxLineSpan else 1)
+                            }) { line ->
+                                if (line is PlantListLine.Heading) {
+                                    PlantSectionHeading(line, display.sort)
+                                    return@items
+                                }
+                                val row = (line as PlantListLine.Entry).row
                                 val id = row.plant.id
                                 val name = names.plant(row.plant)
                                 val checked = id in picked
+                                // The web's list and grid expose quick actions, not its table or checkboxes.
+                                val quickLabel = if (!selecting && !table && canLog) stringResource(R.string.list_quick, name.text) else null
+                                val openQuick: (() -> Unit)? = quickLabel?.let {
+                                    { batch = PlantSelection(mapOf(id to row.listVersion), quick = true) }
+                                }
                                 val quick: @Composable () -> Unit = {
-                                    if (!selecting && canLog) IconButton({
-                                        batch = PlantSelection(mapOf(id to row.listVersion), quick = true)
-                                    }) {
-                                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.list_quick, name.text))
+                                    if (openQuick != null) IconButton(openQuick) {
+                                        Icon(painterResource(R.drawable.ic_more), quickLabel)
                                     }
                                 }
                                 val body: @Composable () -> Unit = {
@@ -410,17 +454,16 @@ internal fun PlantsScreen(
                                         else MaterialTheme.colorScheme.surface,
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     ) { body() }
-                                } else Surface(
-                                    onClick = { pages = listOf("plant:$id") },
-                                    shape = MaterialTheme.shapes.medium,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                ) { body() }
+                                } else PlantRowSurface(
+                                    openPlant = { pages = listOf("plant:$id") }, quickLabel = quickLabel,
+                                    openQuick = openQuick, content = body,
+                                )
                             }
                         }
                     }
-                    updated?.let { count ->
-                        LaunchedEffect(count) { kotlinx.coroutines.delay(3500); updated = null }
-                        Announced { Text(stringResource(R.string.list_savedcount, count), Modifier.padding(16.dp)) }
+                    updated?.let { result ->
+                        LaunchedEffect(result) { kotlinx.coroutines.delay(3500); updated = null }
+                        Announced { Text(batchResultText(result), Modifier.padding(16.dp)) }
                     }
                     if (pickLost) Announced { Text(stringResource(R.string.list_selection_lost)) }
                     if (selecting && picked.isNotEmpty()) Button({
@@ -453,20 +496,21 @@ internal fun PlantsScreen(
         // A failed refresh must leave the open draft and its original selection mounted.
         if (list != null && batch.versions.isNotEmpty()) key(batch) {
             PlantBatchSheet(app, view, list, batch, { batch = PlantSelection(emptyMap()) },
-                retryLoad = if (failed) ::retryLoad else null) { result ->
+                openPlant = { pages = listOf("plant:$it") }, retryLoad = if (failed) ::retryLoad else null) { result ->
                 if (!batch.quick) {
                     picked = emptyMap()
                     potsWhenPicked = emptyMap()
                     pickLost = false
                     selecting = false
                 }
-                updated = result.changed
+                updated = result.copy(writes = emptyList(), cameInside = emptyMap())
                 batch = PlantSelection(result.cameInside, inside = true)
             }
         }
     }
 
     OpenPages(app, view, pages, R.string.plants_back, quickAdded = {
+        linkedCode = null
         changeFilters(PlantQuery())
         pages = emptyList()
     }) { pages = it }
@@ -581,7 +625,7 @@ private fun Filters(
                     PlantGroup.Gone -> R.string.plants_gone
                     PlantGroup.All -> R.string.plants_all
                 }
-                Choice(query.status == group, { update(query.copy(status = group, goneAs = null)) },
+                Choice(query.status == group, { update(query.copy(status = group)) },
                     stringResource(label), Modifier.semantics { role = Role.RadioButton })
             }
         }

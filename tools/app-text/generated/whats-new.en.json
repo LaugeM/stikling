@@ -32,7 +32,13 @@
           "text": "In Danish, doses, water, soil mixes and prices are now shown with a decimal comma. You can type a comma or a point."
         },
         {
+          "text": "Some cuttings now show when the first roots usually appear, with a link to the source. Once three batches of the same type in the same medium have rooted, you can see how long yours took to reach Rooted."
+        },
+        {
           "text": "The Android app now adds the containers you wrote on older cuttings to your list of containers, as the web app does."
+        },
+        {
+          "text": "When you pick a tag in your plant list, the plants with that tag that live with someone else are named above the list."
         },
         {
           "text": "In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back."
@@ -42,13 +48,20 @@
           "page": "guides/taking-a-cutting"
         },
         {
+          "text": "On Plants and Propagate, your search and filters stay in place when you open a plant or cutting and go back."
+        },
+        {
           "text": "Taking back a watering in a round now also takes back the feed that was logged with it."
+        },
+        {
+          "text": "Help has a page for each topic, a search that puts the best answers first, and a few answers to start with.",
+          "page": "help"
         },
         {
           "text": "For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page."
         },
         {
-          "text": "Promise a cutting, a plant, a seed lot or some pollen to someone, with how many and an asking price if you want. A reserved cutting that has roots shows up on Today, so it doesn't get forgotten.",
+          "text": "You can promise someone a cutting, a plant, a seed lot or some pollen and add a quantity and a price. Your swap list shows who the cuttings are for and how many are still available. Reserved cuttings show up on Today once they have roots.",
           "page": "swap"
         },
         {
@@ -64,7 +77,17 @@
           "page": "stocktake"
         },
         {
-          "text": "The batches of an experiment say what sets them apart, like Corm · Living room."
+          "text": "If you can edit the collection, you can make and start a treatment plan from an active pest case that has no plan running."
+        },
+        {
+          "text": "In Quick add, choose one room for all the plants you're adding."
+        },
+        {
+          "text": "When you can edit an active cutting, the stage button shows the next step. Open it to change the date of the first root or first leaf. For seeds, you can change the first seedling date there."
+        },
+        {
+          "text": "On Propagate, open Crosses and seeds to switch between crosses, seed lots and pollen. The batches of an experiment say what sets them apart, like Corm · Living room.",
+          "page": "crosses"
         },
         {
           "text": "A room's page shows its plants by the spot they stand in, with the setup folded into About the room. Renaming a room to a name you already use now asks before merging."
@@ -96,7 +119,7 @@
           "text": "Plants can have a lowest temperature, and Cold night on the Plants list shows which ones mind a cold night."
         },
         {
-          "text": "Set where you are in Settings to see today's daylight hours in the short days note.",
+          "text": "Set where you are in Settings to see today's daylight hours on a room's grow lights and in the short days note.",
           "page": "settings?section=where"
         },
         {
@@ -112,7 +135,7 @@
           "text": "A problem now lists what changed for the plant in the 30 days before it started."
         },
         {
-          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count."
+          "text": "On the welcome back list, pick when you stopped logging watering for your plants so earlier waterings still count. You can correct the dates of the latest period on the plant’s page."
         },
         {
           "text": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms."
@@ -175,6 +198,9 @@
           "page": "settings/tidy-up/removed"
         },
         {
+          "text": "Choose Report a problem under More or on the Help page to describe what went wrong. You can open an email draft and decide whether to send it."
+        },
+        {
           "text": "Mix a dated batch of soil from a mix and top it up as it runs low, and pick the batch a plant was potted in. Mixing a batch of soil or a can of feed can take what went into it off your stock, once you have checked the amounts.",
           "page": "soil-mixes"
         },
@@ -200,15 +226,15 @@
           "page": "dictionary"
         },
         {
-          "text": "Type @ in a note to link to another plant, propagation or pot, and the plant gets a Mentioned in card. A new Tidy up page lists gaps and doubles, you can mark a parent as a guess, and you can import plants from a spreadsheet.",
+          "text": "Type @ in a note to link to another plant, cutting or pot. Each plant shows where you mentioned it. Tidy up under More lists gaps and duplicates. You can mark a parent as a guess and import plants and cuttings from a spreadsheet.",
           "page": "settings/tidy-up"
         },
         {
-          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light.",
+          "text": "Each room and spot has grow lights with their watts and hours, the direction its windows face, and a light check of three questions that gives a rough guess of the light. Filter the plant list by light or show just the plants under a grow light. When you add or remove a grow light, the change appears in the history of the plants it covers. As the days get shorter, Today points out plants that need bright light but have no grow light.",
           "page": "rooms"
         },
         {
-          "text": "Labels can carry a QR code that opens the plant or cutting."
+          "text": "You can print sheets of stickers with QR codes for jars and pots. Choose Scan a label under More to open the plant or cutting."
         },
         {
           "text": "When you move house, say where each room went and keep the old ones, and place the plants still to settle. You can also set your own walking order for going round a room.",
@@ -226,13 +252,13 @@
           "text": "Log a release of predatory mites or other natural enemies on a pest case, with the date, apart from sprays."
         },
         {
-          "text": "Say what water a plant gets: tap, demineralised or rain. It shows on Water plants and on the plant-sitter sheet."
+          "text": "Say what water a plant gets: tap, demineralised or rain. Your choice is shown on the plant's page. Water plants and the plant-sitter sheet can also remind you to use rain or demineralised water."
         },
         {
           "text": "Weigh a pot when it is dry and just after watering, so you or a plant-sitter can check it by lifting it."
         },
         {
-          "text": "Note how much you harvested, in grams or pieces."
+          "text": "Note how much you harvested, in grams or pieces, and see the year's total on the plant."
         },
         {
           "text": "A cutting in water can remind you to change the water every few days, and the results page compares how often you changed it."
@@ -261,7 +287,7 @@
           "text": "Open a photo on a plant or propagation and compare two photos side by side or with a slider."
         },
         {
-          "text": "Compare your lists with a list a friend sent, to see what you could swap.",
+          "text": "Compare your lists with a friend's page or a list they sent, to see what you could swap.",
           "page": "compare"
         },
         {
@@ -292,7 +318,7 @@
           "page": "pests"
         },
         {
-          "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from.",
+          "text": "Guides: short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil. They work offline and say where they come from. If you can edit the collection, the empty cuttings list links to the cutting guide and the pot form's self-watering section links to the wick-watering guide.",
           "page": "guides"
         },
         {
@@ -302,7 +328,7 @@
           "text": "Something's wrong has What could it be?: the likely causes for what you see, with what to check and where each comes from. There are six new signs too, like sticky or curled leaves."
         },
         {
-          "text": "Stikling can now name a plant from a photo. Take or pick one while you add or edit a plant, and tap a suggestion to fill in the name."
+          "text": "When you add or edit a plant or cutting, you can look up its name online from a photo. Tap a suggestion to fill in the name."
         },
         {
           "text": "Pest cases can have photos. Add them when you open a case or log a treatment or check, and remove a treatment logged by mistake."
@@ -314,6 +340,9 @@
           "text": "A new pest case now suggests how often to treat for the pest you pick and says why, the plant list on it can be searched, and the sticky trap is an offer rather than assumed."
         },
         {
+          "text": "You can correct the dates for the first root, the first leaf and the first seedling to come up. Before you delete a history entry, you can see if it will clear a first root or leaf date."
+        },
+        {
           "text": "Each room and spot shows the plants that have stood there, for how long, and whether they are still there, moved on or died there.",
           "page": "rooms-and-tags"
         },
@@ -321,20 +350,29 @@
           "text": "Your year can be made into a video: the cards play one after another as an MP4 for Reels or TikTok."
         },
         {
-          "text": "The week ahead, under More, shows what comes up over the next seven days, day by day, with a way to mark a whole day as done.",
+          "text": "Open The week ahead under More to see the next seven days and mark a whole day as done. You may also see a shortcut on Today when you use watering reminders or care intervals.",
           "page": "week"
+        },
+        {
+          "text": "The note on Today about how to tell if a plant needs water now also goes by how the plant is watered: from the bottom, from the top or soaked."
+        },
+        {
+          "text": "A plant's page says how long it has gone between waterings in the brighter and the darker half of the year, once it has a few in each."
         },
         {
           "text": "Print a plant's story: one page with the photos, notes, where it came from and what has come from it, to give away with the plant or to keep. It's on the More menu on the plant's page, and you choose what goes on it."
         },
         {
-          "text": "An experiment and the results page say so when the batches differ in more than one thing."
+          "text": "A propagation that failed now lists what was different from your rooted ones of the same type. An experiment and the results page say so when the batches differ in more than one thing."
         },
         {
           "text": "An experiment can be shared as a picture: each medium with how many rooted and how long it took."
         },
         {
-          "text": "Plants in LECA or PON can have a fill line, and a note of how full the reservoir is when you check."
+          "text": "When you mark a cutting's first root or first leaf, its page shows how many days it took. The first time you pot it up as a new plant, you can open the plant from the confirmation."
+        },
+        {
+          "text": "Plants in LECA or PON can have a fill line, a note of how full the reservoir is when you check, and a flush reminder that covers all of them."
         },
         {
           "text": "Does it fit? on the Pots page shows which of your free outer pots a nursery pot goes in.",
@@ -345,11 +383,15 @@
           "page": "settings?section=look"
         },
         {
+          "text": "Help explains how to delete a plant you added by mistake.",
+          "page": "help"
+        },
+        {
           "text": "A pot is now measured on the outside, the same way pots are sold, outer pots too. Add how wide the rim or wall is, and the Pots page shows how wide the pot is inside.",
           "page": "pots"
         },
         {
-          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is.",
+          "text": "Shelf photos: take a photo of a shelf or a room and put a dot on each plant. Tap a dot to see which plant it is. The photo also shows on the history of each plant in it.",
           "page": "shelf"
         },
         {
@@ -384,7 +426,7 @@
           "page": "orders"
         },
         {
-          "text": "The family tree says which generation each plant and cutting is, and a plant's printed story says it too, like 3rd generation from the kitchen Monstera."
+          "text": "When a plant or cutting has a known grandparent, you can see its generation under its name. For plants, you can also find it in the family tree, the plant table and the printed story."
         },
         {
           "text": "Take a five-step tour with an example coleus, from Today or Settings."

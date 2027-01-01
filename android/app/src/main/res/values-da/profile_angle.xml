@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_angle_title">Samme vinkel</string>
+    <string name="profile_angle_hint">Stil op efter et tidligere billede</string>
+    <string name="profile_angle_retake">Tag om</string>
+    <string name="profile_angle_keep_original">Behold det første billede</string>
+    <string name="today_same_angle_of">Tag et billede af %1$s fra samme vinkel</string>
+</resources>

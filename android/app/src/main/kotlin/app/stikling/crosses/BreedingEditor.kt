@@ -218,7 +218,11 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         }
         SeedRecordKind.Lot -> Panel {
             Heading(t("LotWhat"))
-            for (k in listOf("genus", "species", "cultivar")) fields(k)
+            LotNameFields(ui, obj) { changes ->
+                if (enabled) putAll(changes.mapValues { (_, text) ->
+                    text.takeIf { it.isNotBlank() }?.let(::JsonPrimitive) ?: JsonNull
+                })
+            }
             Muted(t("LotNameHint")); fields("crossId"); Muted(t("LotCrossHint"))
             for (k in listOf("source", "collectedOn", "sowBy", "amount", "amountUnit", "amountIsAbout")) fields(k)
             if (snap != null) { fields("usedUpOn"); Muted(t("LotUsedUpHint")) }

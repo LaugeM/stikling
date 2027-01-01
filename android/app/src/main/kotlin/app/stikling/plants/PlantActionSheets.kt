@@ -20,6 +20,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.*
 import app.stikling.plantform.*
@@ -194,6 +196,7 @@ private fun QuarantineSheet(doing: PlantDoing, standing: PlantStanding) {
     val differs = days != null && (was == null || keeps || days != chosen)
     ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, differs, { PlantAction.Quarantine(doing.day, checkNotNull(days), was, doing.draft.wasDays) }) {
         Replaces(doing.draft, quarantineLine(standing, doing.today, doing.text)?.let { stringResource(R.string.plants_quarantine) + " · " + it }, differs)
+        CareGuideLink(CareGuide.CheckingForPests, doing.name)
         WithOffers(doing) {
             PastDay(doing, R.string.plant_actions_quarantine_since_label)
             if (!keeps) NumberBox(doing, stringResource(R.string.plant_actions_quarantine_days), typed.orEmpty(), MOST_DAYS, stringResource(R.string.plant_actions_quarantine_note))
@@ -223,6 +226,7 @@ private fun SemiHydroSheet(doing: PlantDoing, standing: PlantStanding) {
             for (medium in semiHydro) Choice(to == medium, doing.text.medium(GrowingMedium.valueOf(medium))) { doing.change { it.copy(pick = medium) } }
         }
         NumberBox(doing, stringResource(R.string.plant_actions_weeks), typed, MOST_WEEKS, stringResource(R.string.plant_actions_weeks_note))
+        CareGuideLink(CareGuide.SemiHydro, doing.name, doing.page.row.medium)
     }
 }
 

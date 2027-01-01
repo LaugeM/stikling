@@ -99,7 +99,7 @@ internal sealed partial class AppTextSource
                 answer.Add(Written(name, part!.AsObject()).Select(t => Paragraph(name, t, true)));
                 continue;
             }
-            var found = paragraphs.FirstOrDefault(p => p.Key == entry.Key + key);
+            var found = paragraphs.FirstOrDefault(p => p.Key == entry.Key + key || p.Key == key);
             if (found.Text is null)
                 Problems.Add($"{name}: the web's answer has no {key}.");
             else
