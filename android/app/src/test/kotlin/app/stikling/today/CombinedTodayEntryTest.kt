@@ -1,5 +1,6 @@
 package app.stikling.today
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -18,11 +19,13 @@ import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
 import app.stikling.core.today.PutOffs
+import app.stikling.pressBackInSheet
 import app.stikling.photos.TestPhotos
 import app.stikling.reminders.reminderScope
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -157,6 +160,12 @@ class CombinedTodayEntryTest {
         reach("year")
         ui.onAllNodesWithText(text(R.string.memory_see)).assertCountEquals(1)
         ui.onAllNodesWithText(text(R.string.memory_so_far)).assertCountEquals(0)
+
+        // Reading the local card doesn't need edit or log access.
+        openMemory()
+        ui.onNodeWithText(text(R.string.share_card_make)).assertIsEnabled()
+        ui.pressBackInSheet()
+        ui.onNodeWithText(text(R.string.memory_before_after)).assertIsDisplayed()
     }
 
     @Test @Config(application = TodayOwner::class)
@@ -268,15 +277,63 @@ class CombinedTodayEntryTest {
         ui.onAllNodesWithText("Glass twin").assertCountEquals(0)
     }
 
-    @Test fun beforeAfterOpensTheExistingEditorWithTheShownPairUntilACollectionSwitch() {
+    private fun openMemory() {
         reach("memory")
         val beforeAfter = text(R.string.memory_before_after)
         list.performScrollToNode(hasText(beforeAfter))
-        ui.onNodeWithText(beforeAfter).performClick()
+        ui.onNodeWithText(beforeAfter).assertIsEnabled().performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(hasText("Fern") and hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+        ui.onNodeWithText(text(R.string.card_paste_open)).assertDoesNotExist()
+        ui.onAllNodesWithText(text(R.string.publish_link)).assertCountEquals(0)
+        ui.onAllNodes(hasText(text(R.string.publish_share)) and hasClickAction()).assertCountEquals(0)
+    }
+
+    private fun picture(number: Int) = ui.onNode(hasContentDescription(
+        app.getString(R.string.share_card_pick, number, "").trimEnd(), substring = true))
+
+    @Test @Config(application = TodayViewer::class)
+    fun missingMemoryPhotoCannotBeFilledWithAnotherLocalPhotoOrOneFromAnotherCollection() {
+        runBlocking {
+            // Records and two other local photos remain. Only the matching year's image is absent.
+            app.media.removePhoto(app.space, id(51))
+            app.media.putFetchedPhoto(collectionSpace(app.person.id, app.other), id(51), PhotoSize.Full, TestPhotos.jpeg())
+        }
+        openMemory()
+        ui.onNodeWithText(text(R.string.share_card_missing)).assertExists()
+        picture(1).assertIsOff(); picture(2).assertIsOn()
+        ui.onNodeWithText(text(R.string.share_card_make)).assertDoesNotExist()
+        ui.pressBackInSheet()
+        ui.onNodeWithText(text(R.string.memory_before_after)).assertIsDisplayed()
+    }
+
+    @Test fun backDiscardsTheCaptionWithoutMakingAFileWritingRecordsOrLaunchingAnotherApp() {
+        reach("memory")
+        val files = File(app.cacheDir, "year-cards")
+        fun exports() = files.walk().filter { it.isFile }.toSet()
+        fun pending() = runBlocking { app.records.open().pending(app.space, SyncKinds.collection.toSet(), Int.MAX_VALUE, null) }
+        val originalFiles = exports()
+        val originalPending = pending()
+        openMemory()
+        val line = hasText(text(R.string.memory_year) + ".") and hasSetTextAction()
+        ui.onNode(line).performScrollTo().performTextReplacement("Draft only")
+        ui.pressBackInSheet()
+        ui.onNodeWithText(text(R.string.memory_before_after)).assertIsDisplayed()
+        openMemory()
+        ui.onNode(line).assertExists()
+        ui.onNodeWithText("Draft only").assertDoesNotExist()
+        ui.onNode(hasText(text(R.string.back)) and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        ui.onNodeWithText(text(R.string.memory_before_after)).assertIsDisplayed()
+        assertEquals(originalFiles, exports())
+        assertEquals(originalPending, pending())
+        val external = setOf(Intent.ACTION_CHOOSER, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE,
+            Intent.ACTION_VIEW, Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT_TREE)
+        assertFalse(generateSequence { shadowOf(app).nextStartedActivity }.any { it.action in external })
+    }
+
+    @Test fun beforeAfterOpensTheExistingEditorWithTheShownPairUntilACollectionSwitch() {
+        openMemory()
         val line = text(R.string.memory_year) + "."
         ui.waitUntil(20_000) { ui.onAllNodes(hasText(line) and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
-        fun picture(number: Int) = ui.onNode(hasContentDescription(app.getString(R.string.share_card_pick, number, "").trimEnd(),
-            substring = true))
         picture(1).assertIsOff(); picture(2).assertIsOn(); picture(3).assertIsOn()
         ui.onNode(hasText(line) and hasSetTextAction()).performScrollTo().performTextReplacement("Keep my caption")
         ui.activityRule.scenario.recreate()
