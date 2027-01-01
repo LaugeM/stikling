@@ -64,6 +64,22 @@ class CareSheetOwnKindScreenTest {
         ui.onNodeWithText(text(R.string.plants)).performClick()
         await("Aloe")
         ui.onNodeWithText("Aloe").performClick()
+        openCare()
+    }
+
+    /** Straight to the plant, for the small screen where the list starts below the fold. */
+    private fun fromPlantPage() {
+        seed()
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme { OpenPages(app, CollectionView(), listOf("plant:${id(1)}"), R.string.plants_back) {} }
+            }
+        }
+        await("Aloe")
+        openCare()
+    }
+
+    private fun openCare() {
         val care = text(R.string.plant_page_care)
         await(care)
         button(care).performClick()
@@ -182,7 +198,7 @@ class CareSheetOwnKindScreenTest {
     }
 
     private fun doubleSize() {
-        fromPlant()
+        fromPlantPage()
         fun fits(id: Int) {
             val label = text(id)
             val node = ui.onNodeWithText(label, useUnmergedTree = true)
