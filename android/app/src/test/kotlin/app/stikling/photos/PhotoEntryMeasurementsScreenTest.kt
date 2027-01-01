@@ -100,7 +100,7 @@ class PhotoEntryMeasurementsScreenTest {
         waitFor { ui.onAllNodes(height).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(height).assertTextContains("7,5")
         assertEquals(pending.draft, app.photos.state.value.waiting!!.single().draft)
-        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        ui.onNodeWithText("Add to history").assertIsEnabled().performClick()
         waitFor { app.photos.state.value.button?.added == 1 }
         val photo = all("photos").single()
         assertEquals(pending.id, photo.key.id)
@@ -114,7 +114,7 @@ class PhotoEntryMeasurementsScreenTest {
         val photoId = app.photos.state.value.waiting!!.single().id
         restart.now()
         ui.onNode(hasSetTextAction() and hasText("Height (cm)")).assertTextContains("7,5")
-        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        ui.onNodeWithText("Add to history").assertIsEnabled().performClick()
         waitFor { app.photos.state.value.button?.added == 1 }
         val photo = all("photos").single()
         val entry = all("timeline").single()
@@ -153,7 +153,7 @@ class PhotoEntryMeasurementsScreenTest {
     @Test fun invalidLeafCountKeepsBothInputsUntilLeavingIsExplicitlyConfirmed() {
         pick(SubjectType.Plant)
         ui.onNode(hasSetTextAction() and hasText("Leaves")).performScrollTo().performTextInput("1,5")
-        ui.onNodeWithText("Add to history").performScrollTo().performClick()
+        ui.onNodeWithText("Add to history").assertIsEnabled().performClick()
         ui.onNodeWithText("A count has to be a whole number.").assertExists()
         ui.onNode(hasSetTextAction() and hasText("Leaves")).assertTextContains("1,5")
         assertEquals(1, app.photos.state.value.waiting!!.size)
