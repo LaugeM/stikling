@@ -113,10 +113,11 @@ class ReservedSubjectEntryTest {
         ui.onNode(row).performClick()
 
         fun showPromise(note: String) {
-            ui.waitUntil(20_000) {
-                runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToKey("promises") }.isSuccess
+            // A part above that is read later can push the promises out of view again, so scroll until the note is there.
+            ui.waitUntil("Shows $note", 20_000) {
+                runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToKey("promises") }.isSuccess &&
+                    ui.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty()
             }
-            waitFor(hasText(note))
         }
         showPromise(chosenNote)
         ui.onNodeWithText(recipient).assertExists()
