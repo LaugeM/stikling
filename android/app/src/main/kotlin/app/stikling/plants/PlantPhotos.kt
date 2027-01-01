@@ -38,6 +38,11 @@ internal class PagePhotos(private val media: MediaStore, val space: RecordSpace,
             large, crop, shape, fetchFull, onAspect = onAspect, fitted = fitted)
     }
 
+    /** Full-size file if already on this device, otherwise its thumbnail. Never fetch for a shelf history tile. */
+    @Composable
+    fun LocalTile(photo: PlantPicture, name: String, modifier: Modifier) =
+        LocalPhoto(media, space, photo, name, modifier, large = true, crop = true, shape = RoundedCornerShape(8.dp))
+
     /** "16 June · The whole plant by the window". */
     @Composable
     fun caption(photo: PlantPicture, text: DiaryText) = listOfNotNull(

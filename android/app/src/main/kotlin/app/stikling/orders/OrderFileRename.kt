@@ -32,7 +32,7 @@ internal data class RenameFile(val owner: String, val order: String, val id: Str
 internal val renameFileSaver = Saver<RenameFile?, String>({ it?.let { form -> Json.encodeToString(form) } }, { Json.decodeFromString(it) })
 
 @Composable
-internal fun RenameFileSheet(model: OrdersViewModel, form: RenameFile, change: (String) -> Unit, close: () -> Unit) {
+internal fun RenameFileSheet(model: AttachmentModel, form: RenameFile, change: (String) -> Unit, close: () -> Unit) {
     val label = stringResource(R.string.order_file_name)
     val words = remember(label) { object : EditWords {
         override fun heading(unit: EditUnit) = label

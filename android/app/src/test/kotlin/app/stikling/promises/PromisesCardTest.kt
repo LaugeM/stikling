@@ -6,8 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasScrollToKeyAction
-import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -29,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.stikling.reachItem
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
@@ -451,10 +450,8 @@ class PromisesCardTest {
 
     /** The propagation's card is at the end of its page, under the history and the details. */
     private fun scrollToTheCard() {
-        // Beside the list on a wide screen, the page is the last thing that scrolls
-        waitForNode(hasScrollToKeyAction())
-        val lists = app.onAllNodes(hasScrollToKeyAction())
-        lists[lists.fetchSemanticsNodes().size - 1].performScrollToKey("promises")
+        // In landscape the batch list and its profile can both scroll.
+        app.reachItem("promises", 10_000)
         app.waitForIdle()
     }
 
@@ -466,7 +463,9 @@ class PromisesCardTest {
         waitFor("Monstera")
         app.onNodeWithText("Monstera").performClick()
         scrollToTheCard()
-        tap(R.string.promises_sellers_promises_hand_over)
+        val handOver = button(R.string.promises_sellers_promises_hand_over)
+        waitForNode(handOver)
+        app.onNode(handOver).performScrollTo().assertIsDisplayed().performClick()
         waitFor("Hand it over to Anna?")
         tap(R.string.promises_sellers_promises_hand_over)
         waitFor("The promise to Anna is marked handed over")

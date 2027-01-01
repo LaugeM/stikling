@@ -1,0 +1,15 @@
+<resources>
+    <string name="write_to_me">Write to me</string>
+    <string name="write_to_me_detail">Something broken, an idea, or a question</string>
+    <string name="write_to_me_broken">Something is broken</string>
+    <string name="write_to_me_broken_detail">Opens a form on GitHub</string>
+    <string name="write_to_me_idea">I have an idea</string>
+    <string name="write_to_me_idea_detail">Opens a form on GitHub</string>
+    <string name="write_to_me_email">Write to me</string>
+    <string name="write_to_me_email_detail">Opens an email in your email app</string>
+    <string name="write_to_me_no_email">No email app opened. You can write to %1$s yourself.</string>
+    <string name="write_to_me_note">Stikling sends nothing by itself. Each choice opens GitHub or your email app with the app version, the Android version and the language filled in, and you see everything before you send it. No plants or notes go with it. GitHub needs an account, but the email doesn\'t.</string>
+    <string name="write_to_me_source">Source code</string>
+    <string name="write_to_me_source_detail">Stikling is open source, on GitHub</string>
+    <string name="write_to_me_translate">Help translate Stikling</string>
+</resources>

@@ -18,12 +18,12 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.core.orders.OrderRows
 import app.stikling.core.orders.OrderWrites
-import app.stikling.core.pots.nameBasedRecordId
+import app.stikling.core.orders.tidySeller
+import app.stikling.core.sellers.storedSellerNameId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
-import kotlin.uuid.Uuid
 
 data class WishEditData(val form: WishForm, val isNew: Boolean, val got: Boolean, val photos: List<String>,
     val reminderCandidates: List<WishSubject>)
@@ -91,12 +91,12 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
             val liveSellers = authoredFirstByCreatedAt(sellers.values.filter { it.text("deletedAt") == null },
                 { stamp(it, "createdAt") }, ::id)
             fun seller(o: JsonObject): String? {
-                val name = cleanSeller(o.text("sellerName")); val sid = o.idAt("sellerId")
+                val name = tidySeller(o.text("sellerName")); val sid = o.idAt("sellerId")
                 val resolved = if (sid != null) links.find(sid) else name?.let { n -> liveSellers.firstOrNull {
-                    cleanSeller(it.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(n)
-                }?.let(::id) ?: links.find(sellerId(n)) }
+                    tidySeller(it.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(n)
+                }?.let(::id) ?: links.find(storedSellerNameId(n)) }
                 return resolved?.let(sellers::get)?.text("name")
-                    ?: links.deletedEnd(sid)?.let { cleanSeller(sellers[it]?.text("name")) } ?: name
+                    ?: links.deletedEnd(sid)?.let { tidySeller(sellers[it]?.text("name")) } ?: name
             }
             val orders = live("orders").sortedWith(compareByDescending<JsonObject> { it.text("orderedOn").orEmpty() }
                 .thenByDescending { stamp(it,"createdAt") }.thenBy(::id)).mapNotNull { o ->
@@ -124,14 +124,6 @@ private fun <E: Enum<E>> strict(data: JsonObject, field: String, choices: List<E
     require(value is JsonPrimitive && value != JsonNull)
     return DotNetEnum.parse(value.content,choices,true)
         ?: run { require(value.content.toIntOrNull() != null) { "Unreadable $field." }; null }
-}
-
-private fun cleanSeller(text: String?): String? = formText(text)?.split(Regex("\\s+"))?.joinToString(" ")
-
-// SellerWrites keeps its read helpers private. This is its name id for lookup only, never a new seller.
-private fun sellerId(name: String): String {
-    val lower = name.split('\u0130').joinToString("\u0130") { DotNetText.lower(it) }
-    return nameBasedRecordId(Uuid.parse("6f3c1f0e-8a52-4d6b-9b8e-2d4a7c1e5f93"), "seller:" + lower)
 }
 
 /** Writes stay with their existing owners. Only commit staged photo records after saving the wish succeeds. */

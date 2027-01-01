@@ -64,7 +64,7 @@ internal object SymptomGathering {
 
         val facts = SymptomFacts(
             changes = recentChanges(plant, own, changes, today, zone),
-            light = light(plant, needs),
+            light = standingLightFit(needs.stands, plant.likesLight),
             likesDryOut = needs.dryOut,
             likesHighHumidity = needs.highHumidity,
             meter = freshMeter(plant, own, guess.lastWatered, today),
@@ -85,12 +85,6 @@ internal object SymptomGathering {
         return SymptomContext(
             facts, lines(plant, facts, guess, today), filling?.let { SymptomCheck.soilFromMeter(it.value, facts.dryAt) }, filling?.on,
         )
-    }
-
-    private fun light(plant: Plant, needs: PlantNeeds): LightFit? {
-        val stands = needs.stands ?: return null
-        val likes = plant.likesLight ?: return null
-        return if (stands < likes) LightFit.Darker else if (stands > likes) LightFit.Brighter else null
     }
 
     /** `RecentChanges.Of`: the newest arrival, repot and move of the last four weeks, oldest first. */

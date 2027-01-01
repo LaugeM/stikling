@@ -1,0 +1,10 @@
+<resources>
+    <!-- Plants.ListNone*, and People.EmptyPlantsNoOwner / EmptyPlants. -->
+    <string name="plant_filter_none_active">None of your plants are in the collection now. The ones that died or left are under Gone.</string>
+    <string name="plant_filter_none_died">None of your plants have died.</string>
+    <string name="plant_filter_none_given_away">You haven\'t given any plants away.</string>
+    <string name="plant_filter_none_sold">You haven\'t sold any plants.</string>
+    <string name="plant_filter_none_gone">No plants here. A plant ends up under Gone when you mark it as died, given away or sold.</string>
+    <string name="plant_filter_empty_shared">Nothing here yet. Nobody has added any plants.</string>
+    <string name="plant_filter_empty_owner">Nothing here yet. %1$s hasn\'t added any plants.</string>
+</resources>

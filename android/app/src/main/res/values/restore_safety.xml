@@ -1,0 +1,14 @@
+<resources>
+    <string name="backup_before">Saving what’s here first…</string>
+    <string name="backup_plan">Before restoring, save a full backup that contains what’s here now.</string>
+    <string name="backup_not_saved">Couldn’t save and verify a full backup of what’s here, so nothing was restored.</string>
+    <string name="backup_loss">Without a verified backup, the previous version of a replaced item may no longer be available.</string>
+    <string name="backup_skip">Restore without saving first</string>
+    <string name="backup_retry">Try again</string>
+    <string name="backup_import">Import plants</string>
+    <string name="import_kind">What to import</string>
+    <string name="import_plants">Plants</string>
+    <string name="import_cuttings">Propagations</string>
+    <string name="backup_changed">Your collection or settings changed while the backup was being prepared. Nothing was restored. Choose the backup again to start over.</string>
+    <string name="backup_unchanged">Nothing changed. The items here were already the same or newer.</string>
+</resources>

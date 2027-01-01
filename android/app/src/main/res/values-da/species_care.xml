@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="species_care_pets">Kæledyr</string>
+    <string name="species_care_from">fra %1$s</string>
+    <string name="species_care_suggestion_available">Forslag klar</string>
+    <string name="species_care_use">Brug</string>
+    <string name="species_care_likes">Har det som regel bedst med: %1$s</string>
+    <string name="species_care_light_low">Lidt lys</string>
+    <string name="species_care_light_medium">Moderat lys</string>
+    <string name="species_care_light_bright_indirect">Lyst uden direkte sol</string>
+    <string name="species_care_light_direct_sun">Lidt direkte sol</string>
+    <string name="species_care_water_dry_out">Må tørre helt ud</string>
+    <string name="species_care_water_dry_partly">Må tørre lidt ud</string>
+    <string name="species_care_water_evenly_moist">Jævnt fugtig</string>
+    <string name="species_care_humidity_low">Lav luftfugtighed</string>
+    <string name="species_care_humidity_medium">Moderat luftfugtighed</string>
+    <string name="species_care_humidity_high">Høj luftfugtighed</string>
+    <string name="species_care_season_rests_in_winter">Hviler om vinteren</string>
+    <string name="species_care_season_rests_in_summer">Hviler om sommeren</string>
+    <string name="species_care_season_grows_all_year">Vokser hele året</string>
+    <string name="species_care_rest_cooler">holdes køligere</string>
+    <string name="species_care_rest_drier">holdes tørrere</string>
+    <string name="species_care_rest_cooler_and_drier">holdes køligere og tørrere</string>
+    <string name="species_care_rest_dies_back">visner ned</string>
+    <string name="species_care_pets_both">Giftig for katte og hunde</string>
+    <string name="species_care_pets_neither">Ikke giftig for katte og hunde</string>
+    <string name="species_care_pets_cats_only">Giftig for katte, ikke for hunde</string>
+    <string name="species_care_pets_dogs_only">Giftig for hunde, ikke for katte</string>
+    <string name="species_care_pets_cats">Giftig for katte</string>
+    <string name="species_care_pets_not_cats">Ikke giftig for katte</string>
+    <string name="species_care_pets_dogs">Giftig for hunde</string>
+    <string name="species_care_pets_not_dogs">Ikke giftig for hunde</string>
+    <string name="species_care_pets_unknown">Ved ikke om den er giftig for kæledyr</string>
+    <string name="species_care_people_toxic">Giftig for mennesker</string>
+    <string name="species_care_people_not_toxic">Ikke giftig for mennesker</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="not_logged_period_line">Not logged %1$s - %2$s, left out of the pace</string>
+    <string name="not_logged_period_change">Change</string>
+    <string name="not_logged_period_from">From</string>
+    <string name="not_logged_period_until">Until</string>
+    <string name="not_logged_period_order">The first day has to come before the last.</string>
+    <string name="not_logged_period_by_today">The last day can\'t be after today.</string>
+</resources>

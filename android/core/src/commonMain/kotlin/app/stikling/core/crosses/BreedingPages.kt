@@ -1,5 +1,6 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.names.nameInUse
 import app.stikling.core.model.displayNameOrder
 import app.stikling.core.today.TodayStrings
 import app.stikling.core.stock.storedDecimal
@@ -26,6 +27,12 @@ internal fun RawRecord.stamp(field: String, zone: TimeZone) = word(field)?.let {
 /** Canonical display value. Keep the original JSON for edits, including an unreadable old amount. */
 fun breedingAmountNumber(value: JsonElement?): String? =
     try { storedDecimal(value) } catch (_: IllegalArgumentException) { null }
+
+private enum class SeedUnit { Seeds, Grams }
+
+/** The web reads units only from text. Missing and unknown units mean a count of seeds. */
+fun seedAmountInGrams(unit: JsonElement?): Boolean =
+    unit.string?.let { DotNetEnum.parse(it, SeedUnit.entries) } == SeedUnit.Grams
 
 internal fun String?.clean() = this?.let(DotNetText::trim)?.ifEmpty { null }
 
@@ -68,6 +75,7 @@ class BreedingPages(
         require(records.distinctBy { it.key }.size == records.size)
     }
     private val photos = coverRows.onEach { require(it.key.space == space && it.key.kind == "photos") }.associateBy { it.key.id }
+    fun lotNames() = listOf("plants", "propagations").flatMap { kind -> all(kind).mapNotNull { it.nameInUse() } }
     fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos)
     private val byKind = records.groupBy { it.key.kind }
     internal fun all(kind: String) = byKind[kind].orEmpty()

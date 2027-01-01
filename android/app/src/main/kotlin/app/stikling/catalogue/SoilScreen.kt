@@ -8,6 +8,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.core.feeds.*
 import app.stikling.core.storage.isLiveForLinks
 import java.time.format.DateTimeFormatter
@@ -18,8 +20,12 @@ import kotlinx.serialization.json.*
 @Composable internal fun SoilScreen(view:CollectionView,back:()->Unit, backLabel: Int = LocalMenuLabel.current, shownId: String? = null) = CataloguePage(view,FeedCatalogue.SoilMix,back,{ui ->
     val data=ui.data.soil!!
 
+    val from = stringResource(R.string.soil_mixes_mixes_title)
+    if (data.mixes.isNotEmpty()) CareGuideLink(CareGuide.Mixing, from)
     CataloguePrimary(R.string.soil_mixes_mixes_add_button, !ui.saving){ui.open("edit",emptyForm,emptyForm)}
-    if(data.mixes.isEmpty()){CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint)}
+    if (data.mixes.isEmpty()) CatalogueEmpty(R.string.soil_mixes_mixes_empty_title, R.string.soil_mixes_mixes_empty_hint) {
+        CareGuideLink(CareGuide.Mixing, from)
+    }
     val groups = remember(data.mixes) { data.mixes.groupBy { it.mix.retiredOn != null } }
     groups.forEach { (retired, mixes) ->
         Header(stringResource(if (retired) R.string.soil_mixes_mixes_no_longer_mixed else R.string.soil_mixes_mixes_your))
@@ -35,18 +41,9 @@ import kotlinx.serialization.json.*
 }}, backLabel = backLabel, shownId = shownId)
 @Composable private fun soilVolume(litres:String)=SoilMixPageRules.volumeLabel(litres,stringResource(R.string.today_language))
 
-/** The ingredients in one line, as the rules write it, with the amounts in the reader's language. */
-@Composable private fun recipeText(mix:SoilMixDraft):String {
-    val numbers=catalogueNumbers()
-    return mix.ingredients.filter { !it.name.isNullOrBlank() }.joinToString(", ") {
-        val name=it.name.orEmpty().trim()
-        val amount=it.amount?.let(numbers::number)
-        when { amount==null -> name; mix.unit=="Parts" -> "$amount × $name"; mix.unit=="Percent" -> "$name $amount%"; else -> name }
-    }
-}
 @Composable private fun SoilCard(ui:GardenUi,use:SoilUse) {
     val r=use.record.data;val mix=use.mix
-    Header(mix.name.orEmpty());Text(recipeText(mix))
+    Header(mix.name.orEmpty());Text(mix.recipe(ui.language))
     mix.notes?.takeIf{it.isNotBlank()}?.let{Text(it)}
     if(mix.retiredOn!=null) Text(stringResource(R.string.soil_mixes_mixes_last_mixed, ui.day(mix.retiredOn.toString())))
     var plants by rememberSaveable { mutableStateOf(false) }
@@ -167,14 +164,33 @@ import kotlinx.serialization.json.*
     }
 }
 @Composable private fun SoilMeasure(ui:GardenUi) {
-    val src=ui.source;val mix=SoilMixDraft(src);val mode=ui.op
-    Header(mix.name.orEmpty());if(mode=="newBatch")AwakeWhileMixing();SizeFields(ui,mode!="soilMeasure")
-    val v=volume(ui.draft);val date=runCatching {LocalDate.parse(ui.draft.txt("day"))}.getOrNull()
-    if(v!=null) mix.shares(v)?.forEachIndexed { i,part ->
-        val what=mix.ingredients.filter{!it.name.isNullOrBlank()}[i]
-        Text(what.name.orEmpty()+" · "+soilVolume(part))
+    val src = ui.source
+    val measuring = ui.op == "soilMeasure"
+    // A calculation follows the live card, while a form that writes must keep its opening snapshot.
+    val mix = if (measuring) {
+        val page = requireNotNull(ui.data.soil)
+        val id = src.txt("id")
+        remember(page, id) { page.measureRecipe(id) }
+    } else remember(src) { SoilMixDraft(src) }
+    if (measuring && ui.model.readFailed(ui.owner)) {
+        Feedback(stringResource(R.string.problems_app_read_failed))
+        FormButtons { Action(R.string.plants_retry, click = ui.retryRead) }
+        return
     }
-    if(mode=="soilMeasure") { FormButtons();return }
+    if (mix == null) {
+        Feedback(stringResource(R.string.garden_measure_gone))
+        FormButtons { Action(R.string.garden_measure_choose_another, !ui.saving) { ui.skip() } }
+        return
+    }
+    Header(mix.name.orEmpty())
+    if (ui.op == "newBatch") AwakeWhileMixing()
+    SizeFields(ui, day = !measuring)
+    val v = volume(ui.draft)
+    if (v != null) mix.measuredBatch(v)?.forEach { part ->
+        Text(part.name + " · " + soilVolume(part.litres))
+    }
+    if (measuring) { FormButtons(); return }
+    val date=runCatching {LocalDate.parse(ui.draft.txt("day"))}.getOrNull()
     val batch=ui.draft["batch"] as? JsonObject
     val r=ui.request
     FormButtons {

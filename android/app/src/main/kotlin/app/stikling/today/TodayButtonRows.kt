@@ -163,6 +163,14 @@ internal fun LazyListScope.photoButtons(photos: List<PhotoButtonRow>, expanded: 
                 Spacer(Modifier.width(8.dp))
                 Text(name)
             }
+            val aim = actions.sameAngle
+            if (photo.hasEarlierPhoto && aim != null) {
+                val label = stringResource(R.string.today_same_angle_of, photo.row.name)
+                TextButton({ aim(photo) }, enabled = !actions.cameraBusy,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = label }) {
+                    Text(stringResource(R.string.round_camera_same_angle))
+                }
+            }
         }
     }
 }

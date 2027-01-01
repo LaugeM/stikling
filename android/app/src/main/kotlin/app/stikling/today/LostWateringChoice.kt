@@ -46,18 +46,25 @@ internal fun LostWateringChoice() {
     key(actions.owner.sheetOwner, board.targets.day.toString()) { LostForm(lost, board.targets.day, actions) }
 }
 
-/** Only the draft and a compact copy of the chosen plants are saved, never an entire collection in a Bundle. */
+/**
+ * Only the draft and a compact copy of the chosen plants are saved, never an entire collection in a Bundle.
+ * On Today it starts folded behind the away button; a place's page opens it for [fixed] alone, already chosen
+ * and without the scope chips, with [close] returning to that page instead of folding it away.
+ */
 @Composable
-private fun LostForm(lost: LostScopeUi, today: LocalDate, actions: TodayButtonActions) {
+internal fun LostForm(
+    lost: LostScopeUi, today: LocalDate, actions: TodayButtonActions,
+    fixed: String? = null, close: (() -> Unit)? = null,
+) {
     val owner = actions.owner
     val scopeKey = owner.sheetOwner
     val dayKey = today.toString()
     val cache = LocalContext.current.cacheDir
     val token = rememberSaveable(scopeKey, dayKey) { UUID.randomUUID().toString() }
     val copy = remember(scopeKey, token) { SheetCopy(SheetCopy.folder(cache, owner.person), token) }
-    var open by rememberSaveable(scopeKey, dayKey) { mutableStateOf(false) }
-    var all by rememberSaveable(scopeKey, dayKey) { mutableStateOf(true) }
-    var place by rememberSaveable(scopeKey, dayKey) { mutableStateOf<String?>(null) }
+    var open by rememberSaveable(scopeKey, dayKey) { mutableStateOf(fixed != null) }
+    var all by rememberSaveable(scopeKey, dayKey) { mutableStateOf(fixed == null) }
+    var place by rememberSaveable(scopeKey, dayKey) { mutableStateOf<String?>(fixed) }
     var mode by rememberSaveable(scopeKey, dayKey) { mutableStateOf(LostMode.SinceLastWatering) }
     var from by rememberSaveable(scopeKey, dayKey) { mutableStateOf(today.minus(30, DateTimeUnit.DAY).toString()) }
     var review by rememberSaveable(scopeKey, dayKey) { mutableStateOf(false) }
@@ -68,7 +75,7 @@ private fun LostForm(lost: LostScopeUi, today: LocalDate, actions: TodayButtonAc
         restore = { saved -> saved.firstOrNull()?.let { copy.readText("before", it) }?.let {
             runCatching { Json.decodeFromString<List<WateringBase>>(it) }.getOrNull()
         }.orEmpty() },
-    )) { mutableStateOf(emptyList()) }
+    )) { mutableStateOf(if (fixed == null) emptyList() else lost.chosen(fixed)) }
 
     fun select(every: Boolean, id: String?) {
         all = every
@@ -78,7 +85,7 @@ private fun LostForm(lost: LostScopeUi, today: LocalDate, actions: TodayButtonAc
     }
     result?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }); return }
     if (!open) {
-        OutlineButton(stringResource(R.string.td_button_lost_track_away), {
+        if (fixed == null) OutlineButton(stringResource(R.string.td_button_lost_track_away), {
             mode = LostMode.SinceLastWatering
             from = today.minus(30, DateTimeUnit.DAY).toString()
             select(true, null)
@@ -89,19 +96,21 @@ private fun LostForm(lost: LostScopeUi, today: LocalDate, actions: TodayButtonAc
 
     val disabled = actions.busy
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickChip(stringResource(R.string.td_button_lost_track_all_plants), all, { select(true, null) }, !disabled)
-            PickChip(stringResource(R.string.td_button_lost_track_one_room), !all, { select(false, null) }, !disabled)
-        }
-        if (!all) {
-            val parent = lost.rooms.firstOrNull { it.id == place }?.let { it.room ?: it.id }
+        if (fixed == null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (room in lost.rooms.filter { it.room == null }) PickChip(room.name, place == room.id,
-                    { select(false, room.id) }, !disabled)
+                PickChip(stringResource(R.string.td_button_lost_track_all_plants), all, { select(true, null) }, !disabled)
+                PickChip(stringResource(R.string.td_button_lost_track_one_room), !all, { select(false, null) }, !disabled)
             }
-            if (parent != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (spot in lost.rooms.filter { it.room == parent }) PickChip(spot.name, place == spot.id,
-                    { select(false, spot.id) }, !disabled)
+            if (!all) {
+                val parent = lost.rooms.firstOrNull { it.id == place }?.let { it.room ?: it.id }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (room in lost.rooms.filter { it.room == null }) PickChip(room.name, place == room.id,
+                        { select(false, room.id) }, !disabled)
+                }
+                if (parent != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (spot in lost.rooms.filter { it.room == parent }) PickChip(spot.name, place == spot.id,
+                        { select(false, spot.id) }, !disabled)
+                }
             }
         }
         Text(stringResource(R.string.td_button_lost_track_since_when), style = MaterialTheme.typography.titleMedium)
@@ -133,7 +142,9 @@ private fun LostForm(lost: LostScopeUi, today: LocalDate, actions: TodayButtonAc
                     if (ok) { result = actions.notice?.text; open = false; original = emptyList() } else review = true
                 }
             }, Modifier.heightIn(min = 48.dp), enabled = !disabled && !review && original.isNotEmpty())
-            TextButton({ open = false; original = emptyList() }, enabled = !disabled) { Text(stringResource(R.string.plant_page_cancel)) }
+            TextButton({
+                if (close != null) close() else { open = false; original = emptyList() }
+            }, enabled = !disabled) { Text(stringResource(R.string.plant_page_cancel)) }
         }
     }
 }

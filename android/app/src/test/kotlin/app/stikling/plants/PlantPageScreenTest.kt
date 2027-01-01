@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
 import app.stikling.R
@@ -18,6 +19,7 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.DiaryCare
@@ -38,6 +40,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.UnsavedForms
 import app.stikling.plantform.UnsavedFormsDialog
 import app.stikling.pressBackInSheet
+import app.stikling.settings.LocalUnits
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -107,29 +110,31 @@ class PlantPageScreenTest {
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
         noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = "", photo: String? = null,
-        morePhotos: List<String> = emptyList(), cuttings: Boolean = false): PlantPage {
+        morePhotos: List<String> = emptyList(), cuttings: Boolean = false, language: String = "en", harvests: List<String> = emptyList()): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
             store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}$comingBack}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
+            if (harvests.isNotEmpty()) store.put("careLogs", *harvests.toTypedArray())
             if (cuttings) store.put("propagations",
                 """{"id":"${id(20)}","parentPlantId":"${id(1)}","type":"Cutting","initialCount":3,"startedOn":"${day(-1)}"}""",
                 """{"id":"${id(21)}","parentPlantId":"${id(1)}","type":"Seed","initialCount":20,"startedOn":"${day(0)}"}""")
             val pictures = listOfNotNull(photo) + morePhotos
             if (pictures.isNotEmpty()) store.put("photos", *pictures.toTypedArray())
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
-            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
+            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), language, id(98), role, TodayRecords.today)!!
         }
     }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null, cuttings: Boolean = false) {
-        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo, cuttings = cuttings), TodayRecords.today)
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "", photo: String? = null, cuttings: Boolean = false,
+        units: PlantFormUnits = PlantFormUnits(), language: String = "en") {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack, photo = photo, cuttings = cuttings, language = language), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
-                    PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
+                StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants, LocalUnits provides units) {
+                    PlantPageScreen(state, role != CollectionRole.Viewer, language, photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
                         canMeasure = role == CollectionRole.Editor)
                     UnsavedFormsDialog(forms)
                 } }
@@ -150,6 +155,74 @@ class PlantPageScreenTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
         ui.onNodeWithText("About this plant").performClick()
         ui.onNodeWithText("Last taken yesterday · 3 in the last year").assertExists()
+    }
+
+    @Test
+    fun aboutShowsTheChosenWaterInEnglishAndClearsItWhenSwitchingPlant() =
+        shownWater("About this plant", "Water", "Gets rain water")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp", fontScale = 2f)
+    fun aboutShowsTheChosenWaterInDanishAtLargeTextAndClearsItWhenSwitchingPlant() =
+        shownWater("Om planten", "Vand", "Får regnvand")
+
+    private fun shownWater(about: String, label: String, gets: String) {
+        val language = ui.activity.getString(R.string.today_language)
+        show(role = CollectionRole.Viewer, plant = ""","waterType":"Rain"""", language = language)
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("about")
+        ui.onNodeWithText(about).performClick()
+        ui.onNode(hasText(label) and hasText(gets)).assertExists()
+        val other = runBlocking {
+            val store = MemoryRecordStore()
+            store.put("plants", """{"id":"${id(2)}","notes":"Blue pot","waterType":"Future"}""")
+            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(2), language,
+                id(98), CollectionRole.Viewer, TodayRecords.today)!!
+        }
+        ui.runOnIdle { state = state.copy(page = other) }
+        // The second plant's facts are open, not merely folded away.
+        ui.onNodeWithText("Blue pot").assertExists()
+        ui.onNodeWithText(gets).assertDoesNotExist()
+    }
+
+    @Test
+    fun aViewerCanReadSeparateHarvestUnitsAndTheYearUpdatesAtMidnight() {
+        show(role = CollectionRole.Viewer)
+        val rows = listOf(
+            """{"id":"${id(61)}","plantId":"${id(1)}","kind":"Harvested","occurredOn":"2026-11-02","harvestUnit":"Grams","harvestAmount":40.5}""",
+            """{"id":"${id(62)}","plantId":"${id(1)}","kind":"Harvested","occurredOn":"2026-12-03","harvestUnit":"Pieces","harvestAmount":1}""",
+        )
+        val profile = page(CollectionRole.Viewer, harvests = rows)
+        ui.runOnIdle { state = state.copy(page = profile, today = LocalDate(2026,12,31)) }
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("harvest")
+        val year = "This year: 40.5 g and 1 piece over 2 harvests"
+        ui.onNode(hasText("Harvested") and hasText(year)).assertIsDisplayed()
+        ui.runOnIdle { state = state.copy(today = LocalDate(2027,1,1)) }
+        ui.onNodeWithText(year).assertDoesNotExist()
+        ui.onNode(hasText("Harvested") and hasText("29 days ago", substring = true)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w320dp-h720dp", fontScale = 2f)
+    fun theDanishHarvestWrapsAtDoubleSizeAndOnlyTheWeightBecomesOunces() {
+        show(role = CollectionRole.Viewer, units = PlantFormUnits(inches = true, danish = true), language = "da")
+        val profile = page(CollectionRole.Viewer, harvests = listOf(
+            """{"id":"${id(61)}","plantId":"${id(1)}","kind":"Harvested","occurredOn":"2026-12-17","harvestUnit":"Grams","harvestAmount":28.349523125}""",
+            """{"id":"${id(62)}","plantId":"${id(1)}","kind":"Harvested","occurredOn":"2026-12-17","harvestUnit":"Pieces","harvestAmount":2}""",
+        ))
+        ui.runOnIdle { state = state.copy(page = profile) }
+        val year = "I år: 1,0 oz og 2 stk. fordelt på 2 gange"
+        ui.onNode(hasScrollToIndexAction()).performScrollToKey("harvest")
+        ui.onNode(hasText("Høstet") and hasText(year)).assertExists()
+        val layouts = mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText(year, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse(layout.didOverflowHeight)
+        assertTrue(layout.lineCount > 0)
+        for (i in 0 until layout.lineCount) {
+            assertFalse(layout.isLineEllipsized(i))
+            assertTrue(layout.getLineRight(i) - layout.getLineLeft(i) <= layout.size.width + 1)
+        }
     }
 
     @Test

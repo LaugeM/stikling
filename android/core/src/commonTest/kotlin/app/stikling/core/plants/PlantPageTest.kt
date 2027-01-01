@@ -27,6 +27,26 @@ open class PlantPageTest {
     protected open val respelled = false
 
     private val rows = mutableMapOf<String, MutableList<String>>()
+    @Test
+    fun wickReadingNeedsBothWaterAndALiveReferencedOuterPot() = runTest {
+        put("pots", 8, """"name":"Reservoir pot"""")
+        put("pots", 9, """"deletedAt":"2026-03-04T00:00:00Z"""")
+        val wet = """"waterInOuterPot":true,"outerPotWatering":"Wick""""
+        val pot = """"outerPotId":"${id(8)}""""
+        put("plants", 1, "$pot,$wet")
+        put("plants", 2, """$pot,$wet,"WaterInOuterPot":false""")
+        put("plants", 3, """"outerPotId":"${id(9)}",$wet""")
+        put("plants", 4, """$pot,"waterInOuterPot":true""")
+        put("plants", 5, """$pot,$wet,"OuterPotWatering":"FutureValue"""")
+        put("plants", 6, """"outerPotId":"${id(7)}",$wet""")
+        put("plants", 7, """$pot,"waterInOuterPot":true,"OuterPotWatering":0""")
+        val reader = plantReader()
+        for (role in CollectionRole.entries) for (n in 1..7) {
+            val read = assertNotNull(reader.page(id(n), "en", me, role, LocalDate(2026, 12, 17)))
+            assertEquals(n in setOf(1, 7), read.wickInOuterPot, "$role: plant $n")
+        }
+    }
+
     private val me = id(900)
     private fun id(n: Int) = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"
     private fun put(kind: String, n: Int, fields: String) {
@@ -50,6 +70,46 @@ open class PlantPageTest {
 
     private suspend fun page(role: CollectionRole = CollectionRole.Editor, person: String = me): PlantPage? {
         return plantReader().page(id(1), "en", person, role, LocalDate(2026, 12, 17))
+    }
+
+    @Test
+    fun waterInAboutComesOnlyFromTheOpenPlantInEitherLanguage() = runTest {
+        put("plants", 1, """"waterType":"Tap"""")
+        put("plants", 2, """"waterType":"Demineralised"""")
+        put("plants", 3, """"waterType":"Rain"""")
+        put("plants", 4, """"nickname":"Unspecified"""")
+        val read = plantReader()
+        for (language in listOf("da", "en")) {
+            for ((n, expected) in listOf(3 to PlantWater.Rain, 4 to null, 2 to PlantWater.Demineralised,
+                1 to PlantWater.Tap, 3 to PlantWater.Rain)) {
+                val opened = assertNotNull(read.page(id(n), language, me, CollectionRole.Viewer, LocalDate(2026, 12, 17)))
+                assertEquals(id(n), opened.row.plant.id)
+                assertEquals(expected, opened.waterType)
+            }
+        }
+    }
+
+    @Test
+    fun waterWithoutAKnownStoredStringHasNoDetailOrFallback() = runTest {
+        val tokens = listOf("null", "\"\"", "\"  \"", "\"Pond\"", "\"rain\"", "2", "true", "[]", "{}", "\"19\"")
+        tokens.forEachIndexed { index, token -> put("plants", index + 1, """"waterType":$token""") }
+        val read = plantReader()
+        tokens.forEachIndexed { index, token ->
+            val opened = read.page(id(index + 1), "da", me, CollectionRole.Viewer, LocalDate(2026, 12, 17))
+            assertNull(assertNotNull(opened, token).waterType, token)
+        }
+    }
+
+    @Test
+    fun waterReadsTheLastSpellingAndOnlyEnumsTheWebRecognizes() = runTest {
+        put("plants", 1, """"waterType":"Tap","WaterType":" 2 """")
+        put("plants", 2, """"waterType":"Rain","WaterType":"New value"""")
+        put("plants", 3, """"waterType":"Tap, Demineralised"""")
+        val read = plantReader()
+        val actual = (1..3).map { n ->
+            assertNotNull(read.page(id(n), "en", me, CollectionRole.Editor, LocalDate(2026, 12, 17))).waterType
+        }
+        assertEquals(listOf(PlantWater.Rain, null, PlantWater.Demineralised), actual)
     }
 
     @Test

@@ -1,7 +1,9 @@
 package app.stikling.share
 
 import android.content.Context
+import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.core.measurements.cuttingPasteRoots
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PropagationType
 import app.stikling.propagations.PropagationText
@@ -26,6 +28,7 @@ internal data class Method(val how: String, val medium: String, val firstSign: L
 internal data class CardSource(
     val name: String, val botanical: String?, val words: CardWords,
     val photos: List<CardPhoto>, val cover: String?, val missing: Int, val method: Method? = null,
+    val paste: CardPaste? = null,
 )
 
 private fun JsonObject.field(key: String) = (webField(key) as? JsonPrimitive)?.contentOrNull
@@ -39,10 +42,11 @@ internal fun RawRecord.crop(): YearPhoto {
 
 /** Only this subject's own pictures. A link can also show the earlier propagation. */
 internal suspend fun readCard(
-    context: Context, media: YearMediaAccess, space: RecordSpace, subject: String, propagation: Boolean,
+    context: Context, media: YearMediaAccess, active: ActiveRecords, subject: String, propagation: Boolean,
 ): CardSource {
     media.checkOwner()
     val app = media.app
+    val space = active.space
     val store = app.records.open()
     val zone = TimeZone.currentSystemDefault()
     val today = Clock.System.now().toLocalDateTime(zone).date
@@ -80,7 +84,18 @@ internal suspend fun readCard(
         Method(howStarted(kind.name, parent, text), medium?.let { PropagationText(context.resources).medium(it) }.orEmpty(),
             first?.let { runCatching { LocalDate.parse(it) }.getOrNull() })
     }
+    val paste = if (method == null) null else {
+        val roots = cuttingPasteRoots(store, space, id, active.person, zone, context.getString(R.string.today_language) == "da")
+        val length = roots?.let {
+            val unit = context.getString(if (it.inches) R.string.plant_form_unit_inch else R.string.card_paste_unit_cm)
+            "${it.number} $unit"
+        }
+        // The Core's plain name is "Sphagnum" (the form calls it "Sphagnum moss").
+        val medium = if (data.cardMedium() == GrowingMedium.Sphagnum) context.getString(R.string.card_paste_sphagnum) else method.medium
+        cardPaste(id, data, today, length, medium, text)
+    }
+    media.checkOwner()
     return CardSource(names.name, listOfNotNull(names.latin, names.cultivar?.let { "'$it'" }).joinToString(" ").ifBlank { null },
         cardWords(data, propagation, today, parent, from, taken, text), photos,
-        names.coverPhotoId?.takeIf { cover -> photos.any { it.id == cover } } ?: photos.lastOrNull()?.id, own.size - photos.size, method)
+        names.coverPhotoId?.takeIf { cover -> photos.any { it.id == cover } } ?: photos.lastOrNull()?.id, own.size - photos.size, method, paste)
 }

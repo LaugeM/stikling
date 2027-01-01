@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_water_detail">Vand</string>
+    <string name="plant_water_gets_tap">Får postevand</string>
+    <string name="plant_water_gets_demineralised">Får demineraliseret vand</string>
+    <string name="plant_water_gets_rain">Får regnvand</string>
+</resources>

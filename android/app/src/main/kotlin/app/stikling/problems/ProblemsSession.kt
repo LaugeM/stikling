@@ -40,6 +40,7 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.photos.PhotoTarget
 import app.stikling.storage.recordsForWrites
 import app.stikling.storage.saveWrites
+import java.util.UUID
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -163,6 +164,34 @@ internal class ProblemsSession(
             record(RecordKinds.pestCases, caseId), it, role, add, remove, all(RecordKinds.timeline),
             all(RecordKinds.pestTreatments), resume,
         )
+    }
+
+    /** Re-read the scope under the collection write lock. A moved neighbour or a closed case
+     * is no longer the action on screen. A retry of an already stored inspection writes nothing. */
+    suspend fun neighbour(caseId: String, plantId: String, checkId: String?) = write { context ->
+        val fresh = load()
+        val case = fresh.cases.singleOrNull { it.id == caseId } ?: throw ProblemGoneException()
+        val nearby = fresh.neighbours(case.view.case)
+        if (nearby.none { it.plant.id == plantId }) throw ProblemGoneException()
+        if (checkId == null) {
+            app.stikling.core.problems.addCaseNeighbour(record(RecordKinds.pestCases, caseId), context, role, nearby, plantId)
+        } else {
+            // The token belongs to the open panel, not the date it last displayed. Use
+            // the same fresh local day as the write, so today's click cannot reuse a
+            // receipt from yesterday (or become duplicated when the screen reloads).
+            val day = context.now.toLocalDateTime(context.zone).date
+            // A check corrected to another day or deleted since stays as it is, and the click gets the next id.
+            for (attempt in generateSequence(0) { it + 1 }) {
+                val name = "case-neighbour:$checkId:$day" + if (attempt == 0) "" else ":$attempt"
+                val recordId = UUID.nameUUIDFromBytes(name.toByteArray(Charsets.UTF_8)).toString()
+                val previous = store.find(RecordKey(space, RecordKinds.pestTreatments.name, recordId))
+                    ?: return@write listOf(CaseWrites.checkPlant(record(RecordKinds.plants, plantId),
+                        context.copy(newId = { recordId }), role, day, null))
+                val receipt = RecordReader(zone).decode<PestTreatment>(previous.data)
+                if (receipt != null && receipt.isCheckOf(plantId) && receipt.occurredOn == day) break
+            }
+            emptyList()
+        }
     }
 
     /** A case that is only watched goes back to treating, with nothing said about where the pest was seen. */

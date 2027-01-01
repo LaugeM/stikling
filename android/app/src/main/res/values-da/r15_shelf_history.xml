@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r15_shelf_history_label">På et hyldebillede</string>
+    <string name="r15_shelf_history_open">Åbn hyldebilledet fra %1$s</string>
+</resources>

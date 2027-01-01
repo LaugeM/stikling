@@ -34,11 +34,14 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.wateringReminderOn
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -70,6 +73,111 @@ class PlantsScreenTest {
             record("careLogs", """{"id":"${id(3)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"2026-03-01"}""", space),
             record("photos", """{"id":"${id(4)}","subjectId":"${id(1)}","description":"New leaf"}""", space),
         ))
+    }
+
+    private fun seedTaggedList(space: RecordSpace) = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(1)}","nickname":"Home fern","tags":["Swap"]}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Away fern","tags":["SWAP"],"livesElsewhere":true}""", space),
+            record("plants", """{"id":"${id(3)}","nickname":"Unmarked mint"}""", space),
+            record("savedViews", """{"id":"${id(20)}","name":"Swap shelf","filters":"tag=swap"}""", space),
+        ))
+    }
+
+    private fun showOnList(text: String) {
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun taggedElsewhereOpensAProfileAndBackKeepsTheFilterAndOnlyHomePlantsCanBeSelected() {
+        seedTaggedList(MainSpaces.collection)
+        ui.onNodeWithText("Plants").performClick()
+        await("Select")
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Away fern").assertDoesNotExist()
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Living with someone else, so not in the list:")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction().performClick()
+        ui.waitUntil("Shows the plant profile", 10_000) {
+            ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty()
+        }
+        await("Not in your collection.")
+        ui.onNode(hasText("Care") and hasClickAction()).assertDoesNotExist()
+        ui.onNodeWithContentDescription("Watered today").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Back to plants").performClick()
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Swap shelf").assertIsSelected()
+        showOnList("Away fern")
+        ui.onNodeWithContentDescription("Log care or a note for Away fern").assertDoesNotExist()
+        showOnList("Select")
+        ui.onNodeWithText("Select").performClick()
+        ui.onNodeWithText("Select all shown").performClick()
+        await("Actions for selected plants (1)")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction().assert(
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState),
+        )
+        showOnList("Done")
+        ui.onNodeWithText("Done").performClick()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).performTextReplacement("no such name")
+        showOnList("No plants match.")
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSavedTagViewIsReachableEvenWhenEveryPlantLivesElsewhere() {
+        val space = MainSpaces.collection
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(2)}","nickname":"Away fern","tags":["Swap"],"livesElsewhere":true}""", space),
+                record("savedViews", """{"id":"${id(20)}","name":"Swap shelf","filters":"tag=Swap"}""", space),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await("Swap shelf")
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").assertHasClickAction()
+        ui.onNodeWithText("Select").assertDoesNotExist()
+    }
+
+    @Test
+    fun changingCollectionWhileAnElsewhereLinkIsOpenDropsItsProfileAndFilter() {
+        val first = MainSpaces.collection
+        val second = RecordSpace(RecordOwner.Collection, id(48))
+        val application = app
+        seedTaggedList(first)
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(1)}","nickname":"Second collection basil"}""", second),
+                record("plants", """{"id":"${id(2)}","nickname":"Other household","tags":["Swap"],"livesElsewhere":true}""", second),
+            ))
+        }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by application.collectionView.collectAsStateWithLifecycle()
+                    PlantsScreen(application, view)
+                }
+            }
+        }
+        await("Select")
+        showOnList("Swap shelf")
+        ui.onNodeWithText("Swap shelf").performClick()
+        showOnList("Away fern")
+        ui.onNodeWithText("Away fern").performClick()
+        ui.waitUntil("Shows the first collection's profile", 10_000) {
+            ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty()
+        }
+        application.collectionView.value = CollectionView(second, 2)
+        await("Second collection basil")
+        ui.onNodeWithContentDescription("Back to plants").assertDoesNotExist()
+        ui.onNodeWithText("Swap shelf").assertDoesNotExist()
+        ui.onNodeWithText("Other household").assertDoesNotExist()
+        ui.onNodeWithText("Away fern").assertDoesNotExist()
     }
 
     @Test
@@ -565,6 +673,37 @@ class PlantsScreenTest {
     }
 
     @Test
+    fun plantPageShowsPastSeasonalWateringAndNeverKeepsItForTheNextPlant() {
+        runBlocking {
+            val store = app.records.open()
+            store.wateringReminderOn()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Aloe"}""", """{"id":"${id(2)}","nickname":"Mint"}""")
+            store.put("careLogs", *(18..24).map { day ->
+                """{"id":"${id(100 + day)}","plantId":"${id(1)}","occurredOn":"2025-09-$day","kind":"Watered"}"""
+            }.toTypedArray())
+        }
+        // The back button is also on the loading screen; the actions menu is only on a loaded plant.
+        fun awaitProfile() = ui.waitUntil("Plant profile is ready", 10_000) {
+            ui.onAllNodesWithContentDescription("More about this plant").fetchSemanticsNodes().isNotEmpty()
+        }
+        val line = "It has gone 1 day between waterings in the brighter half of the year, 1 day in the darker half."
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Aloe").performClick()
+        awaitProfile()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("water")
+        ui.onNodeWithText(line).assertIsDisplayed()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(0)
+        ui.onNodeWithContentDescription("Back to plants").performClick()
+        await("Mint")
+        ui.onNodeWithText("Mint").performClick()
+        awaitProfile()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("water")
+        ui.onNodeWithText("Not watered yet").assertIsDisplayed()
+        ui.onNodeWithText(line).assertDoesNotExist()
+    }
+
+    @Test
     fun profileAndTabNavigationKeepSearchAndGrid() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()
@@ -580,8 +719,10 @@ class PlantsScreenTest {
         // The care entry in the diary, not the button that logs one
         val entry = hasText("Watered") and !hasClickAction()
         // The photo at the top can be scrolled as well, so the page itself is the first of the two
-        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(entry)
-        ui.onNode(entry).assertIsDisplayed()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToKey("diary")
+        // The key to the year above the diary uses the same word
+        val diary = ui.onNodeWithText("Plant diary").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(ui.onAllNodes(entry).fetchSemanticsNodes().any { it.boundsInRoot.top >= diary && it.boundsInRoot.height > 0 })
         ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(0)
         ui.onNodeWithContentDescription("Back to plants").performClick()
         ui.onNodeWithText("Today").performClick()

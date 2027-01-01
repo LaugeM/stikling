@@ -37,7 +37,9 @@ internal class PlantFormSession(
 
     override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<PlantFormDraft> =
         Opened(
-            if (!stored) records.new(subject.id, subject.parentId, now, subject.name)
+            if (!stored) records.new(subject.id, subject.parentId, now, subject.name, subject.copyOf).let {
+                if (subject.inbox.isEmpty()) it else it.copy(fromInbox = true)
+            }
             else records.edit(subject.id) ?: kept?.let { records.replacing(RawRecord.read(space, RecordKinds.plants.name, it.toString())).edit(subject.id) },
         )
 

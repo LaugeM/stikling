@@ -1,0 +1,13 @@
+<resources>
+    <string name="pleje_case_neighbours">Check the neighbours</string>
+    <string name="pleje_case_check_neighbours">Check neighbours (%1$s)</string>
+    <string name="pleje_case_neighbours_hint">Other plants in the same room. Pests spread to plants that stand close.</string>
+    <string name="pleje_case_checked">Checked %1$s</string>
+    <string name="pleje_case_never_checked">Never checked</string>
+    <string name="pleje_case_clean">None found</string>
+    <string name="pleje_case_add_to_case">Add to case</string>
+    <string name="pleje_case_neighbour_checked">%1$s checked, no signs.</string>
+    <string name="pleje_case_neighbour_added">%1$s added to the case.</string>
+    <string name="pleje_case_seen_hint">Tap Seen here on the plants you found them on. The rest are still treated.</string>
+    <string name="pleje_case_plants_hint">Worked out from where the plants are now, so anything moved in while the case is open is covered too.</string>
+</resources>

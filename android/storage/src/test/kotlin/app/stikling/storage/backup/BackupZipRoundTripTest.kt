@@ -23,6 +23,19 @@ import kotlinx.serialization.json.put
 class BackupZipRoundTripTest : TempFolders() {
 
     @Test
+    fun aTemporaryZipWithoutPartNumbersIsNeverAWholeBackup() = runTest {
+        val source = Device()
+        source.plant(1)
+        val into = folder()
+        val saved = File(into, export(source, into).fileNames.single())
+        val partial = File(into, "stikling-${uuid(5)}.partial")
+        saved.copyTo(partial)
+        val target = Device()
+        assertFailsWith<IncompleteBackup> { restore(partial, target) }
+        assertTrue(target.store.list(collection, "plants").isEmpty())
+    }
+
+    @Test
     fun aWishOnAnOrderAndItsReceiptAreRestoredAndQueuedTogether() = runTest {
         val source = Device()
         val receipt = pdf("Order receipt")

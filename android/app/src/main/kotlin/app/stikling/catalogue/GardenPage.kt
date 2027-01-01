@@ -50,7 +50,7 @@ import kotlinx.serialization.json.*
 internal class GardenUi(
     val owner: GardenOwner, val data: GardenData, val model: GardenModel, val language: String,
     val form: JsonObject?, val shownId: String?, private val openPlant: (String) -> Unit, private val measurement: JsonObject,
-    private val keepMeasurement: (JsonObject) -> Unit, private val show: (JsonObject?) -> Unit,
+    private val keepMeasurement: (JsonObject) -> Unit, val retryRead: () -> Unit, private val show: (JsonObject?) -> Unit,
 ) {
     fun plant(id: String) = openPlant(id.lowercase())
     fun day(value: String) = dayText(value,language,data.dateStyle)
@@ -198,13 +198,14 @@ internal fun CataloguePage(collection: CollectionView,page: FeedCatalogue,back: 
                     Title(stringResource(pageTitle))
                     Muted(stringResource(introduction))
                     if (form == null && mixed != null && data != null) SavedMixNotice(page,mixed,lang,data.dateStyle)
-                    if (trouble==Trouble.Read) {
+                    val readFailed = model.readFailed(owner)
+                    if (readFailed) {
                         Feedback(stringResource(R.string.problems_app_read_failed))
                         OutlineButton(stringResource(R.string.plants_retry),{tryRead++})
                     }
-                    if(data==null && trouble!=Trouble.Read) CircularProgressIndicator()
+                    if(data==null && !readFailed) CircularProgressIndicator()
                     if(data!=null) {
-                        val ui=GardenUi(owner,data,model,lang,form,shownId,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}) { next ->
+                        val ui=GardenUi(owner,data,model,lang,form,shownId,{ plantPages=listOf("plant:"+it) }, Json.parseToJsonElement(measurement).jsonObject,{measurement=it.toString()}, {tryRead++}) { next ->
                             if (next != null && next.txt("request") != form?.txt("request")) mixedWire = ""
                             savedWire=next?.toString().orEmpty()
                         }
@@ -299,9 +300,10 @@ private val LocalSheetCancel = staticCompositionLocalOf<@Composable () -> Unit> 
     LaunchedEffect(message) { target.bringIntoView() }
 }
 
-@Composable internal fun CatalogueEmpty(title: Int, hint: Int) = Panel {
+@Composable internal fun CatalogueEmpty(title: Int, hint: Int, action: @Composable () -> Unit = {}) = Panel {
     Heading(stringResource(title))
     Muted(stringResource(hint))
+    action()
 }
 
 @Composable internal fun CataloguePrimary(label: Int, enabled: Boolean, click: () -> Unit) =

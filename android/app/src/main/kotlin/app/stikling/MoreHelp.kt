@@ -37,25 +37,25 @@ import androidx.core.net.toUri
 
 private const val WebAppUrl = "https://stikling.app"
 private const val DeletionPage = "https://stikling.app/deletion"
-private const val SupportEmail = "support@stikling.app"
+internal const val SupportEmail = "support@stikling.app"
 
-private fun browserLink(url: String) =
+internal fun browserLink(url: String) =
     Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
 
 private fun deletionInstructions() = browserLink(DeletionPage)
 
 /** The versions a problem is hard to understand without, like the web app's email draft has. Nothing about the phone. */
-private fun Context.versions(): String {
+internal fun Context.versions(): String {
     val version = packageManager.getPackageInfo(packageName, 0).versionName
     return "Android ${Build.VERSION.RELEASE} · Stikling $version · ${resources.configuration.locales[0].language}"
 }
 
-private fun reportDraft(subject: String, description: String, versions: String): Intent {
+internal fun reportDraft(subject: String, description: String, versions: String): Intent {
     val body = Uri.encode("$description\n\n$versions".replace(Regex("\\r\\n|\\r|\\n"), "\r\n"))
     return Intent(Intent.ACTION_SENDTO, "mailto:$SupportEmail?subject=${Uri.encode(subject)}&body=$body".toUri())
 }
 
-private fun Context.tryToOpen(intent: Intent): Boolean = try {
+internal fun Context.tryToOpen(intent: Intent): Boolean = try {
     startActivity(intent)
     true
 } catch (_: ActivityNotFoundException) {
@@ -79,13 +79,14 @@ internal fun MoreHelpRows(onOpen: (MoreDestination) -> Unit, signedIn: Boolean =
     BrowserRow(R.string.more_privacy, "$WebAppUrl/privacy")
     HelpRow(R.string.more_delete, { noBrowser = !context.tryToOpen(deletionInstructions()) }, R.string.more_delete_hint)
     if (noBrowser) HelpMessage(stringResource(R.string.more_no_browser, DeletionPage))
+    WriteToMeRows()
 }
 
 @Composable
-private fun BrowserRow(@StringRes title: Int, url: String) {
+internal fun BrowserRow(@StringRes title: Int, url: String, @StringRes hint: Int? = null) {
     val context = LocalContext.current
     var failed by rememberSaveable(url) { mutableStateOf(false) }
-    HelpRow(title, { failed = !context.tryToOpen(browserLink(url)) })
+    HelpRow(title, { failed = !context.tryToOpen(browserLink(url)) }, hint)
     if (failed) HelpMessage(stringResource(R.string.more_no_browser, url))
 }
 
@@ -126,7 +127,7 @@ internal fun ReportProblemPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun HelpMessage(message: String) {
+internal fun HelpMessage(message: String) {
     val requester = remember { BringIntoViewRequester() }
     Text(message, Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite })
     LaunchedEffect(requester) { requester.bringIntoView() }

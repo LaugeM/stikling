@@ -1,11 +1,15 @@
 package app.stikling.core.plants
 
 import app.stikling.core.care.*
+import app.stikling.core.shelves.HistoryShelfPhoto
+import app.stikling.core.shelves.shelfHistory
 import app.stikling.core.measurements.EntryMeasure
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
+import app.stikling.core.problems.ClosedPlantProblem
+import app.stikling.core.problems.profileProblems
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.RawRecord
@@ -19,6 +23,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
+
+/** What water this plant gets, in the order of the web's WaterType enum. */
+enum class PlantWater { Tap, Demineralised, Rain }
 
 /** What the plant page shows, read fresh from the records on the phone. */
 class PlantPage internal constructor(
@@ -41,6 +48,20 @@ class PlantPage internal constructor(
     val choices: CareChoices,
     val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
     private val isCrossParent: Boolean = false,
+    /** Observed gaps from this plant only, not a change to its watering reminder. */
+    val wateringSeasons: WateringSeasons? = null,
+    val waterType: PlantWater? = null,
+    val generation: ProfileGeneration? = null,
+    val ownFields: List<PlantFieldValue> = emptyList(),
+    /** Prices for the private profile only. Never include these in a printed or shared story. */
+    val yieldMoney: PlantYield? = null,
+    val notLogged: List<NotLoggedStretch> = emptyList(),
+    val collectorOrigin: PlantCollectorOrigin? = null,
+    /** Like PlantDetail.PotName and OuterPotWateringShown: a wick on an actual, current outer pot. */
+    val wickInOuterPot: Boolean = false,
+    val closedProblems: List<ClosedPlantProblem> = emptyList(),
+    val potWeights: ProfilePotWeights? = null,
+    val profileLight: ProfileLightFacts = ProfileLightFacts(row.light?.ordinal, row.plant.likesLight?.ordinal),
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -98,7 +119,8 @@ data class CareDose(val name: String, val amount: String?, val unit: String, val
 }
 
 /** One date in the diary. [lines] are what the app wrote itself. */
-data class DiaryDay(val day: LocalDate, val entries: List<DiaryEntry>, val lines: List<DiaryLine>)
+data class DiaryDay(val day: LocalDate, val entries: List<DiaryEntry>, val lines: List<DiaryLine>,
+                    val shelfPhotos: List<HistoryShelfPhoto> = emptyList())
 
 sealed interface DiaryEntry {
     val id: String
@@ -177,6 +199,8 @@ data class DiaryCare(
     val storedHarvestUnit: HarvestUnit? = null,
     /** What the own kind is called, the last name of a removed one, or null when no name is stored. A correction leaves [ownName] as it is. */
     val currentName: String? = null,
+    /** A feed id or a stored product, even one whose display name is missing. */
+    val withFeed: Boolean = false,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -222,22 +246,41 @@ private suspend fun PlantReader.read(
     val cases = liveCases.filter { PestService.covers(it, plant, places) }
     val treatments = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
-    val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
+    val children = stored.filter { guid(it.data.text("parentPlantId")) == id }
+    val childIds = children.mapTo(mutableSetOf()) { it.key.id }
+    val ownBatches = batches.filter { it.parentId == id }
+    val history = all.yieldHistory(space, id, ownBatches.mapTo(mutableSetOf()) { it.id }, zone)
     val ownNames = careNames(reader)
-    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet())
+    val careRows = all.mentioning(space, RecordKinds.careLogs.name, id)
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, isDanish(language), liveCases.map { it.id }.toSet(), careRows, history.changes, places)
+    val problems = profileProblems(store.forSubject(space, RecordKinds.problems.name, id)) { fields ->
+        readable { reader.decode<Problem>(fields) }
+    }
     return PlantPage(
         row = row,
+        notLogged = reader.profilePeriods(fields),
+        collectorOrigin = PlantCollectorOrigin.read(this, row, rows, language),
         attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
+        wickInOuterPot = plant.outerPotId in pots && plant.waterInOuterPot &&
+            fields.webChoice("outerPotWatering", PotWatering.entries) == PotWatering.Wick,
+        potWeights = profilePotWeights(fields, diary),
+        profileLight = profileLightFacts(fields),
+        wateringSeasons = previousWatering(row, places, person, today, careRows, history.changes),
+        // Plant.WaterType has a tolerant, case-sensitive converter; a JSON number is not a string.
+        waterType = (fields.webField("waterType") as? JsonPrimitive)?.takeIf { it.isString }
+            ?.let { DotNetEnum.parse(it.content, PlantWater.entries) },
         diary = diary,
         unreadable = unreadable,
-        problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
-            .filter { it.subjectId == id && it.closedOn == null }.sortedBy { it.startedOn },
+        problems = problems.open,
+        closedProblems = problems.closed,
         pests = cases.filter { it.isOpen }.sortedBy { it.startedOn },
         lastChecked = PestService.lastChecked(plant, cases, treatments, places),
-        propagations = batches.filter { it.parentId == id },
-        youngPlants = rows.filter { it.plant.id in children },
+        propagations = ownBatches,
+        yieldMoney = plantYield(id, fields, children, history.handovers),
+        youngPlants = rows.filter { it.plant.id in childIds },
         parent = plant("parentPlantId"),
+        generation = plantProfileGeneration(id, link("parentPlantId"), stored, language),
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
         pottedWith = plant("pottedWithPlantId"),
         isCrossParent = all.mentioning(space, RecordKinds.crosses.name, id).any { cross ->
@@ -245,6 +288,7 @@ private suspend fun PlantReader.read(
                 guid(cross.data.text("pollenParentPlantId")) == id)
         },
         choices = careChoices(reader, language, cases.map { it.id }.toSet(), treatments),
+        ownFields = profileFieldValues(row.fields, language),
         ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), isDanish(language)),
     )
 }
@@ -309,7 +353,7 @@ suspend fun PlantReader.correction(
 
 private suspend fun PlantReader.diary(
     all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
-    liveCases: Set<String>,
+    liveCases: Set<String>, careRows: List<RawRecord>, changes: List<RawRecord>, places: Places,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -319,7 +363,7 @@ private suspend fun PlantReader.diary(
     fun allowed(record: RawRecord) = HelperSync.maySend(record.key.kind, record.json, person.orEmpty(), role)
 
     val careWritten = mutableListOf<Pair<Instant, String?>>()
-    for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
+    for (record in careRows) {
         val data = careLogFields(record.data)
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
         val care = readable { readCare(record.key.id, data, allowed(record), zone, ownNames) }
@@ -332,7 +376,7 @@ private suspend fun PlantReader.diary(
     }
     val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish,
         MeasurementForm.kindNames(all.list(space, RecordKinds.ownMeasureKinds.name)))
-    for (record in all.forSubject(space, RecordKinds.timeline.name, id)) {
+    for (record in changes) {
         val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)
@@ -344,9 +388,10 @@ private suspend fun PlantReader.diary(
         if (entry is DiaryLine && entry.repeats(careWritten, timestamp(data.text("createdAt"), zone))) continue
         add(at.toLocalDateTime(zone).date, entry)
     }
+    for (shot in shelfHistory(all, space, zone, SubjectType.Plant, id, places)) add(shot.day, shot)
     return days.entries.sortedByDescending { it.key }.map { (day, all) ->
         DiaryDay(day, all.filterIsInstance<DiaryEntry>().sortedByDescending { it.at },
-            all.filterIsInstance<DiaryLine>().sortedByDescending { it.at })
+            all.filterIsInstance<DiaryLine>().sortedByDescending { it.at }, all.filterIsInstance<HistoryShelfPhoto>())
     } to unreadable
 }
 
@@ -380,6 +425,7 @@ private fun readCare(
         harvestUnit = if (stored != null) unit else HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") },
         notes = data.text("notes"), canChange = canChange, createdAt = created, storedHarvestUnit = unit,
         currentName = ownKindId?.let(ownNames::get),
+        withFeed = guid(data.text("feedId")) != null || (data.webField("products") as? JsonArray).orEmpty().any { it is JsonObject },
     )
 }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_batch_title">How it differed from the ones that rooted</string>
+    <string name="failed_batch_too_few">Not enough to compare with yet: it takes at least %1$d rooted batches of the same type, and you have %2$d.</string>
+    <string name="failed_batch_nothing">Nothing stands out compared with your %1$d rooted batches of the same type.</string>
+    <string name="failed_batch_compared">Compared with your %1$d rooted batches of the same type. From your own records, and it shows what was different, not why it failed.</string>
+    <string name="failed_batch_medium">Medium: %1$s here. %2$d of them used it, %3$d used %4$s.</string>
+    <string name="failed_batch_aid_used">Rooting aid: %1$s here. %2$d of them used it.</string>
+    <string name="failed_batch_aid_not_used">Rooting aid: %1$s not used here. %2$d of them used it.</string>
+    <string name="failed_batch_month">Started in %1$s. %2$d of them around then (%3$s to %4$s), %5$d in %6$s.</string>
+    <string name="failed_batch_water">Days between water changes: %1$d here, about %2$d on the %3$d of them with changes logged.</string>
+    <string name="failed_batch_no_water">No water changes logged here. Days between changes on the %1$d of them with changes logged: about %2$d.</string>
+</resources>

@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.core.guides.CareGuide
+import app.stikling.guides.CareGuideLink
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.*
 import app.stikling.largeText
@@ -181,6 +183,7 @@ internal fun MoveCard(doing: PlantDoing, modifier: Modifier = Modifier) {
             Meta(if (settledOn != null && weeks != null) pluralStringResource(R.plurals.plant_actions_move_after, weeks, weeks.toString()) + " · " + text.fullDate(settledOn)
                 else stringResource(R.string.plant_actions_move_week, text.shortDay(move.since), move.week(today).toString()))
             for (step in MoveStep.entries) Step(doing, move, step)
+            CareGuideLink(CareGuide.SemiHydro, doing.name, doing.page.row.medium)
             if (settledOn == null && doing.canEdit) {
                 if (!asking) LinkButton(stringResource(R.string.plant_actions_stop), { asking = true }, Modifier.offset(x = (-12).dp), enabled = !doing.busy)
                 else {

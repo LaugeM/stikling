@@ -28,7 +28,7 @@ A decision is one of these.
 
 `web` is the fingerprint of the web's text when the decision was made. When the web's text changes, the test asks you to look at the decision again.
 
-A Help answer with its own text is a list of paragraphs in `answer`. Each is the web's paragraph (`"A2"`), the web's paragraph with words changed (`{ "from": "A1", "en": […], "da": […] }`), or the app's own (`{ "en": "…", "da": "…" }`). It can have its own `question` too. Put `<em>` around what is written on a button or a page. `tests/python/test_app_text.py` checks that the app has that text.
+A Help answer with its own text is a list of paragraphs in `answer`. Each is the web's paragraph (`"A2"` or its full resource key, such as `"StagesRootTiming"`), the web's paragraph with words changed (`{ "from": "A1", "en": […], "da": […] }`), or the app's own (`{ "en": "…", "da": "…" }`). It can have its own `question` too. Put `<em>` around what is written on a button or a page. `tests/python/test_app_text.py` checks that the app has that text.
 
 When a decision leaves out something the app gets later, change it in the same pull request as the feature.
 

@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import app.stikling.Announced
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
+import app.stikling.plantform.FoldRow
 import app.stikling.FirstRunCard
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -155,6 +156,7 @@ internal fun TodayScreen(
     /** Opens Add photos, where the photos the line counts are sorted. */
     onAddPhotos: (() -> Unit)? = null,
     waitingPhotos: Int = 0,
+    onFirstLink: ((FirstCollectionLink) -> Unit)? = null,
     tourStart: @Composable () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
@@ -204,6 +206,7 @@ internal fun TodayScreen(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     ) { Text(stringResource(R.string.batch_form_start)) }
                                     tourStart()
+                                    onFirstLink?.let { FirstCollectionLinks(it) }
                                     if (signIn != null) {
                                         OutlineButton(
                                             onClick = signIn.start,
@@ -627,6 +630,11 @@ private fun LazyListScope.section(
     firstRow: (@Composable () -> Unit)? = null,
     photos: List<PhotoButtonRow> = emptyList(),
 ) {
+    if (section.goodMonths.isNotEmpty()) {
+        item(key = "${section.key}:head") { GoodMonthHint(section.heading, section.goodMonths, onGoodMonth) }
+        return
+    }
+
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
         for (group in groups) {
             val key = "$prefix:${group.key}"
@@ -656,18 +664,20 @@ private fun LazyListScope.section(
                     style = labelStyle(),
                 )
             }
-            if (section.goodMonths.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((kind, label) in section.goodMonths) {
-                    if (onGoodMonth == null) Text(label, style = metaStyle())
-                    else TextButton({ onGoodMonth(kind) }, Modifier.heightIn(min = 48.dp)) { Text(label) }
-                }
-            }
             if (section.key == "outerPot") EmptyAllButton()
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
             val water = app.stikling.watering.LocalWaterStart.current
             section.action?.let { action ->
                 if (action.round == RoundRequest.Due && water != null) RoundButton(action, { water() }, Modifier.padding(top = 10.dp))
                 else if (onStartRound != null) RoundButton(action, onStartRound, Modifier.padding(top = 10.dp))
+            }
+        }
+    }
+    if (section.soilChecks.isNotEmpty()) item(key = "water:soil-check") {
+        val open = expanded["water:soil-check"] == true
+        Column {
+            FoldRow(stringResource(R.string.today_soil_check_title), "", open, { expanded["water:soil-check"] = !open }) {
+                section.soilChecks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }

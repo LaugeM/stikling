@@ -332,7 +332,7 @@ class AppSyncTest {
         assertEquals(shared, active().collectionId)
         refreshed()
         assertEquals(shared, finished().active?.collectionId)
-        assertTrue(runCatching { restore(initial, emptyList()) }.exceptionOrNull() is IllegalStateException)
+        assertTrue(runCatching { restore(initial, emptyList(), db) }.exceptionOrNull() is IllegalStateException)
     }
 
     @Test
@@ -431,11 +431,11 @@ class AppSyncTest {
         val editor = checkNotNull(finished().active)
         val count = requests.count { it.endsWith("GET /me") }
         before = { throw IOException() }
-        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreNeedsConnection)
+        assertTrue(runCatching { restore(editor, emptyList(), db) }.exceptionOrNull() is RestoreNeedsConnection)
         assertTrue(requests.count { it.endsWith("GET /me") } > count)
         before = { null }
         homeRole = "helper"
-        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreAccessDenied)
+        assertTrue(runCatching { restore(editor, emptyList(), db) }.exceptionOrNull() is RestoreAccessDenied)
         assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
     }
 
@@ -450,7 +450,7 @@ class AppSyncTest {
         val helper = active()
         assertEquals(shared, helper.collectionId)
         assertFalse(helper.canEdit)
-        assertTrue(runCatching { restore(helper, emptyList()) }.exceptionOrNull() is IllegalStateException)
+        assertTrue(runCatching { restore(helper, emptyList(), db) }.exceptionOrNull() is IllegalStateException)
         choices[person] = id(99)
         shown()
         assertEquals(own, finished().active?.space)
@@ -2064,7 +2064,7 @@ class AppSyncTest {
         kotlinx.coroutines.coroutineScope {
             val fetch = async { fetchFullPhoto(own, id(7)) }
             downloading.await()
-            val restore = async { runCatching { restore(owner, listOf(folder.newFile("not-a-backup.zip"))) } }
+            val restore = async { runCatching { restore(owner, listOf(folder.newFile("not-a-backup.zip")), db) } }
             delay(100)
             assertFalse(restore.isCompleted)
             resume.complete(Unit)
@@ -2457,7 +2457,7 @@ class AppSyncTest {
         shown()
         assertEquals(1, state.first { it.failed && !it.running }.refusedMedia)
         before = { null }
-        restore(active(), listOf(backup()))
+        restore(active(), listOf(backup()), db)
         while (media.fileUploads(own, null, 10).isNotEmpty()) delay(10)
         assertEquals(2, requests.count { "PUT /collections/$home/files/" in it })
     }
@@ -2476,7 +2476,7 @@ class AppSyncTest {
         jobs.clear()
         val before = alarms
         val revision = view.value.revision
-        assertTrue(runCatching { restore(owner, listOf(backup())) }.exceptionOrNull() is RestoreCleanupException)
+        assertTrue(runCatching { restore(owner, listOf(backup()), db) }.exceptionOrNull() is RestoreCleanupException)
         assertEquals(listOf("queue"), jobs)
         assertTrue(view.value.revision > revision)
         withTimeout(500) { while (alarms == before) delay(5) }
@@ -2671,7 +2671,7 @@ class AppSyncTest {
         val owner = active()
         idle()
 
-        restore(owner, listOf(backup(plantFrom(8, "Swap table"))))
+        restore(owner, listOf(backup(plantFrom(8, "Swap table"))), db)
 
         assertEquals(listOf("Swap table"), sellerNames(MainSpaces.collection))
     }
@@ -2683,7 +2683,7 @@ class AppSyncTest {
         idle()
         before = { pullsFail(it) }
 
-        restore(owner, listOf(backup(plantFrom(8, "Swap table"))))
+        restore(owner, listOf(backup(plantFrom(8, "Swap table"))), db)
 
         assertTrue(sellerNames().isEmpty())
         state.first { it.failed && !it.running }

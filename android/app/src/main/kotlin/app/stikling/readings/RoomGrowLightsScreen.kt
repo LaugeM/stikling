@@ -79,9 +79,14 @@ internal fun RoomGrowLightsScreen(collection:CollectionView,placeId:String,onBac
                 page.rows.forEach { lamp->
                     val data=RoomScreenEdits.fields(lamp.raw.data,RoomScreenEdits.lamp)
                     val label=buildList {
-                        add(data.box("name"));data.box("watts").takeIf{it.isNotBlank()}?.let{add(stringResource(R.string.r7_lampwatts,it))}
-                        data.box("hoursPerDay").takeIf{it.isNotBlank()}?.let {add(stringResource(R.string.r7_lamphours,
-                            if(lang.startsWith("da")) it.replace('.',',') else it))}
+                        add(data.box("name"))
+                        val danish = lang.startsWith("da")
+                        boxShown("watts", data.box("watts"), danish).takeIf { it.isNotBlank() }?.let {
+                            add(stringResource(R.string.r7_lampwatts, it))
+                        }
+                        boxShown("hoursPerDay", data.box("hoursPerDay"), danish).takeIf { it.isNotBlank() }?.let {
+                            add(stringResource(R.string.r7_lamphours, it))
+                        }
                         if(lamp.inherited)add(stringResource(R.string.r7_lampfromroom))
                     }.joinToString(" · ")
                     Panel {

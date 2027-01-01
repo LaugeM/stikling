@@ -159,6 +159,15 @@ class RoomsEditTest {
         app.onNodeWithText(title).performScrollTo().performClick()
     }
 
+    private fun openLightCheck(roomName: String) {
+        openPage(roomName)
+        openAbout()
+        // The readings load asynchronously and move the button when their section appears.
+        waitFor(app.activity.getString(R.string.room_readings_readings_hint, roomName))
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        waitFor("Over 4 hours")
+    }
+
     @Test
     fun anEditorCanBringBackTheOnlyRoomAndItsSpotsInOneSave() {
         val settings = RawRecord.read(MainSpaces.person, "settings", """{"id":"${id(50)}","dates":"YearFirst"}""")
@@ -520,9 +529,7 @@ class RoomsEditTest {
     @Test
     fun backAsksBeforeTheAnswersOfTheLightCheckAreDropped() {
         show(room(1, "Balcony"))
-        openPage("Balcony")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Balcony")
         waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         backAsksAndKeepsThenLeaves("Some")
@@ -571,9 +578,7 @@ class RoomsEditTest {
         val office = room(1, "Office")
         val hall = room(2, "Hall", ""","sunHours":"None" """)
         show(office, hall, feet = merged)
-        openPage("Office")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Office")
         val picks = listOf("Over 4 hours", if (merged) "3 to 6 ft" else "1 to 2 m", "Nothing")
         for (pick in picks) app.onNodeWithText(pick).performScrollTo().performClick()
         val tombstone = if (merged) room(1, "Office", ""","deletedAt":"2026-12-10T07:30:00Z","mergedIntoId":"${id(2)}" """)
@@ -616,9 +621,7 @@ class RoomsEditTest {
 
     private fun roomClearAfterPull(reselect: Boolean) {
         show(room(1, "Office", if (reselect) ""","sunHours":"None" """ else ""))
-        openPage("Office")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Office")
         app.onNodeWithText("Over 4 hours").performScrollTo().performClick()
         sync(room(1, "Office", ""","sunHours":"UnderTwo","notes":"Windy","inTheWay":"FutureShade" """))
         waitFor("Windy")
@@ -657,9 +660,7 @@ class RoomsEditTest {
     @Test
     fun aLightAnswerThatChangedBeforeITouchedItCanBeSetBackDeliberately() {
         show(room(1, "Office", ""","sunHours":"None" """))
-        openPage("Office")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Office")
         sync(room(1, "Office", ""","sunHours":"OverFour","notes":"Windy" """))
         waitFor("Windy")
         app.onNodeWithText("Over 4 hours").assertIsSelected()
@@ -673,9 +674,7 @@ class RoomsEditTest {
     @Test
     fun theLightCheckSavesOnlyWhatWasAnsweredHere() {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
-        openPage("Balcony")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Balcony")
         waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         // The new note is on the page behind the sheet when the change has arrived
@@ -717,9 +716,7 @@ class RoomsEditTest {
     @Test
     fun theLightCheckGoesOverTheAnswersThatAreStoredAndNotThoseOnThePage() {
         show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
-        openPage("Balcony")
-        openAbout()
-        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        openLightCheck("Balcony")
         waitFor("Some")
         app.onNodeWithText("Some").performScrollTo().performClick()
         runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
@@ -812,6 +809,7 @@ class RoomsEditTest {
         show(room(1, "Office"))
         openPage("Office")
         openAbout()
+        waitFor(app.activity.getString(R.string.room_readings_readings_hint, "Office"))
         current = false
         app.onNodeWithText("Outdoors").performScrollTo().performClick()
 

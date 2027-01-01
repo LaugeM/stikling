@@ -15,6 +15,7 @@ import kotlinx.serialization.json.*
 
 internal fun JsonObject.word(name: String): String? = (webField(name) as? JsonPrimitive)?.contentOrNull
 internal open class RowGone: Exception()
+internal class GerminationReceiptChanged : Exception()
 internal class DeleteChanged(val latest: RawRecord): RowGone()
 internal class BreedingDeleteFailed(val kind: SeedRecordKind, cause: Exception): Exception(cause)
 
@@ -82,7 +83,10 @@ internal class BreedingSession(
     }
     suspend fun test(lot: String,id: String,day: LocalDate,sown: Int?,up: Int?,note: String?) = write {
         val subject=live(row(SeedRecordKind.Lot,lot)) ?: throw RowGone()
-        if(row(SeedRecordKind.Test,id)!=null) return@write emptyList<RecordWrite>() to Unit
+        row(SeedRecordKind.Test,id)?.let { previous ->
+            if (!previous.matchesGerminationDraft(lot, day, sown, up, note)) throw GerminationReceiptChanged()
+            return@write emptyList<RecordWrite>() to Unit
+        }
         listOf(BreedingForms.addTest(subject,day,sown,up,note,ctx { id },role)) to Unit
     }
 }

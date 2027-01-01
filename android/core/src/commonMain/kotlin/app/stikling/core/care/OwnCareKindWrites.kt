@@ -3,6 +3,8 @@ package app.stikling.core.care
 import app.stikling.core.fields.FieldNames
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.OwnCareKind
+import app.stikling.core.model.RecordReader
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
@@ -81,6 +83,19 @@ class OwnCareKindWrites(private val context: WriteContext, private val role: Col
             put("logKind",(countsAs ?: CareKind.Rotated).name)
         }, key, context)
         return OwnCareKindAdded(key,listOf(new))
+    }
+
+    /** The care sheet picks the actual kind returned by Add, including the stored name and use of an existing kind. */
+    fun forCareSheet(stored: List<RawRecord>, name: String, countsAs: CareKind?, onHistory: Boolean): Pair<List<RecordWrite>, OwnCareKind> {
+        val added = add(stored, name, countsAs, onHistory)
+        val row = when (val write = added.writes.singleOrNull()) {
+            is RecordWrite.New -> write.record
+            is RecordWrite.Edit -> stored.single { it.key == write.key }.editToSave(write.edits)
+            null -> stored.single { it.key.id == added.id }
+        }
+        val picked = requireNotNull(RecordReader(context.zone).decode<OwnCareKind>(row.data))
+        allowed(picked.countsAs?.ordinal)
+        return added.writes to picked
     }
 
     fun rename(stored: List<RawRecord>, key: String, name: String): List<RecordWrite> {

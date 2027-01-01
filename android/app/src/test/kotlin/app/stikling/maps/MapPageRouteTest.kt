@@ -1,17 +1,18 @@
 package app.stikling.maps
 
+import app.stikling.core.maps.MapSubject
 import org.junit.Assert.*
 import org.junit.Test
 
 class MapPageRouteTest {
     @Test fun childAndReplacementKeepDifferentParents() {
         val home = MapPageRoute(MapPageKind.Home, MapParent(MapParent.Kind.More))
-        val room = MapLink.Room("room-a", "plant-a")
+        val room = MapLink.Room("room-a", MapSubject("plant-a", false))
         val pushed = MapPageRoute.read(home.next(room))
         val replaced = MapPageRoute.read(home.next(room, replacing = true))
         assertEquals(MapParent(MapParent.Kind.Home), pushed.parent)
         assertEquals(home.parent, replaced.parent)
-        assertEquals("plant-a", pushed.subject)
+        assertEquals(MapSubject("plant-a", false), pushed.roomSubject)
         assertEquals("room-a", pushed.place)
     }
 
@@ -28,9 +29,9 @@ class MapPageRouteTest {
     }
 
     @Test fun cuttingRemainsSelectedAcrossTheHomeMapAndCanOpenItsOriginalProfile() {
-        val room = MapPageRoute.read(MapPageRoute.forSubject("spot-a", "cutting-b"))
+        val room = MapPageRoute.read(MapPageRoute.forSubject("spot-a", "cutting-b", cutting = true))
         val home = MapPageRoute.read(room.next(MapLink.Home("room-a", cutting = "cutting-b")))
-        assertEquals(MapParent(MapParent.Kind.Subject, "cutting-b"), room.parent)
+        assertEquals(MapParent(MapParent.Kind.Subject, "cutting-b", true), room.parent)
         assertEquals("cutting-b", home.cutting)
         assertNull(home.subject)
         assertEquals("propagation:cutting-b", home.next(MapLink.Subject("cutting-b", true)))

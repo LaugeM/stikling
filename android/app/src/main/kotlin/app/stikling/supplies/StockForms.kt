@@ -1,7 +1,7 @@
 package app.stikling.supplies
 
 import androidx.compose.runtime.saveable.Saver
-import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.stock.PurchaseNumbers
 import app.stikling.core.stock.BoughtStart
 import app.stikling.core.stock.PurchaseDetails
 import app.stikling.core.stock.ShelfLevel
@@ -17,6 +17,7 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -104,17 +105,19 @@ internal data class BoughtSheet(
 ) : StockSheet {
     override val changed get() = fields != opened
 
-    val amountWrong get() = wrong(fields.amount, opened.amount, danish)
-    val priceWrong get() = wrong(fields.price, opened.price, danish)
-    val showsPots get() = SupplyScreenRules.raisePot(offersPots, true, exact(fields.amount, opened.amount, danish).takeUnless { amountWrong })
+    val amountWrong get() = wrong(fields.amount, opened.amount)
+    val groupedPrice get() = PurchaseNumbers.groupedChange(fields.price, opened.price)
+    val priceWrong get() = groupedPrice || wrong(fields.price, opened.price)
+    val showsPots get() = SupplyScreenRules.raisePot(offersPots, true, exact(fields.amount, opened.amount).takeUnless { amountWrong })
     fun ready(today: LocalDate) = !amountWrong && !priceWrong && (fields.day == null || fields.day <= today)
 
     fun start(today: LocalDate) = BoughtStart(unit, opened.day ?: today, unboxed(opened.amount), unboxed(opened.price),
         sellerId, offersPots)
 
     fun details(today: LocalDate, sellerId: String?): PurchaseDetails {
-        val amount = exact(fields.amount, opened.amount, danish)
-        return PurchaseDetails(fields.day ?: today, amount, exact(fields.price, opened.price, danish), sellerId,
+        require(!amountWrong && !priceWrong) // An invalid edit is not a request to erase a stored amount or price.
+        val amount = exact(fields.amount, opened.amount)
+        return PurchaseDetails(fields.day ?: today, amount, exact(fields.price, opened.price), sellerId,
             SupplyScreenRules.raisePot(offersPots, fields.raisePot, amount))
     }
 
@@ -138,8 +141,8 @@ internal data class CountSheet(
     val danish: Boolean = false,
 ) : StockSheet {
     override val changed get() = amount != opened
-    val isWrong get() = wrong(amount, opened, danish)
-    val counted get() = if (isWrong) null else exact(amount, opened, danish)
+    val isWrong get() = wrong(amount, opened)
+    val counted get() = if (isWrong) null else exact(amount, opened)
 
     companion object {
         fun of(row: ShelfRow, danish: Boolean = false) =
@@ -163,13 +166,13 @@ internal fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if
 /** The stored number behind what a box opened with. */
 private fun unboxed(opened: String) = opened.replace(',', '.').ifEmpty { null }
 
-/** A number of zero or more, typed in the marks of the language, or null when it isn't one. */
-private fun typedAmount(typed: String, danish: Boolean) =
-    PlantFormUnits(danish = danish).inOwnMarks(typed)?.takeUnless { it.startsWith('-') }?.toBigDecimal()
+/** The web uses plain decimals for quantities. Thus "1.500" and "1,500" are both 1.5, never 1500 pots. */
+private fun typedAmount(typed: String) =
+    (PurchaseNumbers.read(typed) as? JsonPrimitive)?.takeUnless { it == JsonNull || it.content.startsWith('-') }
 
-private fun wrong(typed: String, opened: String, danish: Boolean) =
-    typed != opened && typed.isNotBlank() && typedAmount(typed, danish) == null
+private fun wrong(typed: String, opened: String) =
+    typed != opened && typed.isNotBlank() && typedAmount(typed) == null
 
-/** A number that was stored is kept to its last decimal, also one with more of them than can be typed. */
-private fun exact(typed: String, opened: String, danish: Boolean): JsonPrimitive? =
-    stockNumber(if (typed == opened) unboxed(opened) else typedAmount(typed, danish)?.stripTrailingZeros()?.toPlainString())
+/** Do not reinterpret a stored value when the user has only edited another field. */
+private fun exact(typed: String, opened: String): JsonPrimitive? =
+    if (typed == opened) stockNumber(unboxed(opened)) else typedAmount(typed)

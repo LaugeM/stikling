@@ -520,8 +520,8 @@
       "web": "882e711bb5e1",
       "answer": [
         {
-          "en": "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history.",
-          "da": "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken."
+          "en": "When Today welcomes you back after time away, you can say when you stopped logging watering for all your plants or one room. Pick the last watering you logged or a day. Gaps from then until today won’t affect the watering pace. If you start over from today, earlier waterings stay in the history. The plant’s page shows the latest period you didn’t log. If you can edit the plant, tap <em>Change</em> to correct the dates.",
+          "da": "Når I dag byder dig velkommen tilbage, kan du fortælle hvornår du holdt op med at logge vanding, for alle planter eller ét rum. Vælg den sidste vanding du loggede, eller en dato. Huller fra da til i dag påvirker ikke vandingsrytmen. Starter du forfra i dag, bliver de tidligere vandinger i historikken. På plantens side kan du se den seneste periode hvor du ikke loggede vanding. Hvis du kan redigere planten, kan du trykke på <em>Ret</em> og ændre datoerne."
         }
       ]
     },
@@ -700,8 +700,8 @@
           "da": "Åbn planten, og tryk på <em>Pleje</em> ved siden af <em>Note</em>. Vælg hvad du gjorde og hvornår, og tilføj produkter, vand eller en note hvis du vil. Hvornår den sidst blev vandet, står på plantens side. En påfyldning eller opfyldning tæller også som vand."
         },
         {
-          "en": "If you have a meter, tap <em>Add EC and pH</em> when logging a feed to note the readings. For a harvest, pick <em>Harvested</em> and add how much if you like. For many plants one after the other, <em>Start the round</em> on Today is quicker.",
-          "da": "Har du en måler, kan du trykke på <em>Tilføj EC og pH</em> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <em>Høstet</em> og kan skrive hvor meget. Skal du igennem mange planter efter hinanden, går det hurtigere med <em>Start runden</em> i I dag."
+          "en": "If you have a meter, tap <em>Add EC and pH</em> when logging a feed to note the readings. For a harvest, pick <em>Harvested</em> and add how much if you like. The plant’s page shows how many times you’ve harvested this year and adds up weight and pieces separately. For many plants one after the other, <em>Start the round</em> on Today is quicker.",
+          "da": "Har du en måler, kan du trykke på <em>Tilføj EC og pH</em> når du logger gødning, og notere målingerne. Når du har høstet, vælger du <em>Høstet</em> og kan skrive hvor meget. På plantens side kan du se hvor mange gange du har høstet i år. Vægt og antal styk tælles sammen hver for sig. Skal du igennem mange planter efter hinanden, går det hurtigere med <em>Start runden</em> i I dag."
         }
       ]
     },
@@ -761,19 +761,11 @@
             [
               " Until then the plant's page says how many more it needs.",
               ""
-            ],
-            [
-              " When a plant watered from the top is due a check, Today has a <em>How to tell if it needs water</em> note under Water with a few ways to check, and a line for each way of watering when you have set how those plants are watered on their edit form.",
-              ""
             ]
           ],
           "da": [
             [
               " Indtil da står der på plantens side hvor mange den mangler.",
-              ""
-            ],
-            [
-              " Når en plante der vandes fra oven, skal tjekkes, har I dag en note under Vand, <em>Sådan kan du se, om den skal have vand</em>, med nogle måder at tjekke på, og en linje for hver måde at vande på, når du har sat, hvordan planterne vandes, på deres redigeringsside.",
               ""
             ]
           ]
@@ -800,7 +792,8 @@
               ", og det tæller på samme måde"
             ]
           ]
-        }
+        },
+        "A3"
       ]
     },
     "reminder-know-about-seasons-grow": "same",
@@ -965,8 +958,8 @@
       "web": "ef6c44d20ac5",
       "answer": [
         {
-          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all.",
-          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle."
+          "en": "Your own labels, like \"variegated\", \"rare\" or \"for swap\". Add them when you edit a plant, or make one under <em>Tags</em> in More by picking the plants it goes on. There a tag can also be renamed, or merged into another one. A tag also comes up when you search, and opens the plants that have it. Adding or removing a tag is written on the plant's history. Under <em>Filters</em> in Plants, pick several tags to show only plants that have them all. If a matching plant lives with someone else, tap its name above the list to open its page.",
+          "da": "Det er dine egne mærker, fx \"broget\", \"sjælden\" eller \"til bytte\". Tilføj dem når du redigerer en plante, eller lav et under <em>Tags</em> i Mere ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Et tag kommer også frem når du søger, og åbner de planter der har det. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik. Vælg flere tags under <em>Filtre</em> i Planter for kun at se de planter der har dem alle. Hvis en af dem bor hos en anden, kan du trykke på navnet over listen for at åbne plantens side."
         }
       ]
     },
@@ -1049,7 +1042,12 @@
     },
     "select-range": {
       "web": "18ae80e1fc99",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "On <em>Propagations</em>, tap <em>Select</em> and tap the rows you want. To pick a whole group, filter the list first and tap <em>Select all shown</em>. You can do the same on <em>Plants</em> if you can edit the collection.",
+          "da": "På siden <em>Stiklinger</em> kan du trykke på <em>Vælg</em> og markere de rækker du vil have med. Vil du vælge en hel gruppe, så filtrér først listen og tryk på <em>Vælg alle viste</em>. På siden <em>Planter</em> kan du gøre det samme hvis du kan redigere samlingen."
+        }
+      ]
     },
     "keep-plant-at-top-list": {
       "web": "0a3d7df4f6f9",
@@ -1220,8 +1218,12 @@
       "web": "9c04b3da1759",
       "answer": [
         {
-          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include. Tap <em>Print or save as PDF</em>.",
-          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg, hvad der skal med. Tryk på <em>Print eller gem som PDF</em>."
+          "en": "Open <em>Print a catalogue</em> under More. Pick the whole collection or one room, group the plants by room or genus and choose what to include.",
+          "da": "Åbn <em>Print et katalog</em> under Mere. Vælg hele samlingen eller et enkelt rum, gruppér planterne efter rum eller slægt, og vælg hvad der skal med."
+        },
+        {
+          "en": "Prices are off by default. Select <em>Price</em> to add up the prices in each group and in the whole catalogue. If some prices are missing, the total shows how many plants have a price. Tap <em>Print or save as PDF</em>.",
+          "da": "Priserne er slået fra til at begynde med. Vælg <em>Pris</em> for at få en samlet pris for hver gruppe og for hele kataloget. Mangler der priser, står der ved summen hvor mange planter der har en pris. Tryk på <em>Print eller gem som PDF</em>."
         }
       ]
     },
@@ -1518,7 +1520,12 @@
     },
     "add-photos-from-google-photos": {
       "web": "7397d104bcff",
-      "leave": "The app doesn't have this yet."
+      "answer": [
+        {
+          "en": "If you can log care, open the plant or propagation and tap <em>Add a photo</em>, then <em>Choose from gallery</em>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <em>Add to history</em> to save the photo.",
+          "da": "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <em>Tilføj et billede</em> og derefter <em>Vælg fra galleri</em>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <em>Føj til historikken</em> for at gemme billedet."
+        }
+      ]
     },
     "attach-files": {
       "web": "fb62dfd68678",
@@ -1566,6 +1573,10 @@
         {
           "en": "Open the photo and tap <em>Mark up photo</em>. Choose a circle or arrow and drag on the photo. You can add a short label. Tap <em>Save</em>. To change a mark or remove it, open the same tool and choose the mark. The original photo stays as it was.",
           "da": "Åbn billedet og tryk på <em>Tegn på billedet</em>. Vælg en cirkel eller pil og træk på billedet. Du kan skrive en kort tekst. Tryk på <em>Gem</em>. Vil du ændre eller fjerne en markering, åbner du samme værktøj og vælger markeringen. Selve billedet bliver ikke ændret."
+        },
+        {
+          "en": "Tap <em>Hide marks</em> to see the photo without the marks. Tap <em>Show marks</em> to bring them back.",
+          "da": "Tryk på <em>Skjul markeringer</em> for at se billedet uden markeringer. Tryk på <em>Vis markeringer</em> for at få dem frem igen."
         }
       ]
     },
@@ -1651,6 +1662,7 @@
           "en": "<strong>Started</strong> is the day you put it in water or a medium. <strong>Rooting</strong> is when the first roots show. <strong>Rooted</strong> is when it has roots enough to be potted up, or to be a plant if it is already in soil. The stage button on the propagation's page says what comes next, like <em>Rooting?</em>, and tapping it opens the stages. Moving it to Rooting there also notes today as the day of the first root. For seeds the same stages are called Sown, Germinating and Sprouted.",
           "da": "<strong>Startet</strong> er den dag du satte den i vand eller et vækstmedie. <strong>Slår rødder</strong> er når de første rødder viser sig. <strong>Har slået rødder</strong> er når den har rødder nok til at blive pottet op, eller til at være en plante hvis den allerede står i jord. Trinknappen på stiklingens side viser næste skridt, fx <em>Slår rødder?</em>, og trykker du på den, åbner trinnene. Rykker du den til Slår rødder der, bliver dagen i dag også noteret som dagen for den første rod. For frø hedder de samme trin Sået, Spirer og Spiret."
         },
+        "StagesRootTiming",
         "A2",
         "A4"
       ]
@@ -1804,10 +1816,7 @@
         "A4"
       ]
     },
-    "failed-differed": {
-      "web": "47865fcedd3e",
-      "leave": "The app doesn't have this yet."
-    },
+    "failed-differed": "same",
     "ready-by": "same",
     "pot-up": {
       "web": "253c1a870cc5",
@@ -1856,6 +1865,10 @@
               "Åbn menuen på frøplanten eller såningen, og vælg <em>Beholde eller fravælge</em>, som ligger under <em>Sundhed</em> på en plante"
             ]
           ]
+        },
+        {
+          "en": "Open the cross to see how many seedlings you chose to keep and how many you passed on.",
+          "da": "Åbn krydsningen for at se hvor mange frøplanter du har valgt at beholde, og hvor mange du har fravalgt."
         }
       ]
     },

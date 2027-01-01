@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plantlist_extra_nogenus">Ingen slægt</string>
+    <string name="plantlist_extra_noroom">Intet rum</string>
+    <string name="plantlist_extra_offerforswap">Tilbyd %1$s til bytte</string>
+    <string name="plantlist_extra_forswap">Til bytte</string>
+    <string name="plantlist_extra_cuttingstospare">Stiklinger til overs</string>
+    <string name="plantlist_extra_upforswap">Til bytte</string>
+    <string name="plantlist_extra_notoffered">Ikke tilbudt</string>
+    <string name="plantlist_extra_marknotoffered">ikke tilbudt</string>
+    <string name="plantlist_extra_marked">%1$s er markeret som %2$s.</string>
+    <plurals name="plantlist_extra_alreadymarked">
+        <item quantity="one">%1$s var allerede %2$s.</item>
+        <item quantity="other">%1$s var allerede %2$s.</item>
+    </plurals>
+    <plurals name="plantlist_extra_markedsome">
+        <item quantity="one">%1$s er markeret som %2$s. %3$s var det allerede.</item>
+        <item quantity="other">%1$s er markeret som %2$s. %3$s var det allerede.</item>
+    </plurals>
+</resources>

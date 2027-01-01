@@ -1,5 +1,6 @@
 package app.stikling
 
+import app.stikling.storage.backup.BackupZipReader
 import java.io.EOFException
 import java.io.IOException
 import java.io.File
@@ -57,7 +58,7 @@ private class ShortCopy : IOException("Incomplete export copy")
  * False when a copy was saved but could not be read back, so nobody knows whether it is whole.
  */
 internal suspend fun <D : Any> publishBackupParts(
-    documents: BackupDocuments<D>, picked: D?, parts: List<File>, checkActive: () -> Unit,
+    documents: BackupDocuments<D>, picked: D?, parts: List<File>, restorable: Boolean = true, checkActive: () -> Unit,
 ): Boolean {
     require(picked == null || parts.size == 1)
     var checked = true
@@ -86,7 +87,8 @@ internal suspend fun <D : Any> publishBackupParts(
             // when the file is renamed. Access to a folder also covers the new name.
             if (picked == null && info?.canRename == true) {
                 // A rename that throws leaves the file to be written as it is.
-                val staged = try { documents.rename(document, "stikling-${java.util.UUID.randomUUID()}.partial") }
+                val provisional = "${part.nameWithoutExtension}-${java.util.UUID.randomUUID()}.partial"
+                val staged = try { documents.rename(document, provisional) }
                     catch (e: CancellationException) { throw e }
                     catch (_: Exception) { document }
                 created[created.lastIndex] = staged
@@ -117,9 +119,28 @@ internal suspend fun <D : Any> publishBackupParts(
                 ended != target && ".partial" in ended -> throw IOException("The copy kept its provisional name")
             }
         }
+        // A rename can return another document. A previous part may also have disappeared
+        // while the later parts were being written. Verify the whole set under its final names.
+        if (checked && (finals.isNotEmpty() || parts.size > 1)) {
+            for ((index, document) in created.withIndex()) {
+                if (!checkPart(documents, document, parts[index], checkActive)) checked = false
+            }
+        }
     } catch (failure: Throwable) {
         for (document in created) discard(documents, document)
         throw failure
+    }
+    // A provider can give even a single ZIP a name that means other parts are missing.
+    // Keep an otherwise sound copy if we cannot establish that it can be picked again.
+    // A ZIP of photos alone is never picked for a restore, so any name will do.
+    if (checked && restorable && parts.all { it.extension == "zip" }) {
+        try {
+            BackupZipReader.checkPartNames(created.map { documents.name(it)?.value ?: return false })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
     }
     return checked
 }
@@ -154,6 +175,10 @@ private suspend fun <D : Any> writePart(documents: BackupDocuments<D>, document:
             }
         }
     }
+    return checkPart(documents, document, part, checkActive)
+}
+
+private suspend fun <D : Any> checkPart(documents: BackupDocuments<D>, document: D, part: File, checkActive: () -> Unit): Boolean {
     val waits = listOf(0L, 300L, 1_000L)
     var short: ShortCopy? = null
     for (wait in waits) {

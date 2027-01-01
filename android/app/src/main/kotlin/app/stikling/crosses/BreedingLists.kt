@@ -23,7 +23,8 @@ internal fun BreedingUi.amount(row:RawRecord, field:String):String? {
     val raw = row.data.webField(field)?.takeUnless { it == kotlinx.serialization.json.JsonNull } ?: return null
     val number = breedingAmountNumber(raw) ?: return t("ErrAmount")
     if (number == "0" || number.startsWith('-')) return null
-    return SeedQuantity(number,row.data.word(field+"Unit") in setOf("Grams","1"),row.data.word(field+"IsAbout")=="true").show(w, w.language=="da")
+    val grams = seedAmountInGrams(row.data.webField(field + "Unit"))
+    return SeedQuantity(number, grams, row.data.word(field + "IsAbout") == "true").show(w, w.language == "da")
 }
 internal fun BreedingUi.pollenLine(sample: BreedingPollen):String = listOfNotNull(
     sample.raw.data.word("collectedOn")?.let { runCatching { BreedingForms.pollenAge(LocalDate.parse(it),now) }.getOrNull() }

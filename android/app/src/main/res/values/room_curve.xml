@@ -1,0 +1,7 @@
+<resources>
+    <string name="room_curve_switch">Show on the curve</string>
+    <string name="room_curve_description">%1$s in %2$s: %3$d readings from %4$s to %5$s, latest %6$s</string>
+    <string name="room_curve_point">%1$s on %2$s</string>
+    <string name="room_curve_band">The band shows the light the plants here like.</string>
+    <string name="room_curve_points">Readings on the curve</string>
+</resources>

@@ -61,7 +61,8 @@ suspend fun planTodayButton(store: RecordStore, person: RecordSpace, day: LocalD
             listOf(delay(action.key, day))
         }
         is BoardAction.Reset -> {
-            if (sections.away || !sections.holding) throw BoardChanged()
+            // Today offers this only on the welcome-back board, but a place's page offers it on any
+            // day, so the day is not checked here: comparing the opened selection below keeps the write honest.
             val fresh = LostWatering.selection(data, action.place)
             val opened = action.opened.associateBy { it.id }
             if (fresh.isEmpty() || fresh.map { it.id }.toSet() != opened.keys ||

@@ -135,10 +135,7 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
             row(R.string.prop_stage_rooted, batch.rooted?.let(::date))
             row(R.string.prop_finished, finishedOn?.let(::date))
             row(R.string.prop_dormant, dormantSince?.let(::date))
-            row(R.string.prop_place, batch.place)
             row(R.string.prop_container, batch.container)
-            row(R.string.prop_source, batch.source)
-            row(R.string.prop_experiment, batch.experiment)
         }
     }
 

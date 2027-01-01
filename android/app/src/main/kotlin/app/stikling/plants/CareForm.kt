@@ -15,6 +15,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
+@Serializable
+internal data class NewCareKind(val name: String = "", val countsAs: CareKind? = null, val onHistory: Boolean = false)
+
 /** A stored number as its box opens with it, with the sign the language has for decimals. */
 private fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if (danish) it.replace('.', ',') else it }
 
@@ -49,6 +52,8 @@ internal data class CareForm(
     val notes: String = "",
     /** The language the numbers are read in, as the form was opened. */
     val danish: Boolean = false,
+    /** Local draft only. Cancelling it does not change the previous choice or any care fields. */
+    val addingKind: NewCareKind? = null,
 ) {
     val isReservoir get() = choice == RESERVOIR
     val isOwn get() = ownName != null
@@ -77,7 +82,7 @@ internal data class CareForm(
     private fun wrong(text: String, most: Int) =
         text.isNotBlank() && number(text).let { it == null || it > most.toBigDecimal() }
 
-    val ready get() = !(isMoisture && moisture == null || isReservoir && level == null || waterWrong || ecWrong || phWrong ||
+    val ready get() = addingKind == null && !(isMoisture && moisture == null || isReservoir && level == null || waterWrong || ecWrong || phWrong ||
         harvestWrong || amounts.indices.any(::amountWrong))
 
     /** The water in litres, or null when there is none. */
@@ -85,7 +90,7 @@ internal data class CareForm(
         ?.let { if (millilitres) it.movePointLeft(3) else it }?.stripTrailingZeros()?.toPlainString()
 
     fun pick(kind: CareKind) = copy(choice = kind.name, kind = kind, ownName = null).cleared()
-    fun pick(own: OwnCareKind) = copy(choice = own.id, ownName = own.name.trim(),
+    fun pick(own: OwnCareKind) = copy(choice = own.id, ownName = own.name.trim(), addingKind = null,
         kind = own.countsAs?.takeIf { it == CareKind.Watered || it == CareKind.Fertilised } ?: CareKind.Rotated).cleared()
     fun pickReservoir() = copy(choice = RESERVOIR, kind = CareKind.Rotated, ownName = null).cleared()
 

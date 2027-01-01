@@ -1,5 +1,7 @@
 package app.stikling.shelves
 
+import app.stikling.core.care.SubjectType
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -57,14 +59,14 @@ import kotlin.math.roundToInt
 /** From a tile, room or plant; the caller handles the resolved web backlink and subject route. */
 @Composable
 internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(ShelfBack)->Unit,
-    openSubject:(ShelfSubject)->Unit,markSubject:String?=null,fromRoom:Boolean=false,marking:Boolean=false){
-    var back by remember(photoId,markSubject,fromRoom){mutableStateOf<ShelfBack>(ShelfBack.List)}
+    openSubject:(ShelfSubject)->Unit,markSubject:String?=null,fromRoom:Boolean=false,marking:Boolean=false,markType:SubjectType?=null){
+    var back by remember(collection.space,photoId,markSubject,markType,fromRoom){mutableStateOf<ShelfBack>(ShelfBack.List)}
     val parent = when (val destination = back) {
         ShelfBack.List -> stringResource(R.string.shelf_photos_list_title)
         is ShelfBack.Room -> destination.name ?: stringResource(R.string.rooms_title)
         is ShelfBack.Subject -> destination.item.name
     }
-    RoomsHost(collection,"shelf-photo:"+photoId+":"+markSubject+":"+fromRoom,{onBack(back)},parent){s,a,lang->
+    RoomsHost(collection,"shelf-photo:"+photoId+":"+markSubject+":"+markType+":"+fromRoom,{onBack(back)},parent){s,a,lang->
         // Also when the phone was turned while the photo was being deleted
         LaunchedEffect(a.finished) {
             val done=a.finished ?: return@LaunchedEffect
@@ -73,7 +75,7 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
         }
         Snapshot(s,collection.revision,a.refresh,lang,{s.shelfView(lang)}){pages->
             val (model,dates)=pages ?: return@Snapshot
-            val page=model.detail(photoId,markSubject,fromRoom,marking)
+            val page=model.detail(photoId,markSubject,fromRoom,marking,markType)
             if(page==null){Text(stringResource(R.string.shelf_photos_gone)); return@Snapshot}
             SideEffect {back=page.back}
             val title=page.placeName ?: stringResource(R.string.shelf_photos_place_removed)
@@ -81,7 +83,7 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
             var markingRequested by rememberSaveable {mutableStateOf(page.startMarking)}
             val markMode = markingRequested && page.mayMark
             var names by rememberSaveable {mutableStateOf(false)}
-            var selected by rememberSaveable {mutableStateOf(page.openMarkId)}
+            var selected by rememberSaveable(page.openMarkId) {mutableStateOf(page.openMarkId)}
             var x by rememberSaveable {mutableDoubleStateOf(.5)};var y by rememberSaveable {mutableDoubleStateOf(.5)}
             var picking by rememberSaveable {mutableStateOf(false)};var markId by rememberSaveable {mutableStateOf("")}
             var search by rememberSaveable {mutableStateOf("")};var deletion by rememberSaveable {mutableStateOf(false)}

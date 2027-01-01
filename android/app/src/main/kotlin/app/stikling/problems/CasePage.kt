@@ -16,8 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.stikling.R
-import app.stikling.core.model.Pest
-import app.stikling.guides.GuideLink
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
@@ -43,17 +41,8 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 
     Title(words.pest(pest))
     Muted(words.text(R.string.problems_case_scope_found, words.scope(view), words.date(view.case.startedOn)))
-    val (guide, link) = when (pest) {
-        Pest.Thrips -> "thrips" to R.string.problems_guide_thrips
-        Pest.SpiderMites -> "spider-mites" to R.string.problems_guide_spider_mites
-        Pest.FungusGnats -> "fungus-gnats" to R.string.problems_guide_fungus_gnats
-        Pest.Mealybugs -> "mealybugs" to R.string.problems_guide_mealybugs
-        Pest.Scale -> "scale" to R.string.problems_guide_scale
-        Pest.Aphids -> "aphids" to R.string.problems_guide_aphids
-        Pest.Whitefly -> "whitefly" to R.string.problems_guide_whitefly
-        Pest.Other -> "checking-for-pests" to R.string.problems_guide_checking_for_pests
-    }
-    GuideLink(guide, words.text(link))
+    PestCaseGuide(pest)
+    app.stikling.guides.PestOutsideLink(pest)
     Badge(words.status(view.case.status))
     view.cleanDays?.let { Body(words.text(R.string.problems_case_clean_days, it.toString(), view.cleanTarget.toString())) }
 
@@ -127,6 +116,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     TrapPanel(nav, case, countedFrom) { countedFrom = it }
     History(nav, book, case)
     PlantsPanel(nav, book, case)
+    CaseNeighbourPanel(nav, book, case)
     if (editor) DeleteCase(nav, case)
 }
 
@@ -394,6 +384,8 @@ private fun PlantsPanel(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             if (index > 0) HorizontalDivider()
             PlantLine(nav, book, case, plant, plant.id in found)
         }
+        if (view.plants.isNotEmpty() && view.case.isOpen && found.isEmpty() && nav.canEdit) Muted(words.text(R.string.pleje_case_seen_hint))
+        if (view.plants.isNotEmpty() && view.case.scope != PestScope.PickedPlants) Muted(words.text(R.string.pleje_case_plants_hint))
         if (folds && !all) {
             QuietButton(words.text(R.string.problems_case_show_all_plants, ordered.size.toString()), true, { all = true })
         }
@@ -409,8 +401,7 @@ private fun PlantLine(nav: ProblemNav, book: ProblemBook, case: CaseRead, plant:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Body(name)
-            book.places.nameOf(plant.placeId)?.let { Muted(it) }
+            PlantLink(nav, book, plant)
         }
         val label = words.text(R.string.problems_case_seen_here)
         if (case.view.case.isOpen && nav.canEdit) {

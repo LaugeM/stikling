@@ -1,0 +1,143 @@
+name: Web preview
+
+# Puts the web app of a pull request on Cloudflare Pages, so it can be tried before it is merged. See docs/dev/previews.md.
+# A pull request from a fork or from Dependabot gets no secrets, so those have no preview.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - 'src/Stikling.Web/**'
+      - 'src/Stikling.Core/**'
+      - '.github/workflows/preview.yml'
+      - '.github/scripts/prepare-preview.py'
+      - '.github/scripts/preview-comment.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: stikling-previews
+  BRANCH: pr-${{ github.event.pull_request.number }}
+
+jobs:
+  # Runs the pull request's code, so it gets no secrets. It isn't called build, since main can't be merged to without
+  # the check build from deploy.yml, and a check with the same name could pass for it.
+  preview-build:
+    if: >-
+      github.event.action != 'closed' && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # The same steps as in deploy.yml, so the preview has the real site's pages and Content Security Policy
+      - name: Publish
+        run: |
+          dotnet publish src/Stikling.Web --configuration Release --output release \
+            -p:InformationalVersion="$(date -u +%Y.%m.%d)" \
+            -p:SourceRevisionId="${{ github.event.pull_request.head.sha }}"
+          dotnet run -c Release tools/static-pages/render.cs -- release/static-pages
+          python3 .github/scripts/prepare-pages.py release/wwwroot "/" release/static-pages
+          python3 .github/scripts/prepare-preview.py release/wwwroot
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview
+          path: release/wwwroot
+          include-hidden-files: true
+          retention-days: 1
+
+      # Written here and only posted by the next job, which has the secrets and so runs nothing from the pull request.
+      # The title and description come in as variables, since anything can be written in them.
+      - name: Write the comment
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/preview-comment.py "https://$BRANCH.$PROJECT.pages.dev" > preview-comment.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-comment
+          path: preview-comment.md
+          retention-days: 1
+
+  deploy:
+    needs: preview-build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Get the site
+        run: |
+          gh run download ${{ github.run_id }} --name preview --dir site
+          gh run download ${{ github.run_id }} --name preview-comment --dir comment
+
+      - name: Put it on Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >
+          npx --yes wrangler@4.177.0 pages deploy site --project-name "$PROJECT" --branch "$BRANCH"
+          --commit-hash "${{ github.event.pull_request.head.sha }}" --commit-dirty=true
+
+      - name: Put the link in the pull request
+        run: >
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none
+          --body-file comment/preview-comment.md
+
+  # When the pull request is merged or closed
+  remove:
+    if: >-
+      github.event.action == 'closed' && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Delete the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          API: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects/stikling-previews/deployments
+        run: |
+          set -euo pipefail
+          call() { curl --fail --silent --show-error --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+          ids="" page=1
+          while :; do
+            list=$(call "$API?env=preview&per_page=25&page=$page")
+            [ "$(jq '.result | length' <<< "$list")" -gt 0 ] || break
+            ids+=" $(jq -r --arg branch "$BRANCH" '.result[] | select(.deployment_trigger.metadata.branch == $branch) | .id' <<< "$list")"
+            page=$((page + 1))
+          done
+          for id in $ids; do
+            call --request DELETE "$API/$id?force=true" > /dev/null
+            echo "Deleted $id"
+          done
+
+      - name: Say so in the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none
+          --body "The preview was deleted when the pull request was closed."

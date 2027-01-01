@@ -10,6 +10,7 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeletedToAll
+import app.stikling.core.storage.isDeletedByNameOnly
 import app.stikling.core.storage.isDeletedToOne
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
@@ -134,10 +135,10 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             close()
         }
 
-        // One that only sync or only the web calls deleted goes along when it is here, and isn't missed when
-        // it isn't. Nothing would fetch it, so the backup would never be complete.
-        val maybeDeletedPhotos = maybeDeleted(file, BackupLists.photos)
-        val maybeDeletedFiles = maybeDeleted(file, BackupLists.files)
+        // Preserve any bytes when the two spellings disagree. Only a record that the
+        // backup reader will restore as deleted can be complete without its bytes.
+        val deletedPhotos = deletedOnRestore(file, BackupLists.photos)
+        val deletedFiles = deletedOnRestore(file, BackupLists.files)
         val names = mutableListOf<String>()
         for (part in parts) {
             val name = BackupParts.fileName(prefix, day, part.number, parts.size)
@@ -151,12 +152,12 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     val full = fullHere?.takeIf { PhotoRules.formatOf(it) != null }
                     if (full != null) zip.putImage(id, thumbnail = false, full)
                     val fullReads = full != null && PhotoRules.reads(full)
-                    val doubtful = id in maybeDeletedPhotos
-                    if (!small && !fullReads && !(doubtful && fullHere == null)) missingPhotos += id
+                    val deleted = id in deletedPhotos
+                    if (!small && !fullReads && !(deleted && fullHere == null)) missingPhotos += id
                     val thumbHere = media.photo(collection, id, PhotoSize.Thumbnail)
                     val thumb = thumbHere?.takeIf { PhotoRules.formatOf(it) != null }
                     if (thumb != null) zip.putImage(id, thumbnail = true, thumb)
-                    if ((small || fullReads) && (thumb == null || !PhotoRules.reads(thumb)) && !(doubtful && thumbHere == null)) {
+                    if ((small || fullReads) && (thumb == null || !PhotoRules.reads(thumb)) && !(deleted && thumbHere == null)) {
                         missingThumbnails += id
                     }
                 }
@@ -165,7 +166,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     val bytes = media.file(collection, id)
                     val format = bytes?.let(FileRules::formatOf)
                     if (bytes != null && format != null) zip.putStored(fileEntry(id, format), bytes)
-                    val notMissed = bytes == null && id in maybeDeletedFiles
+                    val notMissed = bytes == null && id in deletedFiles
                     if ((bytes == null || !FileRules.reads(bytes)) && !notMissed) missingFiles += id
                 }
                 if (readable != null) {
@@ -193,8 +194,9 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         const val ENTRY_OVERHEAD = 512L
     }
 
-    private fun maybeDeleted(file: BackupFile, list: BackupList): Set<String> =
-        file.records(list).filter { it.isDeletedToOne() }.mapTo(HashSet()) { it.mediaId }
+    private fun deletedOnRestore(file: BackupFile, list: BackupList): Set<String> =
+        file.records(list).filter { it.isDeletedToOne() && !it.isDeletedByNameOnly() }
+            .mapTo(HashSet()) { it.mediaId }
 
     /** The part's records that aren't deleted, in data.json order. Each id once, as an entry name can't repeat. */
     private fun liveIds(file: BackupFile, list: BackupList, inPart: Set<String>): Set<String> =

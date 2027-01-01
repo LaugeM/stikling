@@ -455,23 +455,26 @@ class StockSessionTest {
     }
 
     @Test
-    fun numbersAreReadInTheLanguageTheSheetOpenedIn() {
+    fun quantitiesFollowTheWebDecimalBoxAndAPriceNeverGuessesThousands() {
         leca()
-        val cases = listOf(
-            Triple(true, "1.500", "1500"), Triple(true, "1.500,50", "1500.5"), Triple(true, "1,5", "1.5"),
-            Triple(true, "1.5", "1.5"), Triple(true, ",5", "0.5"), Triple(false, "1,500", "1500"),
-            Triple(false, "1,500.50", "1500.5"), Triple(false, "1.5", "1.5"),
-        )
-        for ((danish, typed, stored) in cases) {
-            val case = "$typed danish=$danish"
-            val bought = BoughtSheet.new(row(), danish).let { it.copy(fields = it.fields.copy(amount = typed, price = typed)) }
-            run { save(bought) }
-            val purchase = live("supplyEntries").single { it.text("id") == bought.key }
-            assertEquals(case, stored, purchase.text("amount"))
-            assertEquals(case, stored, purchase.text("price"))
-            val count = CountSheet.of(row(), danish).copy(amount = typed)
-            run { save(count) }
-            assertEquals(case, stored, live("supplyEntries").single { it.text("id") == count.key }.text("amount"))
+        for (danish in listOf(true, false)) {
+            for ((typed, stored) in listOf("1.500" to "1.5", "1,500" to "1.5", ",5" to "0.5",
+                "1,5" to "1.5", "1500.50" to "1500.5", "1500,50" to "1500.5")) {
+                val bought = BoughtSheet.new(row(), danish).let { it.copy(fields = it.fields.copy(amount = typed, price = "7,50")) }
+                run { save(bought) }
+                val record = live("supplyEntries").single { it.text("id") == bought.key }
+                assertEquals(stored, record.text("amount"))
+                assertEquals("7.5", record.text("price"))
+                val count = CountSheet.of(row(), danish).copy(amount = typed)
+                run { save(count) }
+                assertEquals(stored, live("supplyEntries").single { it.text("id") == count.key }.text("amount"))
+            }
+            for (typed in listOf("1.500", "1,500", "1.500,50", "1,500.50")) {
+                val bought = BoughtSheet.new(row(), danish).let { it.copy(fields = it.fields.copy(price = typed)) }
+                assertTrue(bought.priceWrong)
+                assertTrue(refused { save(bought) } is IllegalArgumentException)
+                assertFalse(live("supplyEntries").any { it.text("id") == bought.key })
+            }
         }
     }
 
