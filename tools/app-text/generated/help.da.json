@@ -1256,7 +1256,7 @@
               "id": "add-photos-from-google-photos",
               "question": "Kan jeg tilføje billeder fra Google Fotos?",
               "answer": [
-                "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <b>Tilføj et billede</b> og derefter <b>Vælg fra galleri</b>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den."
+                "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <b>Tilføj et billede</b> og derefter <b>Vælg fra galleri</b>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <b>Føj til historikken</b> for at gemme billedet."
               ]
             },
             {

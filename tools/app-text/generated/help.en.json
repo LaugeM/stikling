@@ -1256,7 +1256,7 @@
               "id": "add-photos-from-google-photos",
               "question": "Can I add photos from Google Photos?",
               "answer": [
-                "If you can log care, open the plant or propagation and tap <b>Add a photo</b>, then <b>Choose from gallery</b>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead."
+                "If you can log care, open the plant or propagation and tap <b>Add a photo</b>, then <b>Choose from gallery</b>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <b>Add to history</b> to save the photo."
               ]
             },
             {

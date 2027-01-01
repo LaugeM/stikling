@@ -1514,8 +1514,8 @@
       "web": "7397d104bcff",
       "answer": [
         {
-          "en": "If you can log care, open the plant or propagation and tap <em>Add a photo</em>, then <em>Choose from gallery</em>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead.",
-          "da": "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <em>Tilføj et billede</em> og derefter <em>Vælg fra galleri</em>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den."
+          "en": "If you can log care, open the plant or propagation and tap <em>Add a photo</em>, then <em>Choose from gallery</em>. If your Google Photos picture appears in the Android photo picker, select it there. Otherwise save a copy on your phone first and pick that instead. If you can edit the collection, tap <em>Add to history</em> to save the photo.",
+          "da": "Hvis du må registrere pleje, kan du åbne planten eller stiklingen og trykke på <em>Tilføj et billede</em> og derefter <em>Vælg fra galleri</em>. Hvis billedet fra Google Fotos vises i Androids billedvælger, kan du vælge det dér. Ellers kan du først gemme en kopi på telefonen og vælge den. Hvis du kan redigere samlingen, skal du trykke på <em>Føj til historikken</em> for at gemme billedet."
         }
       ]
     },
