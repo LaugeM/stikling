@@ -3,6 +3,7 @@ package app.stikling
 import android.util.Log
 import app.stikling.account.AccountSession
 import app.stikling.account.Login
+import app.stikling.account.PhoneCopyAnswer
 import app.stikling.core.media.MediaStore
 import app.stikling.core.settings.readPersonalSettings
 import app.stikling.core.reminders.DailyReminders
@@ -101,6 +102,10 @@ internal data class SyncStatus(
     val pending: Int? = null,
     /** Records saved before signing in that should have moved into the collection and are still here. */
     val signedOutLeft: Boolean = false,
+    /** Non-null on Account while an anonymous copy waits, or can still be combined later. */
+    val phoneCopy: PhoneCopy? = null,
+    val phoneAnswerFailed: Boolean = false,
+    val phoneCopyNeedsMembership: Boolean = false,
     /** Photos and files the server won't take. They are among the [pending] ones. */
     val refusedMedia: Int = 0,
     /** The sign-in, even before a collection has been selected. Never saved to disk. */
@@ -179,6 +184,9 @@ internal class AppSync(
     private val pageRenames: suspend (RecordSpace) -> Set<String> = { emptySet() },
     private val sendCalendar: suspend (ActiveRecords) -> Unit = {},
     private val forgetCalendar: () -> Unit = {},
+    // A reference, not permission to move. It survives sign-out, but belongs to exactly one person.
+    private val readFormerMains: (String) -> Set<String> = { emptySet() },
+    private val saveFormerMains: (String, Set<String>) -> Unit = { _, _ -> },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -331,6 +339,7 @@ internal class AppSync(
     private fun isSettled(expected: Login) = settled && login === expected
 
     private suspend fun waiting(expected: Login): Boolean {
+        if (state.value.phoneCopy?.let { it.login === expected && !it.keptApart } == true) return false
         val active = state.value.active
         if (!isSettled(expected) || active?.login !== expected) return true
         return try {
@@ -387,13 +396,21 @@ internal class AppSync(
                 next.savedPersonId?.let { person ->
                     try {
                         val store = open()
-                        val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
+                        val directory = store.directory(person)
+                        val members = directory?.collections.orEmpty().filterNot { it.gone }
                         // One the person left is not waiting to move anywhere.
                         val main = next.savedMain.takeUnless { it in next.savedLeaving && members.none { m -> m.id == it } }
-                        select(next, person, members, main)
+                        val sources = waitingSpaces(store, person, members, main, verified = directory != null)
+                        val data = sources.filter { store.hasPhoneCopy(it, media()) }
+                        val destination = copyDestination(members, main, data.isNotEmpty())
+                        val copy = phoneCopy(next, person, destination, data, store).choice
+                        if (copy == null || copy.keptApart) select(next, person, members, destination?.id)
+                        // Also retain the cached memberships when waiting. Keep apart is a local
+                        // choice and must be able to open the existing account copy even offline.
+                        update(next) { it.copy(phoneCopy = copy, memberships = members) }
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         // Said offline too, or the plants would just seem to be gone.
-                        val left = waitingSpaces(store, person, members, main).any { store.holdsRecords(it) }
+                        val left = copy?.keptApart != true && sources.any { store.holdsRecords(it) }
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready, signedOutLeft = left) }
                         count(next, person, members)
                     } catch (e: CancellationException) {
@@ -527,10 +544,15 @@ internal class AppSync(
     // bytes of deleted files are freed, here for each collection that is opened. Nothing is asked of
     // the server, and the lock keeps sync, backup, restore and removal away meanwhile.
     private fun freeDeleted() {
-        val space = status.value.active?.space ?: return
+        val active = status.value.active ?: return
+        val space = active.space
         if (!started || !swept.add(space)) return
         scope.launch {
             operations.withLock {
+                if (active != state.value.active) {
+                    synchronized(this@AppSync) { swept.remove(space) }
+                    return@withLock
+                }
                 try {
                     DeletedMedia(open(), media(), TimeZone.currentSystemDefault())
                         .freeDeleted(space, Clock.System.now() - RecentlyRemoved.window)
@@ -898,19 +920,53 @@ internal class AppSync(
             person = me.personId
             members = me.collections
             val zone = TimeZone.currentSystemDefault()
-            val sources = waitingSpaces(store, person, members, main)
-            val holding = sources.any { store.holdsRecords(it) }
-            var chosen = mainCollection(members, main)
-            // Records that wait can only move into a collection the person can edit, so that one comes first.
-            if (holding && chosen?.role != CollectionRole.Editor) {
-                chosen = mainCollection(members.filter { it.role == CollectionRole.Editor }, null) ?: chosen
+            val sources = waitingSpaces(store, person, members, main, verified = true)
+            val nonempty = sources.filter { store.hasPhoneCopy(it, media()) }
+            val chosen = copyDestination(members, main, nonempty.isNotEmpty())
+            val gate = phoneCopy(expected, person, chosen, nonempty, store)
+            val copy = gate.choice
+            if (chosen == null && nonempty.isNotEmpty()) {
+                // There is no named destination the person could agree to. Do not start a
+                // settings sync or clean up media while anonymous collection content is waiting.
+                session.ifCurrent(expected) { store.rememberCopyDestination(me) }
+                update(expected) { it.copy(
+                    active = null, calendarAccount = null, memberships = emptyList(),
+                    running = false, failed = false, signedOutLeft = true,
+                    phoneCopy = null, phoneCopyNeedsMembership = true,
+                ) }
+                return RunEnd.Done
             }
-            // Whatever happens here, the collection is selected and synced. A move is tried again next time.
+            if (copy != null && !copy.keptApart) {
+                // No mover, media cleanup, engine, settings push, calendar or background sync before the answer.
+                session.ifCurrent(expected) { store.rememberCopyDestination(me) }
+                update(expected) { it.copy(
+                    active = null, calendarAccount = null, memberships = members,
+                    running = false, failed = false, signedOutLeft = true, phoneCopy = copy, phoneCopyNeedsMembership = false,
+                ) }
+                return RunEnd.Done
+            }
+            update(expected) { it.copy(phoneCopy = copy, phoneAnswerFailed = false, phoneCopyNeedsMembership = false) }
             val engine = SyncEngine(store, server, zone, now = Clock.System::now)
             val mover = SignedOutRecords(store, media(), session, expected, zone, Clock.System::now, engine::pullSettings)
-            // Without a collection the records wait, but the personal settings still move.
-            val moved = if (chosen?.id == main && sources.isEmpty()) Moved.All
-            else adopt(expected, mover, sources, ActiveRecords(expected, person, chosen?.id, chosen?.role), main)
+            // Do not call a full mover when the source was empty at the check: a late signed-out
+            // write is a new decision. Leave an unclaimed main untouched when no collection is available.
+            val moved = when {
+                copy?.keptApart == true -> Moved.All
+                // The record transaction already committed under the earlier verified name.
+                // Finish only its source receipts. Never re-run a move for data that might arrive now.
+                gate.finishCommittedOnly -> nonempty.maxOf { mover.finishCommitted(it, collectionSpace(person, checkNotNull(chosen).id)) }
+                else -> {
+                    val target = ActiveRecords(expected, person, chosen?.id, chosen?.role)
+                    val fromSettings = if (MainSpaces.collection in sources && MainSpaces.collection !in nonempty)
+                        mover.settingsOnly(target.person) else Moved.All
+                    if (fromSettings == Moved.Failed) fromSettings
+                    else adopt(expected, mover, nonempty, target, main)
+                }
+            }
+            // An older version may have stopped after copying bytes but before moving their
+            // metadata. Clear only its own unreferenced target copies BEFORE any pull can
+            // introduce a record for the same id; never touch the anonymous source on Keep.
+            for (member in members.filterNot { it.gone }) mover.recover(collectionSpace(person, member.id))
             left = moved != Moved.All
             select(expected, person, members, chosen?.id)
             update(expected) { it.copy(signedOutLeft = moved != Moved.All) }
@@ -969,7 +1025,7 @@ internal class AppSync(
             // Keep the last complete sync and all pending changes for retry.
         }
         // A run that stopped before it could move them takes no notice down.
-        val stillLeft = left ?: (state.value.signedOutLeft || signedOutLeft())
+        val stillLeft = left ?: (state.value.phoneCopy?.keptApart != true && (state.value.signedOutLeft || signedOutLeft()))
         currentCoroutineContext().ensureActive()
         if (person != null) {
             if (count(expected, person, members)) success?.let { saveLast(person, it) }
@@ -1033,13 +1089,71 @@ internal class AppSync(
      * collection that has left /me goes into the new one, as on the web.
      */
     private suspend fun waitingSpaces(
-        store: RecordStore, person: String, members: List<Membership>, main: String?,
+        store: SignInStore, person: String, members: List<Membership>, main: String?, verified: Boolean,
     ): List<RecordSpace> {
         val signedOut = MainSpaces.collection
         val spaces = mutableListOf<RecordSpace>()
-        if (main == null || store.holdsRecords(signedOut) || store.holdsMovedMedia(signedOut)) spaces += signedOut
-        if (main != null && members.none { it.id == main }) spaces += collectionSpace(person, main)
+        if (main == null || store.hasPhoneCopy(signedOut, media())) spaces += signedOut
+        // A signed-in partition is never anonymous. Remember only an actual former MAIN of THIS
+        // person, not every collection they have left. A new login has no saved main of its own.
+        val known = readFormerMains(person)
+        val available = members.filterNot { it.gone }.mapTo(mutableSetOf()) { it.id }
+        val former = (known + listOfNotNull(main)).filterTo(mutableSetOf()) { id ->
+            id !in available && store.hasPhoneCopy(collectionSpace(person, id), media())
+        }
+        if (verified && former != known) saveFormerMains(person, former)
+        spaces += former.map { collectionSpace(person, it) }
         return spaces
+    }
+
+    private fun copyDestination(members: List<Membership>, main: String?, hasData: Boolean): Membership? {
+        val available = members.filterNot { it.gone }
+        val chosen = mainCollection(available, main)
+        return if (!hasData || chosen?.role == CollectionRole.Editor) chosen
+        else mainCollection(available.filter { it.role == CollectionRole.Editor }, null) ?: chosen
+    }
+
+    private data class CopyGate(val choice: PhoneCopy? = null, val finishCommittedOnly: Boolean = false)
+
+    private suspend fun phoneCopy(
+        expected: Login, person: String, member: Membership?, sources: List<RecordSpace>, store: SignInStore,
+    ): CopyGate {
+        if (member == null || sources.isEmpty()) return CopyGate()
+        val shown = PhoneCopy(expected, person, member, hasFormer = sources.any { it != MainSpaces.collection },
+            hasAnonymous = MainSpaces.collection in sources)
+        val saved = session.phoneCopyAnswer(expected, person, member.id)
+        if (saved?.combine == false) return CopyGate(shown.copy(keptApart = true))
+        if (saved == PhoneCopyAnswer.forMember(person, member, true)) return CopyGate()
+        if (saved?.combine == true) {
+            // A changed visible name/ownership is a different SyncChoice, even with the same id.
+            // If ONLY source receipts of an already committed move remain, that move cannot be
+            // undone: complete its cleanup without sending any new row or touching personal settings.
+            val occupied = store.recordSpaces()
+            if (sources.all { it !in occupied && store.holdsMovedMedia(it) }) return CopyGate(finishCommittedOnly = true)
+            session.savePhoneCopyAnswer(expected, saved, forget = true)
+        }
+        return CopyGate(shown)
+    }
+
+    /** Serialize against sync, sign-out and another press. A fresh /me checks the target before any move. */
+    suspend fun answerPhoneCopy(copy: PhoneCopy, combine: Boolean) = operations.withLock {
+        if (state.value.phoneCopy != copy || (copy.keptApart && !combine)) return@withLock
+        try {
+            session.savePhoneCopyAnswer(copy.login, PhoneCopyAnswer.forMember(copy.person, copy.destination, combine))
+            if (!combine) {
+                saveChoice(copy.person, copy.destination.id)
+                select(copy.login, copy.person, state.value.memberships, copy.destination.id)
+            }
+            update(copy.login) { it.copy(
+                phoneCopy = if (combine) null else copy.copy(keptApart = true),
+                running = true, failed = false, signedOutLeft = false, phoneAnswerFailed = false,
+            ) }
+            request(copy.login)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            update(copy.login) { it.copy(phoneAnswerFailed = true) }
+        }
     }
 
     /** The new main collection is only remembered once nothing is left, so the next sync goes on from here. */

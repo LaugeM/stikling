@@ -79,7 +79,9 @@ internal class SignedOutRecords(
      * Records and media go to [target] when the person can edit it, and wait here when not.
      */
     suspend fun move(source: RecordSpace, target: ActiveRecords): Moved {
-        val steps = mutableListOf(attempt { recover(); true })
+        val recovered = attempt { target.collectionId?.let { recover(target.space) }; true }
+        if (recovered == Moved.Failed) return recovered
+        val steps = mutableListOf(recovered)
         steps += attempt {
             if (target.role == CollectionRole.Editor) moveCollection(source, target.space)
             else {
@@ -93,6 +95,13 @@ internal class SignedOutRecords(
         return steps.max()
     }
 
+    /** Nothing is copied or adopted here. These are source receipts left by an earlier record commit. */
+    suspend fun finishCommitted(source: RecordSpace, target: RecordSpace): Moved = attempt {
+        recover(target)
+        media.withSpaceLock(source) { finishRemoval(source) }
+        true
+    }
+
     /** [step] answers whether everything moved. */
     private suspend fun attempt(step: suspend () -> Boolean): Moved = try {
         if (step()) Moved.All else Moved.Waiting
@@ -101,6 +110,8 @@ internal class SignedOutRecords(
     } catch (_: Exception) {
         Moved.Failed
     }
+
+    suspend fun settingsOnly(person: RecordSpace): Moved = attempt { moveSettings(person) }
 
     private suspend fun moveSettings(person: RecordSpace): Boolean {
         if (store.readableKeys(MainSpaces.person, setOf(SyncKinds.SETTINGS)).isEmpty()) return true
@@ -134,10 +145,10 @@ internal class SignedOutRecords(
         } catch (e: Throwable) {
             // Copies of a move that never happened have no record to use them. Free them now. If
             // that fails, or the process stops first, the journal frees them at the next run.
-            withContext(NonCancellable) { try { recover() } catch (_: Exception) {} }
+            withContext(NonCancellable) { try { recover(target) } catch (_: Exception) {} }
             throw e
         }
-        recover()
+        recover(target)
         return left == 0
     }
 
@@ -146,20 +157,28 @@ internal class SignedOutRecords(
      * Free each copy that has no record in its collection, then empty the journal. A copy with a
      * record is in use, and so is anything this move did not copy.
      */
-    private suspend fun recover() {
-        val entries = try {
-            store.list(JOURNAL, COPY)
-        } catch (_: IllegalArgumentException) {
-            return
-        }
+    suspend fun recover(authorized: RecordSpace) {
+        // A journal that cannot be read is not an empty journal. Let the caller fail the run
+        // before any remote pull could attach an unverified local image to a new record.
+        val entries = store.list(JOURNAL, COPY)
         if (entries.isEmpty()) return
-        var clean = true
-        for (entry in entries) {
+        // Old releases share this journal between destinations. Do not repair or remove another
+        // person's media or receipt. Completed entries can be removed together when all are settled.
+        val outstanding = entries.filter { it.data["handled"] != JsonPrimitive(true) }
+        check(outstanding.all { (it.data["space"] as? JsonPrimitive)?.let { value -> value.isString && !value.contentOrNull.isNullOrBlank() } == true }) {
+            "Unknown destination in the copy journal"
+        }
+        val mixed = outstanding.any { it.data["space"] != JsonPrimitive(authorized.id) }
+        var cleanupError: Exception? = null
+        for (entry in outstanding) {
             val data = entry.data
+            if (data["space"] != JsonPrimitive(authorized.id)) continue
             val space = data["space"]?.jsonPrimitive?.contentOrNull
             val kind = data["kind"]?.jsonPrimitive?.contentOrNull
             val id = data["media"]?.jsonPrimitive?.contentOrNull
-            if (space == null || id == null || kind != SyncKinds.PHOTOS && kind != SyncKinds.FILES) continue
+            check(space != null && id != null && (kind == SyncKinds.PHOTOS || kind == SyncKinds.FILES)) {
+                "Unreadable copy journal entry"
+            }
             val target = RecordSpace(RecordOwner.Collection, space)
             try {
                 media.withSpaceLock(target) {
@@ -167,13 +186,20 @@ internal class SignedOutRecords(
                         if (kind == SyncKinds.PHOTOS) media.removePhoto(target, id) else media.removeFile(target, id)
                     }
                 }
+                if (mixed) {
+                    val done = JsonObject(data + ("handled" to JsonPrimitive(true)))
+                    store.saveLocal(listOf(RawRecord.read(JOURNAL, COPY, done.toString())))
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                clean = false
+            } catch (e: Exception) {
+                // In particular, never continue from a failed unlink to SyncEngine.syncAll:
+                // a pull can create a matching id and its media queue could then send the old bytes.
+                cleanupError = e
             }
         }
-        if (clean) store.moveSignedOut(JOURNAL, JOURNAL_DONE, zone, discard = true)
+        cleanupError?.let { throw it }
+        if (!mixed) store.moveSignedOut(JOURNAL, JOURNAL_DONE, zone, discard = true)
     }
 
     private suspend fun journal(target: RecordSpace, kind: String, id: String) {

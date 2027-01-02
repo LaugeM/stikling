@@ -270,7 +270,7 @@
               "question": "Skal jeg have en konto?",
               "answer": [
                 "Nej. En konto er valgfri, og næsten alt virker uden. Du skal bruge den for at have de samme planter på flere enheder, for at dele en samling med andre og for at finde et navn ud fra et billede. Vil du oprette en, åbner du <b>Mere</b> og trykker på <b>Log ind</b>.",
-                "Når du logger ind, flytter det du har tilføjet uden konto, ind i din egen samling."
+                "Har du allerede tilføjet noget, når du logger ind, bliver du spurgt, om det skal med i din samling eller holdes for sig på telefonen."
               ],
               "related": [
                 "passkey",

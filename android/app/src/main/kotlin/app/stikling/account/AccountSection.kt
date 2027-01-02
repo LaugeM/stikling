@@ -129,6 +129,7 @@ internal fun Account(session: AccountSession, signIn: SignIn, sync: SyncStatus, 
             }
         },
     )
+    if (state is AccountState.SignedIn) PhoneCopyCard(sync)
     // Until a new sign-in has said who it is, any of these could be the person's own.
     val hidden = if (state is AccountState.SignedIn && person == null) emptyList() else phone.people.filter { it.personId != person }
     if (removal != null) HiddenOnPhone(hidden, phone, removal::remove)

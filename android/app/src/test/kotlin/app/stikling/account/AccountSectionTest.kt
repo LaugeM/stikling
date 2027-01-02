@@ -242,7 +242,7 @@ class AccountSectionTest {
     fun signingOutByHandShowsTheOrdinaryText() {
         show(AccountState.SignedOut())
         app.onNodeWithText("You've been signed out").assertDoesNotExist()
-        app.onNodeWithText("What you added while signed out", substring = true).assertExists()
+        app.onNodeWithText("If you have already added something", substring = true).assertExists()
     }
 
     @Test

@@ -297,8 +297,8 @@
           "da": "Nej. En konto er valgfri, og næsten alt virker uden. Du skal bruge den for at have de samme planter på flere enheder, for at dele en samling med andre og for at finde et navn ud fra et billede. Vil du oprette en, åbner du <em>Mere</em> og trykker på <em>Log ind</em>."
         },
         {
-          "en": "When you sign in, what you added while signed out moves into your own collection.",
-          "da": "Når du logger ind, flytter det du har tilføjet uden konto, ind i din egen samling."
+          "en": "If you have already added something when you sign in, you are asked whether to add it to your collection or keep it apart on the phone.",
+          "da": "Har du allerede tilføjet noget, når du logger ind, bliver du spurgt, om det skal med i din samling eller holdes for sig på telefonen."
         }
       ]
     },
