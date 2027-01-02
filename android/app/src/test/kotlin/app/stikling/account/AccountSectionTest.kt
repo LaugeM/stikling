@@ -67,7 +67,7 @@ class AccountSectionTest {
         app.onNodeWithText("Passkeys").assertDoesNotExist()
 
         show(AccountState.SignedIn("Sam", null))
-        app.onNodeWithText("Open your account page").performClick()
+        app.onNodeWithText("Open account page in browser").performClick()
 
         val opened = shadowOf(app.activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, opened.action)
@@ -79,7 +79,7 @@ class AccountSectionTest {
         shadowOf(app.activity.application).checkActivities(true)
         show(AccountState.SignedIn("Sam", null))
 
-        app.onNodeWithText("Open your account page").performClick()
+        app.onNodeWithText("Open account page in browser").performClick()
 
         app.onNodeWithText("No browser opened. You can visit https://stikling.app/account yourself.").assertExists()
     }

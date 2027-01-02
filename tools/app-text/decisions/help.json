@@ -306,8 +306,8 @@
       "web": "2917cd0fa8aa",
       "answer": [
         {
-          "en": "Yes. You add it on stikling.app, where your account is. Once you're signed in, open <em>More</em> and tap <em>Open your account page</em>, and then <em>Add a passkey</em> on the page that opens. Next time you sign in, choose the passkey option and use your fingerprint, face or screen lock.",
-          "da": "Ja. Du tilføjer den på stikling.app, hvor din konto er. Når du er logget ind, åbner du <em>Mere</em> og trykker på <em>Åbn din kontoside</em>, og derefter på <em>Tilføj en adgangsnøgle</em> på den side der åbner. Næste gang du logger ind, vælger du adgangsnøglen og bruger fingeraftryk, ansigt eller skærmlås."
+          "en": "Yes. You add it on stikling.app, where your account is. Once you're signed in, open <em>More</em> and tap <em>Open account page in browser</em>. Sign in there if it asks you to, and then tap <em>Add a passkey</em>. If that button isn't there, your browser can't make passkeys, so try another one. Next time you sign in, choose the passkey option and use your fingerprint, face or screen lock.",
+          "da": "Ja. Du tilføjer den på stikling.app, hvor din konto er. Når du er logget ind, åbner du <em>Mere</em> og trykker på <em>Åbn kontosiden i browseren</em>. Log ind på siden, hvis den beder om det, og tryk så på <em>Tilføj en adgangsnøgle</em>. Er knappen der ikke, kan din browser ikke lave adgangsnøgler, og så må du prøve en anden. Næste gang du logger ind, vælger du adgangsnøglen og bruger fingeraftryk, ansigt eller skærmlås."
         },
         "A2"
       ]
