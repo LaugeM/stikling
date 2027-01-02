@@ -76,6 +76,8 @@ internal class ProfileActions(
     val openShelf: (String) -> Unit = {},
     val openPage: (String) -> Unit = {},
     val editWater: (() -> Unit)? = null,
+    /** Opens the offer to send whoever got a unit its history. Shown once a unit was given away. */
+    val openPassOn: (() -> Unit)? = null,
     val editMilestone: ((CuttingProfileField) -> Unit)? = null,
     val dismissMade: (() -> Unit)? = null,
 )
@@ -201,6 +203,9 @@ internal fun BatchProfile(
                 ProfileGenerationLine(history.generation)
                 app.stikling.plants.CollectorFact(history.origin)
                 identify?.invoke()
+                if (batch.propagation.givenAwayCount > 0) actions.openPassOn?.let { passOn ->
+                    LinkButton(stringResource(R.string.pass_on_send), onClick = passOn)
+                }
                 rooting()
             }
         }

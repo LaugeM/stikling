@@ -1,0 +1,15 @@
+<resources>
+    <string name="pass_on_needs_account">Sending its history needs an account, so the page can be shown from the server. Whoever got it doesn\'t need one.</string>
+    <string name="pass_on_intro">Send them a link to its photos and story so far. They can keep a copy in their own Stikling, without an account. It shows what a share link shows: the photos and milestones, and your notes if you leave them on. Never the room, prices or who got it.</string>
+    <string name="pass_on_show_notes">Show my notes</string>
+    <string name="pass_on_making">Making the link…</string>
+    <string name="pass_on_send">Send them its history</string>
+    <string name="pass_on_change">Change what the page shows</string>
+    <string name="pass_on_copied">Copied</string>
+    <string name="pass_on_copy_failed">The link couldn\'t be copied. Select it and copy it by hand.</string>
+    <string name="pass_on_offline">Connect to the internet to make a link.</string>
+    <string name="pass_on_not_now">Not now</string>
+    <string name="pass_on_notes_are_on">A link was already on, and its page shows your notes. Change what the page shows first, or send it as it is.</string>
+    <string name="pass_on_note_failed">The link is ready, but the note could not be added to the name. Send the link without it, or add the note to the name yourself first.</string>
+    <string name="pass_on_note_waiting">The link is ready, but the note in the name isn\'t on the page yet. It gets there with the next sync. Send the link now, or wait a little.</string>
+</resources>

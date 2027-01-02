@@ -379,6 +379,10 @@ internal class PropagationActionsViewModel(
     var notice by mutableStateOf<Notice?>(null)
         private set
 
+    /** The batch whose given-away units offer to send whoever got them its history, and null when that is closed. */
+    var passOn by mutableStateOf<String?>(null)
+        private set
+
     // A save runs on its own job under the view model's scope, so a test can wait for the save itself rather
     // than for the sheet it closes.
     private val saves = SupervisorJob(viewModelScope.coroutineContext[Job])
@@ -430,6 +434,7 @@ internal class PropagationActionsViewModel(
             restoring = null
             sheet = null
             notice = null
+            passOn = null
             createdBatch = null
             visit = page
             savedState["visit"] = page
@@ -500,6 +505,7 @@ internal class PropagationActionsViewModel(
                     }
                     sheet = null
                     notice = null
+                    passOn = null
                 }
             }
         }
@@ -519,6 +525,8 @@ internal class PropagationActionsViewModel(
         restoring = null
         notice = null
         createdBatch = null
+        // Another sheet in its place closes the offer to send its history
+        passOn = null
         val opened = SheetState(kind, batchId, owner, app.resources, entryId)
         if (kind == SheetKind.Stage || kind == SheetKind.Care) {
             opened.pending = saved?.action
@@ -551,6 +559,26 @@ internal class PropagationActionsViewModel(
 
     fun dismissNotice() {
         notice = null
+    }
+
+    /** The offer to send its history was closed. */
+    fun dismissPassOn() {
+        passOn = null
+    }
+
+    /** The link on a propagation that has given units away. */
+    fun showPassOn(batchId: String) {
+        if (busy) return
+        sheet = null
+        notice = null
+        passOn = batchId
+    }
+
+    /** A locality or code from its parent line, written into its name, once the link has been made. */
+    suspend fun nameNote(batchId: String, note: String): Boolean {
+        val owner = app.sync.state.value.active ?: return false
+        val session = session(owner)
+        return withContext(Dispatchers.Default) { session.setNameNote(batchId, note) }
     }
 
     fun reload() {
@@ -870,6 +898,8 @@ internal class PropagationActionsViewModel(
                 BatchUnitAction.Failed, BatchUnitAction.GiveAway ->
                     notice = Notice(open.batchId, action = input.action, count = count)
             }
+            // Offers to send whoever got it its history, where links are available
+            if (input.action == BatchUnitAction.GiveAway) passOn = open.batchId
         }
     }
 
