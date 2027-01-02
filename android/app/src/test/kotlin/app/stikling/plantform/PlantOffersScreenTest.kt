@@ -52,7 +52,11 @@ class PlantOffersScreenTest {
             runBlocking { app.records.open().list(MainSpaces.collection,"plants").size == 2 } &&
                 ui.onAllNodesWithText(txt(R.string.batch_form_parent_sheet)).fetchSemanticsNodes().isEmpty()
         }
-        waitFor(hasText("Synthetic parent", substring = true))
+        // The picker exposes its label and selected value together, including that the plant lives elsewhere.
+        val outside = app.getString(R.string.plant_form_parent_not_yours, "Synthetic parent")
+        val selected = hasContentDescription("${txt(R.string.plant_form_parent)}: $outside") and hasClickAction()
+        waitFor(selected)
+        ui.onNode(selected).performScrollTo().assertIsDisplayed()
         val plants = runBlocking { app.records.open().list(MainSpaces.collection,"plants") }
         assertEquals(raw, plants.single { it.key.id == id(1) })
         assertEquals(JsonPrimitive(true), plants.single { it.key.id != id(1) }.data["livesElsewhere"])

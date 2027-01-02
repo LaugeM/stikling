@@ -4,19 +4,24 @@ import android.net.Uri
 import android.os.Looper
 import android.os.Parcel
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.edits.SheetCopy
+import app.stikling.reachItem
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.webField
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -108,6 +113,24 @@ class InboxPhotoDraftScreenTest {
         assertEquals(0, runBlocking { app.records.open().list(MainSpaces.collection, "timeline").size })
     }
 
+    @Test fun anEditAndSystemBackInTheSameFrameCannotDiscardTheNewNote() {
+        open(1)
+        val note = word(R.string.photos_note)
+        scroll(note)
+        // Deliver the edit and system Back on the same UI turn, before a redraw can update the back guard.
+        val dispatcher = ui.activity.onBackPressedDispatcher
+        ui.onNode(hasText(note) and hasSetTextAction()).performSemanticsAction(SemanticsActions.SetText) { set ->
+            assertTrue(set(AnnotatedString("A note before redraw")))
+            dispatcher.onBackPressed()
+        }
+        waitFor(word(R.string.plant_form_leave_no))
+        ui.onNodeWithText(word(R.string.plant_form_leave_no)).performClick()
+        scroll(note)
+        ui.onNodeWithText(note).assertTextContains("A note before redraw")
+        assertEquals(1, app.photos.state.value.waiting.orEmpty().size)
+        assertTrue(runBlocking { app.records.open().list(MainSpaces.collection, "timeline").isEmpty() })
+    }
+
     @Test fun anotherOpenInboxesSuccessDoesNotEraseMyUnsentNoteOrResetMyTicks() {
         open(2)
         val note = word(R.string.photos_note)
@@ -142,10 +165,13 @@ class InboxPhotoDraftScreenTest {
 
     @Test fun theFinishedReceiptCanGoStraightToTodayFromMore() {
         open(1)
-        scroll("Pip")
-        ui.onNodeWithText("Pip").performClick()
+        // The waiting photo is ready before the asynchronous list of destinations.
+        ui.reachItem("${SubjectType.Plant.name}:${id(1)}", 10_000)
+        ui.onNodeWithText("Pip").performClick().assertIsSelected()
         ui.onNodeWithText(app.resources.getQuantityString(R.plurals.photos_add, 1, 1)).performClick()
         waitFor(word(R.string.inbox_go_today))
+        val placed = runBlocking { app.records.open().list(MainSpaces.collection, "photos").single() }
+        assertEquals(id(1), placed.data.webField("subjectId")?.jsonPrimitive?.content)
         ui.onNodeWithText(word(R.string.inbox_go_today)).performScrollTo().performClick()
         ui.waitUntil(10_000) {
             ui.onAllNodesWithText(word(R.string.photos_all_sorted)).fetchSemanticsNodes().isEmpty() &&

@@ -318,6 +318,7 @@ internal class PhotoChoices(
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
 
+    val hasEntry get() = noteUnavailable || measures.hasInput || day != null || note.isNotEmpty()
     val any get() = noteUnavailable || measures.hasInput || note.isNotBlank() || day != null || selected != null || unticked.isNotEmpty() || ofForms.isNotEmpty()
 
     fun isTicked(photo: WaitingPhoto) = if (photo.draft == null) photo.id !in unticked else photo.id in ofForms
@@ -452,13 +453,14 @@ internal fun AddPhotosScreen(
     val waiting = state.waiting.orEmpty()
     // The photos are not read yet when the app has just come back, and the choices are still for them
     // The files stay in the inbox on exit; the unsent note, readings, date and selection do not.
-    val hasEntry = choices.noteUnavailable || choices.measures.hasInput || choices.day != null || choices.note.isNotEmpty()
-    val chosen = hasEntry || state.waiting?.isEmpty() != true && choices.changedSelection
+    fun hasUnsentChoices() = choices.hasEntry || state.waiting?.isEmpty() != true && choices.changedSelection
+    val chosen = hasUnsentChoices()
     SideEffect { onChosen(chosen) }
     val busy = null in state.busy
     var askingLeave by rememberSaveable(access.space?.id) { mutableStateOf(false) }
     fun close() {
-        if (!busy) { if (chosen) askingLeave = true else closeInbox() }
+        // Text input and Back can arrive in the same frame. Never discard from the last rendered flag.
+        if (!busy) { if (hasUnsentChoices()) askingLeave = true else closeInbox() }
     }
     BackHandler { close() }
     if (askingLeave) LeaveDialog(stay = { askingLeave = false }) {
@@ -565,7 +567,7 @@ internal fun AddPhotosScreen(
                     state.waiting == null && !state.readFailed ->
                         Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     busy -> Working()
-                    result != null && result.added > 0 && !hasEntry -> AllSorted(lines, ::close, addedTo, openAdded, onToday?.takeUnless { hasEntry })
+                    result != null && result.added > 0 && !choices.hasEntry -> AllSorted(lines, ::close, addedTo, openAdded, onToday)
                     else -> {
                         lines?.invoke()
                         Empty(access, onTake, onChoose)
