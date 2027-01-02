@@ -132,9 +132,10 @@ private fun aboutLine(view: RoomPageView): String {
         if (!view.details.notes.isNullOrBlank()) add(stringResource(R.string.rooms_note))
         if (LightChecks.of(view.details, view.roomDetails) != null) add(stringResource(R.string.rooms_part_light))
         if (windowsOf(view).first.isNotEmpty()) add(stringResource(R.string.rooms_windows))
+        if (view.hasGrowLights) add(stringResource(R.string.rooms_summary_light))
         if (view.roomIsOutdoors || view.place.outdoors) add(stringResource(R.string.rooms_outdoors))
     }
-    return if (parts.isEmpty()) stringResource(R.string.rooms_about_nothing) else
+    return if (parts.isEmpty()) stringResource(R.string.rooms_summary_empty) else
         (parts.take(1) + parts.drop(1).map { it.replaceFirstChar(Char::lowercaseChar) }).joinToString(", ")
 }
 
@@ -182,6 +183,8 @@ internal fun AboutContent(
             RoomCurve(view.place.id, view.place.name, climate.curves, if (actions != null && openPage != null)
                 { reading -> openPage("readings:${view.place.id}/$reading") } else null)
         }
+        if (actions != null && openPage != null)
+            LinkButton(stringResource(R.string.room_readings_reading_add), { openPage("readings:${view.place.id}/new") })
         WindowsSection(view, actions, busy)
         LightSection(view, actions, busy)
         if (openPage != null) {

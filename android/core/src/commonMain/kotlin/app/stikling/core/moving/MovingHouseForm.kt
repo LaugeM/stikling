@@ -78,6 +78,30 @@ data class AfterMoveForm(val space: RecordSpace, val picks: Map<MoveSubjectKey, 
     }
 }
 
+/** Baselines for the individual choices, not a version of every plant in the collection. */
+data class PlacementChoice(val fromRoom: String, val fromPlace: String, val toRoom: String)
+
+fun AfterMoveForm.reviewed(page: MovingHousePage): Map<MoveSubjectKey,PlacementChoice> {
+    require(space == page.space)
+    val result = mutableMapOf<MoveSubjectKey,PlacementChoice>()
+    for (group in page.waiting) for (subject in group.subjects) {
+        picks[subject.key]?.let { result[subject.key] = PlacementChoice(group.id, subject.placeId, it) }
+    }
+    return result
+}
+
+fun MovingHousePage.stillWaiting(choices: Map<MoveSubjectKey,PlacementChoice>): AfterMoveForm {
+    val currentRooms = rooms.mapTo(mutableSetOf()) { it.id }
+    val picks = buildMap {
+        for (group in waiting) for (subject in group.subjects) {
+            val choice = choices[subject.key] ?: continue
+            if (choice.fromRoom == group.id && choice.fromPlace == subject.placeId && choice.toRoom in currentRooms)
+                put(subject.key, choice.toRoom)
+        }
+    }
+    return AfterMoveForm(space, picks)
+}
+
 /** No persistence here. The screen rebuilds [fresh] and applies the returned existing writes atomically. */
 object MovingPageWrites {
     private fun check(c: WriteContext, role: CollectionRole, fresh: MovingHousePage) {

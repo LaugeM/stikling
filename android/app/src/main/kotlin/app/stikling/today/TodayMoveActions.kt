@@ -93,6 +93,8 @@ internal fun rememberTodayMoves(app: StiklingApplication, active: ActiveRecords?
  */
 internal class TodayMoveActionsModel(
     private val app: StiklingApplication, override val owner: ActiveRecords,
+    private val current: () -> ActiveRecords? = { app.sync.state.value.active },
+    private val openStore: suspend () -> RecordStore = { app.records.open() },
 ) : ViewModel(), TodayMoveActions {
     override var state by mutableStateOf(SeasonMoveState())
         private set
@@ -104,14 +106,16 @@ internal class TodayMoveActionsModel(
 
     override fun dismiss() { state = state.copy(message = null, error = false, receipts = emptyList(), undoMessage = null) }
 
+    private fun isCurrent() = current() == owner
+
     private fun session(store: RecordStore) = BringInSession(
         store, owner, app.getString(R.string.today_language), app.todayClock, TimeZone.currentSystemDefault(),
-        { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) },
+        ::isCurrent, { app.sync.localWrite(owner) },
     )
 
     /** Runs one write off the main thread. The state as it was when the tap landed is where the answer goes. */
     private fun start(build: suspend () -> SeasonMoveState) {
-        if (state.busy || app.sync.state.value.active != owner) return
+        if (state.busy || !isCurrent()) return
         val before = state
         state = before.copy(busy = true, message = null, error = false)
         viewModelScope.launch {
@@ -131,12 +135,12 @@ internal class TodayMoveActionsModel(
             }
             // Kept also when another collection was opened meanwhile, so this one has its Undo when it is back
             state = next
-            if (app.sync.state.value.active == owner) reload()
+            if (isCurrent()) reload()
         }
     }
 
     override fun move(plants: List<BringInPlant>) {
-        if (plants.isEmpty() || state.busy || app.sync.state.value.active != owner) return
+        if (plants.isEmpty() || state.busy || !isCurrent()) return
         val previous = state
         val entry = state.entry
         val waiting = state.cameIn
@@ -148,7 +152,7 @@ internal class TodayMoveActionsModel(
         }
         start {
             // A second tap before Today reloads says nothing about the plants that stand where the last batch put them
-            val moved = session(app.records.open()).move(plants, room, previous.receipts.associate { it.id to it.to })
+            val moved = session(openStore()).move(plants, room, previous.receipts.associate { it.id to it.to })
             val elsewhere = app.resources.getQuantityString(R.plurals.today_list_elsewhere, moved.elsewhere, moved.elsewhere)
             if (moved.moved == 0) {
                 if (moved.elsewhere == 0) return@start previous
@@ -174,7 +178,7 @@ internal class TodayMoveActionsModel(
         if (receipts.isEmpty()) return
         val before = state
         start {
-            val back = session(app.records.open()).undo(receipts)
+            val back = session(openStore()).undo(receipts)
             if (back == 0) return@start before.copy(
                 message = app.getString(R.string.today_undo_changed), error = true,
                 messageWhere = MoveMessageWhere.BringIn, receipts = emptyList(), undoMessage = null,
@@ -193,7 +197,7 @@ internal class TodayMoveActionsModel(
         if (ids.isEmpty()) return
         val entry = state.entry
         start {
-            val count = session(app.records.open()).inspect(ids, quarantine)
+            val count = session(openStore()).inspect(ids, quarantine)
             val names = app.resources.getQuantityString(R.plurals.today_plants, count, count)
             SeasonMoveState(
                 message = app.getString(
@@ -210,15 +214,15 @@ internal class TodayMoveActionsModel(
     }
 
     override fun trend(problemId: String, due: LocalDate, trend: UpdateTrend) {
-        if (state.busy || app.sync.state.value.active != owner) return
+        if (state.busy || !isCurrent()) return
         state = state.copy(busy = true, message = null, error = false)
         viewModelScope.launch {
             val answered = try {
                 withContext(Dispatchers.IO) {
                     ProblemTrendSession(
-                        app.records.open(), owner, app.todayClock, TimeZone.currentSystemDefault(),
+                        openStore(), owner, app.todayClock, TimeZone.currentSystemDefault(),
                         app.getString(R.string.today_language),
-                        { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) },
+                        ::isCurrent, { app.sync.localWrite(owner) },
                     ).rate(problemId, trend, due)
                 }
             } catch (e: CancellationException) {
@@ -237,7 +241,7 @@ internal class TodayMoveActionsModel(
                 error = answered != true,
                 messageWhere = MoveMessageWhere.Trend,
             )
-            if (app.sync.state.value.active == owner) reload()
+            if (isCurrent()) reload()
         }
     }
 }

@@ -29,6 +29,6 @@ internal fun RoomsWithPages(collection: CollectionView, back: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable(collection.space.id) { mutableStateOf(emptyList<String>()) }
     val holder = rememberSaveableStateHolder()
-    if (pages.isEmpty()) holder.KeepPage("rooms") { RoomsScreen(collection, onBack = back, openPage = { pages = listOf(it) }) }
+    if (pages.isEmpty()) holder.KeepPage("rooms") { RoomsScreen(collection, onBack = back, backLabel = LocalMenuLabel.current, openPage = { pages = listOf(it) }) }
     else OpenPages(app, collection, pages, R.string.rooms_title) { pages = it }
 }

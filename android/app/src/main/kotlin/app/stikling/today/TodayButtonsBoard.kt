@@ -16,6 +16,9 @@ data class TodayButtonsBoard(
     val heldWater: Map<String, RowUi> = emptyMap(),
     /** The rooms the plants to bring in can move to: indoors or frost free. */
     val bringInRooms: List<Room> = emptyList(),
+    val possibleReplies: Map<String, RowUi> = emptyMap(),
+    val recentWaterLogs: Map<String, app.stikling.core.care.CareLog> = emptyMap(),
+    val waterWaits: PutOffs = PutOffs(),
 )
 data class PhotoButtonRow(val row: RowUi, val type: SubjectType) {
     val hasEarlierPhoto get() = row.photoId != null
@@ -63,9 +66,10 @@ internal fun todayButtonsBoard(
     val heldRows: Map<String, RowUi> = if (holds.isEmpty()) emptyMap() else buildMap {
         for (plant in data.plants) {
             val (key, until) = holds[plant.id] ?: continue
+            val stamp = data.putOffs.waterReceiptStamp(key, until) ?: continue
             val row = plantRow(plant)
             val text = resources.getString(R.string.td_button_held_until, displayDate(until))
-            put(key, row.copy(meta = text, alertMeta = null, description = "${row.name}, $text", waterUndo = BoardAction.UndoWaterDelay(key, until)))
+            put(key, row.copy(meta = text, alertMeta = null, description = "${row.name}, $text", waterUndo = BoardAction.UndoWaterDelay(key, until, stamp)))
         }
     }
     // The plants to bring in pick one room for the lot, as on the web: every room that isn't outdoors, and a
@@ -75,5 +79,11 @@ internal fun todayButtonsBoard(
     ).filter { data.places.canBringInTo(it.id) }.map { room ->
         room.copy(spots = room.spots.filter { data.places.canBringInTo(it.id) })
     }
-    return TodayButtonsBoard(TodayButtonTargets.of(data, s), photos, lost, heldRows, rooms)
+    // Only rows with evidence of a current-day answer (or an unexpired put-off) can need an Undo row.
+    val recentLogs = if (!s.allowsWaterReplies) emptyMap() else data.careLogs.asSequence()
+        .filter { !it.isDeleted && it.occurredOn == s.day }.associateBy { it.id }
+    val recent = recentLogs.values.mapTo(mutableSetOf()) { it.plantId } + holds.keys
+    val candidates = if (recent.isEmpty()) emptyMap() else data.plants.asSequence()
+        .filter { !it.isDeleted && it.inCollection && it.wateringReminder && it.id in recent }.associate { it.id to plantRow(it) }
+    return TodayButtonsBoard(TodayButtonTargets.of(data, s), photos, lost, heldRows, rooms, candidates, recentLogs, data.putOffs)
 }

@@ -19,6 +19,9 @@ private fun <T:Enum<T>> JsonObject.e(key:String, opts:List<T>):T? {
     return opts.firstOrNull { it.name.equals(p.content, true) } ?: p.intOrNull?.let(opts::getOrNull)
 }
 object MapGeometry {
+    /** An opaque, non-null choice belongs to a newer reader; it is not an empty field. */
+    fun unknownKind(map:JsonObject) = map.webField("kind")?.let { it!=JsonNull && map.e("kind",Furniture.entries)==null } == true
+    fun unknownWall(map:JsonObject) = map.webField("wall")?.let { it!=JsonNull && map.e("wall",MapSide.entries)==null } == true
     fun size(size: MapScale) = when (size) { MapScale.Small -> 2.8 to 2.4; MapScale.Medium -> 4.2 to 3.4; MapScale.Large -> 6.0 to 4.6 }
     fun measures(k:Furniture,scale:MapScale):SpotMeasures {
         val (w,d,h,z) = when(k) {

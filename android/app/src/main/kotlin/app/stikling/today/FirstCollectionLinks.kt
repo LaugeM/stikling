@@ -13,10 +13,11 @@ import app.stikling.R
 internal enum class FirstCollectionLink(@StringRes val title: Int) {
     QuickAdd(R.string.home_first_quick),
     Import(R.string.home_first_import),
+    Photos(R.string.plant_from_photos_link),
     Help(R.string.home_first_help),
 }
 
-/** Three ways into an empty collection. Opening a destination does not add a record. */
+/** Ways into an empty collection. Opening a destination does not add a record. */
 @Composable
 internal fun FirstCollectionLinks(open: (FirstCollectionLink) -> Unit) {
     for (link in FirstCollectionLink.entries) OutlineButton(

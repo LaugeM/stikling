@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_answer_resolve">Resolve</string>
+    <string name="today_answer_watch">Start watching</string>
+    <string name="today_answer_keep_treating">Keep treating</string>
+    <string name="today_answer_done">Done</string>
+    <string name="today_answer_quarantine">Checked, let it out</string>
+    <string name="today_answer_waiting">Looked, still waiting</string>
+    <string name="today_answer_dormant">Yes, it\'s dormant</string>
+    <string name="today_answer_wet">Still wet</string>
+    <string name="today_answer_not_yet">Not yet</string>
+    <string name="today_answer_watered">Watered</string>
+    <string name="today_answer_refilled">Refilled</string>
+    <string name="today_answer_topped">Topped up</string>
+    <string name="today_answer_no_meter">No meter</string>
+    <string name="today_answer_no_level">No reading</string>
+    <string name="today_answer_meter">Meter reading</string>
+    <string name="today_answer_level">How full is the reservoir?</string>
+    <string name="today_answer_empty">Empty</string>
+    <string name="today_answer_low">Low</string>
+    <string name="today_answer_half">Half</string>
+    <string name="today_answer_full">Full</string>
+    <string name="today_answer_said_water">%1$s %2$s</string>
+    <string name="today_answer_said_meter">%1$s: reads %2$d</string>
+    <string name="today_answer_said_wait">%1$s: not yet</string>
+    <string name="today_answer_said_undo">%1$s: undone</string>
+</resources>

@@ -44,9 +44,12 @@ import app.stikling.core.today.TodayButtonTargets
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.UpdateTrend
 import app.stikling.rooms.PlaceEntry
+import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.testStatus
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -572,31 +575,45 @@ class TodaySeasonScreenTest {
     @Test fun anotherCollectionOpenedDuringAMoveOrAnAnswerLeavesTheFirstReadyAgain() {
         val app = ui.activity.application as StiklingApplication
         val first = editor()
-        val status = app.testStatus()
-        // The app's own first reading would otherwise put its answer over the one set here
-        ui.waitUntil(20_000) { status.value.localLoaded }
-        val before = status.value
+        val second = first.copy(collectionId = id(7))
+        val active = MutableStateFlow(first)
+        val store = MemoryRecordStore()
+        val problem = id(80)
+        fun record(kind: String, json: String) = TodayRecords.record(kind, json, first.space)
+        val originals = listOf(
+            record("places", """{"id":"${patio.id}","name":"Patio","outdoors":true}"""),
+            record("places", """{"id":"${kitchen.id}","name":"Kitchen"}"""),
+            record("plants", """{"id":"${id(1)}","nickname":"Lemon","placeId":"${patio.id}"}"""),
+            record("problems", """{"id":"$problem","subjectId":"${id(1)}","startedOn":"${day(-12)}","lookAgainOn":"${day(0)}","signs":["YellowLeaves"]}"""),
+        )
+        runBlocking { store.saveLocal(originals) }
+        // Switching must happen while the operation is still outstanding, not after a quick read returned.
+        val allowRead = Channel<Unit>(capacity = 1)
         var reloads = 0
-        val model = TodayMoveActionsModel(app, first).also { it.reload = { reloads++ } }
+        val model = TodayMoveActionsModel(app, first, current = { active.value }, openStore = {
+            allowRead.receive()
+            store
+        }).also { it.reload = { reloads++ } }
         try {
             val writes = listOf<() -> Unit>(
                 { model.pick(PlaceEntry("Kitchen")); model.move(listOf(BringInPlant(id(1), patio.id))) },
-                { model.trend("p", day(0), UpdateTrend.Better) },
+                { model.trend(problem, day(0), UpdateTrend.Better) },
             )
             for (write in writes) {
                 ui.runOnUiThread {
-                    status.value = SyncStatus(signedIn = true, localLoaded = true, active = first)
+                    active.value = first
                     write()
                     assertTrue(model.state.busy)
-                    // The answer comes back to this thread, so it always lands after the switch
-                    status.value = status.value.copy(active = first.copy(collectionId = id(7)))
+                    active.value = second
+                    check(allowRead.trySend(Unit).isSuccess)
                 }
                 ui.waitUntil(10_000) { ui.runOnIdle { !model.state.busy } }
                 assertEquals(PlaceEntry("Kitchen"), model.state.entry)
             }
             assertEquals(0, reloads)
+            assertEquals(originals, runBlocking { originals.map { store.find(it.key) } })
         } finally {
-            ui.runOnUiThread { status.value = before }
+            allowRead.cancel()
         }
     }
 }

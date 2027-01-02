@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,14 +28,27 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.RoundOrders
+import app.stikling.core.edits.EditUnit
+import app.stikling.edits.EditWords
+import app.stikling.edits.FormQuestion
+import app.stikling.edits.NewerVersion
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import app.stikling.today.SubjectNames
 
 /** A plant or propagation in the walking order of a room. */
@@ -75,6 +89,7 @@ internal fun LazyListScope.orderPage(
     changed: Boolean,
     message: Pair<String, Boolean>?,
     busy: Boolean,
+    question: FormQuestion,
     actions: OrderActions,
 ) {
     item(key = "order-heading") {
@@ -88,18 +103,30 @@ internal fun LazyListScope.orderPage(
     item(key = "order-intro") {
         Hint(
             if (rows.isEmpty()) stringResource(R.string.rooms_order_empty)
-            else stringResource(R.string.rooms_order_intro, view.name),
+            else stringResource(R.string.rooms_walking_intro, view.name),
             Modifier.padding(bottom = 8.dp),
         )
     }
+    if (rows.isEmpty()) item(key = "order-empty-hint") { Hint(stringResource(R.string.rooms_walking_empty_hint)) }
     itemsIndexed(rows, key = { _, row -> "order:${row.id}" }) { index, row ->
         OrderLine(row, first = index == 0, last = index == rows.lastIndex, busy = busy) { step ->
-            actions.onMove(index, index + step)
+            val dest = (index + step).coerceIn(0,rows.lastIndex)
+            if (dest != index) actions.onMove(index, dest)
         }
     }
     item(key = "order-actions") {
         Column {
             message?.let { Message(it.first, error = it.second) }
+            val heading = stringResource(R.string.rooms_order)
+            val usual = stringResource(R.string.rooms_order_usual)
+            NewerVersion(question, object : EditWords {
+                override fun heading(unit: EditUnit) = heading
+                override fun value(unit: EditUnit, values: JsonObject): String {
+                    val ids = values["roundOrder"] as? JsonArray ?: return usual
+                    return ids.mapNotNull { item -> rows.find { it.id == (item as? JsonPrimitive)?.content }?.name?.text }.joinToString(", ")
+                }
+                override fun reason(reason: Any) = reason.toString()
+            }, enabled = !busy, onBringBack = {}, onLeave = actions.onCancel)
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (rows.isNotEmpty()) {
                     MainButton(stringResource(R.string.rooms_save), actions.onSave, enabled = !busy && changed)
@@ -108,7 +135,7 @@ internal fun LazyListScope.orderPage(
                     }
                 }
                 // With nothing left to save there is nothing to cancel either
-                LinkButton(stringResource(if (changed) R.string.rooms_cancel else R.string.back), actions.onCancel, enabled = !busy)
+                LinkButton(if (rows.isEmpty()) view.name else stringResource(R.string.rooms_cancel), actions.onCancel, enabled = !busy)
             }
         }
     }
@@ -128,6 +155,20 @@ private fun OrderLine(row: OrderRow, first: Boolean, last: Boolean, busy: Boolea
             .padding(start = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val moveNow by rememberUpdatedState(move)
+        // The tall handle alone consumes vertical drags; the rest of the row still scrolls. Its two worded
+        // arrow buttons provide exactly the same ordering without a drag, including with a screen reader.
+        val dots = colors.onSurfaceVariant
+        Canvas(Modifier.size(28.dp, 52.dp).pointerInput(row.id, busy) {
+            if (busy) return@pointerInput
+            var delta = 0f
+            detectVerticalDragGestures(onDragStart = { delta = 0f }, onDragCancel = { delta = 0f },
+                onDragEnd = { val steps = (delta / size.height.coerceAtLeast(1)).roundToInt(); if (steps != 0) moveNow(steps) }
+            ) { change, amount -> change.consume(); delta += amount }
+        }) {
+            for (dx in listOf(-3,3)) for (dy in listOf(-6,0,6))
+                drawCircle(dots, 1.4.dp.toPx(), Offset(center.x + dx.dp.toPx(), center.y + dy.dp.toPx()))
+        }
         Column(Modifier.weight(1f).padding(vertical = 8.dp).semantics(mergeDescendants = true) { }) {
             Text(
                 row.name.text,
@@ -140,8 +181,7 @@ private fun OrderLine(row: OrderRow, first: Boolean, last: Boolean, busy: Boolea
                     MaterialTheme.typography.titleMedium
                 },
                 color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                // Important names remain readable at large font scale; the row grows with them.
             )
             val meta = when {
                 !row.propagation -> row.spot

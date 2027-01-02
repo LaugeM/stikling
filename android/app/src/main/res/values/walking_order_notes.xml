@@ -1,0 +1,5 @@
+<resources>
+    <string name="rooms_walking_intro">The order you walk through %1$s when you go round it. Drag a handle, or use the arrows.</string>
+    <string name="rooms_walking_empty_hint">Add plants or propagations here and they will show up to put in order.</string>
+    <string name="rooms_walking_unavailable">Only a room in use has an order for going round.</string>
+</resources>
