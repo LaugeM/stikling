@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.awaitNode
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
@@ -179,7 +180,7 @@ class PhotoEntryMeasurementsScreenTest {
     @Test fun backAndCancelShareOneQuestion() {
         pick(SubjectType.Plant)
         ui.pressBackInSheet()
-        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
+        ui.awaitNode(hasText("Leave"))
         // The dialog covers Cancel for a finger, but not for a tap that was already on its way.
         ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         ui.onAllNodesWithText("Leave").assertCountEquals(1)
