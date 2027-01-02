@@ -9,7 +9,8 @@ import app.stikling.core.calendar.CalendarFeed
 import app.stikling.core.calendar.CalendarMutation
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.settings.SettingsWrites
-import app.stikling.core.settings.saveSetting
+import app.stikling.core.settings.FreshPersonalSettings
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.today.RecordWrite
@@ -25,11 +26,15 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /** A private link has no generated toString, serializer or saved-instance-state representation. */
-internal class CalendarPage(val on: Boolean, val link: CalendarAddress?, val leftOut: Set<String>, val pending: Boolean = false)
+internal class CalendarPage(
+    val on: Boolean, val link: CalendarAddress?, val leftOut: Set<String>, val pending: Boolean,
+    val addressVersion: Long, val askReplace: Boolean, val heldHere: Boolean,
+)
 
 internal interface CalendarActions {
     suspend fun load(): CalendarPage
-    suspend fun make(): CalendarPage
+    suspend fun make(replace: Boolean = false): CalendarPage
+    fun useIfCurrent(link: CalendarAddress, use: () -> Unit): Boolean
     suspend fun off(): CalendarPage
     suspend fun setShown(key: String, shown: Boolean): CalendarPage
 }
@@ -43,17 +48,28 @@ internal class CalendarService(
     private val verified: (ActiveRecords) -> Boolean,
     private val ifPerson: (ActiveRecords, () -> Unit) -> Unit,
     private val ifCollection: (ActiveRecords, () -> Unit) -> Unit,
-    private val recheck: suspend (ActiveRecords) -> Unit,
+    private val recheck: suspend (ActiveRecords) -> RawRecord?,
     private val changed: (ActiveRecords) -> Unit,
     private val deviceLanguage: () -> String,
+    private val checkAddress: suspend (CalendarAddress) -> Boolean,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     private val gate = Mutex()
+    val addressVersion get() = device.version
+    private var editLogin: Login? = null
+    private var edits = FreshPersonalSettings()
+
+    @Synchronized private fun editsFor(login: Login): FreshPersonalSettings {
+        if (editLogin !== login) { editLogin = login; edits = FreshPersonalSettings() }
+        return edits
+    }
+
+    @Synchronized fun forgetSession() { editLogin = null; edits = FreshPersonalSettings() }
 
     /** A link and its local half belong to a person/login generation, not to the collection displayed at POST. */
     private fun personNow(active: ActiveRecords) = activeNow()?.takeIf {
-        active.login != null && it.login === active.login && it.personId == active.personId
+        active.personId != null && active.login != null && it.login === active.login && it.personId == active.personId
     } ?: throw CancellationException()
 
     private fun guarded(active: ActiveRecords, collection: Boolean = false, write: () -> Unit) {
@@ -65,10 +81,15 @@ internal class CalendarService(
     private suspend fun settings(active: ActiveRecords) =
         SettingsReader(open().latestSettings(active.person, zone())?.data)
 
-    private suspend fun save(active: ActiveRecords, change: SettingsWrites.() -> RecordWrite) {
+    private suspend fun save(active: ActiveRecords, change: SettingsWrites.() -> RecordWrite): Boolean {
         personNow(active)
         val context = WriteContext(active.person, clock.now(), zone(), active.personId) { error("Settings already have an id.") }
-        if (open().saveSetting(context, { recheck(active) }, change)) changed(personNow(active))
+        val saved = editsFor(checkNotNull(active.login)).save(open(), context, { recheck(active) }) {
+            personNow(active) // inside the pull lock, after the network round trip
+            change()
+        }
+        if (saved) changed(personNow(active))
+        return saved
     }
 
     /**
@@ -84,11 +105,15 @@ internal class CalendarService(
             return true
         }
         if (wanted != on) {
-            // A possibly sent DELETE followed by GET/on did not prove that the *same* link survived:
-            // the deletion may have succeeded and a different device enabled a new link. Do not copy
-            // the previous credential back. A request that never reached dispatch still has its link
-            // and no such journal. Conversely, GET/off after POST invalidates any link on this device.
-            guarded(active) { if (on) device.settled(person) else device.clear() }
+            guarded(active) {
+                when {
+                    // A lost POST can still be in flight when the first GET reports off. Keep the
+                    // intent across restarts but never offer the old link or replay the POST.
+                    wanted && device.link(person) == null -> device.forgetAddress(person)
+                    on -> device.settled(person) // a later GET/on cannot identify the pre-DELETE link
+                    else -> device.clear() // confirmed local POST, followed by a remote turn-off
+                }
+            }
             return true
         }
         try {
@@ -104,13 +129,46 @@ internal class CalendarService(
     }
 
     fun forPerson(active: ActiveRecords): CalendarActions = object : CalendarActions {
-        private val person = checkNotNull(active.personId)
+        private val person get() = personNow(active).personId ?: throw CancellationException()
         private val api get() = remote(checkNotNull(active.login))
 
-        private suspend fun page(on: Boolean, ready: Boolean): CalendarPage {
-            val left = if (ready) settings(active).calendarLeaveOut else emptySet()
+        private suspend fun page(on: Boolean, ready: Boolean, ask: Boolean = false): CalendarPage {
             personNow(active)
-            return CalendarPage(on, if (on && ready) device.link(person) else null, left, pending = !ready)
+            var link = if (on && ready) device.candidate(person) else null
+            var heldHere = false
+            val remote = if (ready && on) recheck(active) else null
+            val local = if (ready && on) open().latestSettings(active.person, zone()) else null
+            val read = SettingsReader(editsFor(checkNotNull(active.login)).forDisplay(local, remote)?.data)
+            if (link != null) {
+                val server = SettingsReader(remote?.data)
+                val cached = SettingsReader(local?.data)
+                val remoteFlag = server.flag("calendarFeed")
+                val localFlag = cached.flag("calendarFeed")
+                if (cached.unreadable || server.unreadable) throw IllegalStateException("Unreadable calendar preference.")
+                when {
+                    // A stale local true never overrides an explicit server false. Quarantine, not
+                    // deletion: the new credential might still be waiting for our first true to sync.
+                    remoteFlag == false || localFlag == false -> {
+                        guarded(active) { device.holdAddress(person) }
+                        heldHere = true
+                        link = null
+                    }
+                    !checkAddress(link) -> { guarded(active) { device.forgetAddress(person) }; link = null }
+                    else -> guarded(active) { device.releaseAddress(person) }
+                }
+            }
+            personNow(active)
+            return CalendarPage(on, link, read.calendarLeaveOut, pending = !ready,
+                addressVersion = device.version.value, askReplace = ask && !heldHere, heldHere = heldHere)
+        }
+
+        override fun useIfCurrent(link: CalendarAddress, use: () -> Unit): Boolean {
+            var used = false
+            // Serialize the last, non-suspending hand-off with sign-out and private-file changes.
+            ifPerson(active) {
+                if (device.link(person)?.https == link.https) { use(); used = true }
+            }
+            return used
         }
 
         override suspend fun load() = gate.withLock {
@@ -127,7 +185,12 @@ internal class CalendarService(
             restore = { guarded(active) { device.rejected(person) } },
         )
 
-        override suspend fun make() = gate.withLock {
+        override suspend fun make(replace: Boolean) = gate.withLock {
+            personNow(active)
+            if (!replace && api.isOn()) {
+                // It was off when Settings opened; only an explicit second tap can rotate it.
+                return@withLock page(true, settle(active, true), ask = true)
+            }
             val link = api.newLink(mutation(true))
             guarded(active) { device.replace(person, link) }
             val ready = settle(active, true)
@@ -136,6 +199,7 @@ internal class CalendarService(
         }
 
         override suspend fun off() = gate.withLock {
+            personNow(active)
             api.turnOff(mutation(false))
             guarded(active) { device.removed(person) }
             page(false, settle(active, false))
@@ -143,9 +207,9 @@ internal class CalendarService(
 
         override suspend fun setShown(key: String, shown: Boolean) = gate.withLock {
             require(key in CalendarFeed.parts)
-            save(active) { setCalendarPartShown(key, shown) }
-            uploadQuietly(personNow(active), force = true)
-            page(true, true)
+            if (save(active) { setCalendarPartShown(key, shown) }) uploadQuietly(personNow(active), force = true)
+            val on = api.isOn()
+            page(on, settle(active, on))
         }
     }
 
@@ -153,7 +217,10 @@ internal class CalendarService(
     suspend fun afterSync(active: ActiveRecords) = gate.withLock {
         if (activeNow() != active || active.login == null || active.personId == null) return@withLock
         try {
-            if (device.wanted(active.personId) != null && !settle(active, remote(active.login).isOn())) return@withLock
+            if (device.wanted(active.personId) != null) {
+                val on = remote(active.login).isOn()
+                if (!settle(active, on) || !on) return@withLock
+            }
             uploadQuietly(active, force = false)
         } catch (e: CancellationException) { throw e } catch (_: Exception) {
             // A lost response changes neither the saved preference nor its pending direction.
@@ -162,12 +229,18 @@ internal class CalendarService(
 
     private suspend fun uploadQuietly(active: ActiveRecords, force: Boolean) {
         try {
-            if (activeNow() != active || !verified(active)) return
+            if (activeNow() != active) return
             val login = active.login ?: return
-            val collection = active.collectionId ?: return
             val person = active.personId ?: return
             val read = settings(active)
-            if (read.flag("calendarFeed") != true) return
+            val enabled = read.flag("calendarFeed")
+            if (enabled != true) {
+                if (enabled == false) guarded(active) { device.holdAddress(person) }
+                return
+            }
+            // The personal off flag also applies when there is no verified collection to upload.
+            if (!verified(active)) return
+            val collection = active.collectionId ?: return
             val left = read.calendarLeaveOut
             val language = read.language ?: deviceLanguage()
             if (read.unreadable) return // never send categories the person might have excluded
@@ -183,6 +256,7 @@ internal class CalendarService(
             // A collection change during the HTTP call may require resending the former collection's days.
             guarded(active, collection = true) { device.setStamp(person, null) }
             if (remote(login).putDays(collection, body)) guarded(active, collection = true) { device.setStamp(person, stamp) }
+            else guarded(active) { device.forgetAddress(person) } // authenticated 404: the feed did not exist
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -192,10 +266,10 @@ internal class CalendarService(
 }
 
 internal fun calendarService(app: StiklingApplication, device: CalendarDevice) = CalendarService(
-    open = app.records::open, remote = app::calendarApi, device = device,
+    open = app.records::open, remote = { app.syncApi(it).calendar }, device = device,
     activeNow = { app.sync.state.value.calendarRecords }, verified = { app.sync.calendarReady(it) },
     ifPerson = { active, write -> app.sync.ifCalendarPerson(active, write) },
-    ifCollection = { active, write -> app.sync.ifCurrent(active, write) }, recheck = { app.sync.recheckSettings(it) },
-    changed = { app.sync.localWrite(it) },
+    ifCollection = { active, write -> app.sync.ifCurrent(active, write) }, recheck = { app.sync.readCalendarSettings(it) },
+    changed = { app.sync.localWrite(it) }, checkAddress = app::checkCalendarAddress,
     deviceLanguage = { if (app.baseContext.resources.configuration.locales[0].language == "da") "da" else "en" },
 )

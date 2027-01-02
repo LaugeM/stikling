@@ -16,6 +16,7 @@ import app.stikling.core.calendar.CalendarApi
 import app.stikling.core.calendar.CalendarAddress
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.settings.SettingsReader
+import app.stikling.core.settings.readPersonalSettings
 import app.stikling.core.storage.*
 import app.stikling.core.sync.*
 import app.stikling.storage.contract.MemoryRecordStore
@@ -55,9 +56,18 @@ class CalendarRecoveryTest {
     private var rejectPost: HttpStatusCode? = null
     private var rejectDelete: HttpStatusCode? = null
     private var recheckFails = false
+    private var validLink = true
+    private var refuseDays = false
+    private var settingsReply: String? = null
+    private var reads = 0
     private var answer: suspend () -> Unit = {}
     private var afterDelete: suspend () -> Unit = {}
     private val http = HttpClient(MockEngine { req ->
+        if (req.url.encodedPath == "/me/settings") {
+            reads++
+            return@MockEngine if (recheckFails) respond("", HttpStatusCode.ServiceUnavailable)
+            else respond(checkNotNull(settingsReply))
+        }
         when (req.method) {
             HttpMethod.Get -> respond("""{"on":$on}""")
             HttpMethod.Post -> {
@@ -74,7 +84,7 @@ class CalendarRecoveryTest {
                 afterDelete()
                 respond("", HttpStatusCode.NoContent)
             }
-            HttpMethod.Put -> { puts += req.url.encodedPath; respond("", HttpStatusCode.NoContent) }
+            HttpMethod.Put -> { puts += req.url.encodedPath; respond("", if (refuseDays) HttpStatusCode.NotFound else HttpStatusCode.NoContent) }
             else -> error("Unexpected calendar request")
         }
     })
@@ -82,15 +92,16 @@ class CalendarRecoveryTest {
     private fun service(
         transport: (Login) -> CalendarApi = { HttpSyncServer(http, AccountConfig.API_BASE) { "synthetic" }.calendar },
         local: CalendarDevice = device,
+        refresh: suspend (ActiveRecords) -> RawRecord? = { if (recheckFails) throw IOException(); db.latestSettings(it.person, TimeZone.UTC) },
     ) = CalendarService(
         { db }, transport, local,
         { current }, { it == current }, { who, work -> if (current?.login === who.login && current?.personId == who.personId) work() },
-        { who, work -> if (current == who) work() }, { if (recheckFails) throw IOException() }, {}, { "en" }, time, { TimeZone.UTC },
+        { who, work -> if (current == who) work() }, refresh, {}, { "en" }, { validLink }, time, { TimeZone.UTC },
     )
     private suspend fun ready() {
         db.saveSyncState(a.person, SyncState(2, ""))
         db.saveFromServer(listOf(ServerCopy(RawRecord.read(a.person, "settings",
-            """{"id":"$SETTINGS_ID","calendarLeaveOut":["future"],"futureValue":5}"""), null)))
+            """{"id":"$SETTINGS_ID","calendarLeaveOut":["future"],"futureValue":5,"updatedAt":"2026-03-01T10:00:00Z"}"""), null)))
     }
     private suspend fun flag() = SettingsReader(db.latestSettings(a.person, TimeZone.UTC)?.data).flag("calendarFeed")
     @After fun close() { http.close() }
@@ -174,7 +185,7 @@ class CalendarRecoveryTest {
         assertEquals(original, device.link(id)?.https)
         // The same proof applies to a rotation whose access token could not be obtained offline.
         auth.connecting = { throw RefreshNotSentException(IOException("Offline")) }
-        assertTrue(runCatching { actions.make() }.exceptionOrNull() is RefreshNotSentException)
+        assertTrue(runCatching { actions.make(replace = true) }.exceptionOrNull() is RefreshNotSentException)
         assertEquals(1, posts)
         assertEquals(2, auth.refreshed.size)
         auth.connecting = {}
@@ -211,7 +222,7 @@ class CalendarRecoveryTest {
         val actions = service().forPerson(a)
         val original = checkNotNull(actions.make().link).https
         rejectPost = HttpStatusCode.Forbidden
-        assertEquals(403, (runCatching { actions.make() }.exceptionOrNull() as SyncHttpException).status)
+        assertEquals(403, (runCatching { actions.make(replace = true) }.exceptionOrNull() as SyncHttpException).status)
         assertEquals(original, service().forPerson(a).load().link?.https)
         assertEquals(2, posts); assertEquals(0, deletes)
     }
@@ -221,7 +232,7 @@ class CalendarRecoveryTest {
         val actions = service().forPerson(a)
         assertNotNull(actions.make().link)
         answer = { throw IOException() }
-        val error = runCatching { actions.make() }.exceptionOrNull()
+        val error = runCatching { actions.make(replace = true) }.exceptionOrNull()
         assertTrue(error is IOException)
         val recovered = service().forPerson(a).load()
         assertTrue(recovered.on)
@@ -239,10 +250,97 @@ class CalendarRecoveryTest {
         assertEquals(listOf("/collections/$two/calendar"), puts)
         assertNotNull(service().forPerson(b).load().link)
         answer = { current = null; device.clear() }
-        val error = runCatching { service().forPerson(b).make() }.exceptionOrNull()
+        val error = runCatching { service().forPerson(b).make(replace = true) }.exceptionOrNull()
         assertTrue(error is CancellationException)
         current = b.copy(login = Login(id)) // even the same person signs in to a new login generation
         assertNull(service().forPerson(checkNotNull(current)).load().link)
+    }
+
+    @Test fun changingOneCategoryPullsTheWebRowEvenWithACacheAndDoesNotSaveWhenThePullFails() = runBlocking {
+        ready()
+        on = true
+        db.saveSyncState(a.person, SyncState(1, ""))
+        val cached = checkNotNull(db.latestSettings(a.person, TimeZone.UTC))
+        db.saveFromServer(listOf(ServerCopy(RawRecord.read(a.person, "settings",
+            """{"id":"$SETTINGS_ID","calendarFeed":true,"futureValue":5,"updatedAt":"2026-03-02T10:00:00Z"}"""), storedUpdatedAt(cached))))
+        settingsReply = """{"id":"$SETTINGS_ID","calendarFeed":false,"calendarLeaveOut":["soil","next"],"newWebField":{"v":7},"updatedAt":"2026-04-19T10:00:00Z"}"""
+        val server = HttpSyncServer(http, AccountConfig.API_BASE) { "synthetic" }
+        val actions = service(refresh = { who ->
+            server.readPersonalSettings(who.person, TimeZone.UTC)
+        }).forPerson(a)
+        val changed = actions.setShown("photos", false)
+        assertEquals(2, reads) // actual GET for the patch, then current page
+        assertEquals(setOf("soil", "next", "photos"), changed.leftOut)
+        val saved = checkNotNull(db.latestSettings(a.person, TimeZone.UTC))
+        assertEquals(false, flag())
+        assertEquals("""{"v":7}""", saved.data["newWebField"].toString())
+        assertFalse(saved.data.containsKey("futureValue"))
+        val mark = db.pending(a.person, setOf("settings"), 1, null).single().mark
+        recheckFails = true
+        assertTrue(runCatching { actions.setShown("round", false) }.isFailure)
+        assertEquals(3, reads)
+        assertEquals(saved.json, db.latestSettings(a.person, TimeZone.UTC)?.json)
+        assertEquals(mark, db.pending(a.person, setOf("settings"), 1, null).single().mark)
+        assertTrue(puts.isEmpty())
+    }
+
+    @Test fun anEarlyOffAfterAnUnansweredFirstPostKeepsOnlyTheIntentUntilALaterOn() = runBlocking {
+        ready()
+        service().forPerson(a).off() // save an explicit false preference
+        answer = { on = false; throw IOException() } // response lost; backend not finished yet
+        assertTrue(runCatching { service().forPerson(a).make() }.isFailure)
+        val early = service(local = CalendarDevice(folder.root)).forPerson(a).load()
+        assertFalse(early.on); assertNull(early.link)
+        assertEquals(true, device.wanted(id)); assertEquals(false, flag()); assertTrue(puts.isEmpty())
+        service().afterSync(a) // a second early off is still not authorization for a new POST
+        on = true
+        val reopened = service(local = CalendarDevice(folder.root))
+        reopened.afterSync(a)
+        assertEquals(true, flag()); assertNull(device.wanted(id))
+        assertNull(reopened.forPerson(a).load().link)
+        reopened.afterSync(a)
+        assertEquals(1, posts); assertEquals(1, deletes)
+        assertEquals(listOf("/collections/$one/calendar"), puts)
+
+        // If this installation never asked for a link, an on status alone must not change its preference.
+        reopened.forPerson(a).off()
+        on = true
+        reopened.afterSync(a)
+        assertNull(reopened.forPerson(a).load().link)
+        assertEquals(false, flag()); assertEquals(1, posts)
+    }
+
+    @Test fun aKnownLinkIsWithdrawnOnAReplacedAddressAnOffPreferenceOrAnUpload404() = runBlocking {
+        ready()
+        val feed = service()
+        val actions = feed.forPerson(a)
+        val first = checkNotNull(actions.make().link)
+        validLink = false // public HEAD returns not found although authenticated GET still says on
+        val remote = actions.load()
+        assertTrue(remote.on); assertNull(remote.link); assertNull(device.link(id))
+        assertFalse(actions.useIfCurrent(first) { fail("A retired address was offered") })
+        validLink = true
+        val next = checkNotNull(actions.make(replace = true).link)
+        val old = checkNotNull(db.latestSettings(a.person, TimeZone.UTC))
+        val disabled = RawRecord.read(a.person, "settings",
+            """{"id":"$SETTINGS_ID","calendarFeed":false,"updatedAt":"2030-04-20T12:00:00Z"}""")
+        db.saveFromServer(listOf(ServerCopy(disabled, storedUpdatedAt(old))))
+        assertTrue(actions.load().on)
+        assertNull(device.link(id))
+        assertFalse(actions.useIfCurrent(next) { fail("An off preference was ignored") })
+        // A settings disagreement is not a revocation. A later true plus a successful HEAD may
+        // release the same credential, without forcing a destructive rotation on the person.
+        val restored = RawRecord.read(a.person, "settings",
+            """{"id":"$SETTINGS_ID","calendarFeed":true,"updatedAt":"2030-04-20T12:01:00Z"}""")
+        db.saveFromServer(listOf(ServerCopy(restored, storedUpdatedAt(disabled))))
+        assertEquals(next.https, actions.load().link?.https)
+        val third = checkNotNull(actions.make(replace = true).link)
+        val before = feed.addressVersion.value
+        refuseDays = true
+        actions.setShown("round", false) // force PUT, 404, followed by status/on and otherwise usable HEAD
+        assertTrue(feed.addressVersion.value > before)
+        assertFalse(actions.useIfCurrent(third) { fail("A 404 link was offered") })
+        assertNull(actions.load().link)
     }
 
     @Test @Config(sdk = [29])

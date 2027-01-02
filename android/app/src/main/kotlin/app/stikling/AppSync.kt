@@ -4,6 +4,7 @@ import android.util.Log
 import app.stikling.account.AccountSession
 import app.stikling.account.Login
 import app.stikling.core.media.MediaStore
+import app.stikling.core.settings.readPersonalSettings
 import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
@@ -105,7 +106,12 @@ internal data class SyncStatus(
     /** Calendar links are personal even when the account belongs to no collection. */
     val calendarAccount: ActiveRecords? = null,
 ) {
-    val calendarRecords get() = active?.takeIf { it.login != null } ?: calendarAccount
+    val calendarRecords: ActiveRecords? get() {
+        if (!signedIn) return null
+        fun identified(who: ActiveRecords?) = who?.takeIf { it.login != null && it.personId != null }
+        val login = active?.login
+        return identified(active) ?: identified(calendarAccount)?.takeIf { login == null || it.login === login }
+    }
 }
 
 /** Asks Android to run [AppSync.runJob] when there is a connection, also after the process has stopped. */
@@ -418,6 +424,12 @@ internal class AppSync(
         val zone = TimeZone.currentSystemDefault()
         return DailyReminders(store, active.person, active.space, zone) { recheckSettings(active) }
     }
+
+    /** Calendar edits and link release need the actual response, even if a newer phone row is pending. */
+    suspend fun readCalendarSettings(active: ActiveRecords) =
+        api(checkNotNull(active.login)).readPersonalSettings(active.person, TimeZone.currentSystemDefault()).also {
+            if (!isSignedIn(active)) throw CancellationException()
+        }
 
     /** Before the first settings are made here: another device may have made some since the last sync. */
     suspend fun recheckSettings(active: ActiveRecords) {

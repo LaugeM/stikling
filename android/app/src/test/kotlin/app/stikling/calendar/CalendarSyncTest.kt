@@ -91,7 +91,7 @@ class CalendarSyncTest {
                     refreshWidgets = {}, sendCalendar = { who -> feed.afterSync(who); receipts.send(device.stamp(person)) })
                 feed = CalendarService({ db }, { Accounts.api(account, it, http).calendar }, device,
                     { sync.state.value.calendarRecords }, sync::calendarReady, sync::ifCalendarPerson, sync::ifCurrent,
-                    sync::recheckSettings, sync::localWrite, { "en" }, time, { TimeZone.UTC })
+                    sync::readCalendarSettings, sync::localWrite, { "en" }, { error("No local secret in this fixture") }, time, { TimeZone.UTC })
                 sync.shown()
                 val first = receipts.receive()
                 assertNotNull(first); assertTrue(refused.get()); assertTrue(sync.state.value.refusedMedia > 0)

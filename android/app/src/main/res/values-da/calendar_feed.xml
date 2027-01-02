@@ -31,4 +31,6 @@
     <string name="calendar_other_not_found">Linket er kopieret. Åbn din kalenderapp, og abonnér via webadresse.</string>
     <string name="calendar_pending_on">Linket er slået til, men telefonen har endnu ikke gemt indstillingen. Vent på synkronisering, eller prøv igen før du deler linket.</string>
     <string name="calendar_pending_off">Linket er slået fra. Telefonen mangler at gemme indstillingen. Vent på synkronisering, eller prøv igen.</string>
+    <string name="calendar_settings_conflict">Telefonen og serveren har forskellige indstillinger. Lad dem synkronisere, og prøv igen. Dette valg blev ikke gemt.</string>
+    <string name="calendar_held_hint">Telefonen har en kalenderadresse, men den kan ikke deles endnu. Lad dine indstillinger synkronisere, og prøv igen her.</string>
 </resources>

@@ -31,4 +31,6 @@
     <string name="calendar_other_not_found">Link copied. Open your calendar app and subscribe by URL.</string>
     <string name="calendar_pending_on">The link is on, but this phone has not saved the setting yet. Wait for sync or try again before sharing it.</string>
     <string name="calendar_pending_off">The link is off. This phone still needs to save the setting. Wait for sync or try again.</string>
+    <string name="calendar_settings_conflict">Your phone and the server have different settings. Let them sync, then try again. This choice was not saved.</string>
+    <string name="calendar_held_hint">This phone has a calendar address, but it cannot be shared yet. Let your settings sync, then try again here.</string>
 </resources>
