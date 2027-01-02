@@ -48,12 +48,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.foundation.focusable
@@ -96,6 +98,7 @@ internal val Control = RoundedCornerShape(10.dp)
  * key arrives, just as when a button is tapped. So a card on its way out can't answer for one on its way in.
  */
 private class SettledCard {
+    var focusedDescription: Pair<String, Int>? = null
     private val cards = mutableMapOf<Pair<String, Int>, () -> Boolean>()
 
     fun set(card: Pair<String, Int>, settled: () -> Boolean) { cards[card] = settled }
@@ -139,6 +142,7 @@ internal fun RoundScreen(
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     val keys = remember { FocusRequester() }
     val keyboard = hasKeyboard()
+    val cardFocused = remember { mutableStateOf(false) }
     // The keys wait until the slide of the card has settled, as a tap does
     val settled = remember { SettledCard() }
 
@@ -151,11 +155,15 @@ internal fun RoundScreen(
     }
     Box(
         modifier.fillMaxSize().onKeyEvent { event ->
-            if (going == null || !settled.isSettled(going.card.key to going.step)) return@onKeyEvent false
-            val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack) ?: return@onKeyEvent false
+            if (going == null) return@onKeyEvent false
+            val card = going.card.key to going.step
+            if (!settled.isSettled(card)) return@onKeyEvent false
+            val arrows = keyboard && (cardFocused.value || settled.focusedDescription == card)
+            val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack, arrows)
+                ?: return@onKeyEvent false
             RoundKeys.send(actions, answer, event.key)
             true
-        }.focusRequester(keys).focusable(),
+        }.focusRequester(keys).onFocusChanged { cardFocused.value = it.isFocused }.focusable(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -280,7 +288,7 @@ private fun Going(
         }
         // The keys answer for the card that has settled on screen, like the taps do
         settled.set(shown.card.key to shown.step, shownSettled)
-        Card(shown, actions.onlyWhen(shownSettled), moved, photo) { card, enabled -> camera(card, enabled && shownSettled()) }
+        Card(shown, actions.onlyWhen(shownSettled), moved, photo, settled) { card, enabled -> camera(card, enabled && shownSettled()) }
     }
     if (hasKeyboard()) Text(
         stringResource(R.string.round_keys),
@@ -316,7 +324,7 @@ private fun RoundActions.onlyWhen(settled: () -> Boolean): RoundActions {
 }
 
 @Composable
-private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, photo: ShowPhoto,
+private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, photo: ShowPhoto, settled: SettledCard,
     camera: @Composable (RoundCardUi, Boolean) -> Unit) {
     val card = state.card
     val colors = MaterialTheme.colorScheme
@@ -328,7 +336,11 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, ph
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // One sentence for a screen reader, and where focus goes when an answer brings up the next card
             Column(
-                Modifier.fillMaxWidth().takesFocus(moved)
+                Modifier.fillMaxWidth().onFocusChanged {
+                    val key = card.key to state.step
+                    if (it.isFocused) settled.focusedDescription = key
+                    else if (settled.focusedDescription == key) settled.focusedDescription = null
+                }.takesFocus(moved)
                     .clearAndSetSemantics { contentDescription = card.description },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {

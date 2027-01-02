@@ -14,4 +14,8 @@
         <item quantity="one">%1$d plante var allerede flyttet og bliver, hvor den er.</item>
         <item quantity="other">%1$d planter var allerede flyttet og bliver, hvor de er.</item>
     </plurals>
+    <string name="today_bring_in_frost">Vælg et sted indendørs eller et sted uden frost.</string>
+    <string name="today_undo_changed">Noget har ændret sig siden flytningen. Ingen planter blev flyttet tilbage.</string>
+    <string name="today_look_again_changed">Påmindelsen er ændret eller er ikke længere aktuel.</string>
+    <string name="today_winter_light_name">Lys om vinteren</string>
 </resources>
