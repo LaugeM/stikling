@@ -109,7 +109,7 @@ private sealed interface ListState {
 private sealed interface PageState {
     data object Loading : PageState
     data object Failed : PageState
-    data class Ready(val id: String, val view: RoomPageView?) : PageState
+    data class Ready(val id: String, val view: RoomPageView?, val attempt: Int) : PageState
 }
 
 /** The sheets of this screen. */
@@ -234,6 +234,8 @@ internal fun RoomsScreen(
     var light by rememberSaveable(space.owner, space.id, open) { mutableStateOf(LightDraft()) }
     var ordering by rememberSaveable(open) { mutableStateOf(false) }
     var order by rememberSaveable(open) { mutableStateOf<List<String>?>(null) }
+    var orderingRoomId by rememberSaveable(space.owner, space.id, open) { mutableStateOf<String?>(null) }
+    var openedOrder by rememberSaveable(space.owner, space.id, open) { mutableStateOf<List<String>?>(null) }
     var orderSaid by rememberSaveable(open) { mutableStateOf<Int?>(null) }
 
     // The change this screen is waiting for. One asked for by a screen that was left is not answered here.
@@ -261,7 +263,8 @@ internal fun RoomsScreen(
     var pageState by remember(space) { mutableStateOf<PageState>(PageState.Loading) }
     // Read the climate only after About is opened. Folding it again keeps the snapshot for this place.
     val withReadings = aboutOpen || (pageState as? PageState.Ready)?.takeIf { it.id == open }?.view?.conditions != null
-    LaunchedEffect(collection, open, retry, language, withReadings) {
+    val attempt = retry
+    LaunchedEffect(collection, open, attempt, language, withReadings) {
         if (open == null) return@LaunchedEffect
         // A place that was removed somewhere else stays on the screen while something typed about it is open here. After a
         // turn of the phone, or when Android ended the app, the page is made from the place as it was when that was opened.
@@ -270,7 +273,7 @@ internal fun RoomsScreen(
         val read = try {
             withContext(Dispatchers.Default) {
                 val reader = RoomReader(openStore(), space, TimeZone.currentSystemDefault())
-                PageState.Ready(open, reader.page(open, language, typedOn.takeIf { shown == null }, withReadings))
+                PageState.Ready(open, reader.page(open, language, typedOn.takeIf { shown == null }, withReadings), attempt)
             }
         } catch (e: CancellationException) {
             throw e
@@ -349,10 +352,14 @@ internal fun RoomsScreen(
                         }
                     }
                     Saving.Order -> {
+                        writer.orderQuestion.clear()
+                        openedOrder = order
                         order = null
                         orderSaid = R.string.rooms_order_saved
                     }
                     Saving.UsualOrder -> {
+                        writer.orderQuestion.clear()
+                        openedOrder = null
                         order = null
                         orderSaid = R.string.rooms_order_usual_done
                     }
@@ -379,7 +386,9 @@ internal fun RoomsScreen(
             }
             is PlaceOutcome.Asks -> {
                 retry++
-                if (kind == Saving.Rename) {
+                if (kind == Saving.Order || kind == Saving.UsualOrder) {
+                    writer.orderQuestion.ask(outcome.question)
+                } else if (kind == Saving.Rename) {
                     sheet = Sheet.Rename
                     writer.nameQuestion.ask(outcome.question)
                 } else if (kind == Saving.Light) {
@@ -391,6 +400,7 @@ internal fun RoomsScreen(
             is PlaceOutcome.Refused -> {
                 retry++
                 when (kind) {
+                    Saving.Order, Saving.UsualOrder -> writer.orderQuestion
                     Saving.Rename -> writer.nameQuestion
                     Saving.Light -> writer.lightQuestion
                     else -> writer.noteQuestion
@@ -430,7 +440,11 @@ internal fun RoomsScreen(
     }
 
     val rows = if (ordering && view != null) orderRows(view, order, names) else emptyList()
-    val orderMessage = orderSaid?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
+    // The usual-order button shares its row with Cancel. Do not announce the new order with the old
+    // controls: the button appearing or disappearing would move Cancel just as someone goes to tap it.
+    val read = pageState as? PageState.Ready
+    val orderMessage = orderSaid?.takeIf { read?.id == open && read?.attempt == attempt }
+        ?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         val key = when {
@@ -466,14 +480,26 @@ internal fun RoomsScreen(
                             }
                         },
                     )
+                    ordering && (pageState as? PageState.Ready)?.id == open &&
+                        (view == null || view.place.id != orderingRoomId || view.place.roomId != null || view.place.leftOn != null) ->
+                        item(key = "order-unavailable") {
+                            Hint(stringResource(R.string.rooms_walking_unavailable))
+                            LinkButton(stringResource(R.string.rooms_title), {
+                                ordering = false
+                                stack = emptyList()
+                            })
+                        }
                     ordering && view != null -> orderPage(
                         view, rows,
                         changed = order != null,
                         message = orderMessage,
                         busy = busy,
+                        question = writer.orderQuestion,
                         actions = OrderActions(
                             onMove = { from, to ->
                                 if (from in rows.indices && to in rows.indices) {
+                                    if (order == null) openedOrder = view.place.roundOrder
+                                    writer.orderQuestion.clear()
                                     order = rows.map { it.id }.toMutableList().also { it.add(to, it.removeAt(from)) }
                                     orderSaid = null
                                     pageMessage = null
@@ -481,9 +507,14 @@ internal fun RoomsScreen(
                             },
                             onSave = {
                                 val ids = rows.map { it.id }
-                                submit(Saving.Order) { change { setRoundOrder(view.place.id, ids) } }
+                                val answers = writer.orderQuestion.answers
+                                submit(Saving.Order) { change { saveWalkingOrder(view.place.id, openedOrder, ids, answers) } }
                             },
-                            onUsual = { submit(Saving.UsualOrder) { change { setRoundOrder(view.place.id, null) } } },
+                            onUsual = {
+                                if (order == null && writer.orderQuestion.question == null) openedOrder = view.place.roundOrder
+                                val answers = writer.orderQuestion.answers
+                                submit(Saving.UsualOrder) { change { saveWalkingOrder(view.place.id, openedOrder, null, answers) } }
+                            },
                             onCancel = { ordering = false },
                         ),
                     )
@@ -654,6 +685,9 @@ internal fun RoomsScreen(
             if (!spot && anything && here.place.leftOn == null) {
                 ActionRow(stringResource(R.string.rooms_order), stringResource(R.string.rooms_order_hint), {
                     show(null)
+                    orderingRoomId = here.place.id
+                    openedOrder = here.place.roundOrder
+                    writer.orderQuestion.clear()
                     order = null
                     orderSaid = null
                     pageMessage = null

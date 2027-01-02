@@ -7,6 +7,12 @@ import kotlin.uuid.Uuid
 
 class PutOffs(saved: List<PutOff> = emptyList(), private val loadedOn: LocalDate = MIN_DAY) {
     private val ended = saved.filterNot { it.isDeleted }.groupBy { it.key }.mapValues { (_, rows) -> rows.maxOf { it.until } }
+    private val savedWater = saved.filter { !it.isDeleted && it.key.startsWith("water:") }.associateBy { it.id }
+    fun hasWaterReceipt(key: String, until: LocalDate?, stamp: String?) = savedWater[id(key)]?.let {
+        it.key == key && it.until == until && it.updatedAt == stamp?.let { text -> runCatching { kotlin.time.Instant.parse(text) }.getOrNull() }
+    } == true
+    fun waterReceiptStamp(key: String, until: LocalDate): String? =
+        savedWater[id(key)]?.takeIf { it.key == key && it.until == until }?.updatedAt?.toString()
     fun endedOn(key: String) = ended[key]
 
     /** Current postponed watering occurrences only. A later watering, changed expiry, or departed plant is not the same row. */

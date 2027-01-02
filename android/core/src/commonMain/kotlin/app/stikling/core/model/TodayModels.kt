@@ -415,6 +415,8 @@ data class PestCase(
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
+    /** Already on the wire: identify the specific plan when answering an old Today reminder. */
+    val planId: String? = null,
 ) {
     val isDeleted get() = deletedAt != null
     val isOpen get() = status != PestCaseStatus.Resolved

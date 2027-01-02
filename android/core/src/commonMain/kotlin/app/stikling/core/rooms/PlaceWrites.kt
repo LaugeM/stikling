@@ -251,6 +251,17 @@ class PlaceWrites(
         return result()
     }
 
+    /** Never apply a draft to a room that was merged, retired, or reordered on another device. */
+    fun saveWalkingOrder(roomId: String, opened: List<String>?, mine: List<String>?, answers: EditAnswers): List<RawRecord> {
+        allowed()
+        val room = findExact(roomId)
+        if (room.roomId != null || room.leftOn != null) throw PlaceRefused(PlaceRefusal.Gone)
+        fun field(order: List<String>?) = JsonObject(mapOf("roundOrder" to
+            (order?.takeIf { it.isNotEmpty() }?.let { ids -> JsonArray(ids.map(::JsonPrimitive)) } ?: JsonNull)))
+        val kept = EditShape().merge(field(opened), field(mine), field(room.roundOrder), answers)["roundOrder"]
+        return setRoundOrder(room.id, (kept as? JsonArray)?.map { (it as JsonPrimitive).content })
+    }
+
     /**
      * `RoomService.RemoveAsync`. A room goes together with its empty spots. Anything still in it, or in a spot of
      * it, refuses. [plants] and [propagations] are every stored record of the two kinds. Only their place and

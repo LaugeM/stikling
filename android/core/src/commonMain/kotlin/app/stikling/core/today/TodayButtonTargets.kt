@@ -16,6 +16,8 @@ data class TodayButtonTargets(
     val later: Map<String, Later>,
     val pots: Map<String, String>, // plant id -> the exact watering log that started its timer
     val changeWater: Map<String, LocalDate?>, // propagation id -> last change shown
+    val water: Map<String, WaterOffer> = emptyMap(),
+    val completions: Map<String, List<ReminderAction>> = emptyMap(),
 ) {
     companion object {
         val days = listOf(1, 3, 7) // PutOffs.Days
@@ -39,7 +41,7 @@ data class TodayButtonTargets(
                 }
                 s.readyNow.forEach { row("ready", it.case.id, PutOffs.resolve(it.case.id)) }
                 s.planDoneNow.forEach { row("planDone", it.case.id, PutOffs.planDone(it.case.id)) }
-                s.flaggedNow.forEach { row("attention", it.subject.id, PutOffs.flag(it.subject.id, it.attention)) }
+                s.flaggedNow.forEach { row("attention", s.flagRowId(it), PutOffs.flag(it.subject.id, it.attention)) }
                 s.lookAgainNow.forEach { row("lookAgain", it.problem.id, PutOffs.problem(it.problem.id, it.since)) }
                 s.quarantineNow.forEach { row("quarantine", it.id, PutOffs.quarantine(it.id, checkNotNull(it.quarantinedSince))) }
                 s.transitionNow.forEach { row("semiHydro", it.id, PutOffs.transition(it.id, checkNotNull(it.transitionLastNews))) }
@@ -84,7 +86,9 @@ data class TodayButtonTargets(
                 }
             }
             return TodayButtonTargets(day, later, s.outerPot.due.associate { it.plant.id to it.careLogId },
-                if (s.holding) emptyMap() else s.waterChanges.associate { it.propagation.id to it.lastChanged })
+                if (s.holding) emptyMap() else s.waterChanges.associate { it.propagation.id to it.lastChanged },
+                if (!s.allowsWaterReplies) emptyMap() else (s.waterNow + s.waterComing).associate { it.plant.id to waterOffer(it, data) },
+                reminderActions(s))
         }
     }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_answer_resolve">Løs</string>
+    <string name="today_answer_watch">Begynd at holde øje</string>
+    <string name="today_answer_keep_treating">Fortsæt behandlingen</string>
+    <string name="today_answer_done">Færdig</string>
+    <string name="today_answer_quarantine">Tjekket, luk den ud</string>
+    <string name="today_answer_waiting">Tjekket, venter stadig</string>
+    <string name="today_answer_dormant">Ja, den hviler</string>
+    <string name="today_answer_wet">Stadig fugtig</string>
+    <string name="today_answer_not_yet">Ikke endnu</string>
+    <string name="today_answer_watered">Vandet</string>
+    <string name="today_answer_refilled">Fyldt på</string>
+    <string name="today_answer_topped">Fyldt op</string>
+    <string name="today_answer_no_meter">Ingen fugtmåler</string>
+    <string name="today_answer_no_level">Ingen aflæsning</string>
+    <string name="today_answer_meter">Fugtmåling</string>
+    <string name="today_answer_level">Hvor fyldt er reservoiret?</string>
+    <string name="today_answer_empty">Tom</string>
+    <string name="today_answer_low">Lav</string>
+    <string name="today_answer_half">Halv</string>
+    <string name="today_answer_full">Fuld</string>
+    <string name="today_answer_said_water">%1$s %2$s</string>
+    <string name="today_answer_said_meter">%1$s: viser %2$d</string>
+    <string name="today_answer_said_wait">%1$s: ikke endnu</string>
+    <string name="today_answer_said_undo">%1$s: fortrudt</string>
+</resources>
