@@ -129,6 +129,7 @@ class TreatmentNotesScreenTest {
         assertEquals(1, layouts.single().layoutInput.text.getLinkAnnotations(0, words.length).size)
         // The link opens the plant's page
         val point = layouts.single().getBoundingBox(words.indexOf("@Fern") + 2).center
+        paragraph.performScrollTo()
         paragraph.performTouchInput { click(point) }
         // The heading can be below the edge of the screen, where the list hasn't drawn it yet
         ui.waitUntil("The page of the plant opens", 20_000) {
