@@ -73,6 +73,11 @@ class TodaySections private constructor(
     }
 
     val flaggedNow = TodayBoard.needsAttention(data, day, language).filter { shown(PutOffs.flag(it.subject.id, it.attention)) }
+    // A plant and a cutting can have the same legacy id. Keep public reminder keys stable for
+    // ordinary rows and give colliding rows distinct list/handoff tokens, without changing wire keys.
+    private val sharedFlagIds by lazy { flaggedNow.groupingBy { it.subject.id }.eachCount().filterValues { it > 1 }.keys }
+    fun flagRowId(item: AttentionItem): String = if (item.subject.id !in sharedFlagIds) item.subject.id
+        else (if (item.subject is Plant) "plant:" else "propagation:") + item.subject.id
     val lookAgainNow = unlessCut(emptyList()) {
         lookAgainDue(data, day).filter { shown(PutOffs.problem(it.problem.id, it.since)) }
     }

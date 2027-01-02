@@ -97,6 +97,7 @@ import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
+import app.stikling.plants.newPhotosPlantPage
 import app.stikling.plants.OpenPages
 import app.stikling.plants.InitialGoodMonth
 import app.stikling.plants.PlantsScreen
@@ -1040,6 +1041,10 @@ internal fun StiklingApp(
                                 val firstLink: ((FirstCollectionLink) -> Unit)? = sync.active
                                     ?.takeIf { it.canEdit && it.space == collection.space }?.let {
                                         { link -> when (link) {
+                                            FirstCollectionLink.Photos -> selectTab(Tab.Today) {
+                                                todayPagesIn = collection.space.id
+                                                todayPages = listOf(newPhotosPlantPage())
+                                            }
                                             FirstCollectionLink.Import -> selectTab(Tab.Today) {
                                                 todayPagesIn = collection.space.id
                                                 todayPages = listOf("plant-import:")

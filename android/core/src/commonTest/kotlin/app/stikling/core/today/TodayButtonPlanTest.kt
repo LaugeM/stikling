@@ -45,6 +45,9 @@ class TodayButtonPlanTest {
         db.apply(result)
         return result.size
     }
+    private suspend fun currentUndo(key: String, until: LocalDate): BoardAction.UndoWaterDelay =
+        BoardAction.UndoWaterDelay(key, until, checkNotNull(data().putOffs.waterReceiptStamp(key, until)))
+
     private suspend fun data() = TodayLoader(db, person).load(space, day, TimeZone.UTC)
     private suspend fun targets(): TodayButtonTargets {
         val data = data()
@@ -180,7 +183,7 @@ class TodayButtonPlanTest {
         assertEquals(1, act(BoardAction.Changed(id(5), null)))
         suspend fun holds() = data().let { it.putOffs.waterEnds(it, day) }
         assertEquals(mapOf(id(1) to (first.key to day.plusDays(1)), id(2) to (second.key to day.plusDays(7))), holds())
-        assertEquals(1, act(BoardAction.UndoWaterDelay(first.key, day.plusDays(1))))
+        assertEquals(1, act(currentUndo(first.key, day.plusDays(1))))
         assertTrue(a in targets().later); assertFalse(b in targets().later)
         assertEquals(mapOf(id(2) to (second.key to day.plusDays(7))), holds())
         assertEquals(18, db.list(space, "careLogs").size)
@@ -191,8 +194,8 @@ class TodayButtonPlanTest {
         val row = "water:${id(1)}"
         val target = targets().later.getValue(row)
         val until = day.plusDays(3)
-        val undo = BoardAction.UndoWaterDelay(target.key, until)
         assertEquals(1, act(BoardAction.Delay(row, target, 3)))
+        val undo = currentUndo(target.key, until)
         fun easy(on: Boolean) {
             val value = if (on) """"$day"""" else "null"
             val settings = RawRecord.read(person, "settings", """{"id":"$SETTINGS_ID","wateringReminder":true,"easyDay":$value}""")
@@ -215,9 +218,9 @@ class TodayButtonPlanTest {
         val row = "water:${id(1)}"
         val target = targets().later.getValue(row)
         val until = day.plusDays(3)
-        val undo = BoardAction.UndoWaterDelay(target.key, until)
         val delay = BoardAction.Delay(row, target, 3)
         assertEquals(1, act(delay))
+        val undo = currentUndo(target.key, until)
         assertTrue("water:${id(2)}" in targets().later)
         assertNull(targets().later[row])
         assertEquals(1, act(undo))
@@ -227,8 +230,9 @@ class TodayButtonPlanTest {
         assertFailsWith<BoardChanged> { act(undo) }
         assertEquals(day.plusDays(7), data().putOffs.endedOn(target.key))
         assertEquals(18, db.list(space, "careLogs").size)
+        val newer = currentUndo(target.key, day.plusDays(7))
         db.put("careLogs", 81, """"plantId":"${id(1)}","kind":"Watered","occurredOn":"$day"""")
-        assertFailsWith<BoardChanged> { act(undo.copy(until = day.plusDays(7))) }
+        assertFailsWith<BoardChanged> { act(newer) }
     }
 
     @Test fun oneIntervalCanWaitAndNextOccurrenceOrNewDateCannotBeAnsweredByTheOldButton() = runTest {

@@ -247,6 +247,7 @@ data class RowUi(
     val lookAgainOn: LocalDate? = null,
     /** On a bring-in row: the place the plant was in when the row was read, which its move starts from. */
     val placeId: String? = null,
+    val answeredWater: app.stikling.core.today.WaterTicket? = null,
 )
 
 /** What the tile at the start of a row shows without a photo, and the days of a propagation that is going. */
