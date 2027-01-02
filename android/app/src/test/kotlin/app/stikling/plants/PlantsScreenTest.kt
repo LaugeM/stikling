@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.ActiveRecords
 import app.stikling.R
@@ -873,5 +874,33 @@ class PlantsScreenTest {
         await("Pothos")
         ui.onNodeWithText("Aloe").assertExists()
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun anEditorCanStartANewPlantFromPhotosAndAHelperCannot() {
+        val application = app
+        val editor = ActiveRecords(Login(id(7)), id(7), id(8), CollectionRole.Editor)
+        val state = application.testStatus()
+        state.value = state.value.copy(active = editor, localLoaded = true)
+        seed(editor.space, "Aloe")
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { PlantsScreen(application, CollectionView(editor.space)) } }
+        }
+        val link = application.getString(R.string.plant_from_photos_link)
+        await("Aloe")
+        val before = runBlocking { application.records.open().list(editor.space, "plants").size }
+        ui.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        ui.onNodeWithText(link).performClick()
+
+        // The form opens with its photos first, asking for photos from the gallery
+        await(application.getString(R.string.plant_from_photos_hint))
+        ui.onNodeWithText(application.getString(R.string.plant_from_photos_pick)).assertExists()
+        assertEquals(before, runBlocking { application.records.open().list(editor.space, "plants").size })
+
+        // Back on the list an editor has the link, and a helper sees none
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty() }
+        state.value = state.value.copy(active = editor.copy(role = CollectionRole.Helper))
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isEmpty() }
     }
 }

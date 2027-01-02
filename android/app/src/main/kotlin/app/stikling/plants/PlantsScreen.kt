@@ -303,6 +303,11 @@ internal fun PlantsScreen(
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.r7_transfer_account_importtitle))
                                     }
+                                    // A new plant that starts with its photos, as the web's link from the first screen
+                                    if (canEdit && !selecting) TextButton(onClick = { pages = listOf(newPhotosPlantPage()) },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.plant_from_photos_link))
+                                    }
                                     if (!selecting && list.rows.any { it.active && it.plant.lowestTemperature != null })
                                         TextButton({ cold = true }) { Text(stringResource(R.string.list_cold)) }
                                     // Picking rows for labels is for someone who can change plants, as on the web
