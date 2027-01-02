@@ -119,6 +119,8 @@ internal fun PropagationRoute(
     /** Follow a diary link on the same navigation stack. */
     openMention: ((String) -> Unit)? = null,
     tabVisit: PropagationVisit? = null,
+    /** An upstream collection link belongs to the list, never to a detail, sheet or editor. */
+    listBack: (@Composable () -> Unit)? = null,
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
     empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
@@ -182,18 +184,21 @@ internal fun PropagationRoute(
         }
         val add = { pages = listOf(newBatchPage()) }.takeIf { active?.canEdit == true }
         val swapAndBook: @Composable () -> Unit = {
-            val shortcuts: @Composable () -> Unit = {
-                TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
-                TextButton(onClick = { pages = listOf("results:") }) { Text(stringResource(R.string.more_propagation_results)) }
-                TextButton(onClick = { pages = listOf("scan-label:") }) { Text(stringResource(R.string.scan_title)) }
-            }
-            // Side by side on one line on a wide screen, so a phone on its side still shows the first propagations.
-            if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { shortcuts() }
-            } else Column {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { shortcuts() }
-                PropagateBookLinks(view) { openBook(it) }
+            Column {
+                if (selected == null) listBack?.invoke()
+                val shortcuts: @Composable () -> Unit = {
+                    TextButton(onClick = { pages = listOf("swap:") }) { Text(stringResource(R.string.offer_swaptitle)) }
+                    TextButton(onClick = { pages = listOf("results:") }) { Text(stringResource(R.string.more_propagation_results)) }
+                    TextButton(onClick = { pages = listOf("scan-label:") }) { Text(stringResource(R.string.scan_title)) }
+                }
+                // Side by side on one line on a wide screen, so a phone on its side still shows the first propagations.
+                if (LocalConfiguration.current.screenWidthDp >= 600) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { PropagateBookLinks(view) { openBook(it) } }
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { shortcuts() }
+                } else Column {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { shortcuts() }
+                    PropagateBookLinks(view) { openBook(it) }
+                }
             }
         }
         val openImport = { pages = listOf("cutting-import:") }.takeIf { add != null && start == null }
@@ -631,7 +636,7 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
         },
             if (compact) Modifier else Modifier.semantics { heading() },
             style = if (compact) style.titleLarge else style.headlineLarge,
-            maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+            maxLines = if (compact && !app.stikling.largeText()) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
         if (!p.nickname.isNullOrBlank()) batch.botanical?.let {
             Text(it, style = style.bodyMedium, fontStyle = if (p.genus.isNullOrBlank()) null else FontStyle.Italic)
         }

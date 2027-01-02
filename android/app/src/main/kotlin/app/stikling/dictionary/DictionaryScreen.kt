@@ -215,8 +215,8 @@ private fun GroupPage(browser: DictionaryBrowser, group: DictionaryGroup, own: O
     val genera = remember(browser, group) { browser.generaIn(group) }
     GenusList(genera, own, space, links, showFamily = true) {
         item(key = "title") { NameTitle(text.group(group), italic = false) }
+        item(key = "counts") { Counts(summary.genera, summary.species, genera, own) }
         if (genera.isEmpty()) item(key = "empty") { Body(stringResource(R.string.dictionary_group_empty)) }
-        else item(key = "counts") { Counts(summary.genera, summary.species, genera, own) }
     }
 }
 

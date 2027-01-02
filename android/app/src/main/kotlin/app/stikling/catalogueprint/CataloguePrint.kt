@@ -60,6 +60,7 @@ internal sealed interface CataloguePaperLine {
         val received: String?,
         val price: String?,
         val left: String?,
+        val showPhoto: Boolean = photoId != null,
     ) : CataloguePaperLine
     /** A group or overall price total. */
     data class Total(val text: String) : CataloguePaperLine
@@ -199,7 +200,7 @@ internal class CataloguePrint(
                         text(line.text, 14f, bold = true, gapAfter = 5f)
                     }
                     is CataloguePaperLine.Row -> {
-                        val photoSize = if (line.photoId != null) 48f else 0f
+                        val photoSize = if (line.showPhoto) 48f else 0f
                         val textWidth = (width - photoSize - if (photoSize > 0f) 8f else 0f).coerceAtLeast(1f)
                         // Measure the text block first so the photo and text share the row.
                         val parts = buildList {
@@ -233,14 +234,20 @@ internal class CataloguePrint(
                         val c = canvas
                         if (c != null) {
                             val top = y
-                            if (line.photoId != null) {
-                                val bmp = thumbnail(line.photoId)
+                            if (line.showPhoto) {
+                                val bmp = line.photoId?.let { thumbnail(it) }
                                 if (bmp != null) {
                                     try {
                                         val scale = min(photoSize / bmp.width, photoSize / bmp.height)
                                         val w = scale * bmp.width; val h = scale * bmp.height
                                         c.drawBitmap(bmp, null, RectF(0f, top, w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
                                     } finally { bmp.recycle() }
+                                } else {
+                                    context.getDrawable(app.stikling.R.drawable.ic_plants)?.mutate()?.let { sprout ->
+                                        sprout.setTint(android.graphics.Color.DKGRAY)
+                                        sprout.setBounds(0, top.toInt(), photoSize.toInt(), (top + photoSize).toInt())
+                                        sprout.draw(c)
+                                    }
                                 }
                             }
                             var ty = top

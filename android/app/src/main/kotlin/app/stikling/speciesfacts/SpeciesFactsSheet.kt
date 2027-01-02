@@ -155,7 +155,7 @@ private fun FactText(label: Int, value: String) {
 private fun Credit(label: String, url: String?) {
     if (url == null) return Muted(label)
     val context = LocalContext.current
-    val hint = stringResource(R.string.plant_field_open_link)
+    val hint = stringResource(R.string.outside_open_in_browser)
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = hint) { openInBrowser(context, url) }
         .heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
         Text(label, color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline,

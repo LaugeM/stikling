@@ -27,6 +27,13 @@ import app.stikling.guides.HelpActions
 import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.EmptyPropagationList
+import app.stikling.problems.BackButton
+import app.stikling.compare.CompareVisit
+import app.stikling.compare.LocalCompareVisit
+import app.stikling.compare.CompareRoute
+import app.stikling.compare.rememberCompareRoute
+import androidx.compose.runtime.key
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.quickadd.QuickAddScreen
@@ -52,6 +59,7 @@ import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.CollectionScreen
 import app.stikling.dictionary.DictionaryLinks
 import app.stikling.dictionary.DictionaryRoute
+import app.stikling.dictionary.NotFound
 import app.stikling.dictionary.NameLinks
 import app.stikling.dictionary.NameTitle
 import app.stikling.dictionary.PlantNamesScreen
@@ -158,7 +166,10 @@ internal fun OpenPages(
         current.value.filterNot { it.startsWith("tag:") }.map { it.substringAfterLast('|', "") }.filter { it.isNotEmpty() },
         top = "${current.value.size}|${current.value.lastOrNull()}",
     )
+    // Popping/replacing a route, rather than a temporary Compose disposal, ends its private visit.
+    val compareRoutes = mutableMapOf<Int, CompareRoute>()
     fun showNow(next: List<String>) {
+        compareRoutes.forEach { (i, route) -> if (next.getOrNull(i) != current.value.getOrNull(i)) route.close() }
         current.value = next
         show(next)
     }
@@ -197,7 +208,20 @@ internal fun OpenPages(
     val id = page.substringAfter(':')
     val caller = current.value.getOrNull(current.value.lastIndex - 1)
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
-    CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
+    // A detail may cover a comparison. Remove its private drafts only when that visit really leaves the stack.
+    var compareVisit: CompareVisit? = null
+    if (pages.any { it.substringBefore(':') == "compare" }) {
+        val sync by app.sync.state.collectAsStateWithLifecycle()
+        val active = sync.active?.takeIf { it.space == view.space }
+        pages.forEachIndexed { index, route ->
+            if (route.substringBefore(':') == "compare") key(index, route) {
+                val handle = rememberCompareRoute()
+                compareRoutes[index] = handle
+                if (active != null) compareVisit = handle.visit(active)
+            }
+        }
+    }
+    CompositionLocalProvider(LocalOpenForms provides forms, LocalCompareVisit provides compareVisit, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "move", "compare", "place-after-move", "plant-import", "cutting-import" ->
                 TransferPage(page, view, when (label) {
@@ -379,28 +403,30 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else if (page.startsWith("collection:")) CollectionScreen(app, view, stringResource(label), back, open,
-                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists)
+                else if (page.startsWith("collection:")) CollectionScreen(app, active, view, stringResource(label), back, open,
+                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists ?: CollectionLists(
+                        { open("collection-plants:") }, { open("collection-propagations:") }))
                 else dictionaryAt(id).let { (target, ask) ->
-                    DictionaryRoute(target, view, active, DictionaryLinks(back, stringResource(label), open, form), ask)
+                    val links = DictionaryLinks(back, stringResource(label), open, form)
+                    if (target == DictionaryPage.Index && id.substringBefore('?').startsWith("group/"))
+                        NotFound(links) { links.page(DictionaryPage.Index) }
+                    else DictionaryRoute(target, view, active, links, ask)
                 }
             }
             "plant-names" -> PlantNamesScreen(app, view, stringResource(label), back)
-            // The plants behind a bar on Your collection
-            "genus-plants" -> {
-                val genus = Uri.decode(id).ifEmpty { null }
-                SomePlants(app, view, { NameTitle(genus ?: stringResource(R.string.collection_no_genus), italic = genus != null) },
-                    label, back, { open("plant:$it") }) { loadGenus(genus, it) }
-            }
-            // The room menu opens the actual Plants screen (not the counts from Your collection).
-            "plants-at" -> {
+            // The figures and bars lead to the actual lists, not read-only copies of their rows.
+            "collection-plants", "genus-plants", "room-plants", "plants-at" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
+                val kind = page.substringBefore(':')
                 if (sync.active?.space != view.space) Loading(Modifier.padding(32.dp))
-                else PlantsScreen(app, view, initialPlace = id, backToPlace = back)
+                else PlantsScreen(app, view, backToPlace = back, collectionBack = kind != "plants-at",
+                    initialPlace = id.takeIf { kind == "room-plants" || kind == "plants-at" },
+                    initialGenus = Uri.decode(id).takeIf { kind == "genus-plants" })
             }
-            "room-plants" -> SomePlants(app, view, { rows ->
-                NameTitle(rows.firstOrNull()?.room?.name ?: stringResource(R.string.plants), italic = false)
-            }, label, back, { open("plant:$it") }) { loadRoom(id, it) }
+            "collection-propagations" -> {
+                PropagationRoute(view, listBack = { BackButton(stringResource(R.string.collection_title), back) },
+                    empty = { add, openImport -> EmptyPropagationList(add, openImport) })
+            }
             "scan-label" -> CompositionLocalProvider(LocalMenuLabel provides label) {
                 ScanLabel(app, view, back, open)
             }
