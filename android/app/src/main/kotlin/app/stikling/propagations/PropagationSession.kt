@@ -124,9 +124,10 @@ internal class PropagationSession(
         write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
     }
 
-    /** A locality or code from its parent line, written into its own name note, but only when it has none. */
-    suspend fun setNameNote(batchId: String, note: String) {
-        write { PropagationWrites.setNameNote(batch(batchId), note, role, context()) to Unit }
+    /** A locality or code from its parent line, written into its own name note, but only when it has none. False when it had one. */
+    suspend fun setNameNote(batchId: String, note: String): Boolean = write {
+        val writes = PropagationWrites.setNameNote(batch(batchId), note, role, context())
+        writes to writes.isNotEmpty()
     }
 
     /**

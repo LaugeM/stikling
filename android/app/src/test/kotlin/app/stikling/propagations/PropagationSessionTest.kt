@@ -115,6 +115,15 @@ class PropagationSessionTest {
     }
 
     @Test
+    fun aCarriedNoteIsWrittenOnlyWhereThereIsNoneAndTheAnswerSaysWhich() = runBlocking {
+        batch()
+        assertTrue(session().setNameNote(id(1), "Sumatra 12"))
+        assertEquals("Sumatra 12", text(stored().data["nameNote"]))
+        assertEquals(false, session().setNameNote(id(1), "Java 3"))
+        assertEquals("Sumatra 12", text(stored().data["nameNote"]))
+    }
+
+    @Test
     fun aFirstRootInALaterSpellingIsNotSaidToBeNew() = runBlocking {
         batch(""","firstRootOn":null,"FirstRootOn":"2026-12-08"""")
         assertNull(session().setStage(id(1), PropagationStage.Rooting).firstRootDay)

@@ -511,8 +511,7 @@ internal class PropagationActionsViewModel(
     suspend fun nameNote(batchId: String, note: String): Boolean {
         val owner = app.sync.state.value.active ?: return false
         val session = session(owner)
-        withContext(Dispatchers.Default) { session.setNameNote(batchId, note) }
-        return true
+        return withContext(Dispatchers.Default) { session.setNameNote(batchId, note) }
     }
 
     fun reload() {
