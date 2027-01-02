@@ -52,16 +52,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What to say before a link is sent whose note in the name isn't on its page yet, by the link's address. It outlives
- * the panel, which can be gone when the note turns out not to be saved. Unanswered while the note is being saved.
+ * What to say before a link is sent whose note in the name isn't on its page yet, by what the link is about. It
+ * outlives the panel, which can be gone when the note turns out not to be saved. Unanswered from before the link is
+ * asked for until the note has been saved or not, and null when no link was made.
  */
-internal val notesOnTheirWay = ConcurrentHashMap<String, CompletableDeferred<Int>>()
+internal val notesOnTheirWay = ConcurrentHashMap<String, CompletableDeferred<Int?>>()
 
 /** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
 internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
 
 /** The share link of one plant or propagation, through the app's own client. */
 internal interface PassOnLinks {
+    /** The collection and the plant or propagation in it, the same each time the panel is opened for it. */
+    val about: String
+
     /** The link that is on for it, or null when sharing is off. */
     suspend fun read(): ShareLink?
 
@@ -70,8 +74,9 @@ internal interface PassOnLinks {
 }
 
 /** The app's share link client, the one the Share sheet uses. */
-internal fun passOnLinks(api: SharingApi, subjectId: String, propagation: Boolean): PassOnLinks =
+internal fun passOnLinks(api: SharingApi, collection: String, subjectId: String, propagation: Boolean): PassOnLinks =
     object : PassOnLinks {
+        override val about = "$collection/$propagation/$subjectId"
         override suspend fun read(): ShareLink? = api.link(subjectId, propagation)
         override suspend fun create(showNotes: Boolean): ShareLink = api.createLink(subjectId, propagation, showNotes)
     }
@@ -83,7 +88,7 @@ internal fun passOnLinks(app: StiklingApplication, active: ActiveRecords, subjec
     val api = sharingApi(app.account, login, collection) {
         app.sync.state.value.active == active && app.sync.isSignedIn(active)
     }
-    return passOnLinks(api, subjectId, propagation)
+    return passOnLinks(api, collection, subjectId, propagation)
 }
 
 /**
@@ -190,8 +195,9 @@ internal fun PassOnPanel(
     // told once before it is sent, and can change the page first.
     suspend fun shareKnown(known: ShareLink) {
         // Waits for a note that is still being saved, so a failure is known before the link leaves
-        val note = notesOnTheirWay[known.url]?.await()
-        notesOnTheirWay.remove(known.url)
+        val about = links?.about.orEmpty()
+        val note = notesOnTheirWay[about]?.await()
+        notesOnTheirWay.remove(about)
         if (note != null) error = note
         else if (!showNotes && known.showNotes && !toldOfNotes) {
             toldOfNotes = true
@@ -234,26 +240,32 @@ internal fun PassOnPanel(
                 }
                 // Turning the phone or closing the sheet must not leave the link on without the note that was asked for
                 val made = withContext(NonCancellable) {
-                    links.create(showNotes).also {
-                        link = it
-                        // Only now, so a link that failed writes nothing
-                        if (addToName && carriedNote != null) {
-                            val outcome = CompletableDeferred<Int>()
-                            notesOnTheirWay[it.url] = outcome
-                            val saved = try {
-                                addNote(carriedNote)
-                            } catch (_: Exception) {
-                                false
+                    val note = carriedNote?.takeIf { addToName }
+                    // From before the link is there, since a panel opened meanwhile can find it at once
+                    val outcome = note?.let { CompletableDeferred<Int?>().also { notesOnTheirWay[links.about] = it } }
+                    try {
+                        links.create(showNotes).also {
+                            link = it
+                            // Only now, so a link that failed writes nothing
+                            if (note != null) {
+                                val saved = try {
+                                    addNote(note)
+                                } catch (_: Exception) {
+                                    false
+                                }
+                                outcome?.complete(if (saved) R.string.pass_on_note_waiting else R.string.pass_on_note_failed)
                             }
-                            outcome.complete(if (saved) R.string.pass_on_note_waiting else R.string.pass_on_note_failed)
                         }
+                    } finally {
+                        // No link, so there is nothing to say
+                        if (outcome?.complete(null) == true) notesOnTheirWay.remove(links.about)
                     }
                 }
                 // Closed or turned meanwhile, so nothing may open from here
                 currentCoroutineContext().ensureActive()
                 // The page on the server needs the note too. Until it is there the person is told before anything is sent.
-                if (notesOnTheirWay[made.url]?.await() == R.string.pass_on_note_waiting) try {
-                    if (sync()) notesOnTheirWay.remove(made.url)
+                if (notesOnTheirWay[links.about]?.await() == R.string.pass_on_note_waiting) try {
+                    if (sync()) notesOnTheirWay.remove(links.about)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

@@ -46,6 +46,7 @@ class PassOnPanelTest {
 
     /** A share link server: [existing] is what is on already, and [made] is what a new request answers. */
     private class FakeLinks(var existing: ShareLink? = null, var made: ShareLink? = null) : PassOnLinks {
+        override val about = "test"
         var failure: Exception? = null
         val created = mutableListOf<Boolean>()
         override suspend fun read(): ShareLink? {
@@ -250,6 +251,7 @@ class PassOnPanelTest {
         val go = CompletableDeferred<Unit>()
         var asked = false
         val slow = object : PassOnLinks {
+            override val about = "test"
             override suspend fun read(): ShareLink? = null
             override suspend fun create(showNotes: Boolean): ShareLink { asked = true; go.await(); return link }
         }
@@ -317,6 +319,31 @@ class PassOnPanelTest {
         button(text(R.string.pass_on_send)).performClick()
         ui.waitForIdle()
         shared()
+    }
+
+    @Test
+    fun aLinkFoundBeforeItsNoteIsSavedWaitsForTheNote() {
+        val go = CompletableDeferred<Unit>()
+        var onServer: ShareLink? = null
+        // The server has made the link, and the answer is still on its way when the phone is turned
+        val slow = object : PassOnLinks {
+            override val about = "test"
+            override suspend fun read(): ShareLink? = onServer
+            override suspend fun create(showNotes: Boolean): ShareLink { onServer = link; go.await(); return link }
+        }
+        val restart = open(links = slow, carriedNote = "Sumatra 12", addNote = { false })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        restart.turn()
+        ui.waitForIdle()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        go.complete(Unit)
+        ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.pass_on_note_failed)).assertExists()
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
     }
 
     @Test
