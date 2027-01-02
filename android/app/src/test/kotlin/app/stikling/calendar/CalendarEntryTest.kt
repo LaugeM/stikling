@@ -286,7 +286,7 @@ class CalendarEntryTest {
         assertEquals(1, app.creates.get()); assertEquals(0, app.deletes.get())
     }
 
-    @Test fun stillOpenSettingsCanRetryAndCopyTheSameIssuedLinkAfterDelayedReactivationSync() {
+    @Test fun stillOpenSettingsShowTheSameIssuedLinkByThemselvesAfterDelayedReactivationSync() {
         val db = runBlocking { app.records.open() }
         val off = """{"id":"$SETTINGS_ID","calendarFeed":false,"updatedAt":"2026-03-02T10:00:00Z"}"""
         app.webSettings = off
@@ -310,6 +310,7 @@ class CalendarEntryTest {
         assertEquals(1, app.creates.get()); assertEquals(0, app.deletes.get())
         assertEquals("My list", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
 
+        val heads = app.addressChecks.get()
         // Now allow real AppSync -> SyncEngine -> PUT. Holding the handler keeps the server and
         // phone independent: the pending local true is not evidence that the server accepted it.
         app.allowSettingsSync = true
@@ -324,8 +325,7 @@ class CalendarEntryTest {
             app.webSettings != off && runBlocking { db.pending(app.person, setOf("settings"), 1, null).isEmpty() }
         }
         assertEquals(true, SettingsReader(RawRecord.read(app.person, "settings", app.webSettings).data).flag("calendarFeed"))
-        val heads = app.addressChecks.get()
-        tap(R.string.calendar_try_again); waitFor(R.string.calendar_copy)
+        waitFor(R.string.calendar_copy) // by itself, once the sync has sent the setting
         assertTrue(app.addressChecks.get() > heads)
         tap(R.string.calendar_copy); waitFor(R.string.calendar_copied)
         assertEquals(issued, clipboard.primaryClip?.getItemAt(0)?.text?.toString())

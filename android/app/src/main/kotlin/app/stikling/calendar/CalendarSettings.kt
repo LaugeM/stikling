@@ -58,20 +58,22 @@ private fun CalendarSection(sync: SyncStatus, retry: () -> Unit) {
     key(active) {
         val actions = remember(active) { app.calendar.forPerson(active) }
         val version by app.calendar.addressVersion.collectAsState()
-        CalendarControls(actions, active.person.id, active.space.id, version)
+        CalendarControls(actions, active.person.id, active.space.id, version, sync.lastSuccess)
     }
 }
 
 private enum class Confirm { Replace, Off }
 
 @Composable
-private fun CalendarControls(actions: CalendarActions, person: String, space: String, addressVersion: Long) {
+private fun CalendarControls(actions: CalendarActions, person: String, space: String, addressVersion: Long, synced: Long?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf<CalendarPage?>(null) }
     var busy by remember { mutableStateOf(false) }
     var unavailable by remember { mutableStateOf(false) }
     var message by remember { mutableIntStateOf(0) }
+    // What a button beside the link answers is told there, not below the whole list of choices.
+    var besideLink by remember { mutableStateOf(false) }
     // Only the confirmation flag is saved, never the secret address or the field displaying it.
     var confirming by rememberSaveable(person, space) { mutableStateOf<Confirm?>(null) }
     var otherGuide by rememberSaveable(person, space) { mutableStateOf(false) }
@@ -84,6 +86,7 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
         busy = true
         unavailable = false
         message = 0
+        besideLink = false
         if (loading || hideOld) page = null
         scope.launch {
             try {
@@ -110,6 +113,7 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
     // release only the same, still-current credential to the chosen destination on the UI thread.
     fun useLink(link: CalendarAddress, use: () -> Unit) {
         run(hideOld = true, after = { result ->
+            besideLink = true
             if (result.link?.https != link.https || !actions.useIfCurrent(link, use)) message = R.string.calendar_failed
         }, change = actions::load)
     }
@@ -119,6 +123,15 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
         onPauseOrDispose {}
     }
     val shown = page
+    // A link turned on again waits for the setting to reach the server. Look again by itself when it has.
+    val waits = shown != null && (shown.heldHere || shown.pending)
+    var checked by remember { mutableStateOf(synced) }
+    LaunchedEffect(synced, waits, busy) {
+        if (waits && !busy && synced != checked) {
+            checked = synced
+            run(loading = true, change = actions::load)
+        }
+    }
     when {
         unavailable -> CalendarUnreachable(busy) { run(loading = true, change = actions::load) }
         shown == null -> Hint(stringResource(R.string.calendar_checking_account))
@@ -151,6 +164,7 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
                 Button({ useLink(link) {
                     message = if (copyCalendar(context, label, link)) R.string.calendar_copied else R.string.calendar_failed
                 } }, enabled = !busy) { Text(stringResource(R.string.calendar_copy)) }
+                if (message != 0 && besideLink) Announced { Text(stringResource(message)) }
                 OutlinedButton({ useLink(link) {
                     if (!openCalendar(context, link, true)) message = R.string.calendar_failed
                 } }, enabled = !busy) {
@@ -202,7 +216,7 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
             Hint(stringResource(R.string.calendar_show_hint))
         }
     }
-    if (message != 0) Announced { Text(stringResource(message)) }
+    if (message != 0 && !(besideLink && page?.link != null)) Announced { Text(stringResource(message)) }
 }
 
 @Composable
