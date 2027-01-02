@@ -27,13 +27,27 @@ import app.stikling.R
 import app.stikling.problems.BackButton
 import app.stikling.core.model.GrowingMedium
 import app.stikling.problems.Body
+import kotlinx.datetime.LocalDate
+
+/** The plant a guide was opened from, when the end of the guide is about that plant. */
+internal data class TrackedPlant(
+    val name: String,
+    /** The day the move began, or null when the plant isn't moving. */
+    val since: LocalDate? = null,
+    /** The move is over, so the guide says nothing about following it. */
+    val settled: Boolean = false,
+    /** Opens the plant's own sheet that starts the move. Null when the guide was not opened from a plant's page. */
+    val start: (() -> Unit)? = null,
+    /** Goes to the plant's page, where the move is shown as it goes. */
+    val page: (() -> Unit)? = null,
+)
 
 /** A quiet link that opens a [guide] in a sheet, from the place it is about. The page or form stays under it. */
 @Composable
 internal fun GuideLink(guide: String, text: String) = GuideLink(guide, text, null)
 
 @Composable
-internal fun GuideLink(guide: String, text: String, backToSource: String?, medium: GrowingMedium? = null) {
+internal fun GuideLink(guide: String, text: String, backToSource: String?, medium: GrowingMedium? = null, tracked: TrackedPlant? = null) {
     // The guides opened from each other, with the one that is shown last. Empty while the sheet is closed.
     var guides by rememberSaveable(guide) { mutableStateOf(emptyList<String>()) }
     val focus = LocalFocusManager.current
@@ -41,12 +55,20 @@ internal fun GuideLink(guide: String, text: String, backToSource: String?, mediu
         focus.clearFocus(force = true)
         guides = listOf(guide)
     })
-    if (guides.isNotEmpty()) GuideSheet(guides, backToSource, medium) { guides = it }
+    if (guides.isNotEmpty()) {
+        // The actions at the end of a guide only happen on the page under it, so the guide closes for them
+        val closeGuide = { guides = emptyList<String>() }
+        val under = tracked?.let { plant ->
+            fun act(use: () -> Unit): () -> Unit = { use(); closeGuide() }
+            plant.copy(start = plant.start?.let(::act), page = plant.page?.let(::act))
+        }
+        GuideSheet(guides, backToSource, medium, under) { guides = it }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GuideSheet(guides: List<String>, backToSource: String?, medium: GrowingMedium?, show: (List<String>) -> Unit) {
+private fun GuideSheet(guides: List<String>, backToSource: String?, medium: GrowingMedium?, tracked: TrackedPlant?, show: (List<String>) -> Unit) {
     // Keeps the place in a guide and the way that was picked while another guide is open on top of it
     val kept = rememberSaveableStateHolder()
     ModalBottomSheet(
@@ -67,7 +89,7 @@ private fun GuideSheet(guides: List<String>, backToSource: String?, medium: Grow
                     BackButton(label, back)
                     val guide = shelf.guide(guides.last())
                     if (guide == null) Body(stringResource(R.string.guides_help_gone))
-                    else GuideText(guide, shelf, medium) { show(guides + it) }
+                    else GuideText(guide, shelf, medium, tracked) { show(guides + it) }
                 }
             }
         }

@@ -20,6 +20,7 @@ import app.stikling.core.plants.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.latestSettings
+import app.stikling.core.wishes.WishNames
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.today.RecordWrite
@@ -134,7 +135,9 @@ internal fun ViewsDialog(app: StiklingApplication, view: CollectionView, views: 
 }
 
 internal data class ListSnapshot(val plants: PlantList, val order: PlantOrder, val views: PlantViews, val units: PlantFormUnits,
-    val collectorCode: String? = null, val collectorIds: Set<String> = emptySet())
+    val collectorCode: String? = null, val collectorIds: Set<String> = emptySet(),
+    /** The wishes as stored and what plants are called, for the search that lists the ones on the wishlist. */
+    val wishes: List<RawRecord> = emptyList(), val wishNames: WishNames = WishNames.None)
 
 internal suspend fun loadList(app: StiklingApplication, view: CollectionView, language: String, logs: Boolean): ListSnapshot {
     val store = app.records.open()
@@ -145,5 +148,8 @@ internal suspend fun loadList(app: StiklingApplication, view: CollectionView, la
     val plants = reader.load(language)
     val order = PlantOrder(plants, language, zone, if (logs) reader.activity() else emptyMap(), everyday::of)
     val units = SettingsReader(active?.let { store.latestSettings(it.person, zone)?.data }).units.copy(danish = language == "da")
-    return ListSnapshot(plants, order, PlantViews(store.list(view.space, "savedViews"), language == "da"), units)
+    val wishes = store.list(view.space, "wishes")
+    val wishNames = app.names.forWishes(language)
+    return ListSnapshot(plants, order, PlantViews(store.list(view.space, "savedViews"), language == "da"), units,
+        wishes = wishes, wishNames = wishNames)
 }

@@ -125,7 +125,7 @@ object WishWrites {
         return if (parts.isEmpty()) null else parts.joinToString(" ")
     }
 
-    private fun botanicalName(data: JsonObject): String? =
+    fun botanicalName(data: JsonObject): String? =
         botanicalName(data.text("genus"), data.text("species"), data.text("cultivar"),
             data.qualifier(), data.text("nameNote"))
 

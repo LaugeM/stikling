@@ -22,6 +22,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.guides.CareGuide
 import app.stikling.guides.CareGuideLink
+import app.stikling.guides.TrackedPlant
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.*
 import app.stikling.plantform.*
@@ -226,7 +227,8 @@ private fun SemiHydroSheet(doing: PlantDoing, standing: PlantStanding) {
             for (medium in semiHydro) Choice(to == medium, doing.text.medium(GrowingMedium.valueOf(medium))) { doing.change { it.copy(pick = medium) } }
         }
         NumberBox(doing, stringResource(R.string.plant_actions_weeks), typed, MOST_WEEKS, stringResource(R.string.plant_actions_weeks_note))
-        CareGuideLink(CareGuide.SemiHydro, doing.name, doing.page.row.medium)
+        // The sheet under the guide is where the move is started
+        CareGuideLink(CareGuide.SemiHydro, doing.name, doing.page.row.medium, TrackedPlant(doing.name, start = {}))
     }
 }
 

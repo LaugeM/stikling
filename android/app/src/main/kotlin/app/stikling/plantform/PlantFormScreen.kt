@@ -1,6 +1,7 @@
 package app.stikling.plantform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -72,5 +73,9 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
         OriginGroup(ui)
         PhotosGroup(form, words)
         if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
-    }) { MoreDetails(ui, numberOnTop, open.value, { open.toggle(it) }) { LightCheckOffer(ui, form, app, active) } }
+    }) {
+        CompositionLocalProvider(LocalOwnFieldOffer provides { OwnFieldAdd(ui, form, active) }) {
+            MoreDetails(ui, numberOnTop, open.value, { open.toggle(it) }) { LightCheckOffer(ui, form, app, active) }
+        }
+    }
 }

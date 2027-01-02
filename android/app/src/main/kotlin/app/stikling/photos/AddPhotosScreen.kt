@@ -212,7 +212,7 @@ internal fun AddPhotosRoute(
             canMeasure = active?.canEdit == true,
         )
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            InboxNewPages(app, view) { newPage ->
+            InboxNewPages(app, view, subjectPage = { kind, id -> if (kind == SubjectType.Plant) "plant:$id" else "propagation:$id" }) { newPage, openSubject ->
                 AddPhotosScreen(
                     state, destinations, access, app.media,
                     onTake = { launchers.takePhoto(null) },
@@ -232,6 +232,7 @@ internal fun AddPhotosRoute(
                     onChosen = onChosen,
                     onNew = if (active?.canEdit == true) newPage else null,
                     ownMeasures = if (access.canMeasure && active?.space == view.space) photoMeasureKinds(app, view) else emptyList(),
+                    onOpenSubject = { target -> openSubject(target.type, target.id) },
                     onPlaceMeasured = { ids, dest, note, day, draft, receipt -> app.photos.placeEntry(ids, dest, note, day, draft, measureReceipt = receipt) },
                     savedOn = { ids, target, draft, receipt -> savedOnSubject(app, ids, target, draft, receipt) },
                 )
@@ -350,6 +351,8 @@ internal fun AddPhotosScreen(
     onPlaceMeasured: ((List<String>, PhotoTarget, String?, LocalDate?, MeasureDraft, String?) -> Job?)? = null,
     savedOn: suspend (List<String>, PhotoTarget, MeasureDraft, String?) -> Boolean = { _, _, _, _ -> false },
     onNew: ((SubjectType, List<String>) -> Unit)? = null,
+    /** Opens the page of the plant or propagation a round of adding photos went to. Null when the caller has none. */
+    onOpenSubject: ((PhotoTarget) -> Unit)? = null,
 ) {
     BackHandler(onBack = onClose)
     val choices = rememberSaveable(access.space?.id, saver = PhotoChoices.Saver) { PhotoChoices() }
@@ -393,8 +396,9 @@ internal fun AddPhotosScreen(
     val shown = remember(all, choices.search) { all?.search(choices.search).orEmpty() }
     // As on the web, a choice the search has hidden doesn't count
     val selected = all?.selected(choices.selected, shown)
-    val addedTo = result?.takeIf { it.added > 0 }?.target?.takeIf { it.space == access.space }
-        ?.let { all?.find(it.type, it.id) }?.let(names::of)
+    val addedTarget = result?.takeIf { it.added > 0 }?.target?.takeIf { it.space == access.space }
+    val addedTo = addedTarget?.let { all?.find(it.type, it.id) }?.let(names::of)
+    val openAdded = addedTarget?.let { target -> onOpenSubject?.let { open -> { open(target) } } }
 
     val add = {
         if (selected != null && access.space != null) {
@@ -423,7 +427,7 @@ internal fun AddPhotosScreen(
     }
     val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && state.coming.isEmpty() && !state.readFailed) null else {
         {
-            if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
+            if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true, open = openAdded)
             for ((target, count) in state.coming) {
                 val name = if (target.space == access.space) all?.find(target.type, target.id)?.let(names::of) else null
                 Text(
@@ -458,7 +462,7 @@ internal fun AddPhotosScreen(
                     state.waiting == null && !state.readFailed ->
                         Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     busy -> Working()
-                    result != null && result.added > 0 -> AllSorted(lines, onClose)
+                    result != null && result.added > 0 -> AllSorted(lines, onClose, addedTo, openAdded)
                     else -> {
                         lines?.invoke()
                         Empty(access, onTake, onChoose)
@@ -606,10 +610,15 @@ private fun Empty(access: PhotoAccess, onTake: () -> Unit, onChoose: () -> Unit)
 }
 
 @Composable
-private fun AllSorted(lines: (@Composable () -> Unit)?, onClose: () -> Unit) = DashedCard {
+private fun AllSorted(lines: (@Composable () -> Unit)?, onClose: () -> Unit, addedTo: String?, openAdded: (() -> Unit)?) = DashedCard {
     Text(stringResource(R.string.photos_all_sorted), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     lines?.invoke()
-    Button(onClose, Modifier.heightIn(min = 48.dp), shape = PhotoControl) { Text(stringResource(R.string.photos_done)) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(Gap)) {
+        if (addedTo != null && openAdded != null) Button(openAdded, Modifier.heightIn(min = 48.dp), shape = PhotoControl) {
+            Text(stringResource(R.string.photos_open_subject, addedTo))
+        }
+        Button(onClose, Modifier.heightIn(min = 48.dp), shape = PhotoControl) { Text(stringResource(R.string.photos_done)) }
+    }
 }
 
 @Composable

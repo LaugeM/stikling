@@ -1218,6 +1218,7 @@ private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: Sub
                         }))
                     }
                     ProfileStandingLight(page.profileLight)
+                    ProfileCareLikes(page.profileCare, row.plant) { label, value -> Fact(label, value) }
                     page.potWeights?.let { ProfilePotWeightLine(it) }
                     page.yieldMoney?.let { PlantYieldLine(it) }
                     remember(page, today) { page.lastTaken(today) }?.let { last ->

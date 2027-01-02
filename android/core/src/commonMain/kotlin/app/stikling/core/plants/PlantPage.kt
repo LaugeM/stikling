@@ -8,6 +8,9 @@ import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
+import app.stikling.core.plantform.HumidityName
+import app.stikling.core.plantform.SeasonName
+import app.stikling.core.plantform.WaterNeedName
 import app.stikling.core.problems.ClosedPlantProblem
 import app.stikling.core.problems.profileProblems
 import app.stikling.core.propagations.Batch
@@ -62,6 +65,10 @@ class PlantPage internal constructor(
     val closedProblems: List<ClosedPlantProblem> = emptyList(),
     val potWeights: ProfilePotWeights? = null,
     val profileLight: ProfileLightFacts = ProfileLightFacts(row.light?.ordinal, row.plant.likesLight?.ordinal),
+    /** What it likes besides light, for the rows under About that do not repeat the light row. */
+    val profileCare: ProfileCareFacts = ProfileCareFacts(row.water?.let { name -> WaterNeedName.entries.firstOrNull { it.name == name }?.ordinal },
+        row.humidity?.let { name -> HumidityName.entries.firstOrNull { it.name == name }?.ordinal },
+        row.season?.let { name -> SeasonName.entries.firstOrNull { it.name == name }?.ordinal }, null),
 ) {
     /** The family tree includes plants living elsewhere and crosses without seedlings, as on the web. */
     val hasFamily: Boolean get() = parent != null || cameFrom != null || youngPlants.isNotEmpty() ||
@@ -266,6 +273,7 @@ private suspend fun PlantReader.read(
             fields.webChoice("outerPotWatering", PotWatering.entries) == PotWatering.Wick,
         potWeights = profilePotWeights(fields, diary),
         profileLight = profileLightFacts(fields),
+        profileCare = profileCareFacts(fields),
         wateringSeasons = previousWatering(row, places, person, today, careRows, history.changes),
         // Plant.WaterType has a tolerant, case-sensitive converter; a JSON number is not a string.
         waterType = (fields.webField("waterType") as? JsonPrimitive)?.takeIf { it.isString }

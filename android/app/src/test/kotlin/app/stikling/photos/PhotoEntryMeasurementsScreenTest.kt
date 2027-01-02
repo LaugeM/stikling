@@ -15,6 +15,7 @@ import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.plants.OpenPages
+import app.stikling.pressBackInSheet
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -166,6 +167,18 @@ class PhotoEntryMeasurementsScreenTest {
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         waitFor { app.photos.state.value.waiting?.isEmpty() == true }
         assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
+    }
+
+    @Test fun backAndCancelShareOneQuestion() {
+        pick(SubjectType.Plant)
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").assertExists()
+        // The dialog covers Cancel for a finger, but not for a tap that was already on its way.
+        ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        ui.onAllNodesWithText("Leave").assertCountEquals(1)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        assertEquals(1, app.photos.state.value.waiting!!.size)
     }
 
     @Test fun cancellingAfterRestartWithUnreadOrFailedInboxStillAsksBeforeDroppingOnlyItsPhotos() {
