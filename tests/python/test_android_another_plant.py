@@ -20,26 +20,26 @@ PAIRS = [
 
 class AnotherPlantCrossClientTest(unittest.TestCase):
     def test_exact_duplicate_allowlist_matches_the_current_csharp_implementation(self):
-        web = (ROOT / "src/Stikling.Core/Models/Plant.cs").read_text()
+        web = (ROOT / "src/Stikling.Core/Models/Plant.cs").read_text(encoding="utf-8")
         body = web.partition("public Plant Duplicate() => new()")[2].partition("};")[0]
         self.assertIn("ParentIsGuess", body)
         fields = re.findall(r"^\s*([A-Z][A-Za-z0-9]+)\s*=", body, flags=re.MULTILINE)
-        source = (CORE / "AnotherPlant.kt").read_text().partition("private val duplicateFields = setOf(")[2].partition(")")[0]
+        source = (CORE / "AnotherPlant.kt").read_text(encoding="utf-8").partition("private val duplicateFields = setOf(")[2].partition(")")[0]
         actual = re.findall(r'"([A-Za-z]+)"', source)
         self.assertEqual(len(actual), len(set(actual)))
         self.assertEqual({name[:1].lower() + name[1:] for name in fields}, set(actual))
         self.assertTrue({"id", "nickname", "notes", "count", "coverPhotoId", "favourite"}.isdisjoint(actual))
 
     def test_name_hints_ignore_inbox_but_not_copy_or_parent_in_both_clients(self):
-        web = (WEB / "Pages/PlantEdit.razor").read_text()
-        phone = (PHONE / "kotlin/app/stikling/plantform/PlantFormFields.kt").read_text()
+        web = (WEB / "Pages/PlantEdit.razor").read_text(encoding="utf-8")
+        phone = (PHONE / "kotlin/app/stikling/plantform/PlantFormFields.kt").read_text(encoding="utf-8")
         for hint in ("DiedBefore", "WouldNotGetAgain", "SameName"):
             self.assertIn(f"IsNew && CopyOfId is null && ParentId is null && PlantMatches.{hint}", web)
         self.assertIn("if (draft.isNew && !ui.isYoung && draft.copyOf == null) Others(ui)", phone)
         self.assertNotRegex(phone, r"fromInbox[^\n]*Others\(ui\)")
 
     def test_copy_canonicalizes_only_the_nullable_tolerant_choices_from_web_duplicate(self):
-        web = (ROOT / "src/Stikling.Core/Models/Plant.cs").read_text()
+        web = (ROOT / "src/Stikling.Core/Models/Plant.cs").read_text(encoding="utf-8")
         duplicate = web.partition("public Plant Duplicate() => new()")[2].partition("};")[0]
         nullable_tolerant = re.findall(
             r"\[JsonConverter\(typeof\(TolerantNullableEnumConverter<[^>]+>\)\)\]\s+public \w+\? (\w+)",
@@ -47,7 +47,7 @@ class AnotherPlantCrossClientTest(unittest.TestCase):
         )
         expected = {p[:1].lower() + p[1:] for p in nullable_tolerant if f"{p} = {p}" in duplicate}
         self.assertEqual({"nameQualifier", "raisedAs", "waterType"}, expected)
-        phone = (CORE / "AnotherPlant.kt").read_text()
+        phone = (CORE / "AnotherPlant.kt").read_text(encoding="utf-8")
         found = re.findall(r'"(\w+)" to JsonPrimitive\(row\.tolerant\("(\w+)", \w+\.entries\)\?\.name\)', phone)
         self.assertEqual({(field, field) for field in expected}, set(found))
         self.assertIn("values.filterKeys { it in duplicateFields } + tolerantChoices", phone)

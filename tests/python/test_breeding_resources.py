@@ -19,7 +19,7 @@ def web_strings(file, lang):
 
 class BreedingResources(unittest.TestCase):
     def setUp(self):
-        kotlin = (APP / "kotlin/app/stikling/crosses/BreedingText.kt").read_text()
+        kotlin = (APP / "kotlin/app/stikling/crosses/BreedingText.kt").read_text(encoding="utf-8")
         self.ids = dict(re.findall(r'"(\w+)" to R\.string\.(\w+)', kotlin))
 
     def test_every_cross_comparison_phrase_is_present_in_both_languages(self):

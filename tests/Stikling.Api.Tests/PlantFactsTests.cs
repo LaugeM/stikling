@@ -44,8 +44,32 @@ public sealed class FakeTrefle : ITrefleSource
 }
 
 [Collection(ApiCollection.Sharing)]
-public class PlantFactsTests(ApiFactory api)
+public class PlantFactsTests(ApiFactory api, PlantFactsTests.TrefleHost trefle)
+    : IClassFixture<PlantFactsTests.TrefleHost>
 {
+    /// <summary>
+    /// One host with the Trefle token for the three tests that ask Trefle. Each asks about a genus of
+    /// its own, so what one keeps doesn't reach another. It is made on the first test that asks, since
+    /// xUnit makes a class fixture before it hands the collection's own fixture to the test.
+    /// </summary>
+    public sealed class TrefleHost : IDisposable
+    {
+        private readonly object gate = new();
+        private WebApplicationFactory<Program>? host;
+
+        public WebApplicationFactory<Program> For(ApiFactory api)
+        {
+            lock (gate)
+                return host ??= api.InEnvironment("Testing", new() { ["PlantFacts:TrefleToken"] = "test-token" });
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+                host?.Dispose();
+        }
+    }
+
     private static readonly WikipediaSummary Article =
         new("A climbing plant.", "en", "Test plant", "https://en.wikipedia.org/wiki/Test_plant");
 
@@ -54,9 +78,6 @@ public class PlantFactsTests(ApiFactory api)
 
     // A genus of its own for each test, so answers kept by one don't reach another
     private static string NewGenus() => "Genus" + string.Concat(Guid.NewGuid().ToString("N").Take(12).Select(c => (char)('a' + Convert.ToInt32(c.ToString(), 16))));
-
-    private WebApplicationFactory<Program> WithTrefle() =>
-        api.InEnvironment("Testing", new() { ["PlantFacts:TrefleToken"] = "test-token" });
 
     private static async Task<Facts> ReadAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<Facts>(ApiFactory.Json))!;
@@ -140,8 +161,7 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Found(Article);
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Found(Data);
-        using var server = WithTrefle();
-        using var client = server.CreateClient();
+        using var client = trefle.For(api).CreateClient();
 
         var species = await ReadAsync(await client.GetAsync($"/plant-facts?genus={genus}&species=species"));
         var genusOnly = await ReadAsync(await client.GetAsync($"/plant-facts?genus={genus}"));
@@ -206,8 +226,7 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Error;
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Found(Data);
-        using var server = WithTrefle();
-        using var client = server.CreateClient();
+        using var client = trefle.For(api).CreateClient();
 
         var response = await client.GetAsync($"/plant-facts?genus={genus}&species=species");
 
@@ -227,8 +246,7 @@ public class PlantFactsTests(ApiFactory api)
         var genus = NewGenus();
         api.Wikipedia.Answers[genus] = SourceResult<WikipediaSummary>.Found(Article);
         api.Trefle.Answers[genus] = SourceResult<TrefleFacts>.Error;
-        using var server = WithTrefle();
-        using var client = server.CreateClient();
+        using var client = trefle.For(api).CreateClient();
 
         var response = await client.GetAsync($"/plant-facts?genus={genus}&species=species");
 

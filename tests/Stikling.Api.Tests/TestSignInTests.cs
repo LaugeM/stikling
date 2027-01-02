@@ -15,17 +15,42 @@ namespace Stikling.Api.Tests;
 /// comes from the API's real appsettings.Development.json.
 /// </summary>
 [Collection(ApiCollection.Access)]
-public class TestSignInTests(ApiFactory api)
+public class TestSignInTests(ApiFactory api, TestSignInTests.DevelopmentHost development)
+    : IClassFixture<TestSignInTests.DevelopmentHost>
 {
-    private static string DevelopmentKeyOf(WebApplicationFactory<Program> factory) =>
+    /// <summary>
+    /// One host in Development for the whole class, and the key read from it once. Starting a host is
+    /// what these tests cost, so they share one. It is made on the first test that asks, since xUnit
+    /// makes a class fixture before it hands the collection's own fixture to the test.
+    /// </summary>
+    public sealed class DevelopmentHost : IDisposable
+    {
+        private readonly object gate = new();
+        private WebApplicationFactory<Program>? host;
+        private string? key;
+
+        public WebApplicationFactory<Program> For(ApiFactory api)
+        {
+            lock (gate)
+                return host ??= api.InEnvironment("Development");
+        }
+
+        public string KeyOf(ApiFactory api)
+        {
+            lock (gate)
+                return key ??= KeyIn(For(api));
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+                host?.Dispose();
+        }
+    }
+
+    private static string KeyIn(WebApplicationFactory<Program> factory) =>
         factory.Services.GetRequiredService<IConfiguration>()[TestSignIn.SigningKeySetting]
         ?? throw new InvalidOperationException("appsettings.Development.json has no test sign-in key.");
-
-    private string ReadDevelopmentKey()
-    {
-        using var development = api.InEnvironment("Development");
-        return DevelopmentKeyOf(development);
-    }
 
     /// <summary>A token like the one wwwroot/js/test-account.js signs.</summary>
     private static string TestPersonToken(string key, string name = "person", string authorizedParty = ApiFactory.AppOrigin)
@@ -56,43 +81,39 @@ public class TestSignInTests(ApiFactory api)
     [Fact]
     public async Task In_development_a_test_person_can_sign_in()
     {
-        using var development = api.InEnvironment("Development");
-        var token = TestPersonToken(DevelopmentKeyOf(development), NewName());
+        var token = TestPersonToken(development.KeyOf(api), NewName());
 
-        Assert.Equal(HttpStatusCode.OK, await GetMeWith(development, token));
+        Assert.Equal(HttpStatusCode.OK, await GetMeWith(development.For(api), token));
     }
 
     [Fact]
     public async Task Clerk_tokens_still_work_in_development()
     {
-        using var development = api.InEnvironment("Development");
         var token = api.TokenFor(ApiFactory.NewClerkUserId());
 
-        Assert.Equal(HttpStatusCode.OK, await GetMeWith(development, token));
+        Assert.Equal(HttpStatusCode.OK, await GetMeWith(development.For(api), token));
     }
 
     [Fact]
     public async Task In_development_a_test_token_signed_with_another_key_is_turned_away()
     {
-        using var development = api.InEnvironment("Development");
         var otherKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(development, TestPersonToken(otherKey, NewName())));
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(development.For(api), TestPersonToken(otherKey, NewName())));
     }
 
     [Fact]
     public async Task In_development_a_test_token_issued_to_another_site_is_turned_away()
     {
-        using var development = api.InEnvironment("Development");
-        var token = TestPersonToken(DevelopmentKeyOf(development), NewName(), authorizedParty: "https://example.com");
+        var token = TestPersonToken(development.KeyOf(api), NewName(), authorizedParty: "https://example.com");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(development, token));
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(development.For(api), token));
     }
 
     [Fact]
     public async Task The_hosted_configuration_turns_a_test_person_away()
     {
-        var token = TestPersonToken(ReadDevelopmentKey(), NewName());
+        var token = TestPersonToken(development.KeyOf(api), NewName());
         using var hosted = api.InEnvironment("Production");
 
         Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(hosted, token));
@@ -101,7 +122,7 @@ public class TestSignInTests(ApiFactory api)
     [Fact]
     public async Task The_hosted_api_ignores_a_test_key_even_if_one_is_set()
     {
-        var key = ReadDevelopmentKey();
+        var key = development.KeyOf(api);
         using var hosted = api.InEnvironment("Production", new() { [TestSignIn.SigningKeySetting] = key });
 
         Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(hosted, TestPersonToken(key, NewName())));
