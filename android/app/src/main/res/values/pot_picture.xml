@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pot_photo_edit_description">Edit description</string>
+    <string name="pot_photo_description">What the photo shows</string>
+    <string name="pot_photo_example">For example: new leaf on the left, brown tip</string>
+    <string name="pots_access_title">Not available here</string>
+    <string name="pots_draft_held">Your draft and any new photos are kept here. You can continue if you regain editing access.</string>
+</resources>

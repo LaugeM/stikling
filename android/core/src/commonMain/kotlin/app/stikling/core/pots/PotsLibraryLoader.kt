@@ -2,6 +2,7 @@ package app.stikling.core.pots
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.photos.photoCrop
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.plantform.PotsTakenName
@@ -19,6 +20,7 @@ data class LibraryRow(
     val potId: String, val pot: LibraryPot, val family: String, val inUse: Int, val gone: Int,
     val photos: List<String>, val coverId: String?, val onShoppingList: Boolean, val linkedPlants: Int, val linkedBatches: Int,
     val pictures: Map<String, PlantPicture> = emptyMap(),
+    val keptPhotos: Set<String> = emptySet(),
 ) {
     val here get() = (pot.owned - gone).coerceAtLeast(0)
     val free get() = (here - inUse).coerceAtLeast(0)
@@ -58,7 +60,7 @@ object PotsLibraryLoader {
         val ordered = live(pots,"pots").associateWith { LibraryPot.from(it.data) }
         val people = live(plants,"plants").filter { it.data.bool("livesElsewhere") != true }
         val props = live(batches,"propagations")
-        val media = live(photos,"photos").sortedByDescending { it.data.instant("takenAt",c) }.groupBy { it.data.idAt("subjectId") }
+        val media = live(photos,"photos").groupBy { it.data.idAt("subjectId") }
         val onList = live(shopping,"shoppingItems").filter { it.data.text("boughtAt") == null }.map { it.data.idAt("potId") }.toSet()
         val containers = authoredFirstByCreatedAt(ordered.filterValues { it.isContainer }.keys,
             { it.data.instant("createdAt", c) }, { it.key.id })
@@ -139,14 +141,15 @@ object PotsLibraryLoader {
             val gone = if (form.isContainer) 0 else goneByPot[id] ?: 0
             val own = media[id].orEmpty()
             val eligible = own.filter { it.data.option("subjectType",SubjectType.Plant) == SubjectType.Pot }
+                .sortedByDescending { it.data.instant("takenAt", c) }
             val wanted = raw.data.idAt("coverPhotoId")
             val cover = eligible.firstOrNull { it.key.id == wanted } ?: eligible.firstOrNull()
             LibraryRow(id,form,form.name?.let(DotNetText::trim)?.ifEmpty { null } ?: generatedName(form),
                 inUse,gone,eligible.map { it.key.id },cover?.key?.id,id in onList,linkedPlantsByPot[id] ?: 0,linkedBatchesByPot[id] ?: 0,
                 eligible.associate { photo ->
                     val taken = photo.data.text("takenAt")?.let { photo.data.instant("takenAt", c) }
-                    photo.key.id to PlantPicture(photo.key.id, taken, photo.data.text("description"))
-                })
+                    photo.key.id to PlantPicture(photo.key.id, taken, photo.data.text("description"), photo.data.photoCrop())
+                }, eligible.filter { it.data.idAt("receivedHistoryId") != null }.mapTo(mutableSetOf()) { it.key.id })
         }
         val order = displayNameOrder(language)
         val chips = LibraryKind.entries.associateWith { kind ->

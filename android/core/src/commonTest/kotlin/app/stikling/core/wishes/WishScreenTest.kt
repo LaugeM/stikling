@@ -151,7 +151,8 @@ class WishScreenTest {
         val c=s.list("en",CollectionRole.Editor).open.single()
         assertEquals("2.5",c.price); assertEquals("Leaf",c.wish.title)
         assertEquals(fresh,c.onOrder?.id); assertEquals("Renamed",c.onOrder?.seller)
-        assertEquals(listOf(id(33),id(32),id(31)),s.edit(CollectionRole.Editor,w)!!.photos)
+        // The newer photo belongs to a plant that happens to have the same id; it must not be offered for deletion.
+        assertEquals(listOf(id(32),id(31)),s.edit(CollectionRole.Editor,w)!!.photos)
         assertEquals(id(32),c.wish.thumbnail)
     }
 

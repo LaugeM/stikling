@@ -45,6 +45,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.isShiftPressed as keyShiftPressed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isShiftPressed as pointerShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,6 +134,8 @@ internal fun PropagationRoute(
     tabVisit: PropagationVisit? = null,
     /** An upstream collection link belongs to the list, never to a detail, sheet or editor. */
     listBack: (@Composable () -> Unit)? = null,
+    /** Only the profile reached from a successful new-batch save carries this receipt. */
+    dismissMade: (() -> Unit)? = null,
     /** Shown while there are none. It gets what starts one, or null for someone who can't. */
     empty: @Composable (add: (() -> Unit)?, openImport: (() -> Unit)?) -> Unit,
 ) {
@@ -144,6 +151,7 @@ internal fun PropagationRoute(
         // Picked for labels, dropped with the collection
         var selecting by rememberSaveable { mutableStateOf(false) }
         var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var pickAnchor by rememberSaveable { mutableStateOf<String?>(null) }
         val state = rememberLazyListState()
         // The diary can be covered by labels, an edit, a plant or a split without leaving this visit.
         val profiles = rememberSaveableStateHolder()
@@ -166,7 +174,12 @@ internal fun PropagationRoute(
         val back = {
             if (guard == null) leave() else guard.ask({ form, _ -> form.id == formId }, leave)
         }
-        BackHandler(enabled = selected != null, onBack = back)
+        BackHandler(enabled = selected != null && !selecting, onBack = back)
+        BackHandler(enabled = selecting) {
+            selecting = false
+            picked = emptyList()
+            pickAnchor = null
+        }
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
         val language = stringResource(R.string.today_language)
@@ -259,7 +272,7 @@ internal fun PropagationRoute(
                 }
             }
             val profileFiles = rememberProfileFiles(app, active, FileSubject.Propagation, selected ?: start, view.revision)
-            doing?.let { d -> BatchMenuSheets(d, profileFiles) { id -> pages = listOf(labelsPage(cuttings = id)) } }
+            doing?.let { d -> BatchMenuSheets(d, profileFiles, openSwap = { pages = listOf("swap:") }) { id -> pages = listOf(labelsPage(cuttings = id)) } }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -333,9 +346,9 @@ internal fun PropagationRoute(
                 val batch = list.batch(selected)
                 val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
                 BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize().imePadding()) {
-                    val split = maxWidth >= 840.dp && selected != null && start == null
+                    val split = maxWidth >= 840.dp && selected != null && start == null && !selecting
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
-                        if (selected == null || split) {
+                        if (selected == null || split || selecting) {
                             Column(Modifier.weight(1f)) {
                                 var shareName by rememberSaveable(view.space.id) { mutableStateOf<String?>(null) }
                                 val name = shareName
@@ -357,7 +370,9 @@ internal fun PropagationRoute(
                                 // Keep the previous rows while the next search is being grouped on Dispatchers.Default.
                                 val request = Triple(list, progress, search)
                                 Load(request, { request to BatchRows(list.filter(request.second, request.third), request.second, language) }) { (loadedRequest, shown) ->
-                                    BatchList(shown, list::slowerThanUsual, search, progress, selected, state, text, photos,
+                                    val current = loadedRequest == request
+                                    val chosen = remember(picked) { picked.toHashSet() }
+                                    BatchList(shown, list.size, list::slowerThanUsual, search, progress, selected, state, text, photos,
                                         Modifier.fillMaxWidth().weight(1f), add,
                                         onShare = { shareName = it },
                                         onImport = openImport,
@@ -365,9 +380,15 @@ internal fun PropagationRoute(
                                         selecting = selecting, picked = picked,
                                         onSelecting = {
                                             selecting = !selecting
-                                            if (!selecting) picked = emptyList()
+                                            picked = emptyList()
+                                            pickAnchor = null
                                         },
-                                        onPicked = { id -> picked = if (id in picked) picked - id else picked + id },
+                                        onPicked = { id, shift ->
+                                            if (current) {
+                                                picked = pickCuttings(shown.pickedOrder, picked, pickAnchor, id, shift)
+                                                pickAnchor = id
+                                            }
+                                        },
                                         onFilter = { query, filter ->
                                             search = query
                                             progress = filter
@@ -382,20 +403,20 @@ internal fun PropagationRoute(
                                         })
                                     if (selecting) LabelSelectionBar(
                                         count = picked.size,
-                                        canSelectAll = loadedRequest == request,
+                                        canSelectAll = current && shown.rows.isNotEmpty(),
+                                        canOpenLabels = current && chosen.isNotEmpty() && shown.rows.any { it.id in chosen },
                                         selectAllShown = { picked = (picked + shown.rows.map { it.id }).distinct() },
                                         clear = { picked = emptyList() },
                                         labels = {
                                             // The picked ones in the order of the list, as the web app sends them
-                                            val chosen = picked.toHashSet()
-                                            pages = listOf(labelsPage(cuttings = list.filter(Progress.All).filter { it.id in chosen }
-                                                .map { it.id }.joinToString(",")))
+                                            val ids = list.cuttingLabels(shown.pickedOrder, picked)
+                                            if (current && ids.isNotEmpty()) pages = listOf(labelsPage(cuttings = ids.joinToString(",")))
                                         },
                                     )
                                 }
                             }
                         }
-                        if (selected != null) {
+                        if (selected != null && !selecting) {
                             if (split) VerticalDivider()
                             val batchId = checkNotNull(selected)
                             profiles.SaveableStateProvider(batchId) {
@@ -447,11 +468,12 @@ internal fun PropagationRoute(
                                                             BatchCrossLinks(view, batch.id) { openBook(it, batch.displayName) }
                                                         }
                                                     },
-                                                    notice = notice,
+                                                    notice = notice, dismissMade = dismissMade.takeIf { batch.id == start },
                                                     open = { actions.open(it, batch.id, view.space) },
                                                     openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                     openPage = { pages = listOf(it) },
                                                     editWater = { pages = listOf("editbatch:${batch.id}|${Uuid.random()}|water") },
+                                                    editMilestone = { field -> pages = listOf("editbatch:${batch.id}|${Uuid.random()}|${field.route}") },
                                                     dismissNotice = actions::dismissNotice,
                                                     openShelf = { photo -> if (active != null && app.sync.state.value.active == active) {
                                                         pages = listOf(markedShelfRoute(photo, SubjectType.Propagation, batch.id))
@@ -528,10 +550,10 @@ private fun ExperimentPicture(view: CollectionView, result: ExperimentResult, te
 
 @Composable
 private fun BatchList(
-    shown: BatchRows, slow: (Batch) -> Boolean, search: String, progress: Progress, selected: String?,
+    shown: BatchRows, total: Int, slow: (Batch) -> Boolean, search: String, progress: Progress, selected: String?,
     state: LazyListState, text: PropagationText, photos: LocalPhotos, modifier: Modifier, add: (() -> Unit)?,
     onImport: (() -> Unit)?, breeding: @Composable () -> Unit, selecting: Boolean, picked: List<String>,
-    onSelecting: () -> Unit, onPicked: (String) -> Unit,
+    onSelecting: () -> Unit, onPicked: (String, Boolean) -> Unit,
     onFilter: (String, Progress) -> Unit, onOpen: (String) -> Unit, onShare: (String) -> Unit,
 ) {
     val rows = shown.rows
@@ -540,8 +562,11 @@ private fun BatchList(
         item {
             // The button drops under the title when large text leaves no room beside it
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.prop_list_title), Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineLarge)
+                Column {
+                    Text(stringResource(R.string.prop_list_title), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineLarge)
+                    Text(stringResource(R.string.cutting_list_shown_of, rows.size, total), style = MaterialTheme.typography.bodyMedium)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     if (!selecting && onImport != null) ImportLink(onImport)
                     // Everyone can pick rows for labels, as on the web
@@ -559,7 +584,8 @@ private fun BatchList(
         item(key = "breeding") { breeding() }
         item {
             OutlinedTextField(search, { onFilter(it, progress) }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.prop_list_search_label)) }, singleLine = true)
+                label = { Text(stringResource(R.string.prop_list_search_label)) },
+                placeholder = { Text(stringResource(R.string.cutting_list_search_hint)) }, singleLine = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (value in Progress.entries) {
                     FilterChip(progress == value, { onFilter(search, value) }, modifier = Modifier.heightIn(min = 48.dp),
@@ -616,14 +642,18 @@ private fun ExperimentHeading(group: BatchExperiment, text: PropagationText, onS
 @Composable
 private fun ExperimentOrBatchRow(
     row: Batch, experiment: BatchExperiment?, slow: Boolean, picked: List<String>, text: PropagationText, photos: LocalPhotos,
-    selecting: Boolean, selected: String?, onPicked: (String) -> Unit, onOpen: (String) -> Unit,
+    selecting: Boolean, selected: String?, onPicked: (String, Boolean) -> Unit, onOpen: (String) -> Unit,
 ) {
     val checked = row.id in picked
     val body: @Composable () -> Unit = {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (selecting) Checkbox(checked, null)
-            row.cover?.let { photos.Show(it, row.displayName, Modifier.size(64.dp), thumbnail = true) }
+            val cover = row.cover
+            if (cover != null) photos.Show(cover, row.displayName, Modifier.size(64.dp), thumbnail = true)
+            else if (!row.propagation.isActive) {
+                Icon(painterResource(R.drawable.ic_care_feed), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Column(Modifier.weight(1f)) {
                 if (experiment != null) {
                     Text(text.experimentLabel(experiment, row), style = MaterialTheme.typography.titleMedium)
@@ -644,10 +674,17 @@ private fun ExperimentOrBatchRow(
         }
     }
     if (selecting) {
+        // Observe hardware Shift without consuming a touch, keyboard activation, scroll or TalkBack click.
+        var shift by remember(row.id) { mutableStateOf(false) }
+        val modifiers = Modifier.onPreviewKeyEvent { shift = it.keyShiftPressed; false }.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) shift = awaitPointerEvent(PointerEventPass.Initial).keyboardModifiers.pointerShiftPressed
+            }
+        }
         // While picking, a row is ticked instead of opened
         Surface(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                value = checked, role = Role.Checkbox, onValueChange = { onPicked(row.id) },
+            modifier = modifiers.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                value = checked, role = Role.Checkbox, onValueChange = { onPicked(row.id, shift); shift = false },
             ),
             shape = MaterialTheme.shapes.large,
             color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
