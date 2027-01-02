@@ -923,6 +923,7 @@ internal fun StiklingApp(
                         leaveImport = leaveImport)
                 },
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
+                app.stikling.sharing.LocalPassOnSignIn provides signIn,
                 // A local function reference can compare equal across collection switches.
                 LocalOpenProblem provides { page -> openProblems(page) },
                 app.stikling.today.LocalTodayButtons provides todayButtons,

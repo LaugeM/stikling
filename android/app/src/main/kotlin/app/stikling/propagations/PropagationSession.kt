@@ -124,6 +124,12 @@ internal class PropagationSession(
         write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
     }
 
+    /** A locality or code from its parent line, written into its own name note, but only when it has none. False when it had one. */
+    suspend fun setNameNote(batchId: String, note: String): Boolean = write {
+        val writes = PropagationWrites.setNameNote(batch(batchId), note, role, context())
+        writes to writes.isNotEmpty()
+    }.second
+
     /**
      * A note with the measurements typed beside it, or an entry of measurements when there is no text. [id] is the
      * entry's, which stays the same when the sheet is sent again.

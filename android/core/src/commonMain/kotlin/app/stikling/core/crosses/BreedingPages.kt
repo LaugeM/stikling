@@ -76,7 +76,11 @@ class BreedingPages(
     }
     private val photos = coverRows.onEach { require(it.key.space == space && it.key.kind == "photos") }.associateBy { it.key.id }
     fun lotNames() = listOf("plants", "propagations").flatMap { kind -> all(kind).mapNotNull { it.nameInUse() } }
-    fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos)
+    fun childCard(row: RawRecord): BreedingChildCard = breedingCard(row, language, photos, ambiguousSubjectIds)
+    internal val ambiguousSubjectIds by lazy {
+        val plantIds = all("plants").mapTo(mutableSetOf()) { it.key.id }
+        all("propagations").mapNotNullTo(mutableSetOf()) { it.key.id.takeIf(plantIds::contains) }
+    }
     private val byKind = records.groupBy { it.key.kind }
     internal fun all(kind: String) = byKind[kind].orEmpty()
     // Only offer seed records that the quick actions can use. Sync and the web can disagree on a deletion.

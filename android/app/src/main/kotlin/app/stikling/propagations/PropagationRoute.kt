@@ -1,5 +1,10 @@
 package app.stikling.propagations
+import app.stikling.sharing.PassOnPanel
+import app.stikling.sharing.PassOnSheet
 import app.stikling.sharing.ShareSheet
+import app.stikling.sharing.passOnLinks
+import app.stikling.sharing.passOnSynced
+import app.stikling.core.plantform.LineageNotes
 import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
@@ -76,7 +81,10 @@ import app.stikling.plants.newBatchPage
 import app.stikling.settings.LocalUnits
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -221,6 +229,34 @@ internal fun PropagationRoute(
             }
             if (active != null && actions.visit == visit && actions.sheet?.owner == active && actions.sheet?.batchId == selected) {
                 CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
+            }
+            // The offer to send whoever got a unit its history, right after giving it away
+            var passOnShare by rememberSaveable { mutableStateOf(false) }
+            if (passOnShare && active != null && selected != null) {
+                ShareSheet(active, selected!!, true, onLink = true) { passOnShare = false }
+            }
+            if (active != null && selected != null && actions.passOn == selected) {
+                val batchId = selected!!
+                val links = remember(active, batchId) { passOnLinks(app, active, batchId, true) }
+                val carried by produceState<String?>(null, batchId, view.revision, language) {
+                    value = try {
+                        withContext(Dispatchers.Default) {
+                            LineageNotes.read(app.records.open(), view.space, language).propagation(batchId)
+                                .let { it.carried.takeIf { _ -> it.own == null } }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                PassOnSheet(actions::dismissPassOn) {
+                    PassOnPanel(signedIn = active.login != null, carriedNote = carried, links = links,
+                        sync = { passOnSynced(app, active) },
+                        addNote = { note -> actions.nameNote(batchId, note) },
+                        close = actions::dismissPassOn,
+                        onChangePage = { actions.dismissPassOn(); passOnShare = true })
+                }
             }
             val profileFiles = rememberProfileFiles(app, active, FileSubject.Propagation, selected ?: start, view.revision)
             doing?.let { d -> BatchMenuSheets(d, profileFiles) { id -> pages = listOf(labelsPage(cuttings = id)) } }
@@ -425,6 +461,7 @@ internal fun PropagationRoute(
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
+                                                    openPassOn = { actions.showPassOn(batch.id) }.takeIf { active?.canEdit == true },
                                                 ), growth = growth, openPhoto = startPhoto, files = profileFiles,
                                                     rooting = { FirstRootIntervalLine(list, batch, text) })
                                             }
