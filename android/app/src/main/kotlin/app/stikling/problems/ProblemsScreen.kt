@@ -224,6 +224,13 @@ internal fun ProblemsScreen(
     var closeOpened by rememberSaveable { mutableStateOf("") }
     var closeProblem by rememberSaveable { mutableStateOf("") }
     val page = path.substringAfterLast('\n')
+    // It is kept as long as the close form or its question is open, and the next time the form opens it starts anew
+    LaunchedEffect(page) {
+        if (page.substringBefore(':') !in setOf("close", Pages.DIED)) {
+            closeOpened = ""
+            closeProblem = ""
+        }
+    }
     val holder = rememberSaveableStateHolder()
     val guard = LocalUnsavedForms.current
     val form = remember(page) { OpenForm() }

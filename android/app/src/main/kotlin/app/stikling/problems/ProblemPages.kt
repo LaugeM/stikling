@@ -332,8 +332,9 @@ internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     val words = nav.words
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
     // The plant as it was when this form opened. A reload while it is open leaves it as it was for the question that
-    // follows a close with Died, which starts from it.
-    val rowStored = rememberSaveable { row.plantStored?.toString().orEmpty() }
+    // follows a close with Died, which starts from it. The form can also be built again when the records couldn't be
+    // read for a while, and then it goes on with the one the screen kept.
+    val rowStored = rememberSaveable { nav.openedPlant ?: row.plantStored?.toString().orEmpty() }
     SideEffect { nav.keepOpenedPlant(rowStored) }
     WatchForm(nav, day)
     val on = LocalDate.parse(day)
