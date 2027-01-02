@@ -241,7 +241,8 @@
               "answer": [
                 "Det nemmeste er at logge ind på den nye telefon med den samme konto. Så kommer alt det der er synkroniseret, over af sig selv, også billederne. Tjek først at den gamle telefon er færdig med at synkronisere: Mere viser hvornår den sidst synkroniserede, og hvad der venter på at blive sendt.",
                 "Uden en konto laver du en sikkerhedskopi på den gamle telefon og får filen over på den nye. Åbn så <b>Sikkerhedskopi</b> i Indstillinger der, og tryk på <b>Gendan en sikkerhedskopi</b>.",
-                "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <b>Flyt fra webappen</b> under Mere dig igennem det."
+                "Når du gendanner, bliver det lagt til det du allerede har, i stedet for at erstatte det. Det der mangler, bliver tilføjet, og det der er slettet siden sikkerhedskopien, kommer tilbage. Er det samme ændret begge steder, vinder den nyeste version. Det gør ikke noget at gendanne den samme sikkerhedskopi to gange. Ligger dine planter i webappen i en browser, fører <b>Flyt fra webappen</b> under Mere dig igennem det.",
+                "Har du allerede en samling her, laver Stikling først en kopi med et navn der begynder med stikling-before-restore. Kan Stikling ikke lave og tjekke hele kopien, bliver intet gendannet. Prøv igen, eller vælg <b>Gendan uden at gemme først</b>. Hvis noget der skulle erstattes, bliver ændret i mellemtiden, stopper Stikling så du kan prøve igen. Med kopien kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer."
               ],
               "related": [
                 "back-up",

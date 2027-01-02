@@ -362,7 +362,8 @@ public class ReadCacheTests
     {
         browser.Store(RecordKinds.Plants, Monstera());
         var sync = Sync();
-        var backup = new BackupService(db, null!, null!, sync, null!, null!, null!, TimeProvider.System);
+        var backup = new BackupService(db, null!, null!, sync, null!, null!,
+            new CollectionsService(new DeviceFiles(browser), null!, null!, null!, null!, browser), TimeProvider.System);
         await ListenAsync(sync: sync, backup: backup);
         await db.GetAllAsync(RecordKinds.Plants);
         Task<List<Plant>>? page = null;
@@ -373,7 +374,7 @@ public class ReadCacheTests
             entry.Write(Encoding.UTF8.GetBytes($$"""{"app":"Stikling","version":1,"plants":[{"id":"{{Guid.NewGuid()}}","nickname":"Restored","updatedAt":"2026-01-01T00:00:00Z"}]}"""));
         zip.Position = 0;
 
-        await backup.ImportAsync(zip);
+        await backup.ImportAsync(zip, saveFirst: false);
 
         Assert.Equal(["Monstera", "Restored"], (await page!).Select(p => p.Nickname).Order());
     }
@@ -554,7 +555,7 @@ public class ReadCacheTests
         {
             switch (identifier)
             {
-                case "import":
+                case "import" or "restoreSnapshot":
                     return (TValue)(object)this;
                 case "watch":
                     return typeof(TValue) == typeof(bool) ? (TValue)(object)CanHearTabs : default!;
@@ -576,6 +577,11 @@ public class ReadCacheTests
                 case "put":
                     Put(args![0], JsonSerializer.SerializeToElement(args[1], Web));
                     return typeof(TValue) == typeof(bool) ? (TValue)(object)true : default!;
+                case "commitRestore":
+                    foreach (var (store, rows) in (IReadOnlyDictionary<string, List<JsonElement>>)args![0]!)
+                        foreach (var row in rows)
+                            Put(store, row);
+                    return default!;
                 case "putMany":
                     foreach (var record in JsonSerializer.SerializeToElement(args![1], Web).EnumerateArray())
                         Put(args[0], record);

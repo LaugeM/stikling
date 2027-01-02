@@ -3,7 +3,7 @@
 // and sending to and fetching from the sync API. Full-size camera photos (often 5-10 MB)
 // never cross into .NET.
 
-import { getBlob, hasBlob, putPhotoImages, putFetchedImage, removePhotoImages, queuePhotoUpload, freeDeletedPhotoImages, onForgetData } from "./db.js";
+import { getBlob, hasBlob, putPhotoImages, putFetchedImage, removePhotoImages, queuePhotoUpload, freeDeletedPhotoImages, onForgetData, openDatabaseName } from "./db.js";
 
 const FULL_SIZE = 1600;   // longest side in pixels
 const THUMB_SIZE = 360;
@@ -306,6 +306,7 @@ export async function upload(address, token, id, thumbnail) {
 
 // Keeps the image once it has arrived, and doesn't put it on the list to send back
 export async function download(address, token, id, thumbnail) {
+    const database = openDatabaseName();
     let blob;
     try {
         const response = await fetch(address, { headers: { "Authorization": `Bearer ${token}` } });
@@ -316,6 +317,8 @@ export async function download(address, token, id, thumbnail) {
         return { status: -1, retryAfter: 0 };
     }
 
+    // A safety copy may still be fetching media when sign-out switches collections.
+    if (database !== openDatabaseName()) return { status: -1, retryAfter: 0 };
     await putFetchedImage(id, thumbnail ? thumbKey(id) : id, blob);
     forgetUrls(id);
     return { status: 200, retryAfter: 0 };

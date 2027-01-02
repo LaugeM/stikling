@@ -469,6 +469,224 @@ test("putMany writes every record and puts each one on the change list", async (
     assert.equal((await db.getAll("plants")).length, 2);
 });
 
+const androidRow = {
+    id: "p1", updatedAt: "2026-01-01T00:00:00Z", createdAt: "2026-01-01T00:00:00.1230000Z",
+    tags: null, details: [{ note: "Before" }]
+};
+
+for (const [change, current] of [
+    ["added", { ...androidRow, nickname: "Now named" }],
+    ["removed", Object.fromEntries(Object.entries(androidRow).filter(([name]) => name !== "tags"))],
+    ["added inside a list", { ...androidRow, details: [{ note: "Before", flag: false }] }],
+    ["removed inside a list", { ...androidRow, details: [{}] }],
+    ["edited inside a list", { ...androidRow, details: [{ note: "After" }] }]
+]) {
+    test("a field " + change + " at the same timestamp stops a restore", async () => {
+        const fake = install();
+        const db = await importFresh(DB, "restore-" + change);
+        await db.put("plants", androidRow);
+        const snapshot = await db.restoreSnapshot(["plants"]);
+        // Simulate a sync replacing the entire row, including any removed fields.
+        fake.storeData("stikling", "plants").set("p1", current);
+        const pending = await db.getPending(["plants"], 10);
+
+        await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p1", nickname: "From backup" }] }, [], []),
+            /RestoreSourceChanged/);
+        assert.deepEqual(await db.get("plants", "p1"), current);
+        assert.deepEqual(await db.getPending(["plants"], 10), pending);
+    });
+}
+
+test("unchanged Android dates and null lists match the raw snapshot on every retry", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-raw");
+    await db.put("plants", androidRow);
+    const snapshot = await db.restoreSnapshot(["plants"]);
+    assert.deepEqual(snapshot.getAll("plants"), [androidRow]);
+    fake.storeData("stikling", "plants").set("p1", structuredClone(androidRow));
+    const restored = { ...androidRow, createdAt: "2026-01-01T00:00:00.123Z", tags: [], nickname: "From backup" };
+
+    await snapshot.commitRestore({ plants: [restored] }, [], []);
+    assert.deepEqual(await db.get("plants", "p1"), restored);
+    assert.equal(await db.countPending(), 1);
+});
+
+test("a safety copy cannot drop a file that sync or the pages still see as live", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-deletion");
+    const id = "abcdef01-2222-3333-4444-555555555555";
+    const updatedAt = "2026-01-01T00:00:00Z";
+    const deletion = { id, updatedAt: "2027-01-01T00:00:00Z", deletedAt: "2027-01-01T00:00:00Z" };
+    await db.putFileBytes(id, new Blob(["receipt"]));
+    for (const stamps of [
+        { deletedAt: null, DeletedAt: updatedAt },
+        { DeletedAt: updatedAt },
+        { deletedAt: updatedAt, DeletedAt: null },
+        { UpdatedAt: deletion.updatedAt },
+        { Id: COLLECTION }
+    ]) {
+        const row = { id, updatedAt, ...stamps };
+        fake.storeData("stikling", "files").set(id, row);
+        await assert.rejects(async () => {
+            const snapshot = await db.restoreSnapshot(["files"], null, true);
+            await snapshot.commitRestore({ files: [deletion] }, [], []);
+        }, /RestoreConflictingRecords/);
+        assert.deepEqual(await db.get("files", id), row);
+        assert.equal(await (await db.getFileBlob(id)).text(), "receipt");
+        assert.equal(await db.countFileUploads(), 1);
+        assert.equal(await db.countPending(), 0);
+    }
+
+    // Only the explicit choice to go ahead without a copy allows the deletion.
+    const retry = await db.restoreSnapshot(["files"], null, false);
+    assert.deepEqual(retry.getAll("files"), [{ id, updatedAt }]);
+    await retry.commitRestore({ files: [deletion] }, [], []);
+    assert.equal(await db.hasFileBlob(id), false);
+    await retry.release();
+});
+
+for (const saveFirst of [true, false]) {
+    test("a restore replaces an uppercase key and its sync mark atomically, saveFirst " + saveFirst, async () => {
+        const fake = install();
+        const db = await importFresh(DB, "restore-key-" + saveFirst);
+        const id = "abcdef01-2222-3333-4444-555555555555";
+        const original = { id: id.toUpperCase(), nickname: "Old", future: { note: "Keep" } };
+        await db.put("plants", original);
+        const pending = await db.getPending(["plants"], 10);
+        const snapshot = await db.restoreSnapshot(["plants"], null, saveFirst);
+        const restored = { id, nickname: "Restored" };
+        const handle = fake.indexedDB.dbs.get("stikling");
+        handle.failPutKey = id;
+        await assert.rejects(snapshot.commitRestore({ plants: [restored] }, [], []), { name: "QuotaExceededError" });
+        assert.deepEqual(await db.getAll("plants"), [original]);
+        assert.deepEqual(await db.getPending(["plants"], 10), pending);
+        handle.failPutKey = null;
+        await snapshot.commitRestore({ plants: [restored] }, [], []);
+        await snapshot.release();
+        const next = await db.restoreSnapshot(["plants"], null, true);
+        assert.deepEqual(next.getAll("plants"), [{ ...restored, future: original.future }]);
+        assert.equal(await db.countPending(), 1);
+        assert.equal((await db.getPending(["plants"], 10))[0].id, id);
+        await next.release();
+    });
+}
+
+test("a duplicate GUID cannot be copied but an explicit restore can replace both keys", async () => {
+    install();
+    const db = await importFresh(DB, "restore-duplicate");
+    const id = "abcdef01-2222-3333-4444-555555555555";
+    await db.put("plants", { id, nickname: "First" });
+    await db.put("plants", { id: id.toUpperCase(), nickname: "Second" });
+    await assert.rejects(db.restoreSnapshot(["plants"], null, true), /RestoreConflictingRecords/);
+    const retry = await db.restoreSnapshot(["plants"]);
+    const restored = { id, nickname: "From backup" };
+    await retry.commitRestore({ plants: [restored] }, [], []);
+    assert.deepEqual(await db.getAll("plants"), [restored]);
+    assert.equal(await db.countPending(), 1);
+    await retry.release();
+});
+
+test("reordering fields only matters when it changes the value read", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-order");
+    const first = { id: "p", details: [{ note: "Old", Note: "New", flag: true }], a: 1, A: 1 };
+    await db.put("plants", first);
+    const snapshot = await db.restoreSnapshot(["plants"]);
+    const store = fake.storeData("stikling", "plants");
+    store.set("p", { A: 1, a: 1, details: [{ flag: true, note: "Old", Note: "New" }], id: "p" });
+    await snapshot.commitRestore({}, [], []);
+    store.set("p", { ...first, details: [{ Note: "New", flag: true, note: "Old" }] });
+    await assert.rejects(snapshot.commitRestore({}, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+});
+
+test("a conflicting insert in the last store rolls back the earlier store and its sync mark", async () => {
+    install();
+    const db = await importFresh(DB, "restore-last");
+    const snapshot = await db.restoreSnapshot(["plants", "nameChecks"]);
+    await db.put("nameChecks", { id: "check", note: "Other tab" });
+    const before = await db.getPending(["plants", "nameChecks"], 10);
+
+    await assert.rejects(snapshot.commitRestore({
+        plants: [{ id: "p1" }], nameChecks: [{ id: "check", note: "From backup" }]
+    }, [], []), /RestoreSourceChanged/);
+
+    assert.equal(await db.get("plants", "p1"), null);
+    assert.equal((await db.get("nameChecks", "check")).note, "Other tab");
+    assert.deepEqual(await db.getPending(["plants", "nameChecks"], 10), before);
+});
+
+const restoreReader = {
+    invokeMethod(method, id, size) {
+        assert.equal(method, "Read");
+        return { bytes: new TextEncoder().encode(id + size), contentType: size === "file" ? "application/pdf" : "image/webp" };
+    }
+};
+
+test("a full disk on the last attachment rolls back records, earlier media and all queues", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-quota");
+    const snapshot = await db.restoreSnapshot(["plants", "photos", "files"]);
+    const changes = { plants: [{ id: "p" }], photos: [{ id: "photo" }], files: [{ id: "file" }] };
+    // Fail on the blob, after its record and both images have been written.
+    const reader = {
+        invokeMethod(method, id, size) {
+            if (size === "file") fake.indexedDB.dbs.get("stikling").failPutKey = id;
+            return restoreReader.invokeMethod(method, id, size);
+        }
+    };
+    await assert.rejects(snapshot.commitRestore(changes, ["photo"], ["file"], reader), { name: "QuotaExceededError" });
+    assert.equal(fake.localStorage.getItem("stikling-has-records"), null);
+    for (const store of ["plants", "photos", "files", "changes", "photoBlobs", "fileBlobs", "photoUploads", "fileUploads"])
+        assert.equal(fake.storeData("stikling", store).size, 0, store);
+
+    fake.indexedDB.dbs.get("stikling").failPutKey = null;
+    assert.deepEqual(await snapshot.commitRestore(changes, ["photo"], ["file"], restoreReader), { photos: 1, files: 1 });
+    assert.equal(fake.localStorage.getItem("stikling-has-records"), "1");
+    assert.equal(await (await db.getBlob("photo")).text(), "photofull");
+    assert.equal(await (await db.getBlob("photo:thumb")).text(), "photothumbnail");
+    assert.equal(await (await db.getFileBlob("file")).text(), "filefile");
+    assert.equal(fake.storeData("stikling", "photoUploads").size, 1);
+    assert.equal(fake.storeData("stikling", "fileUploads").size, 1);
+    assert.equal(await db.countPending(), 3);
+});
+
+test("a sync deletion stops a later part from filling a missing image even when no records need writing", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-media-deletion");
+    await db.put("photos", { id: "photo" });
+    const snapshot = await db.restoreSnapshot(["photos"]);
+    await db.put("photos", { id: "photo", deletedAt: "2027-01-01T00:00:00Z" });
+    await assert.rejects(snapshot.commitRestore({}, ["photo"], [], restoreReader), /RestoreSourceChanged/);
+    assert.equal(await db.getBlob("photo"), null);
+    assert.equal(fake.storeData("stikling", "photoUploads").size, 0);
+});
+
+test("later parts fill only missing sizes and a ZIP read failure rolls back the entire part", async () => {
+    install();
+    const db = await importFresh(DB, "restore-parts");
+    const snapshot = await db.restoreSnapshot(["photos"]);
+    const changes = { photos: [{ id: "photo" }] };
+    const first = { invokeMethod: (method, id, size) => size === "full" ? restoreReader.invokeMethod(method, id, size) : null };
+    await snapshot.commitRestore(changes, ["photo"], [], first);
+    assert.equal(await db.getBlob("photo:thumb"), null);
+    await snapshot.release();
+    const second = await db.restoreSnapshot(["photos"]);
+    const failed = { invokeMethod() { throw new Error("Broken ZIP"); } };
+    await assert.rejects(second.commitRestore({ photos: [{ id: "more" }] }, ["photo"], [], failed), /Broken ZIP/);
+    assert.equal(await db.get("photos", "more"), null);
+    const read = [];
+    assert.deepEqual(await second.commitRestore({}, ["photo"], [], {
+        invokeMethod(method, id, size) {
+            read.push(size);
+            return restoreReader.invokeMethod(method, id, size);
+        }
+    }), { photos: 1, files: 0 });
+    assert.deepEqual(read, ["thumbnail"]);
+    assert.equal(await (await db.getBlob("photo")).text(), "photofull");
+    assert.equal(await (await db.getBlob("photo:thumb")).text(), "photothumbnail");
+});
+
 test("putMany frees the bytes of a file that a restore deletes, and keeps those of the others", async () => {
     const fake = install();
     const db = await importFresh(DB, "putmanyfiles");
@@ -651,7 +869,7 @@ test("an unreadable queue time cannot expire an upload and free its bytes", asyn
     assert.equal(await db.hasFileBlob("file"), true);
 });
 
-test("an upload listed before the time was kept gets it, and queueing again keeps it", async () => {
+test("a legacy upload gets a time and relisting the whole collection keeps its orphan timeout", async () => {
     const fake = install();
     const db = await importFresh(DB, "unstamped");
 
@@ -660,7 +878,8 @@ test("an upload listed before the time was kept gets it, and queueing again keep
     const stamped = fake.storeData("stikling", "photoUploads").get("old").queuedAt;
     assert.equal(typeof stamped, "number");
 
-    await db.putPhotoImages("old", new Blob(["full"]), null);
+    await db.putPhotoImages("old", new Blob(["full"]), null, false);
+    await db.queueAll(["photos"]);
     assert.equal(fake.storeData("stikling", "photoUploads").get("old").queuedAt, stamped);
 });
 
@@ -1749,4 +1968,277 @@ test("an empty pull cannot be reused after a lost reply or an expired reservatio
     } finally {
         Date.now = now;
     }
+});
+
+test("switching collections invalidates both the safety copy and the restore, even after switching back", async () => {
+    install();
+    const db = await importFresh(DB, "restore-switch");
+    await db.openCollection(COLLECTION);
+    const snapshot = await db.restoreSnapshot(["plants"], COLLECTION);
+    await db.openCollection(null);
+    const change = { plants: [{ id: "absent-in-both" }] };
+    await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+    assert.equal(await snapshot.isCurrent(), false);
+    assert.equal(await db.count("plants"), 0);
+    await db.openCollection(COLLECTION);
+    await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    await assert.rejects(db.restoreSnapshot(["plants"], null), /RestoreSourceChanged/);
+});
+
+test("without Web Locks a restore still checks the database and rows and can restore into an empty collection", async () => {
+    install();
+    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+    const db = await importFresh(DB, "restore-no-locks");
+    const empty = await db.restoreSnapshot(["plants"]);
+    await empty.commitRestore({ plants: [{ id: "p" }] }, [], []);
+    await empty.release();
+    assert.deepEqual(await db.get("plants", "p"), { id: "p" });
+
+    const existing = await db.restoreSnapshot(["plants"], null, true);
+    await db.put("plants", { id: "p", nickname: "Updated" });
+    await assert.rejects(existing.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await db.openCollection(COLLECTION);
+    assert.equal(await existing.isCurrent(), false);
+    await assert.rejects(existing.commitRestore({ plants: [{ id: "new" }] }, [], []), /RestoreSourceChanged/);
+    await existing.release();
+    assert.equal(await db.count("plants"), 0);
+});
+
+test("sync can run during a safety copy, but the commit must wait for a retry and check what changed", async () => {
+    install();
+    const db = await importFresh(DB, "restore-sync");
+    const sync = await importFresh("../../src/Stikling.Web/wwwroot/js/sync.js", "restore-sync");
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    const change = { plants: [{ id: "from-backup" }] };
+    try {
+        await sync.runLocked({ async invokeMethodAsync() {
+            await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreBusy/);
+            await db.put("plants", { id: "synced" });
+        } }, "RunAsync");
+        await assert.rejects(snapshot.commitRestore(change, [], []), /RestoreSourceChanged/);
+        assert.equal(await db.get("plants", "from-backup"), null);
+    } finally {
+        sync.forget();
+        await snapshot.release();
+    }
+    const retry = await db.restoreSnapshot(["plants"], null, true);
+    await retry.commitRestore(change, [], []);
+    await retry.release();
+    assert.equal(await db.count("plants"), 2);
+});
+
+test("a sign-out can finish during a stalled safety copy and invalidates it even if no record changed", async () => {
+    install();
+    const db = await importFresh(DB, "restore-sign-out");
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    await navigator.locks.request("stikling-session", { ifAvailable: true }, async lock => {
+        assert.ok(lock);
+        await db.forgetSyncState("sign-out");
+    });
+    assert.equal(await snapshot.isCurrent(), false);
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.count("plants"), 0);
+});
+
+test("a ZIP chosen for an empty signed-out database cannot follow it into a new account", async () => {
+    install();
+    const db = await importFresh(DB, "restore-chosen");
+    const other = await importFresh(DB, "restore-claim");
+    const chosen = await db.restoreTarget();
+    await other.noteSignIn("new");
+    assert.equal(await other.prepareSync(null, {
+        personId: "person", subject: "new", collectionId: COLLECTION, role: "Editor"
+    }, true), true);
+    await assert.rejects(db.restoreSnapshot(["plants"], null, true, chosen), /RestoreSourceChanged/);
+    assert.equal(await db.countPending(), 0);
+    const retry = await db.restoreSnapshot(["plants"], null, true, await db.restoreTarget());
+    await retry.release();
+});
+
+test("a first sign-in invalidates a chosen file even before the first sync", async () => {
+    install();
+    const db = await importFresh(DB, "restore-first-sign-in");
+    const chosen = await db.restoreTarget();
+    await db.noteSignIn("new");
+    await assert.rejects(db.restoreSnapshot(["plants"], null, false, chosen), /RestoreSourceChanged/);
+});
+
+test("a role change during the safety copy stops the restore and a viewer cannot retry", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-access");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const target = { personId: "person", subject: "subject", collectionId: COLLECTION, role: "Editor" };
+    await db.prepareSync(null, target, true);
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    await db.prepareSync(null, { ...target, role: "Viewer" }, true);
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    await assert.rejects(db.restoreSnapshot(["plants"], null, false), /RestoreSourceChanged/);
+    assert.equal(await db.countPending(), 0);
+});
+
+test("the other tab can learn about a demotion before it updates the destination", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-registry");
+    fake.localStorage.setItem("stikling-current-person", "person");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const role = role => fake.localStorage.setItem("stikling-collections-person", JSON.stringify({
+        personId: "person", collections: [{ id: COLLECTION, role }]
+    }));
+    role("Editor");
+    await db.prepareSync(null, { personId: "person", subject: "subject", collectionId: COLLECTION }, true);
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    role("Helper");
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.countPending(), 0);
+});
+
+test("a demotion during ZIP extraction rolls back the rows, bytes and queues", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-while-unpacking");
+    fake.localStorage.setItem("stikling-current-person", "person");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const role = role => fake.localStorage.setItem("stikling-collections-person", JSON.stringify({
+        personId: "person", collections: [{ id: COLLECTION, role }]
+    }));
+    role("Editor");
+    await db.prepareSync(null, { personId: "person", subject: "subject", collectionId: COLLECTION }, true);
+    const snapshot = await db.restoreSnapshot(["files"], null, true);
+    assert.deepEqual(snapshot.mediaSource(), { collectionId: COLLECTION, subject: "subject" });
+    const reader = { invokeMethod(...args) {
+        role("Viewer");
+        return restoreReader.invokeMethod(...args);
+    } };
+    await assert.rejects(snapshot.commitRestore({ files: [{ id: "f" }] }, [], ["f"], reader), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.countPending(), 0);
+    assert.equal(await db.countFileUploads(), 0);
+    assert.equal(await db.hasFileBlob("f"), false);
+    assert.equal(await db.count("files"), 0);
+});
+
+for (const change of ["fill", "replace", "acknowledge", "fetch", "photo"]) {
+    test("without Web Locks, a stale restore protects media and its queues after " + change, async () => {
+        const fake = install();
+        Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+        const first = await importFresh(DB, "restore-old-" + change);
+        const other = await importFresh(DB, "restore-new-" + change);
+        await first.put("files", { id: "f" });
+        await first.put("photos", { id: "p" });
+        if (change !== "fill") await first.putFileBytes("f", new Blob(["old"]));
+        const stale = await first.restoreSnapshot(["files", "photos"], null, false);
+        if (change === "fill") {
+            const part = await other.restoreSnapshot(["files"]);
+            await part.commitRestore({}, [], ["f"], restoreReader);
+            await part.release();
+        } else if (change === "replace") await other.putFileBytes("f", new Blob(["new"]));
+        else if (change === "acknowledge") await other.removeFileUploads(await other.getFileUploads(null, 10));
+        else if (change === "fetch") await other.putFetchedFile("f", new Blob(["new"]));
+        else await other.putPhotoImages("p", null, new Blob(["thumb"]));
+        const before = await first.getFileBlob("f");
+        const queues = ["changes", "photoUploads", "fileUploads"].map(name => new Map(fake.storeData("stikling", name)));
+        await assert.rejects(stale.commitRestore({ files: [{ id: "f", deletedAt: "2027-01-01" }] }, [], []),
+            /RestoreSourceChanged/);
+        assert.equal(await (await first.getFileBlob("f")).text(), await before.text());
+        assert.deepEqual(await first.get("files", "f"), { id: "f" });
+        assert.deepEqual(["changes", "photoUploads", "fileUploads"].map(name => fake.storeData("stikling", name)), queues);
+        await stale.release();
+    });
+}
+
+test("two restores cannot race a file deletion against a later part bringing back just the bytes", async () => {
+    install();
+    const first = await importFresh(DB, "restore-delete");
+    const other = await importFresh(DB, "restore-fill");
+    await first.put("files", { id: "f" });
+    const before = await first.restoreSnapshot(["files"]);
+    await assert.rejects(other.restoreSnapshot(["files"]), /RestoreBusy/);
+    await before.release();
+    const part = await other.restoreSnapshot(["files"]);
+    assert.deepEqual(await part.commitRestore({}, [], ["f"], restoreReader), { photos: 0, files: 1 });
+    await part.release();
+    await assert.rejects(before.commitRestore({ files: [{ id: "f", deletedAt: "2027-01-01" }] }, [], []),
+        /RestoreSourceChanged/);
+    assert.equal(await first.hasFileBlob("f"), true);
+});
+
+test("a stale acknowledgement cannot take a restored photo or file off the upload list", async t => {
+    install();
+    t.mock.method(Date, "now", () => 12345);
+    const syncing = await importFresh(DB, "restore-ack");
+    const restoring = await importFresh(DB, "restore-requeue");
+    await syncing.put("photos", { id: "p" });
+    await syncing.put("files", { id: "f" });
+    await syncing.putPhotoImages("p", null, new Blob(["small"]));
+    await syncing.putFileBytes("f", new Blob(["receipt"]));
+    const photos = await syncing.getPhotoUploads(null, 10);
+    const files = await syncing.getFileUploads(null, 10);
+    const snapshot = await restoring.restoreSnapshot(["photos", "files"]);
+    await snapshot.commitRestore({}, ["p"], ["f"], restoreReader);
+    await snapshot.release();
+    await syncing.removePhotoUploads(photos);
+    await syncing.removeFileUploads(files);
+    assert.equal(await syncing.countPhotoUploads(), 1);
+    assert.equal(await syncing.countFileUploads(), 1);
+    await syncing.removePhotoUploads(await syncing.getPhotoUploads(null, 10));
+    await syncing.removeFileUploads(await syncing.getFileUploads(null, 10));
+    assert.equal(await syncing.countPhotoUploads(), 0);
+    assert.equal(await syncing.countFileUploads(), 0);
+});
+
+test("the safety copy plans with the actual blob sizes and releases its lock if reading fails", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-sizes");
+    await db.putPhotoImages("p", new Blob(["full"]), new Blob(["thumb"]));
+    await db.putFileBytes("f", new Blob(["receipt"]));
+    fake.indexedDB.dbs.get("stikling").failMode = "abortNull";
+    await assert.rejects(db.restoreSnapshot(["photos", "files"], null, true));
+    const retry = await db.restoreSnapshot(["photos", "files"], null, true);
+    assert.deepEqual(retry.mediaSizes(), { "photoBlobs/p": 4, "photoBlobs/p:thumb": 5, "fileBlobs/f": 7 });
+    await retry.release();
+});
+
+test("a new image or file queued during upload survives the old acknowledgement in the same millisecond", async t => {
+    install();
+    t.mock.method(Date, "now", () => 12345);
+    const db = await importFresh(DB, "upload-again");
+    await db.put("photos", { id: "p" });
+    await db.put("files", { id: "f" });
+    await db.putPhotoImages("p", null, new Blob(["small"]));
+    await db.putFileBytes("f", new Blob(["first"]));
+    const photos = await db.getPhotoUploads(null, 10);
+    const files = await db.getFileUploads(null, 10);
+    await db.putPhotoImages("p", new Blob(["full"]), null);
+    await db.putFileBytes("f", new Blob(["second"]));
+    await db.removePhotoUploads(photos);
+    await db.removeFileUploads(files);
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["p"]);
+    assert.deepEqual(await db.getFileUploads(null, 10), ["f"]);
+});
+
+test("late safety copy downloads cannot put another collection's media in the main database after sign-out", async t => {
+    install();
+    const db = await import(DB);
+    const photos = await import("../../src/Stikling.Web/wwwroot/js/photos.js");
+    const attachments = await import("../../src/Stikling.Web/wwwroot/js/attachments.js");
+    await db.openCollection(COLLECTION);
+    let finish;
+    const pending = new Promise(resolve => { finish = resolve; });
+    t.mock.method(globalThis, "fetch", async () => {
+        await pending;
+        return new Response(new Uint8Array([1, 2, 3]));
+    });
+    const photo = photos.download("photo", "token", "p", false);
+    const file = attachments.download("file", "token", "f");
+    await db.openCollection(null);
+    await db.put("photos", { id: "p" });
+    await db.put("files", { id: "f" });
+    finish();
+    await Promise.all([photo, file]);
+    assert.equal(await db.hasBlob("p"), false);
+    assert.equal(await db.hasFileBlob("f"), false);
 });

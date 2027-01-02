@@ -332,7 +332,7 @@ function hasRecords() {
 
 // Puts a record on the change list. The mark is new on every change, so a record changed again
 // while a sync is sending it stays on the list.
-function noteChange(tx, kind, id, before, after) {
+function noteChange(tx, kind, id, before, after, restoring = false) {
     const changes = tx.objectStore("changes");
     const entry = { key: `${kind}/${id}`, kind, id, mark: crypto.randomUUID() };
     if (entry.key === SETTINGS_CHANGE) {
@@ -358,6 +358,11 @@ function noteChange(tx, kind, id, before, after) {
             changes.put(entry);
         };
     } else changes.put(entry);
+    if (!restoring) rememberRecords();
+}
+
+// A restore waits for the entire transaction to commit before updating local storage.
+function rememberRecords() {
     try {
         if (localStorage.getItem("stikling-" + HAS_RECORDS_KEY) !== "1") {
             localStorage.setItem("stikling-" + HAS_RECORDS_KEY, "1");
@@ -443,14 +448,14 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
 // Keep fields added by a newer version, including when restoring a backup. The app writes every
 // field it knows, even when empty. The pages read the last spelling of each name, so keeping a
 // different spelling of a field we wrote would bring the old value back.
-function writeRecord(tx, storeName, value, stored) {
+function writeRecord(tx, storeName, value, stored, restoring = false) {
     if (stored) {
         const written = new Set(Object.keys(value).map(webName));
         const extra = Object.entries(stored).filter(([name]) => !written.has(webName(name)));
         if (extra.length) value = { ...value, ...Object.fromEntries(extra) };
     }
     tx.objectStore(storeName).put(value);
-    noteChange(tx, storeName, value.id, stored, value);
+    noteChange(tx, storeName, value.id, stored, value, restoring);
     if (storeName === "files" && deletedDay(value)) forgetFile(tx, value.id);
 }
 
@@ -478,6 +483,313 @@ export async function putMany(storeName, values) {
     });
 }
 
+// A slow safety copy only excludes another restore in this collection. Sync
+// and sign-out share the session lock with the final transaction alone.
+export const sessionLock = "stikling-session";
+
+async function withRestoreLock(name, work) {
+    if (!navigator.locks?.request) return work();
+    return navigator.locks.request(name, { ifAvailable: true }, lock => {
+        if (!lock) throw new Error("RestoreBusy");
+        return work();
+    });
+}
+
+// A main database has the same name before and after a sign-in. Bind the
+// chosen file to its actual destination, including a sign-in before /me.
+// Cursor advances and display names have no bearing on the restore.
+function restoreSession(entries) {
+    const get = id => entries.find(entry => entry.id === id);
+    const destination = get("destination");
+    const kept = get("kept");
+    const collectionId = get("state")?.collectionId ?? kept?.collectionId ?? destination?.collectionId
+        ?? (openName !== MAIN_DB ? openName.slice(MAIN_DB.length + 1) : null);
+    let signedIn = false, person = null, registry = null;
+    try {
+        signedIn = localStorage.getItem("stikling-signed-in") !== null;
+        person = localStorage.getItem("stikling-current-person");
+        if (person) registry = JSON.parse(localStorage.getItem("stikling-collections-" + person));
+    } catch {
+        // With storage blocked, only the database can identify the session.
+    }
+    // /me updates the registry before sync claims the database. Another tab
+    // may already know the person has lost access.
+    const member = Array.isArray(registry?.collections) ? registry.collections.find(c => c?.id === collectionId) : null;
+    const active = signedIn || openName !== MAIN_DB;
+    const mayEdit = !active || ((!destination?.role || destination.role === "Editor")
+        && (!member || (!member.gone && member.role === "Editor"))
+        && !(collectionId && registry && person === destination?.personId && !member));
+    return {
+        database: openName, signedIn, person, collectionId, mayEdit,
+        destinationId: destination?.collectionId, personId: destination?.personId,
+        subject: destination?.subject, role: destination?.role,
+        isOwner: destination?.isOwner, memberRole: member?.role, gone: member?.gone,
+        state: !!get("state"), kept, first: get("firstSignIn"),
+        different: get("differentSignIn"), released: get("released")
+    };
+}
+
+export async function restoreTarget() {
+    return JSON.stringify(restoreSession(await getAll("syncState")));
+}
+
+// Read the same inputs at planning and at commit. Only the original rows
+// survive the comparison. A cursor keeps even a large collection's images
+// out of memory. Wait for the last request before issuing any writes.
+const restoreQueues = ["photoUploads", "fileUploads", "changes"];
+const restoreBlobs = ["photoBlobs", "fileBlobs"];
+
+function readRestoreState(tx, kinds, done) {
+    const state = { rows: {}, sizes: {}, queues: {} };
+    let remaining = 1 + kinds.length + restoreQueues.length + restoreBlobs.length;
+    const session = tx.objectStore("syncState").getAll();
+    session.onsuccess = complete;
+    function complete() {
+        if (--remaining !== 0) return;
+        // The registry lives in local storage. Read it as late as possible.
+        state.session = restoreSession(session.result);
+        state.mediaVersion = session.result.find(row => row.id === "mediaVersion")?.mark;
+        done(state);
+    }
+    for (const kind of kinds) {
+        const request = tx.objectStore(kind).getAll();
+        request.onsuccess = () => {
+            state.rows[kind] = request.result;
+            complete();
+        };
+    }
+    for (const name of restoreQueues) {
+        const request = tx.objectStore(name).getAll();
+        request.onsuccess = () => {
+            state.queues[name] = request.result;
+            complete();
+        };
+    }
+    for (const name of restoreBlobs) {
+        const request = tx.objectStore(name).openCursor();
+        request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return complete();
+            state.sizes[name + "/" + cursor.key] = cursor.value.size;
+            cursor.continue();
+        };
+    }
+}
+
+// IndexedDB keys are case sensitive. The merge and the ZIP use one lowercase key per GUID.
+function restoreId(id) {
+    return typeof id === "string" ? id.toLowerCase() : id;
+}
+
+// Sync reads the exact stamps, while the typed copy reads the last spelling.
+// A copy cannot protect two versions of one id or a live file it sees as deleted.
+function checkRestoreRows(rows) {
+    function sameDate(a, b) {
+        if (a === b) return true;
+        const at = moment(a);
+        return at !== null && at === moment(b);
+    }
+
+    const ids = new Set();
+    for (const row of rows.values()) {
+        const id = restoreId(row.id);
+        const names = Object.keys(row);
+        function last(field) {
+            const key = names.findLast(name => name.length === field.length && webName(name) === field);
+            return key === undefined ? undefined : row[key];
+        }
+        if (ids.has(id) || id !== restoreId(last("ID"))
+            || !sameDate(row.updatedAt, last("UPDATEDAT"))
+            || !sameDate(row.deletedAt ?? null, last("DELETEDAT") ?? null))
+            throw new Error("RestoreConflictingRecords");
+        ids.add(id);
+    }
+}
+
+// Even without a safety copy, a second spelling must never redirect the
+// merge to another record. Keep the original row for the final comparison.
+function rowForMerge(row) {
+    const otherIds = Object.keys(row).filter(name => name !== "id" && name.length === 2 && webName(name) === "ID");
+    if (!otherIds.length) return row;
+    const copy = { ...row };
+    for (const name of otherIds) delete copy[name];
+    return copy;
+}
+
+export async function restoreSnapshot(kinds, collectionId = null, saveFirst = false, chosen = null) {
+    const name = collectionId ? MAIN_DB + "-" + collectionId : MAIN_DB;
+    if (openDatabaseName() !== name || onlyLooking()) throw new Error("RestoreSourceChanged");
+    const connection = openDb();
+    const db = await connection;
+    let release;
+    const held = new Promise(done => { release = done; });
+    let finished;
+    await new Promise((resolve, reject) => {
+        finished = withRestoreLock("stikling-restore-" + name, () => {
+            resolve();
+            return held;
+        }).catch(reject);
+    });
+
+    const isOpen = () => !!release && connection === dbPromise && name === openName && !onlyLooking();
+    const close = () => {
+        release?.();
+        release = null;
+        return finished;
+    };
+    try {
+        if (!isOpen()) throw new Error("RestoreSourceChanged");
+        const stores = [...kinds, "syncState", ...restoreBlobs, ...restoreQueues];
+        let before;
+        await transactIn(db, stores, "readonly", tx => readRestoreState(tx, kinds, state => before = state));
+        if (!isOpen() || !before.session.mayEdit ||
+            (chosen !== null && chosen !== JSON.stringify(before.session)))
+            throw new Error("RestoreSourceChanged");
+        if (saveFirst) for (const store of Object.values(before.rows)) checkRestoreRows(store);
+        return {
+            async isCurrent() {
+                if (!isOpen()) return false;
+                return transactIn(db, "syncState", "readonly", tx => {
+                    const state = tx.objectStore("syncState").getAll();
+                    return () => isOpen() && sameRestoreValue(restoreSession(state.result), before.session);
+                });
+            },
+            release: close,
+            mediaSizes: () => before.sizes,
+            mediaSource: () => {
+                const { signedIn, collectionId, subject, different, released } = before.session;
+                return signedIn && collectionId && !different && !released ? { collectionId, subject } : null;
+            },
+            getAll: kind => saveFirst ? before.rows[kind] : before.rows[kind].map(rowForMerge),
+            async commitRestore(changes, photos, files, media) {
+                return withRestoreLock(sessionLock, () => {
+                    if (!isOpen()) throw new Error("RestoreSourceChanged");
+                    return commitRestore(db, stores, kinds, before, isOpen, changes, photos, files, media);
+                });
+            }
+        };
+    } catch (error) {
+        await close();
+        throw error;
+    }
+}
+
+function sameRestoreValue(actual, expected) {
+    if (actual === expected) return true; // also covers a key absent both times
+    if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object"
+        || Array.isArray(actual) !== Array.isArray(expected)) return false;
+    if (Array.isArray(actual) && actual.length !== expected.length) return false;
+    const keys = Object.keys(expected);
+    const current = Object.keys(actual);
+    if (keys.length !== current.length || !keys.every(key =>
+        Object.hasOwn(actual, key) && sameRestoreValue(actual[key], expected[key]))) return false;
+    if (keys.every((key, index) => key === current[index])) return true;
+
+    // Reordering otherwise identical fields only matters if a different value wins.
+    const last = names => new Map(names.map(name => [webName(name), name]));
+    const now = last(current);
+    for (const [field, key] of last(keys)) {
+        const other = now.get(field);
+        if (key !== other && !sameRestoreValue(actual[other], expected[key])) return false;
+    }
+    return true;
+}
+
+// Only replace keys for records that won the merge. Remove their old sync
+// marks in the same transaction, and pass their unknown fields to writeRecord.
+function writeRestoredRows(tx, kind, before, changes) {
+    const replacing = new Set(changes.map(row => row.id));
+    const previous = new Map();
+    for (const row of before) {
+        const key = row.id;
+        const id = restoreId(key);
+        if (!replacing.has(id)) continue;
+        previous.set(id, previous.has(id) ? { ...previous.get(id), ...row } : row);
+        if (key !== id) {
+            tx.objectStore(kind).delete(key);
+            tx.objectStore("changes").delete(`${kind}/${key}`);
+        }
+    }
+    for (const row of changes)
+        writeRecord(tx, kind, row, previous.get(row.id), true);
+}
+
+// Read each store again under the session lock, in the same transaction as
+// the writes. A safety copy can have taken long enough for a sync or sign-out.
+async function commitRestore(db, stores, kinds, before, isOpen, changes, photos, files, media) {
+    let failure;
+    try {
+        const count = await transactIn(db, stores, "readwrite", tx => {
+            const restored = { photos: 0, files: 0 };
+            function changed() {
+                failure = new Error("RestoreSourceChanged");
+                tx.abort();
+            }
+            readRestoreState(tx, kinds, current => {
+                if (!isOpen() || !sameRestoreValue(current, before)) return changed();
+                for (const [kind, records] of Object.entries(changes))
+                    writeRestoredRows(tx, kind, before.rows[kind], records);
+                next();
+            });
+
+            // Only one image or file is unpacked at a time. A synchronous WebAssembly call
+            // inside a request handler keeps the transaction active until the next request.
+            let photo = 0, file = 0;
+            function next() {
+                if (photo < photos.length) {
+                    const id = photos[photo++];
+                    restoreBlob("photoBlobs", id, id, "full", full => {
+                        restoreBlob("photoBlobs", id, id + ":thumb", "thumbnail", thumb => {
+                            if (full || thumb) addUpload(tx, "photoUploads", id);
+                            if (full === "added" || thumb === "added") restored.photos++;
+                            next();
+                        });
+                    });
+                } else if (file < files.length) {
+                    const id = files[file++];
+                    restoreBlob("fileBlobs", id, id, "file", result => {
+                        if (result) addUpload(tx, "fileUploads", id);
+                        if (result === "added") restored.files++;
+                        next();
+                    });
+                } else {
+                    // Local storage is outside the transaction. A different tab
+                    // can update the registry while a large ZIP is unpacked.
+                    const last = tx.objectStore("syncState").getAll();
+                    last.onsuccess = () => {
+                        if (!isOpen() || !sameRestoreValue(restoreSession(last.result), before.session)) changed();
+                    };
+                }
+            }
+
+            function restoreBlob(storeName, id, key, size, done) {
+                const store = tx.objectStore(storeName);
+                const request = store.count(key);
+                request.onsuccess = () => {
+                    if (request.result) return done("kept");
+                    try {
+                        const entry = media.invokeMethod("Read", id, size);
+                        if (!entry) return done(null);
+                        if (!(entry.bytes instanceof Uint8Array) || !entry.bytes.length)
+                            throw new Error("Missing restore bytes");
+                        const blob = new Blob([entry.bytes], { type: entry.contentType });
+                        putMedia(tx, storeName, blob, key).onsuccess = () => done("added");
+                    } catch (error) {
+                        failure = error;
+                        tx.abort();
+                    }
+                };
+            }
+
+            return () => restored;
+        });
+        if (Object.keys(changes).length) rememberRecords();
+        return count;
+    } catch (error) {
+        throw failure ?? error;
+    }
+}
+
 // Binary data (photos) lives in its own store with the key given explicitly. It is written
 // together with the photo lists, in putPhotoImages and putFetchedImage below.
 export async function getBlob(key) {
@@ -492,20 +804,34 @@ export async function getPhotoBlobKeys() {
     return new Set(await run("photoBlobs", "readonly", store => store.getAllKeys()));
 }
 
-// Puts an id on one of the upload lists, with when it was put there. One already listed keeps its time
-function addUpload(tx, storeName, id) {
+// Blob contents cannot be compared synchronously in a transaction. Mark
+// every write, including a server fetch that replaces bytes of the same size.
+// The mark is local to this database and never travels in sync or a backup.
+function putMedia(tx, store, blob, key) {
+    tx.objectStore("syncState").put({ id: "mediaVersion", mark: crypto.randomUUID() });
+    return tx.objectStore(store).put(blob, key);
+}
+
+// New media and restores get a fresh stamp even within the same millisecond.
+// Relisting the whole collection keeps the original orphan timeout.
+function addUpload(tx, storeName, id, relisting = false) {
     const store = tx.objectStore(storeName);
     const request = store.get(id);
-    request.onsuccess = () => store.put({ id, queuedAt: request.result?.queuedAt ?? Date.now() });
+    request.onsuccess = () => {
+        const previous = request.result?.queuedAt;
+        if (relisting && Number.isFinite(previous)) return;
+        const queuedAt = Number.isFinite(previous) ? Math.max(Date.now(), previous + 1) : Date.now();
+        store.put({ id, queuedAt });
+    };
 }
 
 // A photo's images, stored together with its place on the list to send to the server, unless
 // queue is off: then only the images are kept, for a record that isn't written yet. The
 // thumbnail is under "<id>:thumb", the key photos.js keeps it by. An image that is null isn't touched.
 export async function putPhotoImages(id, full, thumb, queue = true) {
-    await transact(queue ? ["photoBlobs", "photoUploads"] : ["photoBlobs"], "readwrite", tx => {
-        if (full) tx.objectStore("photoBlobs").put(full, id);
-        if (thumb) tx.objectStore("photoBlobs").put(thumb, `${id}:thumb`);
+    await transact(queue ? ["photoBlobs", "photoUploads", "syncState"] : ["photoBlobs", "syncState"], "readwrite", tx => {
+        if (full) putMedia(tx, "photoBlobs", full, id);
+        if (thumb) putMedia(tx, "photoBlobs", thumb, `${id}:thumb`);
         if (queue) addUpload(tx, "photoUploads", id);
     });
 }
@@ -513,10 +839,10 @@ export async function putPhotoImages(id, full, thumb, queue = true) {
 // An image fetched from the server, kept only if its photo is still here and not deleted, since
 // it may have been deleted while the image was on its way
 export async function putFetchedImage(id, key, blob) {
-    await transact(["photos", "photoBlobs"], "readwrite", tx => {
+    await transact(["photos", "photoBlobs", "syncState"], "readwrite", tx => {
         const request = tx.objectStore("photos").get(id);
         request.onsuccess = () => {
-            if (request.result && !request.result.deletedAt) tx.objectStore("photoBlobs").put(blob, key);
+            if (request.result && !request.result.deletedAt) putMedia(tx, "photoBlobs", blob, key);
         };
     });
 }
@@ -587,8 +913,8 @@ export async function hasFileBlob(id) {
 }
 
 export async function putFileBytes(id, blob) {
-    await transact(["fileBlobs", "fileUploads"], "readwrite", tx => {
-        tx.objectStore("fileBlobs").put(blob, id);
+    await transact(["fileBlobs", "fileUploads", "syncState"], "readwrite", tx => {
+        putMedia(tx, "fileBlobs", blob, id);
         addUpload(tx, "fileUploads", id);
     });
 }
@@ -596,10 +922,10 @@ export async function putFileBytes(id, blob) {
 // Bytes fetched from the server, kept only if the file's record is still here and not deleted, since it may
 // have been deleted while they were on their way. They aren't listed to send back.
 export async function putFetchedFile(id, blob) {
-    await transact(["files", "fileBlobs"], "readwrite", tx => {
+    await transact(["files", "fileBlobs", "syncState"], "readwrite", tx => {
         const request = tx.objectStore("files").get(id);
         request.onsuccess = () => {
-            if (request.result && !request.result.deletedAt) tx.objectStore("fileBlobs").put(blob, id);
+            if (request.result && !request.result.deletedAt) putMedia(tx, "fileBlobs", blob, id);
         };
     });
 }
@@ -732,7 +1058,7 @@ export async function noteSignIn(subject, lastSynced = null, lastPerson = null) 
             if (!previous) store.put({ ...synced, id: "firstSignIn", subject });
             else if (previous.subject !== subject || (name === MAIN_DB && lastPerson
                 && destination.result?.personId && destination.result.personId !== lastPerson))
-                store.put({ id: "differentSignIn" });
+                store.put({ id: "differentSignIn", subject });
             if (first.result?.personId && (first.result.subject !== subject
                 || first.result.personId !== synced?.personId || first.result.collectionId !== synced.collectionId))
                 store.put({ id: "firstSignIn", subject: first.result.subject });
@@ -1283,7 +1609,7 @@ function queuePhotos(tx) {
     keys.onsuccess = () => {
         // A photo from another device, or from a small backup, may only have its thumbnail here
         const ids = new Set(keys.result.map(key => String(key).replace(/:thumb$/, "")));
-        for (const id of ids) addUpload(tx, "photoUploads", id);
+        for (const id of ids) addUpload(tx, "photoUploads", id, true);
     };
 
     const photos = tx.objectStore("photos").getAll();
@@ -1297,7 +1623,7 @@ function queuePhotos(tx) {
 function queueFiles(tx) {
     const keys = tx.objectStore("fileBlobs").getAllKeys();
     keys.onsuccess = () => {
-        for (const key of keys.result) addUpload(tx, "fileUploads", key);
+        for (const key of keys.result) addUpload(tx, "fileUploads", key, true);
     };
 }
 
@@ -1321,6 +1647,26 @@ async function unlistPhotos(storeName, ids) {
 // Only the queue entry expires while its record is missing.
 const ORPHAN_AFTER = 15 * 60 * 1000;
 
+// Sync handles one page per queue at a time. Remember what it saw in this tab
+// so a late reply cannot acknowledge a replacement entry with the same id.
+const listedUploads = new Map();
+
+async function acknowledgeUploads(storeName, ids) {
+    const page = listedUploads.get(storeName);
+    if (!page || !ids.length) return;
+    await transact(storeName, "readwrite", tx => {
+        if (tx.db !== page.db) return;
+        const store = tx.objectStore(storeName);
+        for (const id of ids) {
+            if (!page.stamps.has(id)) continue;
+            const request = store.get(id);
+            request.onsuccess = () => {
+                if (request.result && request.result.queuedAt === page.stamps.get(id)) store.delete(id);
+            };
+        }
+    });
+}
+
 // Return the original page so sync can advance past an entire page of expired uploads.
 function listUploads(uploadStore, recordStore, after, max) {
     return transact([uploadStore, recordStore], "readwrite", tx => {
@@ -1338,17 +1684,21 @@ function listUploads(uploadStore, recordStore, after, max) {
                 };
             }
         };
-        return () => request.result.map(entry => entry.id);
+        return () => {
+            const stamps = new Map(request.result.map(entry => [entry.id, entry.queuedAt]));
+            listedUploads.set(uploadStore, { db: tx.db, stamps });
+            return [...stamps.keys()];
+        };
     });
 }
 
 export const getPhotoUploads = (after, max) => listUploads("photoUploads", "photos", after, max);
-export const removePhotoUploads = ids => unlistPhotos("photoUploads", ids);
+export const removePhotoUploads = ids => acknowledgeUploads("photoUploads", ids);
 export const getPhotoDownloads = (after, max) => listPhotos("photoDownloads", after, max);
 export const removePhotoDownloads = ids => unlistPhotos("photoDownloads", ids);
 
 export const getFileUploads = (after, max) => listUploads("fileUploads", "files", after, max);
-export const removeFileUploads = ids => unlistPhotos("fileUploads", ids);
+export const removeFileUploads = ids => acknowledgeUploads("fileUploads", ids);
 
 // How many photos taken or restored here haven't reached the server yet
 export async function countPhotoUploads() {

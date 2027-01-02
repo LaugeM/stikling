@@ -730,6 +730,24 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
         };
     }
 
+    // The ZIP writer already needs the bytes in memory. Keep this download
+    // out of IndexedDB so it cannot change the snapshot being checked.
+    internal async Task<byte[]?> ReadBackupMediaAsync(Guid collectionId, Guid id, PhotoSize? size, string? subject,
+        CancellationToken cancellationToken)
+    {
+        var address = size is { } image ? ImageAddress(collectionId, id, image) : FileAddress(collectionId, id);
+        byte[]? bytes = null;
+        await UntilNotTooManyAsync(async () =>
+        {
+            using var request = await RequestAsync(HttpMethod.Get, address.AbsoluteUri, subject);
+            using var response = await http.SendAsync(request, cancellationToken);
+            if (response.IsSuccessStatusCode)
+                bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            return new SendStatus((int)response.StatusCode, (int)(response.Headers.RetryAfter?.Delta?.TotalSeconds ?? 0));
+        }, cancellationToken);
+        return bytes;
+    }
+
     private Uri FileAddress(Guid collectionId, Guid fileId) =>
         new(http.BaseAddress!, $"collections/{collectionId}/files/{fileId}");
 

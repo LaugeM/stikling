@@ -50,6 +50,7 @@ import app.stikling.today.TodayRecords.id
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -333,6 +334,24 @@ class TodaySeasonScreenTest {
         ui.onNodeWithText(text(R.string.list_quarantine)).assertIsDisplayed()
     }
 
+    @Test fun aRefusedMoveShowsItsReasonBesideWhatUndoTakesBack() {
+        val moves = Moves(editor())
+        // The previous batch still has its Undo, and a refused move after it has its own reason
+        val summary = "Moved 1 plant to Kitchen."
+        moves.value = SeasonMoveState(
+            message = text(R.string.today_bring_in_frost), error = true,
+            undoMessage = summary, receipts = listOf(roomMove(id(1))),
+            entry = PlaceEntry("Kitchen"), cameIn = listOf(id(1)),
+        )
+        show(moves)
+        // The section stays, since the previous move can still be undone
+        list().performScrollToNode(hasText(text(R.string.map_undo)))
+        ui.onNodeWithText(text(R.string.map_undo)).assertExists().assertHeightIsAtLeast(48.dp)
+        // The refusal and the line saying what Undo takes back are both shown
+        ui.onNodeWithText(text(R.string.today_bring_in_frost)).assertExists()
+        ui.onNodeWithText(summary).assertExists()
+    }
+
     private fun roomMove(plant: String) = RoomMoveReceipt(
         plant, cutting = false, from = patio.id, to = kitchen.id, entry = id(60), cameIn = true,
     )
@@ -419,14 +438,38 @@ class TodaySeasonScreenTest {
         assertEquals(text(R.string.today_list_moved_back, "1 plant"), model.state.message)
     }
 
-    @Test fun aRefusedDestinationDoesNotOfferUndoForThePreviousMove() = withCollection { app, first ->
+    @Test fun aRefusedDestinationKeepsTheUndoOfThePreviousMove() = withCollection { app, first ->
         val model = TodayMoveActionsModel(app, first)
         write(model) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(1), patio.id))) }
         assertEquals(1, model.state.receipts.size)
+        val summary = text(R.string.today_list_moved, "1 plant", "Kitchen")
         write(model) { pick(PlaceEntry("Patio")); move(listOf(BringInPlant(id(2), patio.id))) }
+        // The refusal took nothing back, so Undo and the line saying what it takes back both stay
         assertEquals(text(R.string.today_bring_in_frost), model.state.message)
-        assertTrue(model.state.receipts.isEmpty())
+        assertTrue(model.state.error)
+        assertEquals(summary, model.state.undoMessage)
+        assertEquals(listOf(id(1)), model.state.receipts.map { it.id })
         assertEquals(listOf(id(1)), model.state.cameIn)
+        write(model) { undoMove() }
+        assertTrue(model.state.receipts.isEmpty())
+        assertEquals(text(R.string.today_list_moved_back, "1 plant"), model.state.message)
+    }
+
+    @Test fun aPlantAnotherDeviceMovedIntoThePickedRoomSaysSoAndKeepsTheLastUndo() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        write(model) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(1), patio.id))) }
+        val saved = model.state
+        // Another device moved Olive into the Kitchen while Today still showed it on the Patio
+        val other = TodayMoveActionsModel(app, first)
+        write(other) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(2), patio.id))) }
+        assertEquals(1, other.state.receipts.size)
+
+        write(model) { move(listOf(BringInPlant(id(2), patio.id))) }
+        // Olive is somewhere else than its row said, even though that is the room picked
+        assertEquals(ui.activity.resources.getQuantityString(R.plurals.today_list_elsewhere, 1, 1), model.state.message)
+        assertEquals(saved.receipts, model.state.receipts)
+        assertEquals(saved.undoMessage, model.state.undoMessage)
+        assertFalse(model.state.error)
     }
 
     @Test fun aNewerMoveIsLeftAloneAndUndoExplainsWhy() = withCollection { app, first ->

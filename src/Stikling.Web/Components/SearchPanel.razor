@@ -272,6 +272,7 @@
     private const int Preview = 5;
     private const int PagesPreview = 6;
     private const int DictionaryRows = 8;
+    // The most names that are counted. One more is looked for, to know when there are more.
     private const int DictionaryMax = 100;
     private const int HelpTop = 3;
 
@@ -308,7 +309,7 @@
 
     private int DictionaryCount => groupHits.Count + nameHits.Count;
 
-    private string DictionaryNames => nameHits.Count >= DictionaryMax
+    private string DictionaryNames => nameHits.Count > DictionaryMax
         ? Strings.Shared.SearchDictionaryNamesMany
         : Plural.Of(DictionaryCount, Strings.Shared.SearchDictionaryNames_One, Strings.Shared.SearchDictionaryNames_Other);
 
@@ -432,7 +433,7 @@
         }
         groupHits = DictionaryLinks.GroupsMatching(dictionaryBrowser, text);
         // The whole count, capped, so the row can say how many names matched
-        nameHits = DictionaryLinks.NamesMatching(suggester, dictionaryBrowser, text, DictionaryMax);
+        nameHits = DictionaryLinks.NamesMatching(suggester, dictionaryBrowser, text, DictionaryMax + 1);
     }
 
     // The app's own pages that match, best first, with their words read in both languages so

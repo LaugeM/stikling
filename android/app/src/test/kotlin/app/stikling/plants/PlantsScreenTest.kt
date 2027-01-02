@@ -887,20 +887,36 @@ class PlantsScreenTest {
             activity.setContent { StiklingTheme { PlantsScreen(application, CollectionView(editor.space)) } }
         }
         val link = application.getString(R.string.plant_from_photos_link)
+        val hint = application.getString(R.string.plant_from_photos_hint)
+        val pick = application.getString(R.string.plant_from_photos_pick)
+        val notice = application.getString(R.string.plant_form_not_allowed)
+        // The form's title and its save button both say this; only the button can be pressed
+        val save = hasText(application.getString(R.string.plant_form_add)) and hasClickAction()
         await("Aloe")
         val before = runBlocking { application.records.open().list(editor.space, "plants").size }
         ui.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         ui.onNodeWithText(link).performClick()
 
         // The form opens with its photos first, asking for photos from the gallery
-        await(application.getString(R.string.plant_from_photos_hint))
-        ui.onNodeWithText(application.getString(R.string.plant_from_photos_pick)).assertExists()
+        await(hint)
+        ui.onNodeWithText(pick).assertExists()
+        ui.onNodeWithText(notice).assertDoesNotExist()
+        ui.waitUntil(10_000) { ui.onAllNodes(save and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(before, runBlocking { application.records.open().list(editor.space, "plants").size })
 
-        // Back on the list an editor has the link, and a helper sees none
-        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty() }
+        // Losing the editor's role keeps the form open, says it can't change plants and offers no save
         state.value = state.value.copy(active = editor.copy(role = CollectionRole.Helper))
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isEmpty() }
+        await(notice)
+        ui.onNodeWithText(hint).assertExists()
+        ui.waitUntil(10_000) { ui.onAllNodes(save and isNotEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasText(pick) and hasClickAction()).assertIsNotEnabled()
+        runBlocking {
+            assertEquals(before, application.records.open().list(editor.space, "plants").size)
+        }
+
+        // Back on the list, where a helper sees no link to the same form
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await(application.getString(R.string.plants))
+        ui.onNodeWithText(link).assertDoesNotExist()
     }
 }

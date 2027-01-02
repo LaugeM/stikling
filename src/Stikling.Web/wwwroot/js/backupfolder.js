@@ -70,11 +70,20 @@ export async function forget() {
     }
 }
 
-// Asks for permission to write to the folder. It has to be called straight from a tap, before anything slow,
-// since the tap only counts for a few seconds. False when there is no folder or the answer was no.
-export async function requestPermission() {
+// Keep the handle that was chosen when the backup started. Another tab can
+// change the setting between permission, writing a part and reading it back.
+export async function destination() {
     const folder = await handle();
-    if (!folder) return false;
+    if (!folder) return null;
+    return {
+        getName: () => folder.name,
+        requestPermission: () => requestPermission(folder),
+        write: (name, bytes) => write(folder, name, bytes),
+        matches: (name, bytes) => matches(folder, name, bytes)
+    };
+}
+
+async function requestPermission(folder) {
     try {
         const options = { mode: "readwrite" };
         if ((await folder.queryPermission(options)) === "granted") return true;
@@ -86,32 +95,68 @@ export async function requestPermission() {
 
 // Writes the file into the folder under a name that isn't taken, adding (2), (3) and so on, so nothing there is
 // ever replaced. Returns the name it got, or null when it couldn't be written, e.g. the folder is gone.
-export async function write(fileName, bytes) {
-    const folder = await handle();
-    if (!folder) return null;
+async function write(folder, fileName, bytes) {
+    // All collections share the folder. If another tab is choosing a name or
+    // writing it, take the usual download path instead of risking an overwrite.
     try {
-        const dot = fileName.lastIndexOf(".");
-        const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
-        const extension = dot > 0 ? fileName.slice(dot) : "";
-
-        let name = fileName;
-        for (let n = 2; await exists(folder, name); n++) {
-            name = `${stem} (${n})${extension}`;
-        }
-
-        const file = await folder.getFileHandle(name, { create: true });
-        const writable = await file.createWritable();
-        try {
-            await writable.write(bytes);
-            await writable.close();
-        } catch (error) {
-            // A half-written file is removed, not left in the folder
-            await writable.abort().catch(() => {});
-            throw error;
-        }
-        return name;
+        if (!navigator.locks?.request) return null;
+        return await navigator.locks.request("stikling-backup-folder", { ifAvailable: true }, lock =>
+            lock ? writeIn(folder, fileName, bytes) : null);
     } catch {
         return null;
+    }
+}
+
+async function writeIn(folder, fileName, bytes) {
+    const dot = fileName.lastIndexOf(".");
+    const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+    const extension = dot > 0 ? fileName.slice(dot) : "";
+
+    let name = fileName;
+    for (let n = 2; await exists(folder, name); n++) {
+        name = `${stem} (${n})${extension}`;
+    }
+
+    const file = await folder.getFileHandle(name, { create: true });
+    const writable = await file.createWritable();
+    try {
+        await writable.write(bytes);
+        await writable.close();
+    } catch (error) {
+        // A half-written file is removed, not left in the folder
+        await writable.abort().catch(() => {});
+        throw error;
+    }
+    return name;
+}
+
+async function matches(folder, fileName, expected) {
+    let reader;
+    let finished = false;
+    try {
+        const file = await (await folder.getFileHandle(fileName)).getFile();
+        if (file.size !== expected.byteLength) return false;
+        reader = file.stream().getReader();
+        let offset = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) {
+                finished = true;
+                return offset === expected.byteLength;
+            }
+            if (offset + value.length > expected.byteLength) return false;
+            for (let index = 0; index < value.length; index++) {
+                if (value[index] !== expected[offset + index]) return false;
+            }
+            offset += value.length;
+        }
+    } catch {
+        return false;
+    } finally {
+        if (reader) {
+            if (!finished) await reader.cancel().catch(() => {});
+            reader.releaseLock();
+        }
     }
 }
 

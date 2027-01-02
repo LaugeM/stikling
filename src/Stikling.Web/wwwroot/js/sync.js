@@ -1,7 +1,7 @@
 // The browser's moments to sync: the connection coming back, switching back to the app, and
 // every few minutes while it is on screen. SyncRunner is the only caller.
 
-import { openDatabaseName } from "./db.js";
+import { openDatabaseName, sessionLock } from "./db.js";
 
 const EVERY = 12 * 60 * 1000;
 
@@ -47,8 +47,6 @@ function connection() {
 
 // The requests for the lock that haven't been given yet, so they can be given up
 const waiters = new Set();
-
-const sessionLock = "stikling-session";
 
 // How long another tab gets to answer before it is asked to stop syncing again
 const ASK_AGAIN = 2000;

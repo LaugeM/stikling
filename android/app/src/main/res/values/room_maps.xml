@@ -179,6 +179,7 @@
   <string name="map_conflict_unset">Not set</string>
   <string name="map_conflict_unknown">Unknown value (%1$s)</string>
   <string name="map_came_in">%1$s came in from outside.</string>
+  <string name="map_inspect_nothing_saved">Nothing was saved. The plant has changed in the meantime.</string>
   <string name="map_not_now">Not now</string>
   <string name="map_before_move">From before the move, left %1$s</string>
   <string name="map_room_unsaved">Your changes to this room haven\'t been saved.</string>
