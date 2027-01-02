@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.awaitNode
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
@@ -63,7 +64,7 @@ class PhotoEntryMeasurementsScreenTest {
         waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun chooseAndMeasure() {
+    private fun choosePhoto() {
         ui.onNodeWithText("Add a photo").performClick()
         ui.onNodeWithText("Choose from gallery").performClick()
         val uri = Uri.parse("content://gallery.test/photo-entry")
@@ -74,6 +75,13 @@ class PhotoEntryMeasurementsScreenTest {
         }
         // The sheet locks Cancel and hides its question while the photo is still being received.
         waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.any { it.draft != null } == true } }
+    }
+
+    private fun chooseAndMeasure(drawn: Boolean = true) {
+        choosePhoto()
+        // The app knows about the photo before the sheet has drawn it, and the tap has to wait for what moves the page
+        val save = hasText(app.getString(R.string.photo_entry_keep)) and hasClickAction() and isEnabled()
+        if (drawn) waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Measure").performScrollTo().performClick()
     }
 
@@ -136,7 +144,7 @@ class PhotoEntryMeasurementsScreenTest {
         val shown = mutableStateOf(PhotosState())
         val editor = mutableStateOf(true)
         restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, editor.value, editor.value)(Modifier) }
-        chooseAndMeasure()
+        chooseAndMeasure(drawn = false)
         val height = hasSetTextAction() and hasText("Height (cm)")
         ui.onNode(height).performScrollTo().performTextInput("7,5")
         waitFor { app.photos.state.value.busy.isEmpty() }
@@ -175,13 +183,89 @@ class PhotoEntryMeasurementsScreenTest {
     @Test fun backAndCancelShareOneQuestion() {
         pick(SubjectType.Plant)
         ui.pressBackInSheet()
-        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
+        ui.awaitNode(hasText("Leave"))
         // The dialog covers Cancel for a finger, but not for a tap that was already on its way.
         ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         ui.onAllNodesWithText("Leave").assertCountEquals(1)
         ui.onNodeWithText("Keep editing").performClick()
         ui.onNodeWithText("Leave").assertDoesNotExist()
         assertEquals(1, app.photos.state.value.waiting!!.size)
+    }
+
+    /** Low enough that the sheet scrolls. On a higher screen it grows upwards, and nothing below the photo moves anyway. */
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h420dp")
+    @Test fun nothingBelowThePhotoMovesWhenItsPictureArrives() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState(waiting = emptyList()))
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        choosePhoto()
+        val ready = app.photos.state.value
+        // A picture that can't be read stands for one that hasn't been read yet
+        val unread = ready.waiting!!.map { it.copy(folder = java.io.File(it.folder, "not-there")) }
+        ui.runOnIdle { shown.value = ready.copy(waiting = unread) }
+        ui.awaitNode(hasText("Measure"))
+        val picture = hasContentDescription("Photo 1", substring = true)
+        ui.onNode(picture).assertDoesNotExist()
+        ui.onNodeWithText("Measure").performScrollTo()
+        val before = ui.onNodeWithText("Measure").fetchSemanticsNode().positionInRoot.y
+
+        ui.runOnIdle { shown.value = ready }
+        ui.awaitNode(picture)
+        assertEquals(before, ui.onNodeWithText("Measure").fetchSemanticsNode().positionInRoot.y, 0.5f)
+    }
+
+    @Test fun oneBackDuringReceiptAsksOnceWhenThePhotoIsReady() = backBeforePhotoIsDrawn(receiving = true)
+
+    @Test fun oneBackOnTheOldEmptyFrameDoesNotDropTheIncomingPhoto() = backBeforePhotoIsDrawn(receiving = false)
+
+    private fun backBeforePhotoIsDrawn(receiving: Boolean) {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState(waiting = emptyList()))
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        choosePhoto()
+        val ready = app.photos.state.value
+        val photo = ready.waiting!!.single { it.draft != null }
+        val form = subject.copy(id = checkNotNull(photo.draft), draft = true)
+        if (receiving) ui.runOnIdle { shown.value = shown.value.copy(busy = mapOf(form to 1)) }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        ui.onNodeWithText("Add to history").assertExists()
+
+        ui.runOnIdle { shown.value = ready }
+        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        ui.onAllNodesWithText("Leave").assertCountEquals(1)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNodeWithText("Add to history").assertIsEnabled()
+        assertEquals(listOf(photo.id), app.photos.state.value.waiting!!.map { it.id })
+        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
+    }
+
+    @Test fun oneBackOnTheOldUnreadFrameLeavesAfterTheKnownEmptyInboxIsDrawn() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState()) // The displayed frame has not read its inbox yet.
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        ui.onNodeWithText("Add a photo").performClick()
+        ui.onNodeWithText("Choose from gallery").performClick()
+        val uri = Uri.parse("content://gallery.test/not-a-picture")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(byteArrayOf(1, 2)) }
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.isEmpty() == true && button?.target?.draft == true } }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.pressBackInSheet()
+        ui.runOnIdle { shown.value = app.photos.state.value }
+        waitFor { ui.onAllNodesWithText("Add to history").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        ui.onNodeWithText("Add a photo").assertIsEnabled()
+        assertTrue(app.photos.state.value.waiting!!.isEmpty())
+        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
     }
 
     @Test fun cancellingAfterRestartWithUnreadOrFailedInboxStillAsksBeforeDroppingOnlyItsPhotos() {
