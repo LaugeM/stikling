@@ -898,7 +898,7 @@ class PropagationActionsTest {
         ui.onNode(size).performScrollTo().performTextReplacement("invalid")
         press("In with a plant you have")
         waitFor(app.getString(R.string.cutting_discard_pot))
-        press("Keep editing")
+        ui.onNode(hasText("Keep editing") and hasClickAction()).performClick() // a dialog, which does not scroll
         ui.onNode(name).assertTextContains("Fictional clay cup")
         ui.onNode(hasText("Add pot") and hasClickAction()).assertIsNotEnabled()
         val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
@@ -917,7 +917,7 @@ class PropagationActionsTest {
         assertEquals("Started", text(list("propagations").single()["stage"]))
         press("+ New pot"); ui.onNode(name).performScrollTo().performTextReplacement("Do not create this")
         press("In with a plant you have"); waitFor(app.getString(R.string.cutting_discard_pot))
-        press(app.getString(R.string.cutting_discard))
+        ui.onNode(hasText(app.getString(R.string.cutting_discard)) and hasClickAction()).performClick()
         ui.onNode(picker).performScrollTo().performClick()
         ui.onNode(hasText("Fictional host") and hasClickAction()).performClick()
         // A was picked in the own-pot branch; B must still be a valid host when sync removes A.
