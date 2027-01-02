@@ -13,7 +13,7 @@ data class SitterSource(val row: String?, val value: String?)
 /** Only the local draft uses this format. A null watering method is a choice, not a missing entry. */
 @Serializable
 data class SitterPick(val field: String, val before: SitterSource, val value: String?) {
-    val plantId: String? get() = field.takeIf { it.startsWith("water:") }?.substringAfter(':')
+    val plantId: String? get() = this.field.takeIf { it.startsWith("water:") }?.substringAfter(':')
 }
 
 /** Named options that a newer app added still differ from the other unnamed option it might send. */
