@@ -430,6 +430,8 @@ internal class PropagationActionsViewModel(
         private set
 
     fun visit(page: String, batch: String?) {
+        // The offer belongs to the profile it was made on and doesn't open again by itself later
+        if (passOn != null && passOn != batch) passOn = null
         if (visit != page || (sheet?.batchId ?: restoring?.batchId)?.let { it != batch } == true) {
             restoring = null
             sheet = null
@@ -575,8 +577,9 @@ internal class PropagationActionsViewModel(
     }
 
     /** A locality or code from its parent line, written into its name, once the link has been made. */
-    suspend fun nameNote(batchId: String, note: String): Boolean {
-        val owner = app.sync.state.value.active ?: return false
+    suspend fun nameNote(owner: ActiveRecords, batchId: String, note: String): Boolean {
+        // The offer was opened in this collection. Another one may be open when the link has been made.
+        if (app.sync.state.value.active != owner) return false
         val session = session(owner)
         return withContext(Dispatchers.Default) { session.setNameNote(batchId, note) }
     }
