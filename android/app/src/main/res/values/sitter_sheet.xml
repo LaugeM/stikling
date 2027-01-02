@@ -94,4 +94,5 @@
     <string name="sitter_sheet_weight_dry">To check by lifting: about %1$s when dry.</string>
     <string name="sitter_sheet_weight_watered">To check by lifting: about %1$s just watered.</string>
     <string name="sitter_private_notes">What you type on this sheet stays on this device until you print or share it. Away dates and watering settings are saved with the collection.</string>
+    <string name="sitter_sheet_choices_not_saved">This sheet uses your choices, but they haven\'t been saved for next time.</string>
 </resources>

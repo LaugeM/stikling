@@ -151,7 +151,13 @@ internal fun <D : FormDraft<D>> FormRoute(
         addPhoto = if (!model.addsPhotos) null else ({
             if (activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
                 { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
-                missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
+                missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen,
+                // As on the web, a form that starts from photos asks for photos from the gallery first
+                label = when {
+                    !model.startsFromPhotos -> R.string.photos_add_one
+                    mine.isEmpty() -> R.string.plant_from_photos_pick
+                    else -> R.string.plant_from_photos_more
+                })
         }),
     )
     // Before the photos are read, a form that came back doesn't know whether it has some
@@ -310,10 +316,11 @@ internal val LocalFormPhotos = compositionLocalOf<PhotoTarget?> { null }
 
 /** The photos that are saved with the form: those of something new, or the one a stored plant's name was found from. */
 @Composable
-internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords) {
+internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords, hint: Int? = null) {
     val add = form.addPhoto
     if (add == null && form.photos.isEmpty()) return
     Group(R.string.plant_form_photos) {
+        if (hint != null) Hint(stringResource(hint))
         if (form.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (photo in form.photos) key(photo.id) {
                 WaitingPhotoTile(photo, !form.state.busy && !form.photosBusy, { form.removePhoto(photo.id) },

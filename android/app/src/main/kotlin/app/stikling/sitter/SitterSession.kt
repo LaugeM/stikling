@@ -67,6 +67,43 @@ internal fun SitterChoices.withField(k: String, v: String?): SitterChoices =
         }
     }
 
+/**
+ * A choice made on the sheet that the device may not have kept yet. The sheet shows it at once, as the web
+ * shows the choices it is still saving. [openedJson] and [original] are what a plant's watered-how was read from.
+ */
+internal data class PendingChoice(val field: String, val value: String?, val openedJson: String? = null, val original: String? = null)
+
+/** [this] with [choices] laid over it, so a choice is seen before the device has kept it. */
+internal fun SitterData.showing(choices: Collection<PendingChoice>): SitterData {
+    if (choices.isEmpty()) return this
+    var result = this
+    for (choice in choices) {
+        if (choice.field.startsWith("water:")) continue
+        result = try {
+            result.copy(choices = result.choices.withField(choice.field, choice.value))
+        } catch (_: IllegalArgumentException) {
+            result
+        }
+    }
+    val plants = choices.filter { it.field.startsWith("water:") }
+    for (choice in plants) {
+        val key = SitterSubjectId(SubjectType.Plant, choice.field.removePrefix("water:"))
+        val raw = result.extra[key] ?: continue
+        val name = raw.keys.firstOrNull { it.equals("waterBy", true) } ?: "waterBy"
+        val wanted = choice.value?.takeIf { it != "none" }?.let(::JsonPrimitive) ?: JsonNull
+        result = result.copy(extra = result.extra + (key to JsonObject(raw + (name to wanted))))
+    }
+    return result
+}
+
+/** True when the sheet as it is stored already shows [choice]. */
+internal fun SitterData.shows(choice: PendingChoice): Boolean {
+    if (!choice.field.startsWith("water:")) return runCatching { choices.field(choice.field) }.getOrNull() == choice.value
+    val raw = extra[SitterSubjectId(SubjectType.Plant, choice.field.removePrefix("water:"))] ?: return false
+    val stored = (raw.webField("waterBy") as? JsonPrimitive)?.content
+    return (stored ?: "none") == (choice.value ?: "none")
+}
+
 internal class SitterSession(
     private val store: RecordStore,
     private val active: ActiveRecords,
@@ -77,6 +114,33 @@ internal class SitterSession(
     private val clock: Clock = Clock.System,
 ) {
     private val role = CollectionRole.Editor
+
+    /**
+     * Keeps the choices the person made. The sheet ones go on the newest stored sheet together, as the web's change
+     * does, so a choice made on another device is not put back. A sheet that was deleted is asked about first, as
+     * with any other save. Each plant's watered-how goes through [save], which is where that is written.
+     */
+    suspend fun saveChoices(choices: Collection<PendingChoice>, answers: EditAnswers = EditAnswers()) {
+        require(active.canEdit)
+        val sheet = choices.filterNot { it.field.startsWith("water:") || it.field in SitterNotes.fields }
+        if (sheet.isNotEmpty()) {
+            store.saveWrites(isCurrent, changed, ::IllegalStateException) {
+                val ctx =
+                    WriteContext(active.space, clock.now(), zone, active.personId, { UUID.randomUUID().toString() })
+                val latest = store.find(RecordKey(active.space, RecordKinds.sitterSheets.name, SITTER_SHEET_ID))
+                check(isCurrent())
+                // A sheet that was deleted is asked about, never quietly made again
+                val base = latest?.let { EditBase.of(it, it, answers, ctx) }
+                val row = base?.row ?: latest
+                val before = if (row != null) SitterChoices.read(row.data) else SitterChoices()
+                val after = sheet.fold(before) { next, choice -> next.withField(choice.field, choice.value) }
+                val writes = if (row != null && after == before) emptyList() else listOf(after.save(row, ctx, role))
+                (base?.writes(writes, ctx) ?: writes) to Unit
+            }
+        }
+        for (choice in choices.filter { it.field.startsWith("water:") })
+            save(choice.field, choice.openedJson, choice.original, choice.value, answers)
+    }
 
     suspend fun load(): SitterData {
         check(active.canEdit && isCurrent())

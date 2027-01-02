@@ -2,6 +2,7 @@ package app.stikling.photos
 
 import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,9 +90,11 @@ internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
     sameAngle: (() -> Unit)? = null,
+    /** What the button says while it can be used. A form that starts from photos names the photos it asks for. */
+    @StringRes label: Int = R.string.photos_add_one,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
+        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else label), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
         MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }
