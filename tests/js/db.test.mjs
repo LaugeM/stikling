@@ -2043,6 +2043,113 @@ test("a sign-out can finish during a stalled safety copy and invalidates it even
     assert.equal(await db.count("plants"), 0);
 });
 
+test("a ZIP chosen for an empty signed-out database cannot follow it into a new account", async () => {
+    install();
+    const db = await importFresh(DB, "restore-chosen");
+    const other = await importFresh(DB, "restore-claim");
+    const chosen = await db.restoreTarget();
+    await other.noteSignIn("new");
+    assert.equal(await other.prepareSync(null, {
+        personId: "person", subject: "new", collectionId: COLLECTION, role: "Editor"
+    }, true), true);
+    await assert.rejects(db.restoreSnapshot(["plants"], null, true, chosen), /RestoreSourceChanged/);
+    assert.equal(await db.countPending(), 0);
+    const retry = await db.restoreSnapshot(["plants"], null, true, await db.restoreTarget());
+    await retry.release();
+});
+
+test("a first sign-in invalidates a chosen file even before the first sync", async () => {
+    install();
+    const db = await importFresh(DB, "restore-first-sign-in");
+    const chosen = await db.restoreTarget();
+    await db.noteSignIn("new");
+    await assert.rejects(db.restoreSnapshot(["plants"], null, false, chosen), /RestoreSourceChanged/);
+});
+
+test("a role change during the safety copy stops the restore and a viewer cannot retry", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-access");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const target = { personId: "person", subject: "subject", collectionId: COLLECTION, role: "Editor" };
+    await db.prepareSync(null, target, true);
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    await db.prepareSync(null, { ...target, role: "Viewer" }, true);
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    await assert.rejects(db.restoreSnapshot(["plants"], null, false), /RestoreSourceChanged/);
+    assert.equal(await db.countPending(), 0);
+});
+
+test("the other tab can learn about a demotion before it updates the destination", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-registry");
+    fake.localStorage.setItem("stikling-current-person", "person");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const role = role => fake.localStorage.setItem("stikling-collections-person", JSON.stringify({
+        personId: "person", collections: [{ id: COLLECTION, role }]
+    }));
+    role("Editor");
+    await db.prepareSync(null, { personId: "person", subject: "subject", collectionId: COLLECTION }, true);
+    const snapshot = await db.restoreSnapshot(["plants"], null, true);
+    role("Helper");
+    await assert.rejects(snapshot.commitRestore({ plants: [{ id: "p" }] }, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.countPending(), 0);
+});
+
+test("a demotion during ZIP extraction rolls back the rows, bytes and queues", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-while-unpacking");
+    fake.localStorage.setItem("stikling-current-person", "person");
+    fake.localStorage.setItem("stikling-signed-in", "yes");
+    const role = role => fake.localStorage.setItem("stikling-collections-person", JSON.stringify({
+        personId: "person", collections: [{ id: COLLECTION, role }]
+    }));
+    role("Editor");
+    await db.prepareSync(null, { personId: "person", subject: "subject", collectionId: COLLECTION }, true);
+    const snapshot = await db.restoreSnapshot(["files"], null, true);
+    assert.deepEqual(snapshot.mediaSource(), { collectionId: COLLECTION, subject: "subject" });
+    const reader = { invokeMethod(...args) {
+        role("Viewer");
+        return restoreReader.invokeMethod(...args);
+    } };
+    await assert.rejects(snapshot.commitRestore({ files: [{ id: "f" }] }, [], ["f"], reader), /RestoreSourceChanged/);
+    await snapshot.release();
+    assert.equal(await db.countPending(), 0);
+    assert.equal(await db.countFileUploads(), 0);
+    assert.equal(await db.hasFileBlob("f"), false);
+    assert.equal(await db.count("files"), 0);
+});
+
+for (const change of ["fill", "replace", "acknowledge", "fetch", "photo"]) {
+    test("without Web Locks, a stale restore protects media and its queues after " + change, async () => {
+        const fake = install();
+        Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+        const first = await importFresh(DB, "restore-old-" + change);
+        const other = await importFresh(DB, "restore-new-" + change);
+        await first.put("files", { id: "f" });
+        await first.put("photos", { id: "p" });
+        if (change !== "fill") await first.putFileBytes("f", new Blob(["old"]));
+        const stale = await first.restoreSnapshot(["files", "photos"], null, false);
+        if (change === "fill") {
+            const part = await other.restoreSnapshot(["files"]);
+            await part.commitRestore({}, [], ["f"], restoreReader);
+            await part.release();
+        } else if (change === "replace") await other.putFileBytes("f", new Blob(["new"]));
+        else if (change === "acknowledge") await other.removeFileUploads(await other.getFileUploads(null, 10));
+        else if (change === "fetch") await other.putFetchedFile("f", new Blob(["new"]));
+        else await other.putPhotoImages("p", null, new Blob(["thumb"]));
+        const before = await first.getFileBlob("f");
+        const queues = ["changes", "photoUploads", "fileUploads"].map(name => new Map(fake.storeData("stikling", name)));
+        await assert.rejects(stale.commitRestore({ files: [{ id: "f", deletedAt: "2027-01-01" }] }, [], []),
+            /RestoreSourceChanged/);
+        assert.equal(await (await first.getFileBlob("f")).text(), await before.text());
+        assert.deepEqual(await first.get("files", "f"), { id: "f" });
+        assert.deepEqual(["changes", "photoUploads", "fileUploads"].map(name => fake.storeData("stikling", name)), queues);
+        await stale.release();
+    });
+}
+
 test("two restores cannot race a file deletion against a later part bringing back just the bytes", async () => {
     install();
     const first = await importFresh(DB, "restore-delete");

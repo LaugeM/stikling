@@ -331,7 +331,7 @@
     <value>Gendannelsen tilføjer det der mangler, og henter det tilbage du har slettet siden. Har sikkerhedskopien en nyere version af noget, bruges den i stedet for den her. Det du har ændret her siden sikkerhedskopien, bliver som det er.</value>
   </data>
   <data name="BackupRestoreExplainSaved" xml:space="preserve">
-    <value>Stikling tilføjer det der mangler, og henter det tilbage du har slettet. Den nyeste version vinder. Først laver og tjekker Stikling en kopi af det der er her. Med den kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer.</value>
+    <value>Stikling tilføjer det der mangler, og henter det tilbage du har slettet. Den nyeste version vinder. Først laver og tjekker Stikling en kopi af det der er her. Hvis browseren får kopien, fortsætter gendannelsen selv om browseren blokerer filen, eller du annullerer. Tjek dine downloads. Med kopien kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer.</value>
   </data>
   <data name="BackupRestoreButton" xml:space="preserve">
     <value>Gendan</value>
@@ -442,7 +442,7 @@
     <value>Stikling er i gang i en anden fane. Intet blev gendannet. Vent til Stikling er færdig, eller luk den anden fane og prøv igen.</value>
   </data>
   <data name="BackupRestoreSwitched" xml:space="preserve">
-    <value>Du har nu en anden samling åben. Intet blev gendannet. Åbn den ønskede samling, og vælg sikkerhedskopien igen.</value>
+    <value>Din adgang til samlingen har ændret sig. Intet blev gendannet. Tjek hvilken samling der er åben, og vælg sikkerhedskopien igen.</value>
   </data>
   <data name="BackupRestoreTooLarge" xml:space="preserve">
     <value>En del af sikkerhedskopien er for stor til at blive gendannet. Intet blev gendannet. Du kan vælge Gendan uden at gemme først.</value>
@@ -454,7 +454,7 @@
     <value>Stikling har gendannet {0} vedhæftede filer.</value>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
-    <value>Der er sket ændringer i din samling eller dit login. Intet blev gendannet. Tjek hvilken samling der er åben, og prøv igen.</value>
+    <value>Der er sket ændringer i din samling, dit login eller din adgang. Intet blev gendannet. Tjek hvilken samling der er åben, og vælg sikkerhedskopien igen.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Gendanner…</value>

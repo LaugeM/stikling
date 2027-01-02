@@ -338,13 +338,16 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         }
     }
 
-    internal async Task<RestoreSnapshot> SnapshotAsync(Guid? collectionId, bool saveFirst)
+    internal async Task<string> RestoreSessionAsync() =>
+        await (await Module).InvokeAsync<string>("restoreTarget");
+
+    internal async Task<RestoreSnapshot> SnapshotAsync(RestoreTarget target, bool saveFirst)
     {
         RequireWritable();
         var kinds = RecordKinds.All.Select(kind => kind.Name).ToArray();
         try
         {
-            return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", kinds, collectionId, saveFirst));
+            return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", kinds, target.DatabaseId, saveFirst, target.Session));
         }
         catch (JSException error) when (error.Message.Contains("RestoreConflictingRecords", StringComparison.Ordinal))
         {
@@ -375,6 +378,11 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
                 throw new UnreadableRecordException(kind.Name);
             }
         }
+
+        internal sealed record MediaSource(Guid CollectionId, string? Subject);
+
+        public ValueTask<MediaSource?> MediaSourceAsync() =>
+            rows.InvokeAsync<MediaSource?>("mediaSource");
 
         public ValueTask<Dictionary<string, long>> MediaSizesAsync() =>
             rows.InvokeAsync<Dictionary<string, long>>("mediaSizes");

@@ -7,6 +7,7 @@ using Microsoft.JSInterop;
 
 using Stikling.Core.Backup;
 using Stikling.Core.Models;
+using Stikling.Core.People;
 using Stikling.Core.Sync;
 using Stikling.Web.Services;
 
@@ -301,6 +302,8 @@ public class BackupRestoreTests
         Assert.Contains("stikling-before-restore", help);
         Assert.Contains(limit, help);
         Assert.Contains(limit, Text("Account", "BackupRestoreExplainSaved"));
+        Assert.Contains("downloads", Text("Account", "BackupRestoreExplainSaved"));
+        Assert.Contains("downloads", Text("WhatsNew", "Jan2027SaferRestore"));
         Assert.Equal(button, Text("Account", "BackupRestoreWithoutSaving"));
         Assert.Contains(button, Text("Account", "BackupRestoreCopyIncomplete"));
         Assert.Contains(button, Text("Account", "BackupRestoreConflictingRecords"));
@@ -574,14 +577,58 @@ public class BackupRestoreTests
         Assert.Contains(("files", kept), device.Queued);
     }
 
-    private static BackupService BackupOn(ImagesOnDevice device)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_chosen_backup_stays_with_its_original_main_database_session(bool saveFirst)
+    {
+        var device = new ImagesOnDevice();
+        var backup = BackupOn(device);
+        var target = await backup.ChooseRestoreTargetAsync();
+        device.Session = "new account";
+
+        await Assert.ThrowsAsync<RestoreSourceChangedException>(() =>
+            backup.ImportAsync(BackupWithImages([Guid.NewGuid()], []), saveFirst, target: target));
+
+        Assert.Empty(device.Downloads);
+        Assert.Equal(0, device.Commits);
+    }
+
+    [Fact]
+    public async Task An_editor_who_lost_access_during_the_copy_cannot_commit_or_retry_as_a_viewer()
+    {
+        var person = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var editor = new RegisteredCollection(id, "Garden", CollectionRole.Editor, false, false);
+        var device = new ImagesOnDevice { Registry = new CollectionRegistry(person, null, id, [editor]) };
+        device.Records["plants"] = $"[{Json(Guid.NewGuid())}]";
+        var files = new DeviceFiles(device);
+        var account = new AccountService(device, null!, files, new AccountSettings(null, null, null));
+        var collections = new CollectionsService(files, account, null!, new IndexedDbSyncStore(device), null!, device);
+        var backup = BackupOn(device, collections);
+        var target = await backup.ChooseRestoreTargetAsync();
+        var registry = await collections.GetRegistryAsync();
+        Assert.NotNull(registry);
+        await Assert.ThrowsAsync<RestoreSourceChangedException>(() =>
+            backup.ImportAsync(BackupWithImages([], []), true, _ =>
+                registry.Collections[0] = editor with { Role = CollectionRole.Viewer }, target));
+
+        Assert.Single(device.Downloads);
+        Assert.Equal(0, device.Commits);
+        Assert.Equal(1, device.Releases);
+        await Assert.ThrowsAsync<RestoreSourceChangedException>(() =>
+            backup.ImportAsync(BackupWithImages([], []), false));
+        Assert.Equal(1, device.Snapshots);
+    }
+
+    private static BackupService BackupOn(ImagesOnDevice device, CollectionsService? collections = null)
     {
         var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), device, TimeProvider.System);
         var files = new DeviceFiles(device);
         return new BackupService(new IndexedDb(device), new PhotoService(device, null!, TimeProvider.System),
             new AttachmentService(device, null!), sync, files, new BackupFolder(device),
-            new CollectionsService(files, null!, null!, null!, null!, device), TimeProvider.System);
+            collections ?? new CollectionsService(files, null!, null!, null!, null!, device), TimeProvider.System);
     }
 
     private static string Json(Guid id, bool deleted = false) =>
@@ -613,6 +660,8 @@ public class BackupRestoreTests
         public bool ConflictingRecords { get; set; }
         public string? BusyAt { get; set; }
         public bool Current { get; set; } = true;
+        public string Session { get; set; } = "local";
+        public CollectionRegistry? Registry { get; set; }
         public int Releases { get; set; }
         public Dictionary<string, long> Sizes { get; } = here.SelectMany(id =>
             new[] { $"photoBlobs/{id}", $"photoBlobs/{id}:thumb", $"fileBlobs/{id}" })
@@ -656,7 +705,12 @@ public class BackupRestoreTests
                     case "mediaSizes":
                         answer = device.Sizes;
                         break;
+                    case "restoreTarget":
+                        answer = device.Session;
+                        break;
                     case "restoreSnapshot":
+                        if (!Equals(args![3], device.Session))
+                            throw new JSException("RestoreSourceChanged");
                         if (device.ConflictingRecords && args![2] is true)
                             throw new JSException("RestoreConflictingRecords");
                         device.Snapshots++;
@@ -695,6 +749,18 @@ public class BackupRestoreTests
                         return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(JsonSerializer.Serialize(result), Web)!);
                     case "count":
                         answer = device.Records.ContainsKey((string)args![0]!) ? 1L : 0L;
+                        break;
+                    case "mainCollectionId":
+                        answer = device.Registry?.MainCollectionId;
+                        break;
+                    case "get" when device.Registry is { } registry:
+                        answer = (string)args![0]! switch
+                        {
+                            "signed-in" => "yes",
+                            "current-person" => registry.PersonId.ToString(),
+                            var key when key == CollectionRegistry.KeyFor(registry.PersonId) => registry.ToJson(),
+                            _ => null
+                        };
                         break;
                     case "get":
                         answer = "0";

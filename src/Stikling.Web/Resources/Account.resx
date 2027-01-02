@@ -378,7 +378,7 @@
     <value>Restoring adds what's missing here and brings back anything you've deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you've changed here since the backup stays.</value>
   </data>
   <data name="BackupRestoreExplainSaved" xml:space="preserve">
-    <value>Restoring adds missing items and brings back items you deleted. The newer version of each item wins. Stikling first makes and checks a copy of what's here. Restoring that copy can bring back deleted items, but it can't undo newer edits.</value>
+    <value>Restoring adds missing items and brings back items you deleted. The newer version of each item wins. Stikling checks a copy of what's here first. If it sends the copy to your browser, restoring continues even if the download is blocked or cancelled. Check your downloads. The copy can bring back deleted items, but it can't undo newer edits.</value>
     <comment>Same as the text before, with a sentence added at the end. Shown when there is something on the device to save first.</comment>
   </data>
   <data name="BackupRestoreButton" xml:space="preserve">
@@ -494,7 +494,7 @@
     <value>Stikling is busy in another tab. Nothing was restored. Wait for it to finish or close that tab, then try again.</value>
   </data>
   <data name="BackupRestoreSwitched" xml:space="preserve">
-    <value>The open collection changed. Nothing was restored. Open the collection you want and choose the backup again.</value>
+    <value>Your access to this collection changed. Nothing was restored. Check which collection is open and choose the backup again.</value>
   </data>
   <data name="BackupRestoreTooLarge" xml:space="preserve">
     <value>Part of the safety copy is too large to restore. Nothing was restored. You can choose Restore without saving first.</value>
@@ -508,7 +508,7 @@
     <comment>Used for any other number, including 0</comment>
   </data>
   <data name="BackupRestoreChanged" xml:space="preserve">
-    <value>Your collection or sign-in changed while Stikling was preparing the restore. Nothing was restored. Check which collection is open and try again.</value>
+    <value>Your collection, sign-in or access changed. Nothing was restored. Check which collection is open and choose the backup again.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Restoring…</value>

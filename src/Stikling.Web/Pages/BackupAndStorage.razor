@@ -48,10 +48,11 @@
     <div class="settings-actions">
         <button type="button" class="btn btn-primary" disabled="@busy" @onclick="ExportAsync">@Strings.Account.BackupSave</button>
         @* Restoring writes into the collection, which a helper or a viewer can't change *@
-        <IfCan Edit>
+        @if (Access.CanEdit)
+        {
             <label class="btn btn-outline-primary @(busy ? "disabled" : null)" for="restore-file">@Strings.Account.BackupRestore</label>
             <InputFile id="restore-file" class="visually-hidden" accept=".zip" OnChange="ChooseFileAsync" disabled="@busy" />
-        </IfCan>
+        }
     </div>
 
     <p class="settings-hint">
@@ -83,7 +84,7 @@
         </div>
     }
 
-    @if (pending is { } file)
+    @if (pending is { } file && Access.CanEdit)
     {
         <div class="confirm-card">
             <p>
@@ -102,7 +103,7 @@
             }
             <div class="settings-actions">
                 <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: true)">@Strings.Account.BackupRestoreButton</button>
-                <button type="button" class="btn btn-link" disabled="@busy" @onclick="ClearPendingAsync">@Strings.Common.Cancel</button>
+                <button type="button" class="btn btn-link" disabled="@busy" @onclick="ClearPending">@Strings.Common.Cancel</button>
                 @if (saveFailed)
                 {
                     <button type="button" class="btn btn-outline-primary" @ref="fallbackButton" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: false)">@Strings.Account.BackupRestoreWithoutSaving</button>
@@ -194,7 +195,19 @@
 
 @code {
     /// <summary>A chosen file, read and described, waiting for the restore to be confirmed.</summary>
-    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup, Guid? CollectionId);
+    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup, RestoreTarget Target);
+
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    protected override void OnParametersSet()
+    {
+        if (pending is { } file && file.Target.Access != Access)
+        {
+            ClearPending();
+            message = Strings.Account.BackupRestoreSwitched;
+        }
+    }
 
     private BackupOptions backupOptions = new();
     private bool folderSupported;
@@ -242,7 +255,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The button appears after a failure, so move focus to it
-        if (focusFallback && saveFailed)
+        if (pending is not null && focusFallback && saveFailed && Access.CanEdit)
         {
             focusFallback = false;
             await fallbackButton.FocusAsync();
@@ -348,15 +361,15 @@
     private async Task ChooseFileAsync(InputFileChangeEventArgs e)
     {
         busy = true;
-        var collectionId = Collections.OpenId;
+        var access = Access;
         message = Strings.Account.BackupReading;
-        await ClearPendingAsync();
-        saveFailed = false;
+        ClearPending();
         StateHasChanged();
 
         var zip = new MemoryStream();
         try
         {
+            var target = await Backup.ChooseRestoreTargetAsync();
             var file = e.File;
             await using (var stream = file.OpenReadStream(BackupService.MaxRestoreBytes))
                 await stream.CopyToAsync(zip);
@@ -366,9 +379,16 @@
             // A backup saved with the thumbnails only has no full size photos in it
             zip.Position = 0;
             var smallBackup = data.Photos.Count > 0 && !BackupService.HasFullSizePhotos(zip);
-            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup, collectionId);
             hasData = await Backup.HasAnythingToSaveAsync();
+            if (access != Access || target.Access != Access)
+                throw new RestoreSourceChangedException();
+            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup, target);
             message = null;
+        }
+        catch (RestoreSourceChangedException)
+        {
+            message = Strings.Account.BackupRestoreSwitched;
+            await zip.DisposeAsync();
         }
         catch (Exception ex)
         {
@@ -385,14 +405,9 @@
         if (pending is not { } file)
             return;
 
-        if (file.CollectionId != Collections.OpenId)
-        {
-            await ClearPendingAsync();
-            message = Strings.Account.BackupRestoreSwitched;
-            return;
-        }
-
         busy = true;
+        // The import owns the stream now. Only a retry can offer this file again.
+        pending = null;
         message = saveFirst ? Strings.Account.BackupSavingFirst : Strings.Account.BackupRestoring;
         StateHasChanged();
 
@@ -406,7 +421,7 @@
                 safetyCopy = saved;
                 message = Strings.Account.BackupRestoring;
                 StateHasChanged();
-            });
+            }, file.Target);
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
@@ -420,17 +435,17 @@
             Logger.LogWarning(ex, "Could not make a complete backup before restoring");
             message = ex.ConflictingRecords ? Strings.Account.BackupRestoreConflictingRecords
                 : ex.TooLarge ? Strings.Account.BackupRestoreTooLarge : Strings.Account.BackupRestoreCopyIncomplete;
+            pending = file;
             saveFailed = true;
             focusFallback = true;
-            busy = false;
             return;
         }
         catch (UnreadableRecordException) when (summary is null)
         {
             // Every store is read before the first write, so nothing has changed and the file can be tried again
             message = Strings.Account.BackupRestoreUnreadable;
+            pending = file;
             saveFailed = false;
-            busy = false;
             return;
         }
         catch (Exception ex) when (ex is RestoreSourceChangedException or RestoreBusyException)
@@ -438,8 +453,9 @@
             message = ex is RestoreBusyException ? Strings.Account.BackupRestoreBusy : Strings.Account.BackupRestoreChanged;
             if (safetyCopy is not null)
                 message += " " + BackupMessages.SafetyCopy(safetyCopy);
+            if (ex is RestoreBusyException)
+                pending = file;
             saveFailed = !saveFirst;
-            busy = false;
             return;
         }
         catch (Exception ex)
@@ -447,17 +463,24 @@
             Logger.LogError(ex, "Restoring the backup failed");
             message = summary is null ? Strings.Account.BackupRestoreFailed : Strings.Account.BackupRefreshFailed;
         }
+        finally
+        {
+            if (pending is not null && file.Target.Access != Access)
+            {
+                pending = null;
+                message = Strings.Account.BackupRestoreSwitched;
+            }
+            if (pending is null)
+                file.Zip.Dispose();
+            busy = false;
+        }
 
         if (safetyCopy is not null)
         {
             message += " " + BackupMessages.SafetyCopy(safetyCopy);
             lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
         }
-        await file.Zip.DisposeAsync();
-        pending = null;
-        saveFailed = false;
         storage = await Db.EstimateAsync();
-        busy = false;
     }
 
     private async Task RequestPersistenceAsync()
@@ -471,14 +494,13 @@
         busy = false;
     }
 
-    private async Task ClearPendingAsync()
+    private void ClearPending()
     {
-        if (pending is { } file)
-        {
-            await file.Zip.DisposeAsync();
-            pending = null;
-        }
+        pending?.Zip.Dispose();
+        pending = null;
+        saveFailed = false;
+        focusFallback = false;
     }
 
-    public void Dispose() => pending?.Zip.Dispose();
+    public void Dispose() => ClearPending();
 }

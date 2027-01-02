@@ -4,10 +4,14 @@ using System.Text;
 using System.Text.Json;
 using Stikling.Core.Backup;
 using Stikling.Core.Models;
+using Stikling.Core.People;
 using Stikling.Core.Rooms;
 using Stikling.Core.Sync;
 
 namespace Stikling.Web.Services;
+
+/// <summary>The open database, the person's access and the browser session when the file was chosen.</summary>
+public sealed record RestoreTarget(Guid? DatabaseId, MemberAccess Access, string Session);
 
 /// <summary>What a restore did, for the line shown afterwards.</summary>
 /// <param name="BroughtBack">Things deleted on this device that the backup still had.</param>
@@ -127,8 +131,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                         continue;
                     }
 
-                    var full = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Full);
-                    var thumbnail = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Thumbnail);
+                    var full = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Full, safetyCopy?.Snapshot);
+                    var thumbnail = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Thumbnail, safetyCopy?.Snapshot);
                     if (!full || !thumbnail)
                         missingPhotos++;
                 }
@@ -137,8 +141,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 {
                     // A file added on another device only has its bytes here once it has been opened. One that
                     // still can't be had is left out, and the record stays in data.json.
-                    if (!await AddFileAsync(zip, file.Id)
-                        && !(await sync.FetchFileAsync(file.Id) && await AddFileAsync(zip, file.Id)))
+                    if (!await AddFileAsync(zip, file.Id, safetyCopy?.Snapshot))
                         missingFiles++;
                 }
 
@@ -427,13 +430,23 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     // Read caps, so a damaged or hostile ZIP can't make the device read hundreds of MB into memory at once
     private const long DataMaxBytes = 100L * 1024 * 1024;
 
+    public async Task<RestoreTarget> ChooseRestoreTargetAsync()
+    {
+        var session = await db.RestoreSessionAsync();
+        var access = await collections.GetAccessAsync();
+        if (!access.CanEdit)
+            throw new RestoreSourceChangedException();
+        return new RestoreTarget(collections.OpenId, access, session);
+    }
+
     /// <summary>
     /// Restore against one fresh snapshot, also when the person explicitly skips the safety copy.
     /// The callback tells the page when the safety copy is finished and the restore can start.
     /// </summary>
-    public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst, Action<BackupExport?>? ready = null)
+    public async Task<ImportSummary> ImportAsync(Stream zipStream, bool saveFirst, Action<BackupExport?>? ready = null,
+        RestoreTarget? target = null)
     {
-        var collectionId = collections.OpenId;
+        target ??= await ChooseRestoreTargetAsync();
         // Ask while the tap still counts. The snapshot decides whether a copy is needed.
         await using var destination = saveFirst && await HasAnythingToSaveAsync() ? await folder.OpenAsync() : null;
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
@@ -443,7 +456,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var media = new RestoreMedia(zip);
         media.CheckLengths(photoIds, fileIds);
 
-        await using var snapshot = await db.SnapshotAsync(collectionId, saveFirst);
+        await using var snapshot = await db.SnapshotAsync(target, saveFirst);
         var existing = await ReadSnapshotAsync(snapshot);
         BackupExport? saved = null;
         if (saveFirst && BackupData.Lists.Any(list => list.Kind.IsContent && list.ListOrNull(existing)!.Count > 0))
@@ -478,6 +491,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         try
         {
             await sync.PauseAsync();
+            var access = await collections.GetAccessAsync();
+            if (!access.CanEdit || access != target.Access || collections.OpenId != target.DatabaseId)
+                throw new RestoreSourceChangedException();
             var restored = await db.CommitRestoreAsync(snapshot, changes, photoIds, fileIds, media);
             Restored?.Invoke();
             return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restored.Photos, restored.Files);
@@ -492,22 +508,30 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// The image, from the server when it isn't here or can't be read. On a synced device, a photo from another
     /// device only has its full size here once opened, and one that is damaged here may be whole on the server.
     /// </summary>
-    private async Task<byte[]?> ReadOrFetchPhotoAsync(Guid id, PhotoSize size)
+    private async Task<byte[]?> ReadOrFetchPhotoAsync(Guid id, PhotoSize size, IndexedDb.RestoreSnapshot? safetyCopy = null)
     {
         var bytes = await photos.GetBytesAsync(id, size == PhotoSize.Thumbnail);
-        if ((bytes is null || PhotoRules.FormatOf(bytes) is null) && await sync.FetchPhotoAsync(id, size))
-            bytes = await photos.GetBytesAsync(id, size == PhotoSize.Thumbnail);
-        return bytes;
+        if (bytes is not null && PhotoRules.FormatOf(bytes) is not null)
+            return bytes;
+        if (safetyCopy is not null)
+            return await sync.ReadBackupMediaAsync(safetyCopy, id, size);
+        return await sync.FetchPhotoAsync(id, size) ? await photos.GetBytesAsync(id, size == PhotoSize.Thumbnail) : null;
     }
 
     /// <summary>Adds the image and returns true, or false when it can't be had or can't be read as an image.</summary>
-    private async Task<bool> AddOrFetchPhotoAsync(ZipArchive zip, Guid id, PhotoSize size) =>
-        await ReadOrFetchPhotoAsync(id, size) is { } bytes
+    private async Task<bool> AddOrFetchPhotoAsync(ZipArchive zip, Guid id, PhotoSize size, IndexedDb.RestoreSnapshot? safetyCopy = null) =>
+        await ReadOrFetchPhotoAsync(id, size, safetyCopy) is { } bytes
             && await BackupZip.AddPhotoAsync(zip, id, size == PhotoSize.Thumbnail, bytes) is not null;
 
     /// <summary>Adds the file and returns true, or false when its bytes aren't on this device or can't be read.</summary>
-    private async Task<bool> AddFileAsync(ZipArchive zip, Guid id) =>
-        await attachments.GetBytesAsync(id) is { } bytes && await BackupZip.AddFileAsync(zip, id, bytes) is not null;
+    private async Task<bool> AddFileAsync(ZipArchive zip, Guid id, IndexedDb.RestoreSnapshot? safetyCopy)
+    {
+        var bytes = await attachments.GetBytesAsync(id);
+        if (bytes is null || FileRules.FormatOf(bytes) is null)
+            bytes = safetyCopy is not null ? await sync.ReadBackupMediaAsync(safetyCopy, id, null)
+                : await sync.FetchFileAsync(id) ? await attachments.GetBytesAsync(id) : null;
+        return bytes is not null && await BackupZip.AddFileAsync(zip, id, bytes) is not null;
+    }
 
     // Reads at most maxBytes of the entry, so a ZIP that claims to be small but isn't can't fill the memory
     private static async Task<byte[]> ReadEntryAsync(ZipArchiveEntry entry, long maxBytes)
