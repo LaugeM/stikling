@@ -24,7 +24,7 @@ data class MoveRoom(val id: String, val name: String, val plants: Int, val propa
 }
 
 data class MoveSubjectKey(val type: SubjectType, val id: String)
-data class WaitingSubject(val key: MoveSubjectKey, val name: String, val spot: String?)
+data class WaitingSubject(val key: MoveSubjectKey, val name: String, val spot: String?, val placeId: String)
 data class WaitingRoom(val id: String, val name: String, val subjects: List<WaitingSubject>)
 
 // These are disposable read/planning views, not records to save. The existing writers
@@ -36,9 +36,14 @@ internal data class MoveRows(val rooms: List<RawRecord>, val plants: List<RawRec
     }
 }
 
+/** Only facts that can change which room/subject receives a move or appears in its tally. */
+const val NO_MOVE_ROOM = "@none"
+data class MoveScope(val name:String?, val facts:List<List<String>>)
+
 class MovingHousePage internal constructor(
     val space: RecordSpace, val language: String, val today: LocalDate,
     val rooms: List<MoveRoom>, val waiting: List<WaitingRoom>, internal val source: MoveRows,
+    val moveScopes:Map<String,MoveScope>,
 ) {
     val initialChoices get() = rooms.map { RoomPlan(it.id, it.default) }
     val placementView get() = when {
@@ -61,6 +66,13 @@ class MovingHousePageLoader(private val list: suspend (RecordSpace, String) -> L
         val dir = roomDirectory(c, roomRows)
         val order = displayNameOrder(language.substringBefore('-').equals("da", true))
         val former = dir.rooms.filter { it.leftOn != null }.associateBy { it.id }
+        val currentIds=dir.currentRooms.mapTo(mutableSetOf()) { it.id }
+        val facts=mutableMapOf<String,MutableList<List<String>>>()
+        fun fact(room:String,vararg words:String) { facts.getOrPut(room){ mutableListOf() }.add(words.toList()) }
+        for (room in dir.currentRooms) {
+            fact(room.id,"room",room.id,room.name)
+            for (spot in dir.spotsIn(room.id)) fact(room.id,"spot",spot.id,spot.name,spot.leftOn?.toString().orEmpty())
+        }
         val countedPlants = mutableListOf<Plant>()
         val countedCuttings = mutableListOf<Propagation>()
         val groups = mutableMapOf<String, MutableList<WaitingSubject>>()
@@ -87,7 +99,13 @@ class MovingHousePageLoader(private val list: suspend (RecordSpace, String) -> L
                         !elsewhere && pottedWith == null
                 else d.enumNumber("stage", PropagationStage.entries, PropagationStage.Started.ordinal, false) !in
                     listOf(PropagationStage.Done.ordinal, PropagationStage.Failed.ordinal)
-                val place = dir.find(d.idAt("placeId")) ?: continue
+                val place = dir.find(d.idAt("placeId"))
+                val currentRoom = dir.roomOf(place?.id)?.id?.takeIf { it in currentIds }
+                // All eligible subjects get a move log, including those not in a current room.
+                // A non-moving subject matters here only if it contributes to a displayed room count.
+                if (eligible || currentRoom!=null && !elsewhere)
+                    fact(currentRoom ?: NO_MOVE_ROOM,type.name,id,place?.id.orEmpty(),eligible.toString())
+                if (place == null) continue
                 if (!elsewhere) {
                     if (isPlant) countedPlants += Plant(id, placeId = place.id)
                     else countedCuttings += Propagation(id, placeId = place.id)
@@ -95,7 +113,7 @@ class MovingHousePageLoader(private val list: suspend (RecordSpace, String) -> L
                 val previous = dir.roomOf(place.id)?.id ?: continue
                 if (eligible && previous in former) groups.getOrPut(previous) { mutableListOf() }.add(
                     WaitingSubject(MoveSubjectKey(type, id), name,
-                        place.name.takeIf { place.roomId != null })
+                        place.name.takeIf { place.roomId != null }, place.id)
                 )
             }
         }
@@ -112,7 +130,8 @@ class MovingHousePageLoader(private val list: suspend (RecordSpace, String) -> L
                 WaitingRoom(room.id, room.name, plants.sortedWith(byName) + cuttings.sortedWith(byName))
             }
         }
-        return MovingHousePage(c.space, language, c.now.toLocalDateTime(c.zone).date, current, waiting, rows)
+        return MovingHousePage(c.space, language, c.now.toLocalDateTime(c.zone).date, current, waiting, rows,
+            facts.mapValues { (id,items) -> MoveScope(dir.find(id)?.name,items) })
     }
 
     private fun subjectName(d: JsonObject, id: String, type: SubjectType, language: String): String {

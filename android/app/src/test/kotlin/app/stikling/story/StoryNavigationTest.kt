@@ -1,5 +1,7 @@
 package app.stikling.story
 
+import app.stikling.reachItem
+
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
@@ -474,7 +476,8 @@ class StoryNavigationTest {
         val active = seed(CollectionRole.Viewer)
         var left = false
         show { RoomsWithPages(CollectionView(active.space, 1)) { left = true } }
-        click("Windowsill room")
+        waitFor(hasContentDescription("More about Windowsill room"))
+        ui.reachItem("spot:"+id(104),15_000)
         click("Upper shelf")
         val place = "Windowsill room / Upper shelf"
         val menu = hasContentDescription("More about $place")

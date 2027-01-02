@@ -27,6 +27,7 @@ import app.stikling.guides.HelpActions
 import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.core.shelves.ShelfBack
 import app.stikling.EmptyPropagationList
 import app.stikling.problems.BackButton
 import app.stikling.compare.CompareVisit
@@ -455,7 +456,7 @@ internal fun OpenPages(
                 open((if (marking) "shelfphoto-mark" else "shelfphoto") + ":$photoId")
             }, placeFilter = id.ifEmpty { null },
                 // From a room its own name is said, which the list of plants is not
-                backLabel = label.takeIf { it == R.string.plants_back })
+                backLabel = label.takeIf { it == R.string.plants_back || it == R.string.supplies_supplies_back_to_supplies })
             "shelfphoto", "shelfphoto-mark" -> {
                 val marking = page.startsWith("shelfphoto-mark:")
                 val focus = id.substringAfter('?', "")
@@ -464,10 +465,24 @@ internal fun OpenPages(
                     "Propagation" -> SubjectType.Propagation
                     else -> null
                 }
-                ShelfPhotoScreen(view, id.substringBefore('?'), onBack = { back() }, openSubject = { subject ->
+                val fromRoom = focus == "from-room" || focus.startsWith("from-room=")
+                val roomCaller = focus.substringAfter("from-room=", "").takeIf { fromRoom }
+                fun shelfList() { if (caller?.startsWith("shelf:")==true) back() else close("shelf:") }
+                ShelfPhotoScreen(view, id.substringBefore('?'), onBack = { destination ->
+                    when (destination) {
+                        ShelfBack.List -> shelfList()
+                        is ShelfBack.Room -> if (destination.id==roomCaller || caller=="room:${destination.id}") back()
+                            else close("room:${destination.id}")
+                        is ShelfBack.Subject -> {
+                            val route=(if (destination.item.kind==SubjectType.Plant) "plant:" else "propagation:")+destination.item.id
+                            if (caller?.substringBefore('?')==route) back() else close(route)
+                        }
+                    }
+                }, openSubject = { subject ->
                     if (subject.kind == SubjectType.Plant) open("plant:${subject.id}")
                     else open("propagation:${subject.id}")
-                }, marking = marking, markSubject = focus.substringAfter('=', "").takeIf { type != null }, markType = type)
+                }, marking = marking, markSubject = focus.substringAfter('=', "").takeIf { type != null }, markType = type,
+                    fromRoom = fromRoom, openList = ::shelfList)
             }
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back, backLabel = label, startSearch = id)

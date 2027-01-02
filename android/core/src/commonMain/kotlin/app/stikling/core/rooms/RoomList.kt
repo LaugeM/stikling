@@ -122,6 +122,7 @@ data class RoomPageView(
     val climate: RoomClimate? = null,
     /** The shelf photos of the place, counting its spots, newest first. The page shows the first six and All photos. */
     val photos: List<ShelfPicture> = emptyList(),
+    val hasGrowLights: Boolean = false,
 ) {
     val conditions: Map<RoomMeasure, RoomCondition>? get() = climate?.latest
 
@@ -144,7 +145,9 @@ fun countStillToPlace(places: Places, plants: List<Plant>, cuttings: List<Propag
     plants.count { !it.isDeleted && it.inCollection && places.roomOf(it.placeId)?.leftOn != null } +
         cuttings.count { !it.isDeleted && it.isActive && places.roomOf(it.placeId)?.leftOn != null }
 
-data class RoomIndex(val rooms: List<Room>, val stillToPlace: Int, val oldRooms: List<Room>)
+data class RoomIndex(val rooms: List<Room>, val stillToPlace: Int, val oldRooms: List<Room>) {
+    val soleRoomId: String? get() = rooms.singleOrNull()?.id?.takeIf { oldRooms.isEmpty() && stillToPlace == 0 }
+}
 
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
 class RoomReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
@@ -241,6 +244,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
             if (withReadings) roomClimate(places, place, store.list(space, RecordKinds.placeReadings.name), zone,
                 lightLevels) else null,
             shelfPhotosOf(places, store.list(space, RecordKinds.photos.name), place.id, space, zone),
+            app.stikling.core.lights.RoomScreenEdits.lamps(place.id,places,store.list(space,"growLights"),zone).isNotEmpty(),
         )
     }
 

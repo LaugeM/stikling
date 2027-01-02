@@ -21,6 +21,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.TestPhotos
+import app.stikling.reachItem
 import app.stikling.rooms.RoomsScreen
 import app.stikling.testStatus
 import java.io.ByteArrayInputStream
@@ -73,8 +74,9 @@ class RoomPhotoStripTest {
             val view by app.collectionView.collectAsState()
             RoomsScreen(view, onBack = {}, openPage = { opened += it })
         }
-        shown("Green room")
-        ui.onNode(hasText("Green room") and hasClickAction()).performClick()
+        val roomMenu = hasContentDescription("More about Green room")
+        ui.waitUntil("Shows the automatically opened room",20_000) { ui.onAllNodes(roomMenu).fetchSemanticsNodes().size == 1 }
+        ui.reachItem("photos",20_000)
         shown("Add a photo")
     }
 
@@ -98,7 +100,7 @@ class RoomPhotoStripTest {
         val newest = ui.onNode(hasContentDescription("Shelf photo from 2 Mar 2026"))
         newest.assertHeightIsAtLeast(48.dp)
         newest.performClick()
-        assertEquals(listOf("shelfphoto:${id(4)}"), opened)
+        assertEquals(listOf("shelfphoto:${id(4)}?from-room=${id(1)}"), opened)
     }
 
     @Test fun moreThanSixPhotosAddsAllPhotosWhichOpensTheRoomsPhotos() {

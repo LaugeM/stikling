@@ -1,20 +1,17 @@
 package app.stikling.core.rooms
 
-import app.stikling.core.model.DotNetEnum
+import app.stikling.core.model.inAnyCase
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
 /**
- * What a merge of two places does with their maps, as `RoomService.MergeAsync` does. The phone has no map, but the
- * drawing and the place in the home that a person arranged on the web must not be lost.
+ * What a merge of two places does with their maps, as `RoomService.MergeAsync` does.
+ * The surviving room or spot keeps its arrangement and its place on the map.
  */
 internal object PlaceMaps {
-    private enum class SpotKind { Windowsill, StandingShelf, WallShelf, Table, Desk, Cabinet, Floor, Hanging }
-    private enum class MapWall { Back, Left, Front, Right }
-
-    private val fields = listOf(
+    private val fields = setOf(
         "width", "depth", "height", "kind", "wall", "x", "y", "raised", "levels", "homeRow", "homeColumn", "homeTurn",
     )
     private val home = listOf("homeRow", "homeColumn", "homeTurn")
@@ -24,7 +21,11 @@ internal object PlaceMaps {
      * stays as it is. The place in the home is kept, else taken. A map that doesn't say how the place is laid out
      * gives way, and only adds what else is on it.
      */
-    fun merged(into: JsonObject?, intoIsSpot: Boolean, from: JsonObject?, fromIsSpot: Boolean): JsonObject? {
+    fun merged(destination: JsonObject?, intoIsSpot: Boolean, source: JsonObject?, fromIsSpot: Boolean): JsonObject? {
+        // Imported maps may contain several spellings. Read known dimensions and placement as the
+        // web does (last spelling wins), and do not treat an earlier spelling as an extension.
+        val into = destination?.inAnyCase(fields)
+        val from = source?.inAnyCase(fields)
         val placed = when {
             into != null && inHome(into) -> into
             from != null && inHome(from) -> from
@@ -66,7 +67,7 @@ internal object PlaceMaps {
     private fun inHome(map: JsonObject) = number(map["homeRow"]) != null && number(map["homeColumn"]) != null
 
     private fun number(value: kotlinx.serialization.json.JsonElement?) =
-        (value as? JsonPrimitive)?.takeIf { it !== JsonNull }?.doubleOrNull
+        (value as? JsonPrimitive)?.takeIf { it !== JsonNull }?.doubleOrNull?.takeIf { it.isFinite() }
 
     private fun extras(map: JsonObject) = map.filterKeys { it !in fields }
 
@@ -79,9 +80,9 @@ internal object PlaceMaps {
         fun set(field: String) = number(map[field]) != null
         if (set("width") || set("depth")) return true
         if (!isSpot) return false
-        fun text(field: String) = (map[field] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        // Any populated kind or wall is deliberate, including names used by newer versions.
+        // Decoding an unknown enum to null here would silently replace a surviving layout.
         return listOf("height", "x", "y", "raised", "levels").any(::set) ||
-            text("kind")?.let { DotNetEnum.parse(it, SpotKind.entries) } != null ||
-            text("wall")?.let { DotNetEnum.parse(it, MapWall.entries) } != null
+            listOf("kind", "wall").any { field -> map[field]?.let { it != JsonNull } == true }
     }
 }

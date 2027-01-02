@@ -73,7 +73,11 @@ private fun RoomReadingsAt(collection: CollectionView, placeId: String, pointId:
                         if (!s.current()) return@LaunchedEffect
                         val row = page?.rows?.find { it.id == pointId }
                         val source = snapshot?.sources?.get(pointId)
-                        if (visited || page?.mayEdit != true || row == null || source == null) onBack()
+                        if (visited || page?.mayEdit != true) onBack()
+                        else if (pointId == "new") {
+                            draft.start(null,page.open(s.now()).boxes(),unitsCode,page.placeName)
+                            visited = true
+                        } else if (row == null || source == null) onBack()
                         else {
                             editReading(row, source)
                             visited = true

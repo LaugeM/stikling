@@ -1,0 +1,16 @@
+<resources>
+    <string name="rooms_overview_empty_hint">Add the rooms your plants stand in, and they show here on a map of your home.</string>
+    <string name="rooms_empty_subjects_hint">Pick this place on a plant or a cutting to put it here.</string>
+    <string name="rooms_menu_catalogue">Print a catalogue of this room</string>
+    <string name="rooms_menu_catalogue_hint">Print a list of what stands here</string>
+    <string name="rooms_menu_add_room_hint">One more room in the home</string>
+    <string name="rooms_menu_photo">Add a photo</string>
+    <string name="shelf_mark_done">Done</string>
+    <string name="shelf_choice_changed">This choice is no longer available. No mark was added.</string>
+    <string name="rooms_summary_light">Grow light</string>
+    <string name="rooms_summary_empty">Note, light, windows, grow light, outdoors</string>
+    <string name="shelf_return_to_list">Shelf photos</string>
+    <string name="moving_review_changed">These rooms or their occupants have changed. Review the rooms listed below before continuing. Your date and other choices are kept.</string>
+    <string name="moving_review_missing">%1$s (no longer a current room)</string>
+    <string name="moving_outside_rooms">Plants and cuttings outside the current rooms</string>
+</resources>

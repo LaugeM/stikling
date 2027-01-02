@@ -50,6 +50,19 @@ class MapsScreenTest {
     private fun button(label: String) = hasText(label) and hasClickAction()
     private fun tap(t: String) = app.onNode(button(t)).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
     private fun waitFor(t: String) = app.waitUntil(10000) { app.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty() }
+    /** One plant has a selected subject card, not the group-only “All on …” action. */
+    private fun selectedFernAt(spot: String) {
+        val placeLabel = hasText(spot) and !hasClickAction()
+        val openPlant = button(text(R.string.map_open_plant))
+        app.waitUntil(10_000) {
+            app.onAllNodes(placeLabel).fetchSemanticsNodes().size == 1 &&
+                app.onAllNodes(openPlant).fetchSemanticsNodes().size == 1 &&
+                app.onAllNodes(hasText("Fern") and heading).fetchSemanticsNodes().size == 1
+        }
+        app.onNode(placeLabel).assertExists()
+        app.onNode(openPlant).assertIsEnabled()
+        app.onNode(button(text(R.string.map_all_on_spot,spot))).assertDoesNotExist()
+    }
     private fun headingOnScreen(t: String) {
         val wanted = hasText(t) and heading
         app.waitUntil(10000) { app.onAllNodes(wanted).fetchSemanticsNodes().isNotEmpty() }
@@ -185,8 +198,8 @@ class MapsScreenTest {
         } }
         headingOnScreen("Map of Hall")
         app.onNodeWithText(text(R.string.map_arrange)).assertDoesNotExist()
-        tap(text(R.string.map_go_round_from_here))
-        assertTrue(destination is MapLink.Round)
+        tap(text(R.string.rooms_go_round))
+        assertEquals(MapLink.Round(room.id, null), destination)
         tap(text(R.string.map_open_plant))
         assertEquals(MapLink.Subject(mid(9), false), destination)
     }
@@ -256,12 +269,12 @@ class MapsScreenTest {
         }
         waitFor("Fern came in from outside.")
         assertEquals(mid(4), runBlocking { s.book() }.items.single().at)
-        app.onNode(button("All on Bench")).assertExists()
+        selectedFernAt("Bench")
         tap("Not now")
         app.onNodeWithText("Fern came in from outside.").assertDoesNotExist()
         tap("Undo")
         waitFor("Fern is back where it was.")
-        app.onNode(button("All on Balcony")).assertExists()
+        selectedFernAt("Balcony")
         assertEquals(mid(3), runBlocking { s.book() }.items.single().at)
     }
 
@@ -457,7 +470,7 @@ class MapsScreenTest {
             val k = minOf(width * .93f / 4f, height * .9f / ceiling)
             click(androidx.compose.ui.geometry.Offset(width / 2f + 1.5f * k, height / 2f + (ceiling / 2 - 1.5f) * k))
         }
-        waitFor(text(R.string.map_all_on_spot,"Empty hook"))
+        selectedFernAt("Empty hook")
         assertEquals(mid(6),runBlocking { s.book() }.items.single().at)
     }
 
@@ -562,10 +575,10 @@ class MapsScreenTest {
         app.onNodeWithText(text(R.string.map_move_hint)).assertExists()
 
         tapAboveEdge(5)
-        waitFor(text(R.string.map_all_on_spot,"Gulvmåtten"))
+        selectedFernAt("Gulvmåtten")
         assertEquals(mid(4),runBlocking { s.book() }.items.single().at)
         tap(text(R.string.map_undo))
-        waitFor(text(R.string.map_all_on_spot,"Desk"))
+        selectedFernAt("Desk")
         assertEquals(mid(3),runBlocking { s.book() }.items.single().at)
     }
 

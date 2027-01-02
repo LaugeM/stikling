@@ -815,7 +815,9 @@ class UnsavedFormsTest {
         val save = hasText("Save") and hasClickAction() and isEnabled()
         await(save)
         ui.onNode(save).performScrollTo().performClick()
-        await("Mark plants")
+        // Newly saved photos open directly in marking mode, not the read-only photo view.
+        await(hasText(app.getString(R.string.shelf_mark_done)) and hasClickAction())
+        await(hasContentDescription(app.getString(R.string.shelf_photos_mark_keys_label)))
 
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         await("Add a photo")
