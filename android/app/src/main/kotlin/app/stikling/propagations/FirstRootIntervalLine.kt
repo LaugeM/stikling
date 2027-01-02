@@ -50,6 +50,14 @@ internal fun FirstRootIntervalLine(batches: PropagationList, row: Batch, text: P
             val stage = text.stage(PropagationStage.Rooted, row.propagation.type == PropagationType.Seed)
             val batchesText = stringResource(R.string.batch_roots_earlier, value.within, value.compared, stage)
             Text("$days. $batchesText", style = MaterialTheme.typography.bodyMedium)
+            batches.pace(row)?.let { pace ->
+                Text(stringResource(R.string.cutting_timing), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(if (pace.slow) R.string.cutting_timing_slow else R.string.cutting_timing_on_time),
+                    style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.cutting_timing_compared, pace.compared,
+                    text.typeName(row.propagation.type).lowercase(), text.medium(row.propagation.medium),
+                    stage.lowercase(), text.diary.days(pace.usualDays)), style = MaterialTheme.typography.bodyMedium)
+            }
         }
         is FirstRootInterval.Published -> Column {
             Text(stringResource(R.string.batch_roots_published, value.first, value.last), style = MaterialTheme.typography.bodyMedium)

@@ -492,8 +492,11 @@ class WishFormScreenTest {
 
     @Test
     fun whatIsTypedStaysWhenTheRightToChangeTheWishIsTakenAway() {
-        runBlocking { app.records.open().saveLocal(listOf(monstera)) }
-        var active by mutableStateOf(ActiveRecords())
+        // A membership changes role; signing in as someone else is a different collection and must clear its draft.
+        val editor = ActiveRecords(Login("synthetic"), id(98), id(97), CollectionRole.Editor)
+        val stored = RawRecord.read(editor.space, "wishes", monstera.json)
+        runBlocking { app.records.open().saveLocal(listOf(stored)) }
+        var active by mutableStateOf(editor)
         ui.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
@@ -504,11 +507,16 @@ class WishFormScreenTest {
         await("Genus")
         type("Your own name for it", "Mine")
 
-        ui.runOnIdle { active = ActiveRecords(Login("synthetic"), id(98), id(97), CollectionRole.Helper) }
+        ui.runOnIdle { active = editor.copy(role = CollectionRole.Helper) }
 
         await("You can't change wishes in this collection.")
         box("Your own name for it").assertTextContains("Mine")
         ui.onNode(hasText("Save") and hasClickAction()).assertIsNotEnabled()
+        assertEquals(stored, runBlocking { app.records.open().find(stored.key) })
+
+        ui.runOnIdle { active = editor.copy(collectionId = id(96)) }
+        await(app.getString(R.string.wishes_wish_edit_not_found))
+        ui.onNode(hasSetTextAction() and hasText("Mine")).assertDoesNotExist()
     }
 
     @Test

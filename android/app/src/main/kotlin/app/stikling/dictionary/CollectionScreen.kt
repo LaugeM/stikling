@@ -38,6 +38,7 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.dictionary.CollectionSummary
+import app.stikling.core.plants.PlantReader
 import app.stikling.core.dictionary.CountRow
 import app.stikling.core.dictionary.LongestHeld
 import app.stikling.largeText
@@ -63,7 +64,7 @@ private const val PREVIEW = 10
 /** The list of the plants of one genus, or of the ones without one. */
 internal fun genusPlantsPage(genus: String?) = "genus-plants:" + genus?.let(Uri::encode).orEmpty()
 
-private class Counted(val summary: CollectionSummary, val today: LocalDate)
+private class Counted(val summary: CollectionSummary, val today: LocalDate, val longest: PlantCardData?)
 
 /** Opens the lists the figures count, from their beginning. */
 internal class CollectionLists(val plants: () -> Unit, val propagations: () -> Unit)
@@ -73,15 +74,18 @@ private class Figure(val number: String, val word: String, val open: (() -> Unit
 /** What the collection is made of: how many plants, of what, where, and how the cuttings are doing. */
 @Composable
 internal fun CollectionScreen(
-    app: StiklingApplication, view: CollectionView, backLabel: String, back: () -> Unit, open: (String) -> Unit,
+    app: StiklingApplication, active: app.stikling.ActiveRecords, view: CollectionView, backLabel: String, back: () -> Unit, open: (String) -> Unit,
     /** Null for someone who can't add plants. */
     addPlant: (() -> Unit)?, lists: CollectionLists?,
 ) = key(view.space) {
     val language = stringResource(R.string.today_language)
-    val read = rememberRead(view, language) {
+    val read = rememberRead(view, active, language) {
         val zone = TimeZone.currentSystemDefault()
         val today = Clock.System.todayIn(zone)
-        Counted(CollectionSummary.load(app.records.open(), view.space, today, zone, language), today)
+        val store = app.records.open()
+        val summary = CollectionSummary.load(store, view.space, today, zone, language)
+        val longest = summary.longest?.let { PlantReader(store, view.space, zone).loadOne(it.plantId) }
+        Counted(summary, today, longest?.let { PlantCardData(it, app.names.everyday(store.everydayLanguage(active, language, zone))) })
     }
     val text = dictionaryText()
     var allGenera by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +123,9 @@ internal fun CollectionScreen(
         summary.longest?.let { longest ->
             section("longest", R.string.collection_longest)
             item(key = "longest plant") {
-                OpenRow(longest.name, { open("plant:${longest.plantId}") }, R.drawable.ic_plants, alertTile = false) { Body(since(longest, counted.today)) }
+                val row = counted.longest
+                if (row != null) PlantNameCard(view, row, { open("plant:${longest.plantId}") }, since(longest, counted.today))
+                else OpenRow(longest.name, { open("plant:${longest.plantId}") }, R.drawable.ic_plants, alertTile = false) { Body(since(longest, counted.today)) }
             }
         }
         section("genera", R.string.collection_by_genus)

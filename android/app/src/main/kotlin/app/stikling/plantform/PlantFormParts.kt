@@ -274,7 +274,7 @@ internal fun Chips(content: @Composable FlowRowScope.() -> Unit) =
  * tapping Add doesn't lose it.
  */
 @Composable
-internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (String, String) -> Boolean, change: (List<String>) -> Unit) {
+internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (String, String) -> Boolean, keepTyping: Boolean = false, change: (List<String>) -> Unit) {
     // The words as they were when typing started. Null while nothing is typed.
     var before by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var draft by rememberSaveable { mutableStateOf("") }
@@ -293,7 +293,11 @@ internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (S
         })
     }
     val base = before ?: return
-    val finish = { if (draft.isNotBlank()) before = null }
+    val finish = {
+        if (draft.isNotBlank()) {
+            if (keepTyping) { before = words; draft = "" } else before = null
+        }
+    }
     TextBox(draft, {
         draft = it
         change(if (it.isBlank() || base.any { word -> same(word, it) }) base else base + it)

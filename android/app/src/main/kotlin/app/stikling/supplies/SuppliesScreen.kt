@@ -151,13 +151,14 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, init
             }
             val showId = open?.substringAfter(':', "")?.ifEmpty { null }
             when {
+                // Pots guards its own open draft. A change of role is not a request to pop this page.
+                related == "pots" -> PotsScreen(collection, onBack = back, backLabel = parent)
                 related != null && active == null -> Loading()
-                related in setOf("soil-mixes", "products", "pots") && active?.canEdit != true ->
+                related in setOf("soil-mixes", "products") && active?.canEdit != true ->
                     LaunchedEffect(related, active) { back() }
                 related == "orders" -> OrdersScreen(collection, checkNotNull(active), back, parent)
                 related == "sellers" -> SellersScreen(collection, onBack = back, fromSupplies = true)
                 related == "money" -> NumbersMoneyScreen(collection, onBack = back, onSupplies = back)
-                related == "pots" -> PotsScreen(collection, onBack = back, backLabel = parent)
                 related == "soil-mixes" -> CatalogueDestination.Soil.Open(collection, parent, null, back)
                 related == "products" -> CatalogueDestination.Products.Open(collection, parent, null, back)
                 related == "feeds" -> CatalogueDestination.Feeds.Open(collection, parent, showId, back)

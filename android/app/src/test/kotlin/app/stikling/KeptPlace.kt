@@ -37,7 +37,7 @@ internal fun ComposeTestRule.awaitNode(what: SemanticsMatcher) = try {
     waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 } catch (timeout: ComposeTimeoutException) {
     val shown = try {
-        onAllNodes(isRoot(), useUnmergedTree = false).printToString()
+        onAllNodes(isRoot(), useUnmergedTree = false).printToString(maxDepth = Int.MAX_VALUE)
     } catch (_: AssertionError) {
         "(no tree)"
     } catch (_: IllegalArgumentException) {
