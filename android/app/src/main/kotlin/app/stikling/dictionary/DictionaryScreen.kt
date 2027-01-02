@@ -49,6 +49,7 @@ import app.stikling.core.dictionary.FamilySummary
 import app.stikling.core.dictionary.GenusSummary
 import app.stikling.core.dictionary.GroupSummary
 import app.stikling.core.dictionary.OwnNames
+import app.stikling.core.dictionary.path
 import app.stikling.core.names.NameSuggestion
 import app.stikling.core.names.PlantNames
 import app.stikling.plants.Retry
@@ -73,16 +74,16 @@ internal class DictionaryLinks(
     fun page(page: DictionaryPage) = open(dictionaryPath(page))
 }
 
-/** What [app.stikling.plants.OpenPages] calls a page of the dictionary. */
-internal fun dictionaryPath(page: DictionaryPage = DictionaryPage.Index) = "dictionary:${page.id}"
+/** What [app.stikling.plants.OpenPages] calls a page of the dictionary. [ask] is typed in as its search. */
+internal fun dictionaryPath(page: DictionaryPage = DictionaryPage.Index, ask: String = "") = page.path(ask)
 
 /** A list longer than this has the letters to jump to, as on the web. */
 private const val LETTERS_FROM = 40
 
-/** Any page of the plant dictionary. */
+/** Any page of the plant dictionary. [ask] is typed in as the search of its front page, as from a search hit. */
 @Composable
 internal fun DictionaryRoute(
-    page: DictionaryPage, view: CollectionView, active: ActiveRecords, links: DictionaryLinks,
+    page: DictionaryPage, view: CollectionView, active: ActiveRecords, links: DictionaryLinks, ask: String = "",
     model: DictionaryViewModel = viewModel(key = "dictionary|${active.space.owner.name}|${active.space.id}", factory = DictionaryViewModel.Factory),
 ) {
     val language = stringResource(R.string.today_language)
@@ -113,7 +114,7 @@ internal fun DictionaryRoute(
     }
     val own = model.own ?: OwnNames.Empty
     when (page) {
-        DictionaryPage.Index -> IndexPage(browser, model, own, view.space.id, links)
+        DictionaryPage.Index -> IndexPage(browser, model, own, view.space.id, links, ask)
         is DictionaryPage.Group -> GroupPage(browser, page.group, own, view.space.id, links)
         is DictionaryPage.Family -> FamilyPage(browser, page.name, own, view.space.id, links)
         is DictionaryPage.Genus, is DictionaryPage.Species, is DictionaryPage.Cultivar ->
@@ -129,9 +130,9 @@ private class Found(
 }
 
 @Composable
-private fun IndexPage(browser: DictionaryBrowser, model: DictionaryViewModel, own: OwnNames, space: String, links: DictionaryLinks) {
+private fun IndexPage(browser: DictionaryBrowser, model: DictionaryViewModel, own: OwnNames, space: String, links: DictionaryLinks, ask: String = "") {
     val text = dictionaryText()
-    var query by rememberSaveable(space) { mutableStateOf("") }
+    var query by rememberSaveable(space) { mutableStateOf(ask) }
     val search = query.trim()
     if (search.isNotEmpty()) LaunchedEffect(model) { model.wantSearch() }
     val suggester = model.suggester

@@ -86,9 +86,9 @@ class SearchScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun await(text: String, substring: Boolean = false) {
+    private fun await(text: String, substring: Boolean = false, timeoutMillis: Long = 10_000) {
         try {
-            ui.waitUntil("Shows $text", 10_000) {
+            ui.waitUntil("Shows $text", timeoutMillis) {
                 ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (timeout: ComposeTimeoutException) {
@@ -756,5 +756,45 @@ class SearchScreenTest {
         gate.complete(Unit)
 
         ui.assertKept(far)
+    }
+
+    @Test
+    fun aGuideHitOpensTheGuide() {
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+
+        // The word is in the line under the guide's name, and the app has it in no record
+        ui.onNode(hasSetTextAction()).performTextInput("peduncles")
+        // The guides come with the app and are read off the main thread
+        await("GUIDES · 1", timeoutMillis = 30_000)
+        ui.onNodeWithText("GUIDES · 1").assert(heading)
+        ui.onNodeWithText("Nothing has 'peduncles' in it.").assertDoesNotExist()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Hoyas"))
+        ui.onNodeWithText("Watering by the leaves, peduncles and rooting a cutting").assertExists()
+        ui.onNodeWithText("Hoyas").assertHeightIsAtLeast(48.dp).performClick()
+        await("Hoyas, or wax plants", substring = true)
+        ui.onNodeWithText("Back to search").performClick()
+        await("GUIDES · 1")
+    }
+
+    @Test
+    fun aDictionaryHitIsFoldedBehindShowAndOpensItsPage() {
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+
+        // The everyday name is in the dictionary, which names the plant with it
+        ui.onNode(hasSetTextAction()).performTextInput("porcelain")
+        // The names are the app's own files, read off the main thread, so the first search waits for them
+        await("IN THE DICTIONARY", timeoutMillis = 30_000)
+        await("1 name in the plant dictionary", timeoutMillis = 30_000)
+        ui.onNodeWithText("Hoya carnosa").assertDoesNotExist()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("1 name in the plant dictionary"))
+        ui.onNode(hasText("Show") and hasClickAction()).assertHeightIsAtLeast(48.dp).performClick()
+        await("Show fewer")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Hoya carnosa"))
+        ui.onNodeWithText("Hoya carnosa").assertHeightIsAtLeast(48.dp).performClick()
+        // The page of the species the everyday name belongs to, which says its family
+        await("Apocynaceae", timeoutMillis = 30_000)
+        ui.onNodeWithText("Back to search").assertExists()
     }
 }
