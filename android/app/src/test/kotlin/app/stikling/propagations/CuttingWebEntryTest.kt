@@ -75,6 +75,7 @@ class CuttingWebEntryTest {
         // for this field, not merely that the link remains in the old semantics tree.
         ui.awaitNode(hasText(app.getString(R.string.batch_form_edit)))
         val field = hasText(app.getString(R.string.prop_first_root)) and hasClickAction()
+        ui.awaitNode(field) // the title is there before the record is read
         ui.onNode(field).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         val useDay = hasText(app.getString(R.string.plant_page_pick_date)) and hasClickAction()
         ui.awaitNode(useDay)

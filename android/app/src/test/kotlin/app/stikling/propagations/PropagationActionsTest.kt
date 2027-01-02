@@ -879,7 +879,7 @@ class PropagationActionsTest {
         waitFor("Basil")
         ui.onNodeWithText("Basil").performClick()
         waitFor("Rooting?")
-        press("Rooting?")
+        ui.onNodeWithText("Rooting?").performClick() // in the dock, which does not scroll
         waitFor("How far along")
         press("Pot up")
         waitFor("How they are potted")
