@@ -176,6 +176,8 @@ class ReceiveScreenTest {
 
     /** Puts the copy in the collection without its photo, as a save that could not fetch it leaves it. */
     private fun saveWithoutThePhoto(active: ActiveRecords) = runBlocking {
+        // The session asks from the database's own thread, where the activity can't be read
+        val app = app
         val session = ReceiveSession(app.records.open(), app.media, active, { app.sync.state.value.active }) {}
         val copy = ShareCopy.read(withPhoto)
         session.commit(copy, session.checkCopy(copy), ReceiveForm("Mona", "", "", 1), File("."), emptySet())

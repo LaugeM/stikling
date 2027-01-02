@@ -71,6 +71,9 @@ class PhotoEntryMeasurementsScreenTest {
         }
         // The sheet locks Cancel and hides its question while the photo is still being received.
         waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.any { it.draft != null } == true } }
+        // The app knows about the photo before the sheet has drawn it, and until then the sheet has nothing to ask about
+        val save = hasText(app.getString(R.string.photo_entry_keep)) and hasClickAction() and isEnabled()
+        waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Measure").performScrollTo().performClick()
     }
 
