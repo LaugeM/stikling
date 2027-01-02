@@ -2,7 +2,6 @@ package app.stikling.sitter
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
-import app.stikling.core.care.SitterLayout
 import app.stikling.core.edits.*
 import app.stikling.core.model.SITTER_SHEET_ID
 import app.stikling.core.storage.*
@@ -17,13 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class SitterSessionRound7Test {
-    private val memory = MemoryRecordStore()
-    private var fails = false
-    /** The device refuses the write, as a full phone does. */
-    private val store = object : RecordStore by memory {
-        override suspend fun saveLocal(records: List<RawRecord>) =
-            if (fails) error("The database failed") else memory.saveLocal(records)
-    }
+    private val store = MemoryRecordStore()
     private val owner = ActiveRecords()
     private val kind = RecordKinds.sitterSheets.name
     private val key = RecordKey(owner.space, kind, SITTER_SHEET_ID)
@@ -85,55 +78,6 @@ class SitterSessionRound7Test {
         current = false
         assertTrue(runCatching { session.save("generalNote", null, null, "mine") }.isFailure)
         assertNull(store.find(key))
-        assertEquals(0, changes)
-    }
-
-    @Test
-    fun choicesGoOnTheNewestSheetTogetherAndKeepWhatIsThere() = runBlocking {
-        val start = row("old")
-        memory.saveLocal(listOf(RawRecord.read(owner.space, kind, start)))
-        // Somebody changed the notes elsewhere while this phone had the sheet open
-        memory.saveLocal(listOf(RawRecord.read(owner.space, kind, row("elsewhere"))))
-        session.saveChoices(
-            listOf(
-                PendingChoice("layout", "Chart"),
-                PendingChoice("photos", "false"),
-            ),
-        )
-        val choices = session.load().choices
-        assertEquals(SitterLayout.Chart, choices.layout)
-        assertTrue(choices.hidePhotos)
-        assertEquals("elsewhere", store.find(key)!!.data.webField("generalNote")?.jsonPrimitive?.content)
-        assertEquals(1, changes)
-    }
-
-    @Test
-    fun aChoiceTheDeviceCouldNotKeepStaysShownAndIsKeptWhenTriedAgain() = runBlocking {
-        memory.saveLocal(listOf(RawRecord.read(owner.space, kind, row("old"))))
-        fails = true
-        assertTrue(
-            runCatching { session.saveChoices(listOf(PendingChoice("layout", "Chart"))) }.isFailure
-        )
-        assertEquals(row("old"), store.find(key)!!.json)
-        assertEquals(SitterLayout.Labels, session.load().choices.layout)
-        // The sheet the person sees still uses the choice while it is waiting
-        val stored = session.load()
-        val shown = stored.showing(listOf(PendingChoice("layout", "Chart")))
-        assertEquals(SitterLayout.Chart, shown.choices.layout)
-        assertFalse(stored.shows(PendingChoice("layout", "Chart")))
-        fails = false
-        session.saveChoices(listOf(PendingChoice("layout", "Chart")))
-        assertEquals(SitterLayout.Chart, session.load().choices.layout)
-        assertTrue(session.load().shows(PendingChoice("layout", "Chart")))
-    }
-
-    @Test
-    fun aDeletedSheetIsAskedAboutBeforeAChoiceMakesItAgain() = runBlocking {
-        val removed = row("old").dropLast(1) + """, "deletedAt":"2026-03-10T12:00:00Z"}"""
-        memory.saveLocal(listOf(RawRecord.read(owner.space, kind, removed)))
-        val e = runCatching { session.saveChoices(listOf(PendingChoice("layout", "Chart"))) }.exceptionOrNull()
-        assertTrue(e is AskFirst)
-        assertEquals(removed, store.find(key)!!.json)
         assertEquals(0, changes)
     }
 

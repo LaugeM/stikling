@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -32,7 +31,6 @@ import app.stikling.R
 import app.stikling.core.care.*
 import app.stikling.core.edits.*
 import app.stikling.core.model.*
-import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.PhotoSize
 import app.stikling.edits.*
 import app.stikling.labels.Options
@@ -41,7 +39,6 @@ import app.stikling.labels.canHandOff
 import app.stikling.labels.Tick
 import app.stikling.labels.TickText
 import app.stikling.plantform.FormPlace
-import app.stikling.plantform.Notice
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.problems.BackButton
@@ -55,7 +52,6 @@ import app.stikling.problems.Title
 import app.stikling.settings.LocalUnits
 import kotlin.time.Clock
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.first
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 
@@ -68,14 +64,11 @@ internal fun SitterSheet(
     onBack: () -> Unit,
     fromAway: Boolean = false,
     fromToday: Boolean = false,
-    /** Where the records are read from and written to. A test hands in a store whose save fails. */
-    openStore: (suspend () -> RecordStore)? = null,
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val view by app.collectionView.collectAsStateWithLifecycle()
-    val open: suspend () -> RecordStore = openStore ?: { app.records.open() }
     val active = sync.active
     if (active == null) {
         Text(stringResource(R.string.loading))
@@ -108,16 +101,11 @@ internal fun SitterSheet(
         var loadFailed by remember { mutableStateOf(false) }
         var seq by remember { mutableIntStateOf(0) }
         var readForOutput by remember { mutableStateOf<PrintRead?>(null) }
-        // The choices made here that the device may not have kept yet. The sheet shows them all the same.
-        var pending by remember { mutableStateOf<Map<String, PendingChoice>>(emptyMap()) }
-        var choicesFailed by remember { mutableStateOf(false) }
-        var savingChoices by remember { mutableStateOf(false) }
-        var loaded by remember { mutableIntStateOf(0) }
         val requested = PrintRead(view.revision, seq)
         LaunchedEffect(active, view, seq) {
             loadFailed = false
             try {
-                val store = open()
+                val store = app.records.open()
                 if (app.sync.state.value.active != active) return@LaunchedEffect
                 val s =
                     SitterSession(
@@ -133,11 +121,7 @@ internal fun SitterSheet(
                     session = s
                     data = d
                     readForOutput = requested
-                    // A choice the device shows is no longer one waiting to be kept
-                    pending = pending.filterValues { !d.shows(it) }
-                    choicesFailed = false
                 }
-                loaded++
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -221,54 +205,7 @@ internal fun SitterSheet(
         }
         val scroll = rememberScrollState()
         var place by rememberSaveable { mutableIntStateOf(0) }
-        // Keeps every choice the person has made, on the sheet as it is stored now. A failure leaves them on the paper
-        // and the warning stays up until they are kept.
-        fun pushChoices() {
-            val s = session ?: return
-            if (savingChoices || pending.isEmpty()) return
-            savingChoices = true
-            choicesFailed = false
-            scope.launch {
-                try {
-                    while (pending.isNotEmpty()) {
-                        val batch = pending.values.toList()
-                        val seen = loaded
-                        try {
-                            s.saveChoices(batch, q.answers)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: AskFirst) {
-                            q.ask(e.question)
-                            break
-                        } catch (_: Exception) {
-                            choicesFailed = true
-                            break
-                        }
-                        seq++
-                        // The choices that were kept leave the paper's waiting ones when the page is read again
-                        val came = withTimeoutOrNull(10_000) { snapshotFlow { loaded }.first { it != seen } } != null
-                        if (!came) {
-                            choicesFailed = true
-                            break
-                        }
-                        if (pending.values.all { it in batch }) break
-                    }
-                } finally {
-                    savingChoices = false
-                }
-            }
-        }
-        fun choose(k: String, v: String?) {
-            if (session == null) return
-            pending = pending + (k to PendingChoice(k, v))
-            pushChoices()
-        }
-        fun choosePlantWater(k: String, raw: JsonObject, original: String?, v: String?) {
-            if (session == null) return
-            pending = pending + (k to PendingChoice(k, v, raw.toString(), original))
-            pushChoices()
-        }
-        fun begin(k: String, row: String?, old: String?, v: String?) {
+        fun begin(k: String, row: String?, old: String?, v: String?, text: Boolean = false) {
             if (busy || field != null || session == null) return
             q.opened(token)
             place = scroll.value
@@ -276,7 +213,8 @@ internal fun SitterSheet(
             opened = row
             before = old
             draft = v
-            editingText = true
+            editingText = text
+            if (!text) save()
         }
         var asking by rememberSaveable { mutableStateOf(false) }
         var listOpen by rememberSaveable { mutableStateOf(false) }
@@ -302,7 +240,7 @@ internal fun SitterSheet(
         )
 
         // A form takes the place of all the choices, so the page goes to it, and back to where it was opened from
-        val inForm = field != null
+        val inForm = field != null && (editingText || !busy || q.question != null)
         var wasInForm by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(inForm, data == null) {
             // Until the choices are read again there is nothing to scroll
@@ -333,10 +271,7 @@ internal fun SitterSheet(
                         if (!loadFailed) Text(stringResource(R.string.loading))
                         return@Column
                     }
-            // The choices are shown before the device has kept them, as the web's sheet does
-            val p = remember(d, pending, today, words) {
-                SitterPageRules.build(d.showing(pending.values), today, zone, words)
-            }
+            val p = remember(d, today, words) { SitterPageRules.build(d, today, zone, words) }
             val prepared = readForOutput
             val shownDay = today
             fun currentOutput(): Boolean {
@@ -398,9 +333,10 @@ internal fun SitterSheet(
                     }
                 } }
             } else {
-                fun change(k: String, v: String?) = choose(k, v)
+                fun change(k: String, v: String?) =
+                    begin(k, d.sheetRecord?.json, choices.field(k), v)
                 fun edit(k: String) =
-                    begin(k, d.sheetRecord?.json, choices.field(k), choices.field(k))
+                    begin(k, d.sheetRecord?.json, choices.field(k), choices.field(k), true)
                 val from = p.from
                 val until = p.until
                 if (from != null && until != null) {
@@ -496,39 +432,6 @@ internal fun SitterSheet(
                         R.string.plant_form_feed_often to "pace",
                         R.string.search_group_notes to "notes",
                     )) Tick(id, choices.field(k) == "true") { change(k, it.toString()) }
-                if (choicesFailed) {
-                    Notice(stringResource(R.string.sitter_sheet_choices_not_saved), Modifier)
-                    OutlineButton(stringResource(R.string.plant_form_save), { pushChoices() }, enabled = !savingChoices)
-                }
-                if (q.question != null)
-                    ShownWhole { Panel {
-                        Column(Modifier.padding(12.dp)) {
-                            NewerVersion(
-                                q,
-                                object : EditWords {
-                                    override fun heading(unit: EditUnit) =
-                                        resources.getString(R.string.sitter_sheet_options_label)
-
-                                    override fun value(unit: EditUnit, values: JsonObject) =
-                                        values["value"]?.jsonPrimitive?.contentOrNull?.let {
-                                            choiceText(it)?.let(resources::getString) ?: it
-                                        }
-
-                                    override fun reason(reason: Any) =
-                                        resources.getString(R.string.ci_save_failed)
-                                },
-                                !savingChoices,
-                                {
-                                    q.bringBack()
-                                    pushChoices()
-                                },
-                                { q.clear()
-                                    choicesFailed = true },
-                            )
-                            PrimaryButton(stringResource(R.string.plant_form_save), !savingChoices, { pushChoices() },
-                                Modifier.padding(top = 8.dp))
-                        }
-                    } }
                 TextButton(onClick = { edit("generalNote") }) {
                     Text(
                         listOfNotNull(
@@ -570,9 +473,9 @@ internal fun SitterSheet(
                                                 ?.value
                                                 ?.jsonPrimitive
                                                 ?.contentOrNull
-                                        choosePlantWater(
+                                        begin(
                                             "water:" + c.id,
-                                            raw,
+                                            raw.toString(),
                                             original,
                                             if (m == "none") null else m,
                                         )

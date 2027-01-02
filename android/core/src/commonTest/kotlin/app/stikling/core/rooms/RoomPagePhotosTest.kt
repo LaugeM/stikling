@@ -1,11 +1,6 @@
 package app.stikling.core.rooms
 
 import app.stikling.core.model.Place
-import app.stikling.core.storage.RecordOwner
-import app.stikling.core.storage.RecordSpace
-import app.stikling.core.shelves.SHELF_PHOTO_STRIP
-import app.stikling.core.shelves.shelfPhotosOf
-import app.stikling.core.today.Places
 import app.stikling.core.today.TodayStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -64,17 +59,9 @@ class RoomPagePhotosTest {
     }
 
     @Test
-    fun aHallShowsItsOwnPhotoOnlyAndTheStripTakesSixBeforeAllPhotos() = runTest {
+    fun aHallShowsItsOwnPhotoOnly() = runTest {
         val store = TodayStore(collection())
         // What the hall's page shows is the hall's photo alone, never the living room's
         assertEquals(listOf(id(13)), RoomReader(store, store.space, zone).page(id(3), "en")!!.photos.map { it.id })
-    }
-
-    @Test
-    fun theStripTakesSixPhotosBeforeAllPhotos() {
-        val space = RecordSpace(RecordOwner.Collection, "collection")
-        val room = Places(listOf(Place(id(1), name = "Living room")))
-        assertEquals(SHELF_PHOTO_STRIP, 6)
-        assertEquals(emptyList(), shelfPhotosOf(room, emptyList(), id(1), space, zone))
     }
 }

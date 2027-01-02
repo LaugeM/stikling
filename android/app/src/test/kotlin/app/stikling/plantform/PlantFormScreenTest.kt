@@ -871,14 +871,14 @@ class PlantFormScreenTest {
     }
 
     @Test
-    fun aNewPlantCanStartFromItsPhotosWithTheGalleryFirst() {
+    fun aNewPlantCanStartFromPhotosPickedStraightFromTheGallery() {
         seed()
         val res = ui.activity.resources
         val restart = Restart(ui)
         restart.show(app, listOf("newphotos:|${id(2)}"))
         await(hasSetTextAction() and hasText(res.getString(R.string.plant_form_genus)))
 
-        // The photo section is above the name, opens with the gallery and says where the photos go
+        // The photo section is above the name, asks for photos from the gallery and says where the photos go
         val hint = res.getString(R.string.plant_from_photos_hint)
         ui.onNodeWithText(hint).performScrollTo().assertIsDisplayed()
         val pick = ui.onNode(hasText(res.getString(R.string.plant_from_photos_pick)) and hasClickAction())
@@ -891,8 +891,7 @@ class PlantFormScreenTest {
             ByteArrayInputStream(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2024:03:05 10:20:30")))
         }
         pick.performClick()
-        ui.onNodeWithText(res.getString(R.string.photos_choose)).performClick()
-        // The phone's photo picker answers with the chosen picture
+        // The phone's photo picker opens at once and answers with the chosen picture
         ui.activityRule.scenario.onActivity {
             val picker = shadowOf(it).nextStartedActivityForResult
             shadowOf(it).receiveResult(picker.intent, Activity.RESULT_OK, Intent().setData(address))

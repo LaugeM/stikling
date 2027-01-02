@@ -1,5 +1,6 @@
 package app.stikling.readings
 
+import org.junit.Assert.assertThrows
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -104,6 +105,10 @@ class RoomPhotoStripTest {
         ui.waitUntil("Shows All photos", 20_000) {
             ui.onAllNodesWithText("All photos").fetchSemanticsNodes().isNotEmpty()
         }
+        // The strip ends with the sixth newest, and the oldest is only under All photos
+        val strip = ui.onNode(hasScrollToIndexAction() and hasAnyChild(hasContentDescription("Shelf photo from", substring = true)))
+        strip.performScrollToNode(hasContentDescription("Shelf photo from 2 Mar 2026"))
+        assertThrows(AssertionError::class.java) { strip.performScrollToNode(hasContentDescription("Shelf photo from 1 Mar 2026")) }
         ui.onNode(hasText("All photos") and hasClickAction()).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf("shelf:${id(1)}"), opened)
     }

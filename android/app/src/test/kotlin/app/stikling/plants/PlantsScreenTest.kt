@@ -897,7 +897,9 @@ class PlantsScreenTest {
         ui.onNodeWithText(application.getString(R.string.plant_from_photos_pick)).assertExists()
         assertEquals(before, runBlocking { application.records.open().list(editor.space, "plants").size })
 
-        // A helper sees no link to start a plant
+        // Back on the list an editor has the link, and a helper sees none
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty() }
         state.value = state.value.copy(active = editor.copy(role = CollectionRole.Helper))
         ui.waitUntil(10_000) { ui.onAllNodesWithText(link).fetchSemanticsNodes().isEmpty() }
     }

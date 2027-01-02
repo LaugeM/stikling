@@ -94,5 +94,4 @@
     <string name="sitter_sheet_weight_dry">Du kan tjekke ved at løfte den: ca. %1$s når den er tør.</string>
     <string name="sitter_sheet_weight_watered">Du kan tjekke ved at løfte den: ca. %1$s lige efter vanding.</string>
     <string name="sitter_private_notes">Det du skriver på arket, bliver på telefonen indtil du printer eller deler det. Hvornår du er ude, og hvordan planterne vandes, gemmes i samlingen.</string>
-    <string name="sitter_sheet_choices_not_saved">Arket viser dine valg, men de er ikke gemt til næste gang.</string>
 </resources>

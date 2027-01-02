@@ -150,11 +150,11 @@ internal fun <D : FormDraft<D>> FormRoute(
         },
         addPhoto = if (!model.addsPhotos) null else ({
             if (activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-                { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
+                { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = active.canEdit && !state.busy && !state.saved,
                 missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen,
-                // As on the web, a form that starts from photos asks for photos from the gallery first
-                label = when {
-                    !model.startsFromPhotos -> R.string.photos_add_one
+                // As on the web, a form that starts from photos asks for photos from the gallery
+                gallery = when {
+                    !model.startsFromPhotos -> null
                     mine.isEmpty() -> R.string.plant_from_photos_pick
                     else -> R.string.plant_from_photos_more
                 })
