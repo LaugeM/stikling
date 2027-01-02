@@ -22,6 +22,8 @@ enum class ParcelState { Waiting, WishOnWay, OwnPlant, NowPlant, MissingPlant, N
 data class OrderPageLine(
     val id: String, val state: ParcelState, val plantId: String?, val propagationId: String?,
     val arrivedOn: LocalDate?, val price: String?, val form: JsonObject, val displayName: String?,
+    /** The linked, live plant or cutting's arrival fields, from the same collection read. */
+    internal val arrival: JsonObject? = null,
 ) {
     val waiting get() = state == ParcelState.Waiting || state == ParcelState.WishOnWay
     /** One that didn't come shows its price, which counts for nothing. */
@@ -65,6 +67,7 @@ class OrderPageData internal constructor(
 }
 
 private val placeFields = listOf("id","name","roomId","mergedIntoId","deletedAt","createdAt","leftOn")
+private val arrivalFields = listOf("acquiredOn", "startedOn", "placeId", "arrivalNote", "arrivedIn", "arrivalProblems")
 private val headFields = listOf("id", "sellerId", "sellerName", "orderedOn", "expectedOn", "shipping", "notes")
 private val lineFields = listOf("id", "orderId", "name", "genus", "species", "cultivar", "price", "wishId", "plantId", "propagationId", "arrivedOn", "didNotCome")
 internal fun JsonObject.project(keys: List<String>) = JsonObject(keys.mapNotNull { k -> webField(k)?.let { k to it } }.toMap())
@@ -143,7 +146,12 @@ class OrderPageLoader(private val store: RecordStore, private val context: Write
                     val price = storedDecimal(if (plant in plants) plants.getValue(plant!!).data.webField("pricePaid") else f.webField("price"))
                     val form = f.project(lineFields).let { if (plant != null && price != null)
                         JsonObject(it + ("price" to wireJson.parseToJsonElement(price))) else it }
-                    OrderPageLine(line.key.id, state, plant, cutting, f.text("arrivedOn")?.let(LocalDate::parse), price, form, title(f))
+                    val arrival = when (state) {
+                        ParcelState.NowPlant -> plants[plant]?.data
+                        ParcelState.NowCutting -> batches[cutting]?.data
+                        else -> null
+                    }?.project(arrivalFields)
+                    OrderPageLine(line.key.id, state, plant, cutting, f.text("arrivedOn")?.let(LocalDate::parse), price, form, title(f), arrival)
                 }
                 val shown = sellers[sellerId]?.data?.text("name")
                     ?: links.deletedEnd(id)?.let { tidySeller(sellers[it]?.data?.text("name")) } ?: fallback
