@@ -253,7 +253,9 @@ class CaseObservationScreenTest {
         await(box)
         ui.onNode(box).performScrollTo().performTextReplacement("ROD blabaer living")
         val berry = hasText("Blåbær") and isToggleable()
-        await(berry); ui.onNode(berry).performScrollTo().performClick()
+        await(berry)
+        // By its action, since the search field still has focus and scrolls itself back into view before a tap lands
+        ui.onNode(berry).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         ui.onNode(berry).assertIsOn()
         ui.onNode(box).performScrollTo().performTextReplacement("absent")
         await(hasText("No plants match.")); tap("Clear search")
