@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.res.stringResource
+import app.stikling.R
 import app.stikling.core.names.NameSuggester
+import app.stikling.core.names.PlantNames
 import app.stikling.plantform.NameBoxes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +29,11 @@ internal fun LotNameFields(ui: BreedingUi, fields: JsonObject, change: (Map<Stri
             }
         }
     }
-    NameBoxes(fields.word("genus").orEmpty(), fields.word("species").orEmpty(), fields.word("cultivar").orEmpty(),
+    val genus = fields.word("genus")
+    val species = fields.word("species")
+    val cultivar = fields.word("cultivar")
+    val everyday = ui.everydayNames()?.of(genus, PlantNames.speciesToLookUp(species, null), cultivar)
+    NameBoxes(genus.orEmpty(), species.orEmpty(), cultivar.orEmpty(),
+        everyday = everyday?.let { stringResource(R.string.wishes_name_everyday, it) },
         suggester = names, errorAt = { null }, change = change)
 }

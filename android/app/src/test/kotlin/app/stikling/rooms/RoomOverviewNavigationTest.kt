@@ -94,9 +94,7 @@ class RoomOverviewNavigationTest {
         }
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) = ui.waitUntil(20_000) {
-        ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun waitFor(matcher: SemanticsMatcher) = ui.awaitNode(matcher)
     private fun tab(title: Int) = ui.onNode(hasText(text(title)) and
         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
     private fun openRooms() {
@@ -157,9 +155,13 @@ class RoomOverviewNavigationTest {
         ui.onNode(hasText("Sill fern") and hasClickAction()).performClick()
         waitFor(hasContentDescription("More about this plant"))
         back()
-        waitFor(parent)
+        // The list comes back where it was, which can be below the way back to the spot.
+        val fern = hasText("Sill fern") and hasClickAction()
+        waitFor(fern)
+        findInList(parent)
+        findInList(fern)
         restart.now()
-        waitFor(parent)
+        waitFor(fern)
         findInList(hasText("Sill fern") and hasClickAction())
         findInList(parent)
         ui.onNode(parent).performClick()

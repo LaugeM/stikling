@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_wish_mark_got">On your wishlist: mark it got</string>
+    <string name="wish_acquisition_closed">This wish is no longer open. Nothing was saved.</string>
+    <string name="wish_acquisition_question">Add this plant or cutting without changing the wish?</string>
+    <string name="wish_acquisition_independent">Add without the wish</string>
+    <string name="wish_acquisition_failed">The wish could not be updated. Nothing was saved. You can try again.</string>
+</resources>

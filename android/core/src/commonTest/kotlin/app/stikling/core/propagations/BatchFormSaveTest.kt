@@ -42,13 +42,13 @@ class BatchFormSaveTest {
     private fun data(from: PlantFormRecords, request: BatchFormRequest) = assertNotNull(from.batch(request, now, "en"))
     private fun new(from: PlantFormRecords, request: BatchFormRequest = BatchFormRequest()) = from.newBatch(id(500), data(from, request), request, now)
     private fun edit(from: PlantFormRecords, n: Int = 1) = from.editBatch(data(from, BatchFormRequest(id(n))))
-    private fun plan(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList(), answers: EditAnswers = EditAnswers()) =
-        BatchFormSave.plan(draft, from, photos, CollectionRole.Editor, ctx, { "" }, answers = answers)
+    private fun plan(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList(), answers: EditAnswers = EditAnswers(), offeredWishId: String? = null) =
+        BatchFormSave.plan(draft, from, photos, CollectionRole.Editor, ctx, { "" }, offeredWishId, answers)
     private fun asked(draft: BatchFormDraft, from: PlantFormRecords, answers: EditAnswers = EditAnswers()) =
         assertFailsWith<AskFirst> { plan(draft, from, answers = answers) }.question
     private fun conflicts(draft: BatchFormDraft, from: PlantFormRecords) = assertIs<EditQuestion.Newer>(asked(draft, from)).conflicts
-    private fun saved(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList()) =
-        assertIs<PlantFormOutcome.Save>(plan(draft, from, photos)).records
+    private fun saved(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList(), offeredWishId: String? = null) =
+        assertIs<PlantFormOutcome.Save>(plan(draft, from, photos, offeredWishId = offeredWishId)).records
     private fun problems(draft: BatchFormDraft, from: PlantFormRecords) = assertIs<PlantFormOutcome.Refused>(plan(draft, from)).errors
     private fun List<RawRecord>.of(kind: String) = filter { it.key.kind == kind }
     private val List<RawRecord>.batch get() = of("propagations").single().data
@@ -240,11 +240,43 @@ class BatchFormSaveTest {
         val wish = row("wishes", 5, """"name":"Podus","genus":"Podus"""")
         val from = records(wish)
         val draft = new(from).edit { it.write("genus", "Podus") }
-        assertEquals(wish.data, draft.wish(data(from, BatchFormRequest())) { genus, species -> genus to species })
-        val got = saved(draft, from).of("wishes").single().data
+        val offered = draft.wish(data(from, BatchFormRequest())) { genus, species -> genus to species }?.key?.id
+        assertEquals(wish.key.id, offered)
+        val got = saved(draft, from, offeredWishId = offered).of("wishes").single().data
         assertEquals(id(500), got.batchId("propagationId"))
         assertEquals("2026-01-06", got.batchText("gotOn"))
-        assertTrue(saved(draft.copy(markWishGot = false), from).of("wishes").isEmpty())
+        assertTrue(saved(draft.copy(markWishGot = false), from, offeredWishId = offered).of("wishes").isEmpty())
+    }
+
+    @Test
+    fun aDifferentWishIsNeverSelectedDuringTheWrite() {
+        fun wish(n: Int) = row("wishes", n, """"name":"Podus","genus":"Podus"""")
+        fun photo(n: Int, subject: Int) = row("photos", n,
+            """"subjectId":"${id(subject)}","subjectType":"Wish","takenAt":"2026-01-01T01:00:00Z"""")
+        val first = wish(5)
+        val another = wish(6)
+        val initial = records(first, photo(7, 5))
+        val draft = new(initial).edit { it.write("genus", "Podus") }
+        assertNull(draft.wishId) // an ordinary new cutting
+        fun offered(from: PlantFormRecords) = draft.wish(data(from, BatchFormRequest())) { g, s -> g to s }?.key?.id
+        val shown = offered(initial)
+        assertEquals(first.key.id, shown)
+        for (field in listOf("deletedAt", "gotOn")) {
+            val value = if (field == "deletedAt") "2026-01-05T00:00:00Z" else "2026-01-05"
+            val unavailable = RawRecord.read(space, "wishes", JsonObject(first.data + (field to JsonPrimitive(value))).toString())
+            val latest = records(unavailable, another, photo(7, 5), photo(8, 6))
+            val writes = saved(draft, latest, offeredWishId = shown)
+            assertEquals(id(500), writes.batch.batchId("id"))
+            assertTrue(writes.of("wishes").isEmpty())
+            assertTrue(writes.of("photos").isEmpty())
+        }
+        val noneShown = offered(records())
+        assertNull(noneShown)
+        val later = records(another, photo(8, 6))
+        val writes = saved(draft, later, offeredWishId = noneShown)
+        assertEquals(id(500), writes.batch.batchId("id"))
+        assertTrue(writes.of("wishes").isEmpty())
+        assertTrue(writes.of("photos").isEmpty())
     }
 
     @Test

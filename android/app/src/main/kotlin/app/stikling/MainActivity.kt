@@ -103,6 +103,7 @@ import app.stikling.plants.PlantsScreen
 import app.stikling.plantform.ExternalFormExit
 import app.stikling.plantform.UnsavedForm
 import app.stikling.plantform.UnsavedForms
+import app.stikling.edits.sheetOwner
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -151,6 +152,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.delay
 
 class MainActivity : StiklingActivity() {
+    internal var compareSession: app.stikling.compare.CompareSession? = null
+        private set
     // A tapped link that hasn't been opened yet, also one that can't be read.
     private var received by mutableStateOf<String?>(null)
 
@@ -183,6 +186,7 @@ class MainActivity : StiklingActivity() {
         if (savedInstanceState == null && startedOnTop()) return finish()
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        compareSession = app.comparisonDrafts.start(savedInstanceState?.getBundle("compareVisits"))
         if (savedInstanceState == null) app.clearLeftIdentificationPhotos()
         // The counts survive the process ending, so a tap after that is not lost against seenToday.
         if (savedInstanceState != null) {
@@ -508,8 +512,14 @@ class MainActivity : StiklingActivity() {
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
+    override fun onDestroy() {
+        compareSession?.let { (application as StiklingApplication).comparisonDrafts.detach(it, isFinishing) }
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        compareSession?.let { outState.putBundle("compareVisits", it.saved()) }
         outState.putString("received", received)
         outState.putBundle(KEY_ROUND, round?.save())
         outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
@@ -580,6 +590,7 @@ internal fun StiklingApp(
     collectionPending: Boolean = sync.active == null && !sync.localLoaded,
     notificationSettings: @Composable () -> Unit = {},
 ) {
+    val comparison = (androidx.activity.compose.LocalActivity.current as? MainActivity)?.compareSession
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // A month shortcut replaces the collection's Plants list only after the person agrees to leave.
     var goodMonth by rememberSaveable(collection.space.id) { mutableStateOf<GoodMonthKind?>(null) }
@@ -623,8 +634,10 @@ internal fun StiklingApp(
     var problems by rememberSaveable { mutableStateOf<String?>(null) }
     var lastSpace by rememberSaveable { mutableStateOf<String?>(null) }
     var lastSignedIn by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(sync.localLoaded, collection.space.id, sync.signedIn) {
+    LaunchedEffect(sync.localLoaded, collection.space.id, sync.signedIn, sync.active?.sheetOwner) {
         if (!sync.localLoaded) return@LaunchedEffect
+        // This includes role changes and covered visits that cannot retire themselves on screen.
+        comparison?.keepOwner(sync.active?.sheetOwner)
         if (lastSpace != null && (lastSpace != collection.space.id || lastSignedIn != sync.signedIn)) {
             tabMore.closeCollectionPages()
             problems = null
@@ -713,6 +726,15 @@ internal fun StiklingApp(
                 openSearchPage(checkNotNull(page))
                 return@ask
             }
+            // Clear what this navigation actually leaves or resets, not the current visible list
+            // on a re-tap. A search overlay which keeps its tab returned above without closing it.
+            if (current != tab) comparison?.clear(current.forms)
+            if (!overSearch) comparison?.clear(FormPlace.Search)
+            comparison?.clear(FormPlace.More)       // tabMore.clear() below
+            comparison?.clear(FormPlace.Problems)   // problems = null
+            comparison?.clear(FormPlace.Today)      // todayPages = emptyList()
+            if (tab == Tab.Propagate && (startsOver && !resume || newPropagation)) comparison?.clear(FormPlace.Propagate)
+            if (newPlant || allPlants) comparison?.clear(FormPlace.Plants)
             // The import finished; close the receipt on its real source stack before
             // starting a fresh list. Only do this once the ordinary navigation guard agrees.
             leaveImport?.invoke()
@@ -777,7 +799,10 @@ internal fun StiklingApp(
     fun dropsOnLink(form: UnsavedForm, drawn: Boolean) = form.space == collection.space.id && (drawn ||
         searchOpen && form.place == FormPlace.Search || problems != null && form.place == FormPlace.Problems ||
         current != Tab.More && form.place == FormPlace.More)
-    fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
+    fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) {
+        comparison?.clear(FormPlace.Search)
+        searchOpen = false
+    }
     val snapshot by rememberUpdatedState { unsaved.coveredTabs(collection.space.id, dropsOnTab(Tab.Today), ::dropsOnLink) }
     DisposableEffect(unsaved) {
         unsaved.beforeCover = { snapshot() }
@@ -904,6 +929,7 @@ internal fun StiklingApp(
                         leaveImport = leaveImport)
                 },
                 app.stikling.identify.LocalIdentificationSignIn provides signIn,
+                app.stikling.sharing.LocalPassOnSignIn provides signIn,
                 // A local function reference can compare equal across collection switches.
                 LocalOpenProblem provides { page -> openProblems(page) },
                 app.stikling.today.LocalTodayButtons provides todayButtons,
@@ -918,7 +944,7 @@ internal fun StiklingApp(
                         if (sync.active == null) CollectionUnavailable(sync) else Loading()
                     searchOpen && !pageFromSearch -> searchState.SaveableStateProvider("panel") {
                         CompositionLocalProvider(LocalFormPlace provides FormPlace.Search) {
-                            SearchScreen(collection, checkNotNull(sync.active), onClose = { searchOpen = false },
+                            SearchScreen(collection, checkNotNull(sync.active), onClose = ::closeSearch,
                                 onPage = { selectTab(Tab.More, page = it, overSearch = true) }, onPhotos = onAddPhotos)
                         }
                     }
@@ -1087,7 +1113,14 @@ internal fun StiklingApp(
                                             }
                                         },
                                         personal = personalSettings,
-                                        about = { StartTour(tour, startTour, settings = true) },
+                                        about = {
+                                            if (sync.active != null && tour.load == null) SettingsHeading(R.string.tour_about)
+                                            StartTour(tour, startTour, settings = true)
+                                            if (sync.active != null) {
+                                                HelpRow(R.string.dictionary_title, { openMore(PlantDictionaryPage) }, R.string.collection_dictionary_detail)
+                                                HelpRow(R.string.collection_plant_names, { openMore(PlantNamesPage) }, R.string.collection_plant_names_detail)
+                                            }
+                                        },
                                         notifications = notificationSettings,
                                     )
                                 }
@@ -1202,6 +1235,10 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun EmptyPropagationList(start: (() -> Unit)?, openImport: (() -> Unit)?) =
+    EmptyPage(Tab.Propagate, start, openImport)
 
 @Composable
 private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null, openImport: (() -> Unit)? = null) {

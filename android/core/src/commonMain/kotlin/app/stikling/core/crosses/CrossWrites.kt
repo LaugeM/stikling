@@ -188,7 +188,7 @@ object CrossWrites {
             val prior = record.data.seedField(key)
             // All of the new fields have already passed decode and validate. A malformed old
             // number cannot equal the valid replacement, including an explicit JSON null.
-            val repairable = kind == SeedRecordKind.Cross && (key == "seedAmount" || key == "podsSet") ||
+            val repairable = kind == SeedRecordKind.Cross && (key in setOf("seedAmount", "podsSet", "flowersPollinated")) ||
                 kind == SeedRecordKind.Lot && key == "amount"
             val old = if (repairable) try { decode(kind, key, prior) } catch (_: IllegalArgumentException) { null }
                 else decode(kind, key, prior)
@@ -199,12 +199,14 @@ object CrossWrites {
 
     private val lotNamespace = Uuid.parse("5b1e8c7a-3d24-4f69-8a0b-c2e94d716f35")
 
+    internal fun firstLotId(crossId: String) = nameBasedRecordId(lotNamespace, crossId.replace("-", ""))
+
     /** Builds an unsaved draft. An existing live lot wins, including the owner's edits. */
     fun lotFromCross(cross: RawRecord, lots: List<RawRecord>, plants: List<RawRecord>): CrossLotDraft {
         val space = cross.key.space
         require(cross.key.kind == "crosses" && plants.all { it.key.kind == "plants" && it.key.space == space } &&
             lots.all { it.key.kind == "seedLots" && it.key.space == space })
-        val id = nameBasedRecordId(lotNamespace, cross.key.id.replace("-", ""))
+        val id = firstLotId(cross.key.id)
         val matches = lots.filter { it.key.id == id }
         require(matches.size <= 1)
         val prior = matches.singleOrNull()

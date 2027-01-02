@@ -18,6 +18,11 @@ data class BatchFormRequest(val id: String? = null, val parentId: String? = null
 
 data class BatchParent(val id: String, val name: String, val elsewhere: Boolean, val livesWith: String?)
 
+/** One propagation container. A whole batch uses one, irrespective of how many cuttings remain in it. */
+data class CuttingContainerUse(val name: String, val owned: Int, val inUse: Int) {
+    val free get() = (owned.coerceAtLeast(0) - inUse).coerceAtLeast(0)
+}
+
 /** What only the form for a propagation needs, on top of what every form offers. */
 class BatchFormData internal constructor(
     /** The propagation as the form opens. */
@@ -34,7 +39,15 @@ class BatchFormData internal constructor(
     internal val zone: TimeZone,
     /** How many plants in the collection were potted up from it. */
     val made: Int = 0,
-)
+    private val containerUses: List<CuttingContainerUse> = emptyList(),
+) {
+    fun cleanContainerName(typed: String?) = clean(typed)
+    fun containerUse(typed: String?): CuttingContainerUse? = clean(typed)?.let { needle -> containerUses.firstOrNull { sameName(it.name, needle) } }
+    fun matchingContainers(typed: String?): List<String> {
+        val needle = clean(typed)
+        return containers.filter { needle == null || !sameName(it, needle) && it.contains(needle, ignoreCase = true) }.take(8)
+    }
+}
 
 /** `PropagationForms.NewAsync` and `EditAsync`. A record that can't be read is left out of what is offered. */
 class BatchFormLoader internal constructor(private val read: (String) -> List<RawRecord>, private val zone: TimeZone) {
@@ -62,27 +75,28 @@ class BatchFormLoader internal constructor(private val read: (String) -> List<Ra
         fun time(row: RawRecord, key: String) = timestamp(row.data.batchText(key), zone) ?: MIN_INSTANT
         val sellerText = batchSeller(read("sellers"), zone, start.batchId("sellerId"), start.batchText("source"))?.data?.batchText("name") ?: start.batchText("source")
 
-        val pots = authoredFirstByCreatedAt(
-            live("pots").filter { (it.data.webField("forPropagation") as? JsonPrimitive)?.takeUnless { value -> value.isString }?.booleanOrNull == true },
-            { time(it, "createdAt") }, { it.key.id },
-        )
-        fun pot(row: JsonObject): RawRecord? {
-            val id = row.batchId("containerPotId")
-            if (id != null) return pots.firstOrNull { it.key.id == id }
-            val name = clean(row.batchText("container")) ?: return null
-            return pots.firstOrNull { sameName(it.data.batchText("name"), name) } ?: pots.firstOrNull { it.key.id == containerId(name) }
-        }
+        val pots = batchContainers(live("pots"), zone)
+        fun pot(row: JsonObject) = batchContainer(pots, row)
         fun container(row: JsonObject) = pot(row)?.data?.batchText("name") ?: row.batchText("container")
-        val lastUse = batches.mapNotNull { batch -> pot(batch.data)?.let { it.key.id to time(batch, "updatedAt") } }
-            .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+        val inContainer = batches.mapNotNull { batch -> pot(batch.data)?.let { it.key.id to batch } }
+            .groupBy({ it.first }, { it.second })
+        val lastUse = inContainer.mapValues { (_, rows) -> rows.maxOf { time(it, "updatedAt") } }
+        val uses = pots.sortedWith(compareByDescending<RawRecord> { lastUse[it.key.id] ?: MIN_INSTANT }
+            .thenBy { it.data.batchText("name").orEmpty().sortName(language) }).mapNotNull { row ->
+            val name = clean(row.data.batchText("name")) ?: return@mapNotNull null
+            val owned = (row.data.webField("owned") as? JsonPrimitive)?.intOrNull ?: 1
+            val occupied = inContainer[row.key.id].orEmpty().count {
+                it.data.value("stage", PropagationStage.Started) !in listOf(PropagationStage.Done, PropagationStage.Failed)
+            }
+            CuttingContainerUse(name, owned, occupied)
+        }
 
         return BatchFormData(
             fields = start, original = old,
             parents = plants.sortedWith(compareBy({ it.second.livesElsewhere }, { it.second.displayName(language).sortName(language) }))
                 .map { (row, plant) -> BatchParent(plant.id, plant.displayName(language), plant.livesElsewhere, clean(row.data.batchText("livesWith"))) },
             sellerText = sellerText, containerText = container(start),
-            containers = pots.sortedWith(compareByDescending<RawRecord> { lastUse[it.key.id] ?: MIN_INSTANT }
-                .thenBy { it.data.batchText("name").orEmpty().sortName(language) }).mapNotNull { clean(it.data.batchText("name")) },
+            containers = uses.map { it.name }, containerUses = uses,
             experiments = batches.mapNotNull { clean(it.data.batchText("experiment")) }.distinctBy(DotNetText::ignoreCaseKey).sortedBy { it.sortName(language) },
             wish = wish, wishes = wishes, plants = plantRows, propagations = readable, numbers = numbers,
             sections = BatchFormRules.initialSections(start, new, numbers.any { !it.isNullOrBlank() }, sellerText, places.nameOf(start.batchId("placeId"))),
@@ -158,4 +172,17 @@ private fun clean(value: String?) = value?.let {
             spacePending = false
         }
     }.ifEmpty { null }
+}
+
+/** The same rename/fallback rules in the form and the read-only profile. Callers give live pots only. */
+internal fun batchContainers(live: List<RawRecord>, zone: TimeZone): List<RawRecord> = authoredFirstByCreatedAt(
+    live.filter { (it.data.webField("forPropagation") as? JsonPrimitive)?.takeUnless { value -> value.isString }?.booleanOrNull == true },
+    { timestamp(it.data.batchText("createdAt"), zone) ?: MIN_INSTANT }, { it.key.id },
+)
+
+internal fun batchContainer(pots: List<RawRecord>, row: JsonObject): RawRecord? {
+    val id = row.batchId("containerPotId")
+    if (id != null) return pots.firstOrNull { it.key.id == id }
+    val name = clean(row.batchText("container")) ?: return null
+    return pots.firstOrNull { sameName(it.data.batchText("name"), name) } ?: pots.firstOrNull { it.key.id == containerId(name) }
 }

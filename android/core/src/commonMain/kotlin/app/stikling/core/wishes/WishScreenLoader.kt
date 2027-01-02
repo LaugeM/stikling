@@ -70,7 +70,7 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
                     plant && status != PlantStatus.Active && nullableEnum(o.webField("getAgain"),GetAgainChoice.entries) == GetAgainChoice.No,
                     if (plant) formText(o.text("getAgainWhy")) else null, WishScreenRules.botanical(f))
             }
-            val photos = live("photos").sortedByDescending { stamp(it,"takenAt") }.groupBy { it.idAt("subjectId") }
+            val photos = live("photos").filter(WishWrites::isWishPhoto).sortedByDescending { WishWrites.photoTakenAt(it, zone) }.groupBy { it.idAt("subjectId") }
             val wishes = live("wishes").map { o ->
                 val key = id(o); val f = form(o,false)
                 val bot = WishScreenRules.botanical(f)
@@ -78,8 +78,7 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
                 val attached = photos[key].orEmpty()
                 WishEntry(key,f,stamp(o,"createdAt"),date,o.idAt("plantId"),o.idAt("propagationId"),
                     attached.map(::id),bot ?: formText(f.name) ?: if (f.nameQualifier == "Unknown") labels.unknown else labels.unnamed,bot,
-                    attached.firstOrNull { strict(it,"subjectType",app.stikling.core.care.SubjectType.entries,app.stikling.core.care.SubjectType.Plant) ==
-                        app.stikling.core.care.SubjectType.Wish }?.let(::id))
+                    attached.firstOrNull()?.let(::id))
             }
             val items = live("orderItems").filter { it.idAt("plantId") == null && it.idAt("propagationId") == null && it.bool("didNotCome") != true }
                 .groupBy { it.idAt("orderId") }

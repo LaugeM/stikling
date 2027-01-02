@@ -37,6 +37,26 @@ internal fun PotUpSheet(
     val remaining = batch.remainingCount
     val mode = input.effectiveMode(remaining)
     val count = input.countIn(remaining)
+    var discardFor by rememberSaveable { mutableStateOf<String?>(null) }
+    fun change(key: String) {
+        if (model.busy) return
+        when (key) {
+            "into" -> { input.newPot = null; input.mode = PotMode.Into }
+            "none" -> input.pickPot(null)
+            else -> data.pots.firstOrNull { it.id == key }?.let(input::pickPot)
+        }
+    }
+    fun ask(key: String) {
+        if (model.busy) return
+        if (input.newPot?.hasInput == true) discardFor = key else change(key)
+    }
+    discardFor?.let { key ->
+        AlertDialog(onDismissRequest = { discardFor = null },
+            title = { Text(stringResource(R.string.cutting_discard_pot)) },
+            text = { Text(stringResource(R.string.cutting_discard_pot_help)) },
+            confirmButton = { TextButton({ discardFor = null; change(key) }) { Text(stringResource(R.string.cutting_discard)) } },
+            dismissButton = { TextButton({ discardFor = null }) { Text(stringResource(R.string.plant_form_leave_no)) } })
+    }
     val inMedium = PotUpSheetRules.inPlantMedium(batch.medium)
     val intro = if (inMedium) {
         stringResource(if (remaining > 1) R.string.act_potup_each_medium else R.string.act_potup_one_medium,
@@ -55,14 +75,18 @@ internal fun PotUpSheet(
         } else {
             Choice(mode == PotMode.Each, stringResource(R.string.act_potup_mode_own)) { input.mode = PotMode.Each }
         }
-        Choice(mode == PotMode.Into, stringResource(R.string.act_potup_mode_into)) { input.mode = PotMode.Into }
+        Choice(mode == PotMode.Into, stringResource(R.string.act_potup_mode_into)) { ask("into") }
     }
     LinkButton(stringResource(R.string.act_potup_what)) { help = !help }
     if (help) Text(stringResource(R.string.act_potup_help), style = MaterialTheme.typography.bodyMedium)
 
-    if (mode == PotMode.Into) PlantPicker(input, data)
+    if (mode == PotMode.Into) {
+        PlantPicker(input, data)
+        // Also recover a saved draft made by a version which allowed hiding the new pot while switching mode.
+        if (input.newPot != null) LinkButton(stringResource(R.string.cutting_return_pot), !model.busy) { input.mode = PotMode.Each }
+    }
 
-    if (remaining > 1) {
+    if (remaining > 1 || count != 1) {
         OutlinedTextField(
             input.count, { input.count = it }, Modifier.fillMaxWidth(), singleLine = true, isError = count == null,
             label = { Text(stringResource(R.string.act_potup_count, remaining)) },
@@ -93,7 +117,7 @@ internal fun PotUpSheet(
             }
             if (input.medium == GrowingMedium.Soil) MixPicker(input, data, text)
         }
-        PotPicker(input, data)
+        PotPicker(input, data, model, ::ask)
     }
 
     DateField(stringResource(R.string.act_date), input.date, batch.startedOn, model.today(), text) { input.date = it }
@@ -103,7 +127,7 @@ internal fun PotUpSheet(
     Button(
         shape = ControlShape,
         onClick = model::potUp,
-        enabled = !model.busy && count != null && !(mode == PotMode.Into && input.intoPlantId == null),
+        enabled = !model.busy && input.newPot == null && count != null && !(mode == PotMode.Into && input.intoPlantId == null),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         Text(when {
@@ -159,6 +183,10 @@ private fun PlantPicker(input: PotUpInput, data: PropagationSheetData) {
     val picked = data.plants.find { it.id == input.intoPlantId }
     Dropdown(stringResource(R.string.act_potup_plant_pot),
         picked?.name ?: stringResource(R.string.act_potup_pick_plant)) { close ->
+        DropdownMenuItem({ Text(stringResource(R.string.act_potup_pick_plant)) }, {
+            input.intoPlantId = null
+            close()
+        })
         val (same, others) = data.plants.partition { it.sameGenus }
         for ((heading, plants) in listOf(R.string.act_potup_same_genus to same, R.string.act_potup_other_plants to others)) {
             if (plants.isEmpty()) continue
@@ -215,15 +243,22 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
 }
 
 @Composable
-private fun PotPicker(input: PotUpInput, data: PropagationSheetData) {
+private fun PotPicker(input: PotUpInput, data: PropagationSheetData, model: PropagationActionsViewModel, pick: (String) -> Unit) {
     val resources = LocalResources.current
     Text(stringResource(R.string.act_potup_pot), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(input.potId == null, stringResource(R.string.act_potup_no_pot)) { input.pickPot(null) }
-        for ((pot, name) in potsBySize(data.pots, data.inches, resources)) {
-            Chip(input.potId == pot.id, name) { input.pickPot(pot) }
+    val ordered = potsBySize(data.pots, data.inches, resources)
+    if (ordered.any { it.first.picture != null }) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ordered.filter { it.first.picture != null }.forEach { (pot, name) ->
+            CuttingPotTile(pot, name, input.newPot == null && input.potId == pot.id, model) { pick(pot.id) }
         }
     }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip(input.newPot == null && input.potId == null, stringResource(R.string.act_potup_no_pot), !model.busy) { pick("none") }
+        for ((pot, name) in ordered.filter { it.first.picture == null }) {
+            Chip(input.newPot == null && input.potId == pot.id, name, !model.busy) { pick(pot.id) }
+        }
+    }
+    CuttingPotChoices(input, data, model)
 }
 
 /** The smallest first and those without a size last, then by the name shown, as the web's pot picker lists them. */
