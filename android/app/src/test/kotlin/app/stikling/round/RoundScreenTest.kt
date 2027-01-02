@@ -78,7 +78,7 @@ class RoundScreenTest {
             Snapshot.sendApplyNotifications()
         }
         app.mainClock.advanceTimeBy(80)
-        app.onNodeWithText("Fern b").assertExists()
+        app.onNodeWithText("Fern b", useUnmergedTree = true).assertExists()
         app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
         app.mainClock.advanceTimeBy(32)
         assertEquals(listOf("water"), calls)
