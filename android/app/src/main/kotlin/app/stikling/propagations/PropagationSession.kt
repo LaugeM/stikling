@@ -128,7 +128,7 @@ internal class PropagationSession(
     suspend fun setNameNote(batchId: String, note: String): Boolean = write {
         val writes = PropagationWrites.setNameNote(batch(batchId), note, role, context())
         writes to writes.isNotEmpty()
-    }
+    }.second
 
     /**
      * A note with the measurements typed beside it, or an entry of measurements when there is no text. [id] is the
