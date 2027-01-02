@@ -94,9 +94,7 @@ class RoomOverviewNavigationTest {
         }
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) = ui.waitUntil(20_000) {
-        ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun waitFor(matcher: SemanticsMatcher) = ui.awaitNode(matcher)
     private fun tab(title: Int) = ui.onNode(hasText(text(title)) and
         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
     private fun openRooms() {
