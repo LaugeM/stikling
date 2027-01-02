@@ -102,6 +102,33 @@ class PropagationSessionTest {
     }
 
     @Test
+    fun reviewIdenticalConcurrentDateAndRemovalAreNotConflictsButADifferentSecondChangeIs() = runBlocking {
+        val s = session()
+        val a = LocalDate(2026, 12, 3); val b = LocalDate(2026, 12, 4); val c = LocalDate(2026, 12, 5)
+        fun field(d: LocalDate) = ""","FirstLeafOn":"$d""""
+        batch(field(b))
+        s.saveDate(id(1), PropagationDate.FirstLeaf, b, SeenCuttingDate(a))
+        assertEquals(b.toString(), text(stored().data["FirstLeafOn"]))
+        suspend fun held(opened: SeenCuttingDate): SeenCuttingDate {
+            try { s.removeDate(id(1), PropagationDate.FirstLeaf, opened) }
+            catch (e: CuttingDateChanged) {
+                assertEquals(PropagationDate.FirstLeaf, e.field)
+                assertTrue(e.removing)
+                return e.found
+            }
+            error("Expected the removal to stop without writing")
+        }
+        val first = held(SeenCuttingDate(a))
+        assertEquals(b, first.day)
+        batch(field(c))
+        val second = held(first)
+        assertEquals(c, second.day)
+        batch() // It has already been cleared elsewhere; the first deliberate retry is enough.
+        s.removeDate(id(1), PropagationDate.FirstLeaf, second)
+        assertNull(text(stored().data["firstLeafOn"]))
+    }
+
+    @Test
     fun aBatchThatALaterSpellingBroughtBackIsThereAsOnTheWeb() = runBlocking {
         batch(""","deletedAt":"2026-12-20T08:00:00Z","DeletedAt":null""")
         session().load(id(1))
@@ -112,6 +139,15 @@ class PropagationSessionTest {
         assertTrue(text(data["deletedAt"])!!.startsWith("2026-12-22"))
         assertEquals(text(data["deletedAt"]), text(data["DeletedAt"]))
         assertEquals(1, saves)
+    }
+
+    @Test
+    fun aCarriedNoteIsWrittenOnlyWhereThereIsNoneAndTheAnswerSaysWhich() = runBlocking {
+        batch()
+        assertTrue(session().setNameNote(id(1), "Sumatra 12"))
+        assertEquals("Sumatra 12", text(stored().data["nameNote"]))
+        assertEquals(false, session().setNameNote(id(1), "Java 3"))
+        assertEquals("Sumatra 12", text(stored().data["nameNote"]))
     }
 
     @Test

@@ -65,21 +65,7 @@ internal fun BreedingBack(
         "lot" -> words.t("LotsTitle")
         else -> words.t("PollenTitle")
     }
-    if (enabled) {
-        Box(Modifier.testTag("breedingBack")) { BackButton(destination, onBack) }
-    } else {
-        // The shared BackButton is always enabled. Keep its appearance and label while
-        // presenting a genuinely disabled button during a save, without a callable Back action.
-        TextButton(
-            onClick = {}, enabled = false,
-            modifier = Modifier.offset(x = (-12).dp).heightIn(min = 48.dp),
-            contentPadding = ButtonDefaults.TextButtonContentPadding,
-        ) {
-            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(destination)
-        }
-    }
+    Box(Modifier.testTag("breedingBack")) { BackButton(destination, { if (enabled) onBack() }, enabled) }
 }
 
 @Composable
@@ -100,7 +86,7 @@ internal fun Command(text: String, enabled: Boolean = true, click: () -> Unit) =
 
 /** Preserve the whole row's original single spoken label and leave the trailing icon silent. */
 @Composable
-internal fun RecordRow(label: String, enabled: Boolean = true, open: (() -> Unit)? = null) {
+internal fun RecordRow(label: String, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, open: (() -> Unit)? = null) {
     Panel {
         if (open == null) Body(label) else Row(
             Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f)
@@ -109,6 +95,7 @@ internal fun RecordRow(label: String, enabled: Boolean = true, open: (() -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            leading?.invoke()
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(18.dp))
         }

@@ -14,6 +14,7 @@ import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.plantform.PlantFormDraft
+import app.stikling.core.plantform.wishFor
 import app.stikling.plants.DiaryText
 import app.stikling.problems.QuietButton
 import app.stikling.today.SubjectNames
@@ -33,7 +34,9 @@ internal fun PlantFormRoute(
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: PlantFormViewModel = viewModel(key = "plant-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, formId, active, language) } })
-    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved,
+        wish = { draft, state -> state.records?.wishFor(draft, state.dictionary::current)?.key?.id },
+        withoutWish = { it.copy(markWishGot = false) }) { form ->
         val ui = plantForm(form, language, openFeeds)
         FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier ->
             Form(ui, form, save, modifier, quickAdd, app, active, startsFromPhotos = model.startsFromPhotos)
@@ -73,6 +76,9 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
         // Starting from old photos puts them first, so the plant's history begins on the first day
         if (startsFromPhotos) PhotosGroup(form, words, hint = R.string.plant_from_photos_hint)
         NameGroup(ui, numberOnTop, openSure)
+        if (form.offeredWishId != null) Tick(stringResource(R.string.plant_wish_mark_got), draft.markWishGot) { on ->
+            form.update { it.copy(markWishGot = on) }
+        }
         PlaceGroup(ui)
         OriginGroup(ui)
         if (!startsFromPhotos) PhotosGroup(form, words)

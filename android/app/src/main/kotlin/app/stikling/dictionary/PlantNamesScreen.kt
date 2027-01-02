@@ -33,12 +33,14 @@ internal fun PlantNamesScreen(app: StiklingApplication, view: CollectionView, ba
         item(key = "title") { NameTitle(stringResource(R.string.plant_names_title), italic = false) }
         item(key = "hint") { Muted(stringResource(R.string.plant_names_hint)) }
         val sources = read.value
-        if (sources == null) item(key = "wait") { Loading(Modifier.padding(16.dp)) }
+        if (sources == null) item(key = "wait") {
+            if (read.failed) Retry(R.string.dictionary_could_not_load, read.retry) else Loading(Modifier.padding(16.dp))
+        }
         // They are in the same file as the names, so there are none only when it couldn't be read
         else if (sources.isEmpty()) item(key = "failed") { Retry(R.string.dictionary_could_not_load, read.retry) }
         else items(sources) { source ->
             Panel {
-                FactLink(source.version?.let { "${source.name} ($it)" } ?: source.name) {
+                FactLink(source.version?.let { "${source.name} ($it)" } ?: source.name, stringResource(R.string.outside_open_in_browser)) {
                     failed = if (runCatching { uri.openUri(source.url) }.isFailure) source.url else null
                 }
                 if (failed == source.url) ErrorLine(stringResource(R.string.more_no_browser, source.url))

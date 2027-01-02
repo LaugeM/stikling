@@ -293,7 +293,7 @@ enum class PlantFormProblem : FormProblem {
     NameNeeded, QualifierNeedsSpecies, QualifierNeedsGenus, OwnParent, NumberNotValid, ReservoirFill, PriceNegative,
     SoldPriceNegative, AcquiredFuture, SamePot, QuarantineFuture, QuarantineDays, DormantFuture, TransitionFuture, StepFuture,
     StepBeforeStart, CheckWeeks, WaterAt, Count, PottedSelf, WeightRange, DryBelowWatered, PotsTaken, LowestTemperature,
-    NotANumber, NotADate, TextTooLong, PlaceGone,
+    NotANumber, NotADate, TextTooLong, PlaceGone, WishNoLongerOpen, WishNotUpdated,
 }
 
 private val dayShape = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")

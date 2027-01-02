@@ -45,15 +45,15 @@ internal class BatchFormSession(
     override fun isStored(records: PlantFormRecords) = records.isBatchStored(subject.id)
 
     override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<BatchFormDraft> {
-        val request = if (stored) BatchFormRequest(id = subject.id) else BatchFormRequest(parentId = subject.parentId, lotId = subject.lotId)
+        val request = if (stored) BatchFormRequest(id = subject.id) else BatchFormRequest(parentId = subject.parentId, lotId = subject.lotId, wishId = subject.wishId)
         val data = records.batch(request, now, language)
             ?: kept?.let { records.replacing(RawRecord.read(space, RecordKinds.propagations.name, it.toString())).batch(request, now, language) }
             ?: return Opened(null)
         return Opened(if (stored) records.editBatch(data) else records.newBatch(subject.id, data, request, now), data)
     }
 
-    override fun plan(draft: BatchFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers) =
-        BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, state.dictionary::current, answers)
+    override fun plan(draft: BatchFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers, offeredWishId: String?) =
+        BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, offeredWishId, answers)
 }
 
 internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, formId: String, private val active: ActiveRecords, private val language: String) :
