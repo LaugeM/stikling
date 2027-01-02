@@ -93,6 +93,7 @@ internal fun StocktakeScreen(
     var busy by remember { mutableStateOf(false) }
     // Saved, so that an answer which must not be sent again still isn't after Android stopped the app.
     var error by rememberSaveable { mutableStateOf<SaveProblem?>(null) }
+    var showReviewedResult by rememberSaveable { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     val doubleTapMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
     var lastTap by remember { mutableStateOf<Triple<String, StocktakeAnswer, Long>?>(null) }
@@ -144,6 +145,7 @@ internal fun StocktakeScreen(
         if (busy || !current()) return
         busy = true
         error = null
+        showReviewedResult = false
         scope.launch {
             try {
                 val announce = withContext(Dispatchers.Default) { run(connected) }
@@ -158,6 +160,13 @@ internal fun StocktakeScreen(
                 catch (_: Exception) { failed = true; page = null; session = null }
             } catch (cancel: CancellationException) { throw cancel }
             catch (ask: AskFirst) { question?.ask(ask.question) }
+            catch (review: WalkResultChanged) {
+                if (current()) {
+                    draft = draft?.copy(reviewed = review.result, reviewedLocation = review.location)
+                    showReviewedResult = true
+                    error = SaveProblem.Changed
+                }
+            }
             catch (_: WalkChanged) { error = SaveProblem.Changed }
             catch (_: WalkGone) { error = SaveProblem.PlantGone }
             catch (_: Exception) { error = SaveProblem.Failed }
@@ -266,8 +275,16 @@ internal fun StocktakeScreen(
         }
         GuardForm(d.receipt, active.space.id, null, d.form != d.initial, false, close, saving = busy)
         if (leaveAsked && hidden) LeaveDialog(stay = { leaveAsked = false }) { leaveAsked = false; close() }
-        if (shown != null && session != null) GoneSheet(d.form, busy, error, { if (!busy) draft = d.copy(form = it) },
-            d.form != d.initial, close, stocktakePlant = d.name, newer = {
+        if (shown != null && session != null) GoneSheet(d.form, busy, error?.takeUnless { it == SaveProblem.Changed && showReviewedResult }, { if (!busy) draft = d.copy(form = it) },
+            d.form != d.initial, close, stocktakePlant = d.name,
+                openStocktakePlant = { if (!busy) places = listOf("plant:${d.plantId}") }, newer = {
+                if (error == SaveProblem.Changed && showReviewedResult && d.reviewed != null) {
+                    ProblemLine(stringResource(R.string.stocktake_gone_changed))
+                    val result = d.reviewed
+                    Muted(listOf(roomLabel(d.reviewedLocation, result.position.roomId),
+                        result.mark?.answer?.let { stringResource(answerLabel(it)) } ?: stringResource(R.string.stocktake_unchecked),
+                        stringResource(if (result.hasPhoto) R.string.plant_form_photos else R.string.stocktake_no_photo)).joinToString(" · "))
+                }
                 NewerVersion(question, LeavingWords(context, language == "da"), !busy, ::save, {
                     close()
                     page = null
@@ -339,7 +356,7 @@ internal fun StocktakeContent(
                     )
                     notice?.let { Announced { Text(it) } }
                     if (problem != null || pending) {
-                        problem?.let { ProblemLine(stringResource(it.inForm)) }
+                        problem?.let { ProblemLine(stringResource(if (it == SaveProblem.Changed) R.string.stocktake_review_changed else it.inForm)) }
                         OutlineButton(stringResource(R.string.plants_retry), retry)
                     }
                 }
@@ -424,7 +441,11 @@ internal fun StocktakeContent(
                                 PrimaryButton(stringResource(R.string.stocktake_add_a_plant), true, { open(newPlantPage()) })
                             } else {
                                 Muted(stringResource(R.string.stocktake_intro))
-                                if (summary.checked > 0) Text(stringResource(R.string.stocktake_progress_of, summary.checked, summary.total))
+                                if (summary.checked > 0) {
+                                    Text(stringResource(R.string.stocktake_progress_of, summary.checked, summary.total))
+                                    LinearProgressIndicator(progress = { summary.checked.toFloat() / summary.total },
+                                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { })
+                                }
                                 PrimaryButton(stringResource(R.string.stocktake_see_results), true, results)
                                 Flags(summary.notFound.size, summary.labelLost.size, summary.noPhoto.size)
                             }

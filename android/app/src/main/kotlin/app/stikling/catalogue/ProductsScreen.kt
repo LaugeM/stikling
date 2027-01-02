@@ -3,9 +3,11 @@ package app.stikling.catalogue
 import app.stikling.LocalMenuLabel
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import app.stikling.CollectionView
 import app.stikling.R
+import app.stikling.plantform.TextBox
 import app.stikling.core.feeds.*
 import app.stikling.core.stock.StockWrites
 import kotlinx.serialization.json.*
@@ -78,11 +80,13 @@ import kotlinx.serialization.json.*
 }
 @Composable private fun ProductForm(ui:GardenUi) {
     Header(stringResource(if(ui.source.isEmpty()) R.string.feeds_product_add else R.string.feeds_product_edit))
-    FormField(ui,"name",R.string.plant_form_name)
+    TextBox(ui.draft.txt("name"), { ui.set("name", JsonPrimitive(it)) }, stringResource(R.string.plant_form_name),
+        example = stringResource(R.string.feeds_product_name_placeholder), correct = false, enabled = !ui.saving)
     val kind=ui.draft.txt("kind")
     Choice(stringResource(R.string.feeds_what_it_is),kind,FeedScreenRules.productKinds,!ui.saving,{kindText(it)}){ui.set("kind",JsonPrimitive(it))}
+    Text(stringResource(R.string.feeds_product_kind_hint))
     Header(stringResource(R.string.feeds_product_usual_dose));Text(stringResource(R.string.feeds_product_dose_hint))
-    DoseFields(ui.draft,"defaultDose",!ui.saving,changed = ui::set)
+    DoseFields(ui.draft,"defaultDose",!ui.saving,doseUnitLabel = R.string.feeds_product_measured_in,changed = ui::set)
     Header(stringResource(R.string.feeds_whats_in_it));Text(stringResource(R.string.feeds_product_label_hint))
     val nu=nutrientsOf(ui.draft,ui.source)
     val update={v:FeedNutrients->ui.set("_nutrients",fromNutrients(v))}
@@ -93,8 +97,14 @@ import kotlinx.serialization.json.*
         Field(nutrientText(name)+" (%)",localDecimal(nu.text[name].orEmpty()),true,!ui.saving){ update(nu.copy(text=nu.text+(name to it))) }
         RemoveAction(nutrientText(name),enabled = !ui.saving){update(nu.remove(name))}
     }
-    Text(stringResource(R.string.feeds_product_nutrients_to_add))
-    Wrap { FeedScreenRules.addableNutrients(kind,nu.listed).forEach { name -> Action(nutrientText(name),!ui.saving){update(nu.add(name))} } }
+    var adding by rememberSaveable(ui.owner.active.space.id, ui.request) { mutableStateOf(false) }
+    val addable = FeedScreenRules.addableNutrients(kind,nu.listed)
+    if (addable.isNotEmpty()) {
+        if (adding) {
+            Header(stringResource(R.string.feeds_product_nutrients_to_add))
+            Wrap { addable.forEach { name -> Action(nutrientText(name), !ui.saving) { update(nu.add(name)); adding = false } } }
+        } else Action(R.string.feeds_product_add_nutrient, !ui.saving) { adding = true }
+    }
     FormField(ui,"notes",R.string.plant_page_notes)
     SaveFeedForm(ui,emptyList())
 }

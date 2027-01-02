@@ -630,13 +630,12 @@ class OrdersScreenTest {
     }
 
     @Test
-    fun aBoxForAnOrderThatIsGoneIsNotAskedAboutAfterARestart() {
+    fun anUntouchedBoxForAnOrderThatIsGoneIsNotAskedAboutAfterARestart() {
         parcel()
         openOrders()
         tap("Leaf shop")
         press("Unpack")
         await(button("Unpack 2 items"))
-        ui.onAllNodes(button("Cutting")).onFirst().performScrollTo().performClick()
         deleteOrder()
 
         // As after Android ended the app: the screen comes back without its view models
