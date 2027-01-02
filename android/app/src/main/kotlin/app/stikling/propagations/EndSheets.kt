@@ -56,7 +56,7 @@ private fun FailedForm(
     val count = input.countOrNull()
     Hint(stringResource(R.string.batch_end_propagations_det_failed_hint),
         count != null && data.finishes(count))
-    if (data.showUnitCount) {
+    if (data.showUnitCount || count != 1) {
         CountField(input, pluralStringResource(R.plurals.batch_end_propagations_det_how_many_left,
             data.batch.remainingCount, data.batch.remainingCount),
             count == null || !data.countIsValid(count))
@@ -65,7 +65,7 @@ private fun FailedForm(
         style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (reason in data.failureReasons) {
-            Chip(input.reason == reason, stringResource(reason.label()), enabled = !model.busy) {
+            Chip(input.reason == reason, stringResource(reason.endReasonLabel()), enabled = !model.busy) {
                 input.reason = BatchEndRules.pickedReason(input.reason, reason)
             }
         }
@@ -87,7 +87,7 @@ private fun GaveAwayForm(
     val count = input.countOrNull()
     Hint(stringResource(R.string.batch_end_propagations_det_gave_hint),
         count != null && data.finishes(count))
-    if (data.showUnitCount) {
+    if (data.showUnitCount || count != 1) {
         CountField(input, pluralStringResource(R.plurals.batch_end_propagations_det_how_many_left,
             data.batch.remainingCount, data.batch.remainingCount),
             count == null || !data.countIsValid(count))
@@ -127,7 +127,7 @@ private fun SplitForm(
     val count = input.countOrNull()
     Text(stringResource(R.string.batch_end_propagations_det_split_hint),
         style = MaterialTheme.typography.bodyMedium)
-    if (data.showSplitCount) {
+    if (data.showSplitCount || count != 1) {
         CountField(input, pluralStringResource(R.plurals.batch_end_propagations_det_split_how_many,
             data.maxSplit, data.maxSplit),
             count == null || !data.splitCountIsValid(count))
@@ -180,7 +180,7 @@ private fun SaveBack(model: PropagationActionsViewModel, input: EndInput, data: 
 @Composable
 private fun optional(label: String) = "$label ${stringResource(R.string.batch_end_propagations_det_optional)}"
 
-private fun OutcomeFailure.label() = when (this) {
+internal fun OutcomeFailure.endReasonLabel() = when (this) {
     OutcomeFailure.Rotted -> R.string.batch_end_propagations_chip_rotted
     OutcomeFailure.DriedOut -> R.string.batch_end_propagations_chip_dried_out
     OutcomeFailure.Pests -> R.string.batch_end_propagations_chip_pests

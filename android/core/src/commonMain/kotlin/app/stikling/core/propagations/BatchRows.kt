@@ -31,4 +31,7 @@ class BatchRows(val rows: List<Batch>, progress: Progress, language: String) {
 
     // Picking changes experiment cards into checkboxes, not the order of the batches or the stage headings.
     val pickingItems = if (experiments.isEmpty()) items else items.filterNot { it is BatchListItem.Heading }
+
+    /** Experiment batches come first, even when their start dates sort after a stage group. */
+    val pickedOrder = pickingItems.filterIsInstance<BatchListItem.Entry>().map { it.batch.id }
 }

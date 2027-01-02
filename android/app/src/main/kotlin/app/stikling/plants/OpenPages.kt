@@ -44,6 +44,7 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
+import app.stikling.core.propagations.CuttingProfileField
 import app.stikling.batchform.BatchFormRoute
 import app.stikling.core.dictionary.DictionaryPage
 import app.stikling.core.dictionary.dictionaryAt
@@ -125,14 +126,14 @@ internal fun plantPageAtEntry(plantId: String, entryId: String) = "plant:$plantI
 internal fun propagationPageAtPhoto(propagationId: String, photoId: String) = "propagation:$propagationId?photo=${Uri.encode(photoId)}"
 
 /** The subject id of a page, and the photo or diary entry asked for on it, when there is one. */
-internal data class PageAsk(val subject: String, val photo: String? = null, val entry: String? = null)
+internal data class PageAsk(val subject: String, val photo: String? = null, val entry: String? = null, val made: Boolean = false)
 
 internal fun pageAsk(id: String): PageAsk {
     val at = id.indexOf('?')
     if (at < 0) return PageAsk(id)
     fun value(key: String) = id.substring(at + 1).split('&').firstOrNull { it.substringBefore('=') == key }
         ?.substringAfter('=', "")?.let { Uri.decode(it) }?.ifEmpty { null }
-    return PageAsk(id.substring(0, at), photo = value("photo"), entry = value("entry"))
+    return PageAsk(id.substring(0, at), photo = value("photo"), entry = value("entry"), made = value("made") == "true")
 }
 
 /** The subject id of a page, and the photo asked for from All photos, when there is one. */
@@ -341,8 +342,10 @@ internal fun OpenPages(
                     else -> PlantFormSubject(about, false)
                 }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else BatchFormRoute(app, subject, formId, active, view.revision, label, startAtWater = !isNew && parts.getOrNull(2) == "water", leave = back, saved = {
-                    close(if (isNew) "propagation:$formId" else null)
+                else BatchFormRoute(app, subject, formId, active, view.revision, label, startAtWater = !isNew && parts.getOrNull(2) == "water",
+                    milestone = CuttingProfileField.entries.firstOrNull { !isNew && it.route == parts.getOrNull(2) },
+                    leave = back, saved = {
+                    if (current.value.lastOrNull() == page) close(if (isNew) "propagation:$formId?made=true" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "batch-seller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id, detailBackLabel = label)
@@ -460,8 +463,13 @@ internal fun OpenPages(
             }
             // A cutting opened from All photos, at the photo its tile showed
             "propagation" -> {
-                val (batchId, photoId) = pageAtPhoto(id)
-                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
+                val ask = pageAsk(id)
+                // Replace rather than push on dismissal: ordinary visits and a restored back stack
+                // must never resurrect the creation receipt after it was closed.
+                val dismissMade: (() -> Unit)? = if (!ask.made) null else ({
+                    if (current.value.lastOrNull() == page) close("propagation:${ask.subject}")
+                })
+                PropagationRoute(view, start = ask.subject, startPhoto = ask.photo, dismissMade = dismissMade, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                     Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                 }
             }

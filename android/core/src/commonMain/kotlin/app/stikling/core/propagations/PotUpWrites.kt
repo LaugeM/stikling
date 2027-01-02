@@ -1,6 +1,7 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.plantform.updatedPast
+import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.*
@@ -151,7 +152,10 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     private fun cover(id: String, chosen: String?, day: LocalDate, photos: List<RawRecord>): String? {
         val own = photos.mapNotNull {
             val data = row(it, "photos")
-            if (data.id("subjectId") == id && !data.batchPresent("deletedAt")) reader.decode<Photo>(data) else null
+            // A GUID only identifies a subject within its kind. An identically numbered pot/plant
+            // is not this propagation, even if the batch happens to point at its photo as a cover.
+            if (it.isLiveForLinks() && data.id("id") == it.key.id && data.id("subjectId") == id &&
+                data.value("subjectType", SubjectType.Plant) == SubjectType.Propagation) reader.decode<Photo>(data) else null
         }.filterNot { it.isReference }
         if (chosen != null && own.any { it.id == chosen }) return chosen
         return own.filter { it.takenAt.toLocalDateTime(context.zone).date <= day }.maxByOrNull { it.takenAt }?.id

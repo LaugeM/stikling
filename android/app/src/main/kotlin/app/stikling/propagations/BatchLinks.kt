@@ -23,6 +23,13 @@ internal fun BatchOutcome(batch: Batch, facts: BatchProfileFacts, actions: Profi
             if (other.isPropagation) actions.openPage("propagation:${other.id}") else actions.openPlant(other.id)
         }
     }
+    if (batch.spareAvailable > 0) LinkButton(stringResource(R.string.prop_card_to_swap, batch.spareAvailable)) {
+        actions.openPage("swap:")
+    }
+    if (batch.propagation.isActive) return
+    Text(stringResource(R.string.cutting_outcome_heading), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.prop_pair, stringResource(R.string.prop_tl_kind_potted_up),
+        stringResource(R.string.cutting_outcome_potted, batch.propagation.pottedUpCount, batch.propagation.startedCount)))
     val duration = batch.duration() ?: return
     duration.days?.let { Text(pluralStringResource(R.plurals.batch_ran_for, it, it)) }
     duration.firstSign?.let {
@@ -38,6 +45,10 @@ internal fun BatchLinks(batch: Batch, facts: BatchProfileFacts, text: Propagatio
         val mother = batch.parentPlant
         val parentId = batch.parentId
         val seller = facts.seller
+        val setup = facts.setup
+        setup.splitFromName?.let { name -> setup.splitFromId?.let { id ->
+            LinkButton(stringResource(R.string.cutting_split_from, name)) { actions.openPage("propagation:$id") }
+        } }
         when {
             mother != null && parentId != null -> {
                 if (!batch.probably) label(R.string.batch_taken_from)
@@ -47,8 +58,13 @@ internal fun BatchLinks(batch: Batch, facts: BatchProfileFacts, text: Propagatio
             seller != null -> {
                 label(R.string.prop_source)
                 LinkButton(seller.name) { actions.openPage("batch-seller:${seller.id}") }
+                text.poorArrival(setup)?.let { Text(it) }
+                setup.arrivalNote?.let { Text(it) }
             }
-            else -> batch.source?.let { label(R.string.prop_source); Text(it) }
+            else -> {
+                label(R.string.prop_source)
+                Text(batch.source ?: stringResource(R.string.cutting_setup_no_parent))
+            }
         }
         batch.experiment?.let {
             label(R.string.prop_experiment)
@@ -64,6 +80,17 @@ internal fun BatchLinks(batch: Batch, facts: BatchProfileFacts, text: Propagatio
             val windows = facts.windows.takeIf { it.isNotEmpty() }?.let { windowsLine(it) }
             val line = listOfNotNull(reading, windows).joinToString(" · ")
             if (line.isNotEmpty()) LinkButton(line) { actions.openPage("room:$id") }
+        } else {
+            label(R.string.prop_place)
+            Text(stringResource(R.string.cutting_setup_no_location))
         }
+        setup.container?.let { label(R.string.prop_container); Text(it) }
+        setup.mix?.let { mix ->
+            Text(stringResource(if (mix.retired) R.string.cutting_setup_retired_mix else R.string.cutting_setup_mix, mix.name))
+            if (mix.recipe.isNotBlank()) Text(mix.recipe)
+            setup.mixedOn?.let { Text(stringResource(R.string.cutting_setup_batch, text.date(it))) }
+        }
+        if (setup.rootingAids.isNotEmpty()) { label(R.string.batch_form_aids); Text(text.aids(setup.rootingAids)) }
+        if (setup.traits.isNotEmpty()) { label(R.string.plant_form_traits); Text(setup.traits.joinToString(" · ")) }
     }
 }

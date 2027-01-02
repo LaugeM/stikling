@@ -58,7 +58,15 @@ open class PotUpWritesGoldenVectorsTest {
             }
             val writes = PotUpWrites(ctx, CollectionRole.valueOf(input["role"].string!!))
             val original = storedRecord(space, "propagations", input.getValue("batch").toString(), respelled)
-            fun records(kind: String) = input.getValue(kind).jsonArray.map { storedRecord(space, kind, it.toString(), respelled) }
+            fun records(kind: String) = input.getValue(kind).jsonArray.map { projected ->
+                // PotUpVectors.cs projects photos from its fake, propagation-only photo input as
+                // id/subjectId/takenAt/isReference/deletedAt. Restore this fixture's known scope;
+                // real untyped records must NOT inherit this scope (tested separately).
+                val row = projected.jsonObject
+                val full = if (kind == "photos" && "subjectType" !in row)
+                    JsonObject(row + ("subjectType" to JsonPrimitive("Propagation"))) else row
+                storedRecord(space, kind, full.toString(), respelled)
+            }
             val plants = records("plants")
             val timeline = records("timeline")
             val note = input["note"].string
