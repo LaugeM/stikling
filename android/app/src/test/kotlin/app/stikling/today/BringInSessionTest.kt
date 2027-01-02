@@ -130,6 +130,24 @@ class BringInSessionTest {
         assertEquals(hallId, plant(1).placeId)
     }
 
+    @Test fun aPlantTakenFromAPlaceThatIsNowDeletedStaysWhereItWasPut() = runBlocking {
+        seed()
+        // Another device took Lemon off the patio, moved Olive too, and then deleted the empty patio
+        seed(
+            "plants",
+            """{"id":"${id(1)}","nickname":"Lemon","placeId":null}""",
+            """{"id":"${id(2)}","nickname":"Olive","placeId":"$hall"}""",
+        )
+        seed("places", """{"id":"$patio","name":"Patio","outdoors":true,"deletedAt":"2026-01-01T00:00:00Z"}""")
+
+        val moved = session().move(saw(1, 2), "Kitchen")
+        assertEquals(0, moved.moved)
+        assertEquals(2, moved.elsewhere)
+        assertEquals(null, plant(1).placeId)
+        assertEquals(hall, plant(2).placeId)
+        assertTrue(store.list(editor.space, "timeline").isEmpty())
+    }
+
     @Test fun theMovesSavedBeforeOneFailsCanStillBeUndone() = runBlocking {
         seed()
         // The collection is switched right after the first plant is saved, so the second is refused

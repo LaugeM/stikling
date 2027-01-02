@@ -3,8 +3,8 @@ package app.stikling.today
 import app.stikling.ActiveRecords
 import app.stikling.core.model.Plant
 import app.stikling.core.model.RecordReader
-import app.stikling.core.rooms.RoomMapChanged
 import app.stikling.core.rooms.RoomMapItem
+import app.stikling.core.rooms.RoomMapMovedSince
 import app.stikling.core.rooms.RoomMoveReceipt
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -74,15 +74,9 @@ internal class BringInSession(
             if (receipt != null) receipts += receipt
         } catch (e: CancellationException) {
             throw e
+        } catch (_: RoomMapMovedSince) {
+            elsewhere++
         } catch (e: Exception) {
-            if (e is RoomMapChanged) {
-                // The map refuses for other reasons too, like a room that was left, and those still stop the list
-                val now = plant(wanted.id) ?: continue
-                if (now.placeId != wanted.placeId) {
-                    elsewhere++
-                    continue
-                }
-            }
             if (receipts.isEmpty()) throw e
             return moved(stopped = true)
         }
