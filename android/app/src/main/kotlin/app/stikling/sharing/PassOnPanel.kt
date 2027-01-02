@@ -54,9 +54,9 @@ import kotlinx.coroutines.withContext
 /**
  * What to say before a link is sent whose note in the name isn't on its page yet, by what the link is about. It
  * outlives the panel, which can be gone when the note turns out not to be saved. Unanswered from before the link is
- * asked for until the note has been saved or not, and null when no link was made.
+ * asked for until the note has been saved or not.
  */
-internal val notesOnTheirWay = ConcurrentHashMap<String, CompletableDeferred<Int?>>()
+internal val notesOnTheirWay = ConcurrentHashMap<String, CompletableDeferred<Int>>()
 
 /** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
 internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
@@ -242,7 +242,8 @@ internal fun PassOnPanel(
                 val made = withContext(NonCancellable) {
                     val note = carriedNote?.takeIf { addToName }
                     // From before the link is there, since a panel opened meanwhile can find it at once
-                    val outcome = note?.let { CompletableDeferred<Int?>().also { notesOnTheirWay[links.about] = it } }
+                    val outcome = note?.let { CompletableDeferred<Int>().also { notesOnTheirWay[links.about] = it } }
+                    if (note == null) notesOnTheirWay.remove(links.about)
                     try {
                         links.create(showNotes).also {
                             link = it
@@ -257,8 +258,8 @@ internal fun PassOnPanel(
                             }
                         }
                     } finally {
-                        // No link, so there is nothing to say
-                        if (outcome?.complete(null) == true) notesOnTheirWay.remove(links.about)
+                        // The answer can be lost after the link was made, and then the note was never written
+                        outcome?.complete(R.string.pass_on_note_failed)
                     }
                 }
                 // Closed or turned meanwhile, so nothing may open from here

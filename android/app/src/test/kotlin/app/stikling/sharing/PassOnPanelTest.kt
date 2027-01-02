@@ -347,6 +347,32 @@ class PassOnPanelTest {
     }
 
     @Test
+    fun aLinkWhoseAnswerWasLostIsNotSentWithoutSayingTheNoteIsMissing() {
+        val go = CompletableDeferred<Unit>()
+        var onServer: ShareLink? = null
+        val lost = object : PassOnLinks {
+            override val about = "test"
+            override suspend fun read(): ShareLink? = onServer
+            override suspend fun create(showNotes: Boolean): ShareLink { onServer = link; go.await(); throw java.io.IOException() }
+        }
+        val restart = open(links = lost, carriedNote = "Sumatra 12")
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        restart.turn()
+        ui.waitForIdle()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        go.complete(Unit)
+        ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.pass_on_note_failed)).assertExists()
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        shared()
+    }
+
+    @Test
     fun theSwitchesStayWhileThePanelIsTurned() {
         val restart = open(links = FakeLinks(), carriedNote = "Sumatra 12")
         switch(text(R.string.pass_on_show_notes)).assertIsOn().performClick()
