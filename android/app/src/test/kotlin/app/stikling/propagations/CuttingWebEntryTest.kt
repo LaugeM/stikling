@@ -3,7 +3,7 @@ package app.stikling.propagations
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
-import app.stikling.MainSpaces
+import app.stikling.core.storage.MainSpaces
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.awaitNode

@@ -31,7 +31,10 @@ internal class TodayStore(private val collection: JsonObject) : RecordStore {
             .map { RawRecord.read(space, kind, it.toString()) }.sortedBy { it.key.id }
     }
 
-    override suspend fun find(key: RecordKey): Nothing = error("Unexpected find")
+    // Looking one record up is not a read of its whole kind, so it isn't counted
+    override suspend fun find(key: RecordKey): RawRecord? =
+        (if (key.kind == "settings") null else collection[key.kind])?.jsonArray
+            ?.map { RawRecord.read(key.space, key.kind, it.toString()) }?.firstOrNull { it.key == key }
     override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): Nothing = error("Unexpected edit")
     override suspend fun saveLocal(records: List<RawRecord>): Nothing = error("Unexpected save")
     override suspend fun saveFromServer(copies: List<ServerCopy>): Nothing = error("Unexpected save")
