@@ -3,10 +3,14 @@ package app.stikling.round
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,6 +53,42 @@ class RoundScreenTest {
         ),
         busy = false, status = null, leaveOutHand = null,
     )
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h907dp-keysexposed-qwerty")
+    fun aKeyAnswersOnlyOnceItsCardHasSettled() {
+        val state = mutableStateOf<RoundUi>(going("a", 0))
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val shown by state
+                    RoundScreen(shown, actions, onClose = {})
+                }
+            }
+        }
+        app.mainClock.advanceTimeBy(1_000)
+        app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
+        app.waitForIdle()
+        assertEquals(listOf("water"), calls)
+
+        // The next card is on its way in when the second press of a quick typist lands
+        app.mainClock.autoAdvance = false
+        app.runOnUiThread {
+            state.value = going("b", 1)
+            Snapshot.sendApplyNotifications()
+        }
+        app.mainClock.advanceTimeBy(80)
+        app.onNodeWithText("Fern b", useUnmergedTree = true).assertExists()
+        app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
+        app.mainClock.advanceTimeBy(32)
+        assertEquals(listOf("water"), calls)
+
+        // Once it has settled it answers as usual
+        app.mainClock.advanceTimeBy(1_000)
+        app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
+        app.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("water", "water"), calls)
+    }
 
     @Test
     fun aSecondTapOnACardThatIsStillSlidingInAnswersNothing() {

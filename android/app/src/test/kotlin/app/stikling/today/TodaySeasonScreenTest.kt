@@ -1,0 +1,430 @@
+package app.stikling.today
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import app.stikling.ActiveRecords
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.Restart
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.SyncStatus
+import app.stikling.account.Login
+import app.stikling.core.care.AwayStretch
+import app.stikling.core.care.SubjectType
+import app.stikling.core.model.Attention
+import app.stikling.core.model.LightLevel
+import app.stikling.core.model.Place
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Problem
+import app.stikling.core.model.UserSettings
+import app.stikling.core.rooms.RoomMoveReceipt
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.BoardAction
+import app.stikling.core.today.Places
+import app.stikling.core.today.TodayButtonTargets
+import app.stikling.core.today.TodayData
+import app.stikling.core.today.UpdateTrend
+import app.stikling.rooms.PlaceEntry
+import app.stikling.testStatus
+import app.stikling.today.TodayRecords.day
+import app.stikling.today.TodayRecords.id
+import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The plants to bring in, the season put-offs and how a problem looks, on the Today tab itself. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TodaySeasonScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    private class Moves(override val owner: ActiveRecords) : TodayMoveActions {
+        var value by mutableStateOf(SeasonMoveState())
+        override val state: SeasonMoveState get() = value
+        val moved = mutableListOf<List<BringInPlant>>()
+        val trends = mutableListOf<Pair<String, UpdateTrend>>()
+        var inspected: Boolean? = null
+        var dropped = 0
+        var picks = mutableListOf<PlaceEntry>()
+        override fun pick(entry: PlaceEntry) { picks += entry; value = value.copy(entry = entry) }
+        override fun dismiss() {}
+        override fun move(plants: List<BringInPlant>) { moved += plants }
+        override fun undoMove() {}
+        override fun inspect(quarantine: Boolean) { inspected = quarantine }
+        override fun dropCameIn() { dropped++ }
+        override fun trend(problemId: String, due: LocalDate, trend: UpdateTrend) { trends += problemId to trend }
+    }
+
+    private class Buttons(override val owner: ActiveRecords) : TodayButtonActions {
+        override val busy = false
+        override val notice: BoardNotice? = null
+        val commands = mutableListOf<BoardAction>()
+        override fun dismiss() {}
+        override fun camera(type: SubjectType, id: String, name: String) {}
+        override fun perform(day: LocalDate, action: BoardAction, name: String, next: String?, place: WaterPlace?, finished: (Boolean) -> Unit) {
+            commands += action
+            finished(true)
+        }
+    }
+
+    private class Away(override val canEdit: Boolean) : TodayAwayActions {
+        var changes = 0
+        override val state = TodayAwayState()
+        override fun imBack() {}
+        override fun change(stretchId: String?) { changes++ }
+    }
+
+    private fun text(id: Int, vararg args: Any) = ui.activity.getString(id, *args)
+
+    private val patio = Place(id(4), name = "Patio", outdoors = true)
+    private val kitchen = Place(id(5), name = "Kitchen")
+
+    private fun data() = TodayData(
+        plants = listOf(
+            Plant(id(1), nickname = "Lemon", placeId = patio.id, lowestTemperature = 2.5),
+            Plant(id(2), nickname = "Olive", placeId = patio.id),
+        ),
+        problems = listOf(Problem("p", id(2), startedOn = day(-12), lookAgainOn = day(-5), signs = listOf("YellowLeaves"))),
+        places = Places(listOf(patio, kitchen)),
+        settings = UserSettings(firstFrost = "12-20"),
+    )
+
+    private fun editor(role: CollectionRole = CollectionRole.Editor) =
+        ActiveRecords(Login(id(9)), id(9), id(8), role)
+
+    private fun show(moves: Moves, role: CollectionRole = CollectionRole.Editor, buttons: Buttons = Buttons(editor(role))) {
+        val active = editor(role)
+        val board = data().ready(role)
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides buttons) {
+                        TodayScreen(board, null, canEdit = active.canEdit, collection = active.space.id)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun list() = ui.onNode(hasScrollToIndexAction())
+
+    @Test fun anEditorPicksAnIndoorRoomThenMovesOnePlantAndTheWholeListIn() {
+        val moves = Moves(editor())
+        show(moves)
+        list().performScrollToNode(hasText("Kitchen"))
+        ui.onAllNodesWithText("Kitchen").onFirst().performClick()
+        assertEquals(listOf(PlaceEntry("Kitchen")), moves.picks)
+
+        val moved = "Lemon: " + text(R.string.today_moved_in)
+        list().performScrollToNode(hasContentDescription(moved))
+        ui.onNodeWithContentDescription(moved).assertHeightIsAtLeast(48.dp).performClick()
+        // The move starts from the place the row showed
+        assertEquals(listOf(listOf(BringInPlant(id(1), patio.id))), moves.moved)
+
+        list().performScrollToNode(hasText(text(R.string.today_move_all_in)))
+        ui.onNodeWithText(text(R.string.today_move_all_in)).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf(BringInPlant(id(1), patio.id), BringInPlant(id(2), patio.id)), moves.moved.last())
+    }
+
+    @Test fun theListSaysWhatHappenedAndOffersTheCameInChoices() {
+        val moves = Moves(editor())
+        show(moves)
+        ui.runOnIdle { moves.value = SeasonMoveState(message = text(R.string.today_bring_in_pick)) }
+        list().performScrollToNode(hasText(text(R.string.today_bring_in_pick)))
+        ui.onNodeWithText(text(R.string.today_bring_in_pick)).assertIsDisplayed()
+
+        ui.runOnIdle { moves.value = SeasonMoveState(cameIn = listOf(id(1), id(2))) }
+        list().performScrollToNode(hasText(text(R.string.today_list_came_in, "2 plants")))
+        ui.onNodeWithText(text(R.string.today_list_came_in, "2 plants")).assertIsDisplayed()
+        ui.onNodeWithText(text(R.string.list_quarantine)).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(true, moves.inspected)
+        ui.onNodeWithText(text(R.string.map_seen_no_signs)).performClick()
+        assertEquals(false, moves.inspected)
+        ui.onNodeWithText(text(R.string.map_not_now)).performClick()
+        assertEquals(1, moves.dropped)
+    }
+
+    @Test fun notThisYearAndNotThisWinterPutOffTheWholeListForTheSeason() {
+        val moves = Moves(editor())
+        val buttons = Buttons(editor())
+        val winterData = data().copy(
+            plants = data().plants + Plant(id(3), nickname = "Fern", placeId = kitchen.id, likesLight = LightLevel.DirectSun),
+        )
+        val board = winterData.ready()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides buttons) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        // The bring-in list answers for every plant in it, and the winter note for the season
+        list().performScrollToNode(hasText(text(R.string.td_button_today_not_this_year)))
+        ui.onNodeWithText(text(R.string.td_button_today_not_this_year)).performClick()
+        val bring = buttons.commands.single() as BoardAction.Delay
+        assertEquals("bringIn:${TodayButtonTargets.SeasonRow}", bring.row)
+        assertEquals("bring-in:2026", bring.target.key)
+        assertEquals(LocalDate.parse("2027-01-04"), bring.target.skip?.until)
+        assertNull(bring.days)
+
+        list().performScrollToNode(hasText(text(R.string.today_not_this_winter)))
+        ui.onNodeWithText(text(R.string.today_not_this_winter)).assertHeightIsAtLeast(48.dp).performClick()
+        val winter = buttons.commands.last() as BoardAction.Delay
+        assertEquals("winterLight:${TodayButtonTargets.SeasonRow}", winter.row)
+        assertEquals("winter-light:2026", winter.target.key)
+        assertEquals(LocalDate.parse("2027-03-01"), winter.target.skip?.until)
+    }
+
+    @Test fun anEditorRatesAProblemOnItsLookAgainRow() {
+        val moves = Moves(editor())
+        show(moves)
+        val better = text(R.string.problems_trend_better)
+        list().performScrollToNode(hasText(better))
+        ui.onNodeWithText(better).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("p" to UpdateTrend.Better), moves.trends)
+        ui.onNodeWithText(text(R.string.today_trend_same)).performClick()
+        assertEquals("p" to UpdateTrend.Same, moves.trends.last())
+        ui.onNodeWithText(text(R.string.problems_trend_worse)).performClick()
+        assertEquals("p" to UpdateTrend.Worse, moves.trends.last())
+    }
+
+    @Test fun aHelperAndAViewerGetNoBringInOrTrendButtons() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val moves = Moves(editor(role))
+            show(moves, role)
+            list().performScrollToKey("bringIn:${id(1)}")
+            ui.onAllNodesWithText(text(R.string.today_move_all_in)).assertCountEquals(0)
+            ui.onAllNodesWithText(text(R.string.td_button_today_not_this_year)).assertCountEquals(0)
+            ui.onAllNodesWithText(text(R.string.today_moved_in)).assertCountEquals(0)
+            list().performScrollToKey("lookAgain:p")
+            ui.onAllNodesWithText(text(R.string.problems_trend_better)).assertCountEquals(0)
+            ui.onAllNodesWithText(text(R.string.today_trend_same)).assertCountEquals(0)
+            assertTrue(moves.moved.isEmpty() && moves.trends.isEmpty())
+        }
+    }
+
+    @Test fun anEmptyTodayOffersAWayToAwayForAnEditorButNotForAHelperOrAViewer() {
+        fun showFirstRun(canEdit: Boolean, away: TodayAwayActions?) {
+            ui.activityRule.scenario.onActivity {
+                it.setContent {
+                    StiklingTheme {
+                        TodayScreen(TodayUi.FirstRun("Thursday 17 December"), null, canEdit = canEdit,
+                            awayActions = away, onAddPlant = {})
+                    }
+                }
+            }
+        }
+        val actions = Away(canEdit = true)
+        showFirstRun(canEdit = true, actions)
+        ui.onNodeWithText(text(R.string.away_title)).assertHeightIsAtLeast(48.dp).assertIsDisplayed().performClick()
+        assertEquals(1, actions.changes)
+
+        showFirstRun(canEdit = false, Away(canEdit = false))
+        ui.onAllNodesWithText(text(R.string.away_title)).assertCountEquals(0)
+    }
+
+    @Test fun aFirstRunWithAnAbsenceRunningHasNoEntry() {
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    TodayScreen(TodayUi.FirstRun("Thursday 17 December", away = true), null, canEdit = true,
+                        awayActions = Away(canEdit = true), onAddPlant = {})
+                }
+            }
+        }
+        ui.onAllNodesWithText(text(R.string.away_title)).assertCountEquals(0)
+    }
+
+    @Test fun withOnlyOutdoorRoomsTheRoomPickerStillStandsSoANewOneCanBeTyped() {
+        val moves = Moves(editor())
+        // Only the patio, which is outdoors: it is not a room to bring plants into
+        val outdoors = TodayData(
+            plants = listOf(Plant(id(1), nickname = "Lemon", placeId = patio.id)),
+            places = Places(listOf(patio)),
+            settings = UserSettings(firstFrost = "12-20"),
+        )
+        val board = outdoors.ready()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        assertTrue(board.buttons!!.bringInRooms.isEmpty())
+        list().performScrollToNode(hasText(text(R.string.act_potup_new_room)))
+        ui.onNodeWithText(text(R.string.act_potup_new_room)).assertIsDisplayed().performClick()
+        list().performScrollToNode(hasText(text(R.string.act_potup_new_room_label)))
+        ui.onNodeWithText(text(R.string.act_potup_new_room_label)).assertIsDisplayed()
+    }
+
+    @Test fun theBringInSectionStaysWhileAMoveCanBeUndoneAndTheListIsGone() {
+        val moves = Moves(editor())
+        // The last plant has been moved in, so the refresh has taken its row off the board
+        val board = TodayData(plants = listOf(Plant(id(3), nickname = "Fern", placeId = kitchen.id)))
+            .ready()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        ui.onAllNodesWithText(text(R.string.map_undo)).assertCountEquals(0)
+
+        // The move is saved and waits to be undone, with plants still waiting for the quarantine answer
+        ui.runOnIdle {
+            moves.value = SeasonMoveState(
+                message = "Moved 2 plants to Kitchen.", cameIn = listOf(id(1), id(2)),
+                entry = PlaceEntry("Kitchen"), receipts = listOf(roomMove(id(1)), roomMove(id(2))),
+            )
+        }
+        list().performScrollToNode(hasText(text(R.string.map_undo)))
+        ui.onNodeWithText(text(R.string.map_undo)).assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        list().performScrollToNode(hasText(text(R.string.list_quarantine)))
+        ui.onNodeWithText(text(R.string.list_quarantine)).assertIsDisplayed()
+    }
+
+    private fun roomMove(plant: String) = RoomMoveReceipt(
+        plant, cutting = false, from = patio.id, to = kitchen.id, entry = id(60), cameIn = true,
+    )
+
+    @Test fun theMovesOfOneCollectionStandThroughATurnAndNeverShowInAnother() {
+        val app = ui.activity.application as StiklingApplication
+        val first = editor()
+        val second = first.copy(collectionId = id(7))
+        var active by mutableStateOf(first)
+        var shown: TodayMoveActions? = null
+        var made = 0
+        val board = data().ready()
+        val restart = Restart(ui)
+        restart.show {
+            val moves = rememberTodayMoves(app, active) {}
+            shown = moves
+            made++
+            CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(active)) {
+                TodayScreen(board, null, canEdit = true, collection = active.space.id)
+            }
+        }
+        ui.waitUntil(10_000) { shown != null }
+        val firstModel = requireNotNull(shown)
+        assertNull(firstModel.state.entry.place)
+        ui.runOnIdle { firstModel.pick(PlaceEntry("Kitchen")) }
+        assertEquals(PlaceEntry("Kitchen"), firstModel.state.entry)
+
+        // The phone is turned: the screen is made again, so the moves have to wait in the model
+        val before = made
+        restart.turn()
+        // Waiting for idle lets the change reach the screen. A wait that only reads a variable doesn't.
+        ui.waitForIdle()
+        assertTrue(made > before)
+        assertSame(firstModel, shown)
+        assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
+
+        // The other collection gets a model of its own, with nothing of the first one's choices
+        ui.runOnIdle { active = second }
+        ui.waitForIdle()
+        val secondModel = requireNotNull(shown)
+        assertNotSame(firstModel, secondModel)
+        assertNull(secondModel.state.entry.place)
+        assertTrue(secondModel.state.receipts.isEmpty())
+
+        // Coming back to the first collection, its own choice and its Undo are still there
+        ui.runOnIdle { active = first }
+        ui.waitForIdle()
+        assertSame(firstModel, shown)
+        assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
+    }
+
+    @Test fun theDayBackKeepsUndoWhenTheLastPlantIsMovedIn() {
+        val moves = Moves(editor())
+        moves.value = SeasonMoveState(message = "Moved 1 plant to Kitchen.", cameIn = listOf(id(1)), receipts = listOf(roomMove(id(1))))
+        val board = TodayData(
+            // The panel of the day back needs a plant to look at
+            plants = listOf(
+                Plant(id(1), nickname = "Lemon", placeId = kitchen.id, attention = Attention("Brown tips", day(-5))),
+            ),
+            places = Places(listOf(patio, kitchen)),
+            stretches = listOf(AwayStretch("trip", day(-7), day(0))),
+        ).ready()
+        assertNotNull(board.back)
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        list().performScrollToNode(hasText(text(R.string.map_undo)))
+        ui.onNodeWithText(text(R.string.map_undo)).assertIsDisplayed()
+        list().performScrollToNode(hasText(text(R.string.list_quarantine)))
+        ui.onNodeWithText(text(R.string.list_quarantine)).assertIsDisplayed()
+    }
+
+    @Test fun anotherCollectionOpenedDuringAMoveOrAnAnswerLeavesTheFirstReadyAgain() {
+        val app = ui.activity.application as StiklingApplication
+        val first = editor()
+        val status = app.testStatus()
+        val before = status.value
+        var reloads = 0
+        val model = TodayMoveActionsModel(app, first).also { it.reload = { reloads++ } }
+        try {
+            val writes = listOf<() -> Unit>(
+                { model.pick(PlaceEntry("Kitchen")); model.move(listOf(BringInPlant(id(1), patio.id))) },
+                { model.trend("p", day(0), UpdateTrend.Better) },
+            )
+            for (write in writes) {
+                ui.runOnUiThread {
+                    status.value = SyncStatus(signedIn = true, localLoaded = true, active = first)
+                    write()
+                    assertTrue(model.state.busy)
+                    // The answer comes back to this thread, so it always lands after the switch
+                    status.value = status.value.copy(active = first.copy(collectionId = id(7)))
+                }
+                ui.waitUntil(10_000) { ui.runOnIdle { !model.state.busy } }
+                assertEquals(PlaceEntry("Kitchen"), model.state.entry)
+            }
+            assertEquals(0, reloads)
+        } finally {
+            ui.runOnUiThread { status.value = before }
+        }
+    }
+}

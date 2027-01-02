@@ -87,6 +87,7 @@ import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.today.rememberTodayButtons
+import app.stikling.today.rememberTodayMoves
 import app.stikling.careintervals.TodayCareActions
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
@@ -395,6 +396,7 @@ class MainActivity : StiklingActivity() {
                         onStartRound = { beforeCover(); round = RoundVisit(checkNotNull(scope), it) },
                         onOnePlant = startOnePlant,
                         todayButtons = rememberTodayButtons(app, active, photoLaunchers) { today.refresh(active) },
+                        todayMoves = rememberTodayMoves(app, active) { today.refresh(active) },
                         careActions = todayCareActions,
                         awayState = todayAwayState,
                         onImBack = { owner -> today.imBack(owner) },
@@ -546,6 +548,7 @@ internal fun StiklingApp(
     backup: @Composable (() -> Unit, () -> Unit) -> Unit = { _, _ -> },
     onOnePlant: (() -> Unit)? = null,
     todayButtons: app.stikling.today.TodayButtonActions? = null,
+    todayMoves: app.stikling.today.TodayMoveActions? = null,
     careActions: TodayCareActions? = null,
     awayState: TodayAwayState = TodayAwayState(),
     onImBack: ((ActiveRecords) -> Unit)? = null,
@@ -898,6 +901,7 @@ internal fun StiklingApp(
                 // A local function reference can compare equal across collection switches.
                 LocalOpenProblem provides { page -> openProblems(page) },
                 app.stikling.today.LocalTodayButtons provides todayButtons,
+                app.stikling.today.LocalTodayMoves provides todayMoves,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

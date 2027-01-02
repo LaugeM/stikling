@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="round_keys">Keys: 1 to 0 for a reading, W watered, L looked over, S skip, arrows to move</string>
+</resources>

@@ -14,8 +14,8 @@ import kotlinx.datetime.LocalDate
 sealed interface TodayUi {
     data object Loading : TodayUi
 
-    /** No plants and no propagations yet: the first-run state. */
-    data class FirstRun(val date: String) : TodayUi
+    /** No plants and no propagations yet: the first-run state. [away] is set while an absence is running. */
+    data class FirstRun(val date: String, val away: Boolean = false) : TodayUi
 
     /** The store could not be read. [detail] is for the log, never shown. */
     data class Failed(val date: String, val detail: String) : TodayUi
@@ -243,6 +243,10 @@ data class RowUi(
     val recordCross: String? = null,
     val waterUndo: app.stikling.core.today.BoardAction.UndoWaterDelay? = null,
     val photoCrop: app.stikling.core.photos.Crop? = null,
+    /** On a Look again row: the day the problem asked to look again, which its trend buttons answer. */
+    val lookAgainOn: LocalDate? = null,
+    /** On a bring-in row: the place the plant was in when the row was read, which its move starts from. */
+    val placeId: String? = null,
 )
 
 /** What the tile at the start of a row shows without a photo, and the days of a propagation that is going. */

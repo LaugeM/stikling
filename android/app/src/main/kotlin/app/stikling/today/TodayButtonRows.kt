@@ -98,6 +98,7 @@ internal fun ReminderButton(section: String, row: RowUi, next: String? = null, p
                 SkipKind.Season -> R.string.td_button_skip_season
                 SkipKind.Flowering -> R.string.td_button_skip_flowering
                 SkipKind.Year -> R.string.td_button_today_not_this_year
+                SkipKind.Winter -> R.string.today_not_this_winter
             }
             TextButton({ pick(null) }, enabled = !actions.busy) { Text(stringResource(text)) }
         }
@@ -120,6 +121,7 @@ internal fun BoardRowButtons(section: String, row: RowUi, next: String?, index: 
             NamedButton(R.string.td_button_today_emptied, row.name, !actions.busy, actions.notice?.takeIf { it.moveFocus }?.focus == "$section:${row.key}") {
                 actions.perform(targets.day, BoardAction.Empty(mapOf(row.key to pot)), row.name, next)
             }
+        section == "bringIn" && actions.owner.canEdit -> MovedInButton(row)
         section == "changeWater" && row.key in targets.changeWater && actions.owner.canLog ->
             NamedButton(R.string.td_button_today_water_changed, row.name, !actions.busy, actions.notice?.takeIf { it.moveFocus }?.focus == "$section:${row.key}") {
                 actions.perform(targets.day, BoardAction.Changed(row.key, targets.changeWater[row.key]), row.name, next)

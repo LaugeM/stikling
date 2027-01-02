@@ -75,8 +75,11 @@ class IndividualHelpAnswersTest {
                 ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
                     .fetchSemanticsNodes().isEmpty()
         }
-        scrollTo("input")
-        ui.onNode(hasSetTextAction() and hasText(query)).assertExists()
+        // Slower results can still move the list after Back, so scroll again until the field is there.
+        ui.waitUntil("Back restores the query", 10_000) {
+            scrollTo("input")
+            ui.onAllNodes(hasSetTextAction() and hasText(query)).fetchSemanticsNodes().size == 1
+        }
         ui.onNode(openAnswer).assertDoesNotExist()
         ui.onNode(hasSetTextAction()).performTextReplacement("zzqxnoanswer")
         scrollTo("empty")
