@@ -331,7 +331,7 @@
     <value>Gendannelsen tilføjer det der mangler, og henter det tilbage du har slettet siden. Har sikkerhedskopien en nyere version af noget, bruges den i stedet for den her. Det du har ændret her siden sikkerhedskopien, bliver som det er.</value>
   </data>
   <data name="BackupRestoreExplainSaved" xml:space="preserve">
-    <value>Gendannelsen tilføjer det der mangler, og henter det tilbage du har slettet siden. Har sikkerhedskopien en nyere version af noget, bruges den i stedet for den her. Det du har ændret her siden sikkerhedskopien, bliver som det er. Først gemmes en sikkerhedskopi af det der er her nu, i dine downloads. Gendanner du den, får du det tilbage der blev erstattet.</value>
+    <value>Stikling tilføjer det der mangler, og henter det tilbage du har slettet. Den nyeste version vinder. Først laver og tjekker Stikling en kopi af det der er her. Hvis browseren får kopien, fortsætter gendannelsen selv om browseren blokerer filen, eller du annullerer. Tjek dine downloads. Med kopien kan du få slettede ting tilbage, men du kan ikke fortryde nyere ændringer.</value>
   </data>
   <data name="BackupRestoreButton" xml:space="preserve">
     <value>Gendan</value>
@@ -340,7 +340,7 @@
     <value>Gendan uden at gemme først</value>
   </data>
   <data name="BackupWithoutThat" xml:space="preserve">
-    <value>Uden den sikkerhedskopi kan du ikke få det tilbage som en nyere version i filen erstatter.</value>
+    <value>Hvis gendannelsen fjerner noget, har du ingen ny kopi at hente det fra.</value>
   </data>
   <data name="BackupPhotosSection" xml:space="preserve">
     <value>Dine billeder i mapper</value>
@@ -400,7 +400,7 @@
     <value>Pakker dine planter og billeder…</value>
   </data>
   <data name="BackupSaved" xml:space="preserve">
-    <value>Sikkerhedskopien er gemt med {0}, {1} og {2}. Du finder den i dine downloads.</value>
+    <value>Stikling har sendt sikkerhedskopien med {0}, {1} og {2} til browseren. Tjek dine downloads.</value>
   </data>
   <data name="BackupSaveFailed" xml:space="preserve">
     <value>Sikkerhedskopien kunne ikke gemmes. Tjek at der er plads på enheden, og prøv igen.</value>
@@ -432,8 +432,29 @@
   <data name="BackupSavingFirst" xml:space="preserve">
     <value>Gemmer først det der er her…</value>
   </data>
-  <data name="BackupSaveFirstFailed" xml:space="preserve">
-    <value>Det der er her, kunne ikke gemmes som sikkerhedskopi, så intet er gendannet.</value>
+  <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
+    <value>Stikling kunne ikke lave og tjekke en fuld sikkerhedskopi. Intet blev gendannet. Prøv igen, eller vælg Gendan uden at gemme først.</value>
+  </data>
+  <data name="BackupRestoreConflictingRecords" xml:space="preserve">
+    <value>Nogle oplysninger på denne enhed er i modstrid med hinanden, så Stikling kan ikke gemme dem alle i en sikkerhedskopi. Intet blev gendannet. Hvis du vælger Gendan uden at gemme først, kan du miste oplysninger eller filer.</value>
+  </data>
+  <data name="BackupRestoreBusy" xml:space="preserve">
+    <value>Stikling er i gang i en anden fane. Intet blev gendannet. Vent til Stikling er færdig, eller luk den anden fane og prøv igen.</value>
+  </data>
+  <data name="BackupRestoreSwitched" xml:space="preserve">
+    <value>Din adgang til samlingen har ændret sig. Intet blev gendannet. Tjek hvilken samling der er åben, og vælg sikkerhedskopien igen.</value>
+  </data>
+  <data name="BackupRestoreTooLarge" xml:space="preserve">
+    <value>En del af sikkerhedskopien er for stor til at blive gendannet. Intet blev gendannet. Du kan vælge Gendan uden at gemme først.</value>
+  </data>
+  <data name="BackupFilesBack_One" xml:space="preserve">
+    <value>Stikling har gendannet {0} vedhæftet fil.</value>
+  </data>
+  <data name="BackupFilesBack_Other" xml:space="preserve">
+    <value>Stikling har gendannet {0} vedhæftede filer.</value>
+  </data>
+  <data name="BackupRestoreChanged" xml:space="preserve">
+    <value>Der er sket ændringer i din samling, dit login eller din adgang. Intet blev gendannet. Tjek hvilken samling der er åben, og vælg sikkerhedskopien igen.</value>
   </data>
   <data name="BackupRestoring" xml:space="preserve">
     <value>Gendanner…</value>
@@ -454,16 +475,16 @@
     <value>{0} elementer her var allerede opdateret.</value>
   </data>
   <data name="BackupPicturesBack" xml:space="preserve">
-    <value>Billedfilerne er sat tilbage for {0} der manglede dem. Alt andet var her allerede.</value>
+    <value>Billedfilerne er sat tilbage for {0} der manglede dem.</value>
   </data>
   <data name="BackupAlreadyHere" xml:space="preserve">
     <value>Alt i den sikkerhedskopi var allerede her.</value>
   </data>
   <data name="BackupSavedAs" xml:space="preserve">
-    <value>Det der var her før, er gemt som {0}. Se i dine downloads.</value>
+    <value>Stikling tjekkede kopien af det der var her, før filen {0} blev sendt til browseren. Tjek dine downloads.</value>
   </data>
   <data name="BackupRestoreFailed" xml:space="preserve">
-    <value>Gendannelsen blev ikke færdig. Det der nåede at blive gendannet, er bevaret, og gendanner du igen, kommer resten med.</value>
+    <value>Sikkerhedskopien kunne ikke gendannes. Tjek at der er plads på enheden, og prøv igen.</value>
   </data>
   <data name="BackupPersistGranted" xml:space="preserve">
     <value>Browseren sagde ja til at beholde dine data.</value>
@@ -884,10 +905,10 @@
     <value>Billeder du har fjernet, bliver gemt her i 30 dage, så du kan sætte dem tilbage fra "Fjernet for nylig" under Ryd op. De kommer ikke med i en sikkerhedskopi.</value>
   </data>
   <data name="BackupPhotosLeftOut_One" xml:space="preserve">
-    <value>{0} billede blev ikke fundet på denne enhed, så det kommer ikke med i sikkerhedskopien.</value>
+    <value>For {0} billede mangler den ene eller begge størrelser i sikkerhedskopien.</value>
   </data>
   <data name="BackupPhotosLeftOut_Other" xml:space="preserve">
-    <value>{0} billeder blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</value>
+    <value>For {0} billeder mangler den ene eller begge størrelser i sikkerhedskopien.</value>
   </data>
   <data name="BackupFilesLeftOut_One" xml:space="preserve">
     <value>{0} fil blev ikke fundet på denne enhed, så den kommer ikke med i sikkerhedskopien.</value>
@@ -963,5 +984,8 @@
   </data>
   <data name="AccountDeletedOnly" xml:space="preserve">
     <value>Din konto er slettet.</value>
+  </data>
+  <data name="BackupRefreshFailed" xml:space="preserve">
+    <value>Sikkerhedskopien er gendannet. Genindlæs Stikling for at se ændringerne.</value>
   </data>
 </root>

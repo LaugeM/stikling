@@ -961,7 +961,7 @@ public class UnreadableRecordTests
     [Fact]
     public async Task A_bad_record_in_a_later_store_stops_restore_before_even_a_pot_is_written()
     {
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => Backup().ImportAsync(BackupFile()));
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => Backup().ImportAsync(BackupFile(), saveFirst: false));
         Assert.Empty(browser.Written);
     }
 
@@ -969,10 +969,10 @@ public class UnreadableRecordTests
     public async Task A_healthy_restore_reads_each_store_once_before_writing()
     {
         browser.Store(RecordKinds.Plants.Name);
-        var summary = await Backup().ImportAsync(BackupFile());
+        var summary = await Backup().ImportAsync(BackupFile(), saveFirst: false);
         Assert.Equal(2, summary.Added);
         Assert.Equal(BackupData.RestoreOrder.Count, browser.Reads);
-        Assert.True(browser.Calls.LastIndexOf("getAll") < browser.Calls.IndexOf("putMany"));
+        Assert.True(browser.Calls.LastIndexOf("getAll") < browser.Calls.IndexOf("commitRestore"));
     }
 
     private static MemoryStream BackupFile()
@@ -1060,7 +1060,8 @@ public class UnreadableRecordTests
         null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), null!, TimeProvider.System);
 
     private BackupService Backup() =>
-        new(db, null!, null!, Sync(), new DeviceFiles(browser), new BackupFolder(browser), null!, TimeProvider.System);
+        new(db, null!, null!, Sync(), new DeviceFiles(browser), new BackupFolder(browser),
+            new CollectionsService(new DeviceFiles(browser), null!, null!, null!, null!, browser), TimeProvider.System);
 
     private sealed class Logged : ILogger<IndexedDb>
     {
@@ -1101,7 +1102,7 @@ public class UnreadableRecordTests
             Calls.Add(identifier);
             switch (identifier)
             {
-                case "import":
+                case "import" or "restoreSnapshot":
                     return ValueTask.FromResult((TValue)(object)this);
                 case "getAll":
                     Reads++;
@@ -1113,7 +1114,7 @@ public class UnreadableRecordTests
                 case "get" when args!.Length == 2:
                     var id = args![1]!.ToString()!;
                     return Read<TValue>(Stored(args[0]).FirstOrDefault(r => r.Contains(id)) ?? "null");
-                case "put" or "putMany":
+                case "put" or "putMany" or "commitRestore":
                     Written.Add(identifier);
                     if (identifier == "put")
                         Put.Add(args![1]);

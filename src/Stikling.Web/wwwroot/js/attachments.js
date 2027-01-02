@@ -2,7 +2,7 @@
 // image. Like photos, the bytes stay in the browser. They are prepared, stored in fileBlobs, opened,
 // saved, backed up and sent to and fetched from the sync API here, and only the details reach .NET.
 
-import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, queueFileUpload, removeFileBytes, onForgetData } from "./db.js";
+import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, queueFileUpload, removeFileBytes, onForgetData, openDatabaseName } from "./db.js";
 import { resize } from "./photos.js";
 import { download as saveToDevice } from "./files.js";
 
@@ -221,6 +221,7 @@ export async function upload(address, token, id) {
 
 // Keeps the bytes once they have arrived, and doesn't put the file on the list to send back
 export async function download(address, token, id) {
+    const database = openDatabaseName();
     let blob;
     try {
         const response = await fetch(address, { headers: { "Authorization": `Bearer ${token}` } });
@@ -231,6 +232,8 @@ export async function download(address, token, id) {
         return { status: -1, retryAfter: 0 };
     }
 
+    // A safety copy may still be fetching media when sign-out switches collections.
+    if (database !== openDatabaseName()) return { status: -1, retryAfter: 0 };
     await putFetchedFile(id, blob);
     forgetUrl(id);
     return { status: 200, retryAfter: 0 };

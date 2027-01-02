@@ -93,9 +93,6 @@
   <data name="SaveBackup" xml:space="preserve">
     <value>Save a backup</value>
   </data>
-  <data name="BackupSaved" xml:space="preserve">
-    <value>The backup is saved.</value>
-  </data>
   <data name="BackupFailed" xml:space="preserve">
     <value>Couldn't save the backup. Try again.</value>
   </data>
