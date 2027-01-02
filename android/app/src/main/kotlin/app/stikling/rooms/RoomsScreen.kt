@@ -234,6 +234,8 @@ internal fun RoomsScreen(
     var light by rememberSaveable(space.owner, space.id, open) { mutableStateOf(LightDraft()) }
     var ordering by rememberSaveable(open) { mutableStateOf(false) }
     var order by rememberSaveable(open) { mutableStateOf<List<String>?>(null) }
+    var orderingRoomId by rememberSaveable(space.owner, space.id, open) { mutableStateOf<String?>(null) }
+    var openedOrder by rememberSaveable(space.owner, space.id, open) { mutableStateOf<List<String>?>(null) }
     var orderSaid by rememberSaveable(open) { mutableStateOf<Int?>(null) }
 
     // The change this screen is waiting for. One asked for by a screen that was left is not answered here.
@@ -349,10 +351,14 @@ internal fun RoomsScreen(
                         }
                     }
                     Saving.Order -> {
+                        writer.orderQuestion.clear()
+                        openedOrder = order
                         order = null
                         orderSaid = R.string.rooms_order_saved
                     }
                     Saving.UsualOrder -> {
+                        writer.orderQuestion.clear()
+                        openedOrder = null
                         order = null
                         orderSaid = R.string.rooms_order_usual_done
                     }
@@ -379,7 +385,9 @@ internal fun RoomsScreen(
             }
             is PlaceOutcome.Asks -> {
                 retry++
-                if (kind == Saving.Rename) {
+                if (kind == Saving.Order || kind == Saving.UsualOrder) {
+                    writer.orderQuestion.ask(outcome.question)
+                } else if (kind == Saving.Rename) {
                     sheet = Sheet.Rename
                     writer.nameQuestion.ask(outcome.question)
                 } else if (kind == Saving.Light) {
@@ -391,6 +399,7 @@ internal fun RoomsScreen(
             is PlaceOutcome.Refused -> {
                 retry++
                 when (kind) {
+                    Saving.Order, Saving.UsualOrder -> writer.orderQuestion
                     Saving.Rename -> writer.nameQuestion
                     Saving.Light -> writer.lightQuestion
                     else -> writer.noteQuestion
@@ -466,14 +475,26 @@ internal fun RoomsScreen(
                             }
                         },
                     )
+                    ordering && (pageState as? PageState.Ready)?.id == open &&
+                        (view == null || view.place.id != orderingRoomId || view.place.roomId != null || view.place.leftOn != null) ->
+                        item(key = "order-unavailable") {
+                            Hint(stringResource(R.string.rooms_walking_unavailable))
+                            LinkButton(stringResource(R.string.rooms_title), {
+                                ordering = false
+                                stack = emptyList()
+                            })
+                        }
                     ordering && view != null -> orderPage(
                         view, rows,
                         changed = order != null,
                         message = orderMessage,
                         busy = busy,
+                        question = writer.orderQuestion,
                         actions = OrderActions(
                             onMove = { from, to ->
                                 if (from in rows.indices && to in rows.indices) {
+                                    if (order == null) openedOrder = view.place.roundOrder
+                                    writer.orderQuestion.clear()
                                     order = rows.map { it.id }.toMutableList().also { it.add(to, it.removeAt(from)) }
                                     orderSaid = null
                                     pageMessage = null
@@ -481,9 +502,14 @@ internal fun RoomsScreen(
                             },
                             onSave = {
                                 val ids = rows.map { it.id }
-                                submit(Saving.Order) { change { setRoundOrder(view.place.id, ids) } }
+                                val answers = writer.orderQuestion.answers
+                                submit(Saving.Order) { change { saveWalkingOrder(view.place.id, openedOrder, ids, answers) } }
                             },
-                            onUsual = { submit(Saving.UsualOrder) { change { setRoundOrder(view.place.id, null) } } },
+                            onUsual = {
+                                if (order == null && writer.orderQuestion.question == null) openedOrder = view.place.roundOrder
+                                val answers = writer.orderQuestion.answers
+                                submit(Saving.UsualOrder) { change { saveWalkingOrder(view.place.id, openedOrder, null, answers) } }
+                            },
                             onCancel = { ordering = false },
                         ),
                     )
@@ -654,6 +680,9 @@ internal fun RoomsScreen(
             if (!spot && anything && here.place.leftOn == null) {
                 ActionRow(stringResource(R.string.rooms_order), stringResource(R.string.rooms_order_hint), {
                     show(null)
+                    orderingRoomId = here.place.id
+                    openedOrder = here.place.roundOrder
+                    writer.orderQuestion.clear()
                     order = null
                     orderSaid = null
                     pageMessage = null

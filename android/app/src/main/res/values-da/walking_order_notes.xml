@@ -1,0 +1,5 @@
+<resources>
+    <string name="rooms_walking_intro">Sådan går du rundt i %1$s på runden. Træk i et håndtag, eller brug pilene.</string>
+    <string name="rooms_walking_empty_hint">Når du tilføjer planter eller stiklinger her, kan du sætte dem i rækkefølge.</string>
+    <string name="rooms_walking_unavailable">Kun et rum der er i brug, har en rækkefølge på runden.</string>
+</resources>

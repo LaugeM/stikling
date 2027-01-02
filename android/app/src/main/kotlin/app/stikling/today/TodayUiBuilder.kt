@@ -360,7 +360,7 @@ internal class TodayUiBuilder(
                 val since = item.from?.let(::flagFrom) ?: daysAgo(item.attention.since.daysUntil(day))
                 val hand = (item.subject as? Plant)?.let { NeedsAHand.line(it, language) }
                 row(
-                    key = item.subject.id,
+                    key = sections.flagRowId(item),
                     name = item.name,
                     italic = item.subject is Plant && names.isBotanical(item.subject),
                     meta = joined(item.attention.reason, since),

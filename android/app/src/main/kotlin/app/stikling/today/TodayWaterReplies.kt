@@ -16,7 +16,17 @@ import java.util.UUID
 
 /** Just the place of this person's answer; the name, date and current undo come from the reloaded local records. */
 @Serializable
-internal data class WaterReply(val day: LocalDate, val key: String, val until: LocalDate, val coming: Boolean, val index: Int)
+internal data class WaterReply(val day: LocalDate, val key: String, val until: LocalDate, val coming: Boolean, val index: Int,
+    val ticket: app.stikling.core.today.WaterTicket? = null, val delayStamp: String? = null) {
+    val plant: String get() = ticket?.plant ?: key.substringAfter(':').substringBefore(':')
+}
+
+// The last local answer supersedes all earlier replies for the plant, even if an old mark could become valid again.
+internal fun latestWaterReplies(marks: List<WaterReply>): List<WaterReply> =
+    marks.asReversed().distinctBy { it.day to it.plant }.asReversed()
+internal fun replaceWaterReply(marks: List<WaterReply>, reply: WaterReply) =
+    marks.filter { it.day == reply.day && it.plant != reply.plant } + reply
+
 internal data class WaterPlace(val coming: Boolean, val index: Int)
 
 @Composable
@@ -28,7 +38,7 @@ internal fun rememberWaterReplies(active: ActiveRecords?): MutableState<List<Wat
         rememberSaveable(saver = listSaver<MutableState<List<WaterReply>>, String>(
             save = { state -> copy.saveText("water", Json.encodeToString(state.value))?.let(::listOf).orEmpty() },
             restore = { saved -> mutableStateOf(saved.firstOrNull()?.let { copy.readText("water", it) }?.let {
-                runCatching { Json.decodeFromString<List<WaterReply>>(it) }.getOrNull()
+                runCatching { latestWaterReplies(Json.decodeFromString<List<WaterReply>>(it)) }.getOrNull()
             }.orEmpty()) },
         )) { mutableStateOf(emptyList()) }
     }
@@ -40,10 +50,20 @@ internal fun showWaterReplies(state: TodayUi): TodayUi {
     val ready = state as? TodayUi.Ready ?: return state
     val board = ready.buttons ?: return state
     val actions = LocalTodayButtons.current ?: return state
-    if (!actions.owner.canEdit || board.heldWater.isEmpty()) return state
-    val matching = actions.waterReplies.filter { it.day == board.targets.day }.mapNotNull { mark ->
+    if (!actions.owner.canLog || actions.waterReplies.isEmpty()) return state
+    val matching = latestWaterReplies(actions.waterReplies).filter { it.day == board.targets.day }.mapNotNull { mark ->
+        val ticket = mark.ticket
+        if (ticket != null) {
+            if (ticket.day != mark.day || (!ticket.watered && !actions.owner.canEdit) ||
+                !ticket.stillApplies(board.recentWaterLogs, board.waterWaits)) return@mapNotNull null
+            val row = board.possibleReplies[ticket.plant] ?: return@mapNotNull null
+            val text = stringResource(waterAnswerLabel(ticket.form, ticket.watered))
+            return@mapNotNull mark to row.copy(meta = text, alertMeta = null, description = "${row.name}, $text", answeredWater = ticket)
+        }
+        if (!actions.owner.canEdit) return@mapNotNull null
         val row = board.heldWater[mark.key] ?: return@mapNotNull null
-        if (row.waterUndo?.until == mark.until) mark to row else null
+        if (row.waterUndo?.until == mark.until && mark.delayStamp != null &&
+            board.waterWaits.hasWaterReceipt(mark.key, mark.until, mark.delayStamp)) mark to row else null
     }
     if (matching.isEmpty()) return state
     val water = ready.todo.firstOrNull { it.key == "water" } ?: SectionUi("water", stringResource(R.string.today_water))

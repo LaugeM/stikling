@@ -703,9 +703,16 @@ private fun LazyListScope.section(
         Column(Modifier.padding(bottom = 8.dp)) {
             // The photo round and the stocktake are one row each with no heading of their own.
             if (section.heading.isNotBlank()) {
+                val actions = LocalTodayButtons.current
+                val notice = actions?.notice
+                val focusPlant = notice?.focus.waterFocusPlant()
+                val board = LocalButtonBoard.current
+                val fallback = section.key == "water" && notice?.moveFocus == true &&
+                    board != null && notice.day == board.targets.day && focusPlant != null &&
+                    (section.rows + section.coming).none { it.key == focusPlant }
                 Text(
                     section.heading.uppercase(),
-                    Modifier.semantics { heading() },
+                    Modifier.semantics { heading() }.then(if (fallback) Modifier.takesFocus(true) else Modifier),
                     style = labelStyle(),
                 )
             }

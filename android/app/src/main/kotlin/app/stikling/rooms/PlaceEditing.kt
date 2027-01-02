@@ -159,6 +159,7 @@ internal class PlaceWriter : ViewModel() {
         private set
 
     /** What is asked before a form on this place can save, and what was answered. */
+    val orderQuestion = FormQuestion()
     val lightQuestion = FormQuestion()
     val noteQuestion = FormQuestion()
     val nameQuestion = FormQuestion()

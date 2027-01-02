@@ -162,6 +162,14 @@ object CaseWrites {
         return edit(case, context, listOf("status" to JsonPrimitive("Resolved"), "resolvedOn" to day(today(context))))
     }
 
+    /** The Today button changes the current case only after its finished plan was checked again. */
+    fun startWatching(case: RawRecord, context: WriteContext, role: CollectionRole, treatments: List<RawRecord>): RecordWrite {
+        val parent = case(case, context, role)
+        require(status(parent) == PestCaseStatus.Active)
+        return edit(case, context, listOf("status" to JsonPrimitive("Monitoring")) +
+            statusChanged(read(parent, context), PestCaseStatus.Active, PestCaseStatus.Monitoring, context, treatments))
+    }
+
     /** A case being watched goes back to treating. */
     fun treatAgain(
         case: RawRecord, context: WriteContext, role: CollectionRole, treatments: List<RawRecord>,

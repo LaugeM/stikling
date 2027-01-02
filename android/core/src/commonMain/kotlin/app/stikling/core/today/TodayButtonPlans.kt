@@ -9,11 +9,14 @@ import app.stikling.core.sync.RecordKinds
 import kotlinx.datetime.*
 
 sealed interface BoardAction {
+    data class AnswerWater(val offer: WaterOffer, val watered: Boolean, val reading: Int? = null) : BoardAction
+    data class UndoAnswer(val ticket: WaterTicket) : BoardAction
+    data class Complete(val item: ReminderAction) : BoardAction
     data class Empty(val pots: Map<String, String>) : BoardAction
     data class Changed(val id: String, val last: LocalDate?) : BoardAction
     data class Delay(val row: String, val target: Later, val days: Int?) : BoardAction
     data class Reset(val place: String?, val mode: LostMode, val from: LocalDate?, val opened: List<WateringBase>) : BoardAction
-    data class UndoWaterDelay(val key: String, val until: LocalDate) : BoardAction
+    data class UndoWaterDelay(val key: String, val until: LocalDate, val stamp: String) : BoardAction
 }
 
 class BoardChanged : Exception()
@@ -21,7 +24,7 @@ class BoardChanged : Exception()
 /** Plans against the records read under the caller’s pull lock. The caller commits the whole list or nothing. */
 suspend fun planTodayButton(store: RecordStore, person: RecordSpace, day: LocalDate, action: BoardAction,
                            role: CollectionRole, ctx: WriteContext, language: String = "en"): List<RecordWrite> {
-    require(role == CollectionRole.Editor || action is BoardAction.Changed && role == CollectionRole.Helper && ctx.createdBy != null)
+    require(role == CollectionRole.Editor || action.isCareLogAction() && role == CollectionRole.Helper && ctx.createdBy != null)
     val now = ctx.now
     val zone = ctx.zone
     if (now.toLocalDateTime(zone).date != day) throw BoardChanged()
@@ -32,6 +35,20 @@ suspend fun planTodayButton(store: RecordStore, person: RecordSpace, day: LocalD
     suspend fun delay(key: String, until: LocalDate) =
         RoundWrites.putOff(key, until, row(RecordKinds.putOffs.name, PutOffs.id(key)), ctx)
     val writes = when (action) {
+        is BoardAction.AnswerWater -> {
+            val due = (sections.waterNow + sections.waterComing).find { it.plant.id == action.offer.plant } ?: throw BoardChanged()
+            if (!sections.allowsWaterReplies || waterOffer(due, data) != action.offer) throw BoardChanged()
+            planWaterAnswer(due, action, day, store, data, role, ctx, language)
+        }
+        is BoardAction.UndoAnswer -> {
+            if (!sections.allowsWaterReplies || day != action.ticket.day) throw BoardChanged()
+            action.ticket.undo(store, ctx, role)
+        }
+        is BoardAction.Complete -> {
+            val item = action.item
+            if (targets.completions[item.row].orEmpty().none { it == item }) throw BoardChanged()
+            item.write(store, ctx, day, role, data)
+        }
         is BoardAction.Empty -> {
             if (action.pots.isEmpty() || action.pots.any { (plant, log) -> targets.pots[plant] != log }) throw BoardChanged()
             val ids = action.pots.values.toList()
@@ -57,7 +74,8 @@ suspend fun planTodayButton(store: RecordStore, person: RecordSpace, day: LocalD
         is BoardAction.UndoWaterDelay -> {
             if (!sections.allowsWaterReplies) throw BoardChanged()
             val held = data.putOffs.waterEnds(data, day)[action.key.substringAfter(':').substringBefore(':')]
-            if (held != (action.key to action.until)) throw BoardChanged()
+            if (held != (action.key to action.until) ||
+                !data.putOffs.hasWaterReceipt(action.key, action.until, action.stamp)) throw BoardChanged()
             listOf(delay(action.key, day))
         }
         is BoardAction.Reset -> {

@@ -12,6 +12,7 @@ import app.stikling.R
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.BoardChanged
 import app.stikling.StiklingApplication
+import app.stikling.core.care.WateringForm
 import app.stikling.core.care.SubjectType
 import app.stikling.core.today.LostMode
 import app.stikling.edits.sheetOwner
@@ -26,9 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.plus
 
 internal data class BoardNotice(val text: String, val day: LocalDate, val error: Boolean = false,
                                val focus: String? = null, val moveFocus: Boolean = true)
@@ -76,10 +75,10 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
                 busy = true
                 notice = null
                 scope.launch {
-                    val count = try {
+                    val (count, ticket, delay) = try {
                         withContext(Dispatchers.IO) {
                             TodayButtonStore(app.records.open(), owner, { app.sync.state.value.active }, { app.sync.localWrite(owner) },
-                                clock = app.todayClock, language = app.getString(R.string.today_language)).perform(day, action)
+                                clock = app.todayClock, language = app.getString(R.string.today_language)).performWithReceipt(day, action)
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -103,6 +102,15 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
                     // Closing a saved choice and refreshing it is not part of the save: never invite a second write.
                     if (app.sync.state.value.active != owner) return@launch
                     val words = when (action) {
+                        is BoardAction.AnswerWater -> when {
+                            action.watered -> app.getString(R.string.today_answer_said_water, name,
+                                app.getString(waterAnswerLabel(action.offer.guess.form, true)).lowercase())
+                            action.reading != null && action.offer.guess.form == WateringForm.TopWatered ->
+                                app.getString(R.string.today_answer_said_meter, name, action.reading)
+                            else -> app.getString(R.string.today_answer_said_wait, name)
+                        }
+                        is BoardAction.UndoAnswer -> app.getString(R.string.today_answer_said_undo, name)
+                        is BoardAction.Complete -> app.getString(reminderLabel(action.item.choice)) + ": " + name
                         is BoardAction.Delay -> app.getString(R.string.td_button_today_put_off_announce, name)
                         is BoardAction.Empty -> app.getString(R.string.td_button_today_emptied_announce, name)
                         is BoardAction.Changed -> app.getString(R.string.td_button_today_water_changed_announce, name)
@@ -114,13 +122,18 @@ internal fun rememberTodayButtons(app: StiklingApplication, active: ActiveRecord
                         }
                         is BoardAction.UndoWaterDelay -> app.getString(R.string.td_button_undone)
                     }
-                    if (action is BoardAction.Delay && place != null && action.target.key.startsWith("water:")) {
-                        action.days?.let { days ->
-                            val reply = WaterReply(day, action.target.key, day.plus(days, DateTimeUnit.DAY), place.coming, place.index)
-                            answered.value = answered.value.filter { it.day == day && it.key != reply.key } + reply
-                        }
+                    if (ticket != null && place != null) {
+                        val key = "answer:" + ticket.plant
+                        answered.value = replaceWaterReply(answered.value,
+                            WaterReply(day, key, day, place.coming, place.index, ticket))
+                    } else if (action is BoardAction.UndoAnswer) {
+                        answered.value = answered.value.filter { it.day == day && it.plant != action.ticket.plant }
+                    } else if (delay != null && place != null) {
+                        answered.value = replaceWaterReply(answered.value,
+                            WaterReply(day, delay.key, delay.until, place.coming, place.index, delayStamp = delay.stamp))
                     } else if (action is BoardAction.UndoWaterDelay) {
-                        answered.value = answered.value.filter { it.day == day && it.key != action.key }
+                        val plant = action.key.substringAfter(':').substringBefore(':')
+                        answered.value = answered.value.filter { it.day == day && it.plant != plant }
                     }
                     notice = BoardNotice(words, day, focus = next)
                     finished(true)

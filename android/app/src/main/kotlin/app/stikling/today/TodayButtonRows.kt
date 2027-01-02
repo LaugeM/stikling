@@ -9,6 +9,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -18,24 +21,43 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.SkipKind
+import app.stikling.core.today.ReminderChoice
 import app.stikling.edits.sheetOwner
 import app.stikling.takesFocus
+
+// These focus keys survive a plant moving between due and coming-up on the refreshed board.
+internal fun waterUndoFocus(plant: String) = "water-undo:$plant"
+internal fun waterAnswerFocus(plant: String) = "water-answer:$plant"
+internal fun String?.waterFocusPlant(): String? = this?.takeIf {
+    it.startsWith("water-undo:") || it.startsWith("water-answer:")
+}?.substringAfter(':')
+
+// Material's button already has a keyboard focus target; adding an outer focusable would intercept its Enter key.
+internal fun Modifier.waterButtonFocus(move: Boolean): Modifier = composed {
+    val requester = remember { FocusRequester() }
+    if (move) LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(300)
+        requester.requestFocus()
+    }
+    focusRequester(requester)
+}
 
 @Composable
 internal fun TodayButtonFrame(state: TodayUi, modifier: Modifier, content: @Composable (TodayUi) -> Unit) {
     CompositionLocalProvider(LocalButtonBoard provides (state as? TodayUi.Ready)?.buttons) {
+        val shown = showWaterReplies(state)
         BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
             val noticeHeight = maxHeight * 0.4f
             Column(Modifier.fillMaxSize(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                Column(Modifier.widthIn(max = 600.dp).heightIn(max = noticeHeight).verticalScroll(rememberScrollState())) { TodayButtonMessage() }
-                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { content(showWaterReplies(state)) }
+                Column(Modifier.widthIn(max = 600.dp).heightIn(max = noticeHeight).verticalScroll(rememberScrollState())) { TodayButtonMessage(shown) }
+                Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { content(shown) }
             }
         }
     }
 }
 
 @Composable
-private fun TodayButtonMessage() {
+private fun TodayButtonMessage(shown: TodayUi) {
     val actions = LocalTodayButtons.current ?: return
     val board = LocalButtonBoard.current ?: return
     actions.photoResult?.let { result ->
@@ -51,7 +73,8 @@ private fun TodayButtonMessage() {
     }
     Column(Modifier.fillMaxWidth().padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(message.text, color = if (message.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.takesFocus(message.moveFocus && message.focus == null))
+            modifier = Modifier.takesFocus(message.moveFocus && (message.focus == null ||
+                message.focus.waterFocusPlant() != null && (shown as? TodayUi.Ready)?.todo?.none { it.key == "water" } == true)))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(actions::dismiss) { Text(stringResource(R.string.act_close)) }
         }
@@ -79,7 +102,7 @@ internal fun ReminderButton(section: String, row: RowUi, next: String? = null, p
     if (!choose) return
     fun pick(days: Int?) {
         choose = false
-        actions.perform(targets.day, BoardAction.Delay(item, target, days), row.name, next, place)
+        actions.perform(targets.day, BoardAction.Delay(item, target, days), row.name, if (section.removeSuffix(":coming") == "water") waterUndoFocus(row.key) else next, place)
     }
     Text(stringResource(R.string.td_button_today_row_put_off_until), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,14 +132,33 @@ internal fun ReminderButton(section: String, row: RowUi, next: String? = null, p
 internal fun BoardRowButtons(section: String, row: RowUi, next: String?, index: Int) {
     val actions = LocalTodayButtons.current ?: return
     val targets = LocalButtonBoard.current?.targets ?: return
+    if (actions.owner.canEdit) targets.completions["$section:${row.key}"].orEmpty().forEach { item ->
+        // Type the attention target as well as the id: a plant and a cutting may share an id.
+        if (item.choice == ReminderChoice.ClearCutting && row.open != "propagation:${item.id}") return@forEach
+        if (item.choice == ReminderChoice.ClearPlant && row.open != "plant:${item.id}") return@forEach
+        NamedButton(reminderLabel(item.choice), row.name, !actions.busy, false) {
+            actions.perform(targets.day, BoardAction.Complete(item), row.name, next)
+        }
+    }
     val pot = targets.pots[row.key]
     val undo = row.waterUndo
     val water = section == "water" || section == "water:coming"
+    val ticket = row.answeredWater
+    val undoFocused = actions.notice?.let { it.day == targets.day && it.moveFocus && it.focus == waterUndoFocus(row.key) } == true
     when {
-        water && undo != null && actions.owner.canEdit ->
-            NamedButton(R.string.td_button_undo, row.name, !actions.busy, actions.notice?.takeIf { it.moveFocus }?.focus == "$section:${row.key}") {
-                actions.perform(targets.day, undo, row.name, "$section:${row.key}")
+        water && ticket != null && actions.owner.canLog ->
+            NamedButton(R.string.td_button_undo, row.name, !actions.busy, undoFocused) {
+                actions.perform(targets.day, BoardAction.UndoAnswer(ticket), row.name, waterAnswerFocus(row.key))
             }
+        water && undo != null && actions.owner.canEdit ->
+            NamedButton(R.string.td_button_undo, row.name, !actions.busy, undoFocused) {
+                actions.perform(targets.day, undo, row.name, waterAnswerFocus(row.key))
+            }
+        water && row.key in targets.water && actions.owner.canLog -> {
+            val position = WaterPlace(section == "water:coming", index)
+            WaterAnswerButtons(targets.water.getValue(row.key), row.name, actions, targets.day, position)
+            ReminderButton(section, row, next, position)
+        }
         section == "outerPot" && pot != null && actions.owner.canEdit ->
             NamedButton(R.string.td_button_today_emptied, row.name, !actions.busy, actions.notice?.takeIf { it.moveFocus }?.focus == "$section:${row.key}") {
                 actions.perform(targets.day, BoardAction.Empty(mapOf(row.key to pot)), row.name, next)
@@ -130,10 +172,22 @@ internal fun BoardRowButtons(section: String, row: RowUi, next: String?, index: 
     }
 }
 
+internal fun reminderLabel(choice: ReminderChoice): Int = when (choice) {
+    ReminderChoice.Resolve -> R.string.today_answer_resolve
+    ReminderChoice.Watch -> R.string.today_answer_watch
+    ReminderChoice.KeepTreating -> R.string.today_answer_keep_treating
+    ReminderChoice.ClearPlant, ReminderChoice.ClearCutting -> R.string.today_answer_done
+    ReminderChoice.LeaveQuarantine -> R.string.today_answer_quarantine
+    ReminderChoice.StillWaiting -> R.string.today_answer_waiting
+    ReminderChoice.Dormant -> R.string.today_answer_dormant
+}
+
 @Composable
 private fun NamedButton(label: Int, name: String, enabled: Boolean, focus: Boolean, click: () -> Unit) {
     val text = stringResource(label)
-    OutlineButton(text, click, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name: $text" }.takesFocus(focus), enabled = enabled)
+    OutlineButton(text, click, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name: $text" }.then(
+        if (label == R.string.td_button_undo) Modifier.waterButtonFocus(focus) else Modifier.takesFocus(focus)
+    ), enabled = enabled)
 }
 
 @Composable
