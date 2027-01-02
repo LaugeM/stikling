@@ -1082,6 +1082,7 @@ internal fun StiklingApp(
                                         personal = personalSettings,
                                         about = { StartTour(tour, startTour, settings = true) },
                                         notifications = notificationSettings,
+                                        calendar = { app.stikling.calendar.CalendarSettings(sync, refresh) },
                                     )
                                 }
                                 is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore,

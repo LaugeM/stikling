@@ -80,7 +80,10 @@ open class StiklingApplication : Application() {
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
     internal val removal by lazy { RemoveFromPhone(appScope, account, sync::onPhone, sync::removeFromPhone) }
     internal val pageRenames by lazy { app.stikling.sharing.PageRenames(noBackupFilesDir) }
-    internal val sync by lazy {
+    internal open fun calendarApi(login: app.stikling.account.Login) = Accounts.api(account, login).calendar
+    private val calendarDevice by lazy { app.stikling.calendar.CalendarDevice(noBackupFilesDir) }
+    internal val calendar by lazy { app.stikling.calendar.calendarService(this, calendarDevice) }
+    internal val sync: AppSync by lazy {
         AppSync(
             appScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
             readLast = { times.getLong(it, 0).takeIf { time -> time > 0 } },
@@ -90,6 +93,8 @@ open class StiklingApplication : Application() {
             clearNotification = { ReminderNotification.clear(this) },
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
             jobs = SyncWork(this),
+            sendCalendar = { calendar.afterSync(it) },
+            forgetCalendar = { calendarDevice.clear() },
             sendPageRenames = { login, person, collection ->
                 pageRenames.send(collectionSpace(person, collection)) { data ->
                     app.stikling.sharing.sharingApi(account, login, collection) { true }.rename(data)

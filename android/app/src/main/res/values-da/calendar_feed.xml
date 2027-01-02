@@ -1,0 +1,34 @@
+<resources>
+    <string name="calendar_section_title">I dag i din kalender</string>
+    <string name="calendar_unreachable">Kunne ikke nå serveren. Prøv igen når du er online.</string>
+    <string name="calendar_intro">Et privat link du kan tilføje i kalenderen på din telefon eller computer. Hver dag hvor der er noget at gøre, får én begivenhed med det \"I dag\" vil spørge om, 30 dage frem. Der står aldrig at du skal vande, kun at du skal tjekke, og det virker uden notifikationer.</string>
+    <string name="calendar_get_link">Få et kalenderlink</string>
+    <string name="calendar_link_label">Dit kalenderlink</string>
+    <string name="calendar_copy">Kopiér link</string>
+    <string name="calendar_copied">Kopieret</string>
+    <string name="calendar_add_to_google">Tilføj til Google Kalender</string>
+    <string name="calendar_other_apps">Andre kalenderapps</string>
+    <string name="calendar_link_hint">Alle der har linket, kan se hvad der skal gøres og hvad dine planter hedder, så giv det kun til din kalenderapp. Kalenderapps henter det selv, nogle hver time og Google omkring en gang i døgnet.</string>
+    <string name="calendar_no_link_hint">Kalenderlinket er slået til. Kun den enhed der lavede det, kan vise det. Laver du et nyt link for at se det her, holder det gamle op med at virke.</string>
+    <string name="calendar_new_link">Lav et nyt link</string>
+    <string name="calendar_turn_off">Slå fra</string>
+    <string name="calendar_confirm_new_link">Lav et nyt link? Det gamle link holder op med at virke, og kalendere der bruger det, skal have det nye.</string>
+    <string name="calendar_confirm_turn_off">Slå kalenderlinket fra? Det holder op med at virke, og kalenderen får ikke flere begivenheder.</string>
+    <string name="calendar_failed">Det virkede ikke. Prøv igen når du er online.</string>
+    <string name="calendar_show_title">Det skal med i kalenderen</string>
+    <string name="calendar_part_round">Den daglige runde</string>
+    <string name="calendar_part_soil">Tjek af jorden</string>
+    <string name="calendar_part_care">Pleje med et interval, fx gødning og ompotning</string>
+    <string name="calendar_part_pests">Skadedyr og behandlinger</string>
+    <string name="calendar_part_plants">Markeringer, karantæne og andre påmindelser om planter</string>
+    <string name="calendar_part_propagations">Tjek af stiklinger</string>
+    <string name="calendar_part_photos">Billedrunden</string>
+    <string name="calendar_show_hint">Ting der venter til de er gjort, fx billedrunden, vises hver dag indtil da.</string>
+    <string name="calendar_try_again">Prøv igen</string>
+    <string name="calendar_checking_account">Tjekker din konto…</string>
+    <string name="calendar_other_guide">Vælg Tilføj kalender fra webadresse eller Abonner i din kalenderapp, og indsæt linket. Når du kopierer det her, kommer det ikke i telefonens systemlog.</string>
+    <string name="calendar_copy_and_open">Kopiér linket, og åbn kalenderappen</string>
+    <string name="calendar_other_not_found">Linket er kopieret. Åbn din kalenderapp, og abonnér via webadresse.</string>
+    <string name="calendar_pending_on">Linket er slået til, men telefonen har endnu ikke gemt indstillingen. Vent på synkronisering, eller prøv igen før du deler linket.</string>
+    <string name="calendar_pending_off">Linket er slået fra. Telefonen mangler at gemme indstillingen. Vent på synkronisering, eller prøv igen.</string>
+</resources>

@@ -1,0 +1,34 @@
+<resources>
+    <string name="calendar_section_title">Today in your calendar</string>
+    <string name="calendar_unreachable">Couldn\'t reach the server. Try again when you\'re online.</string>
+    <string name="calendar_intro">A private link to add to the calendar app on your phone or computer. Each day with something due gets one event with what Today will ask, 30 days ahead. It never says to water, only to check, and works without notifications.</string>
+    <string name="calendar_get_link">Get a calendar link</string>
+    <string name="calendar_link_label">Your calendar link</string>
+    <string name="calendar_copy">Copy link</string>
+    <string name="calendar_copied">Copied</string>
+    <string name="calendar_add_to_google">Add to Google Calendar</string>
+    <string name="calendar_other_apps">Other calendar apps</string>
+    <string name="calendar_link_hint">Anyone with the link can see what\'s due and your plants\' names, so only give it to your calendar app. Calendar apps fetch it on their own, from every hour to about once a day for Google.</string>
+    <string name="calendar_no_link_hint">The calendar link is on. Only the device that made it can show it. Make a new link to see it here, and the old one stops working.</string>
+    <string name="calendar_new_link">Make a new link</string>
+    <string name="calendar_turn_off">Turn off</string>
+    <string name="calendar_confirm_new_link">Make a new link? The old link stops working, and calendars using it need the new one.</string>
+    <string name="calendar_confirm_turn_off">Turn off the calendar link? It stops working, and the calendar stops getting new events.</string>
+    <string name="calendar_failed">That didn\'t work. Try again when you\'re online.</string>
+    <string name="calendar_show_title">What shows in the calendar</string>
+    <string name="calendar_part_round">The daily round</string>
+    <string name="calendar_part_soil">Soil checks</string>
+    <string name="calendar_part_care">Care on an interval, like feeding and repotting</string>
+    <string name="calendar_part_pests">Pests and treatments</string>
+    <string name="calendar_part_plants">Flags, quarantine and other plant reminders</string>
+    <string name="calendar_part_propagations">Propagation checks</string>
+    <string name="calendar_part_photos">The photo round</string>
+    <string name="calendar_show_hint">Something that waits until it\'s done, like the photo round, shows every day until then.</string>
+    <string name="calendar_try_again">Try again</string>
+    <string name="calendar_checking_account">Checking your account…</string>
+    <string name="calendar_other_guide">In your calendar app, choose Add calendar by URL or Subscribe, then paste the link. Copying it here keeps it out of the system log.</string>
+    <string name="calendar_copy_and_open">Copy link and open calendar app</string>
+    <string name="calendar_other_not_found">Link copied. Open your calendar app and subscribe by URL.</string>
+    <string name="calendar_pending_on">The link is on, but this phone has not saved the setting yet. Wait for sync or try again before sharing it.</string>
+    <string name="calendar_pending_off">The link is off. This phone still needs to save the setting. Wait for sync or try again.</string>
+</resources>

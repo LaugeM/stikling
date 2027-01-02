@@ -102,7 +102,11 @@ internal data class SyncStatus(
     val signedOutLeft: Boolean = false,
     /** Photos and files the server won't take. They are among the [pending] ones. */
     val refusedMedia: Int = 0,
-)
+    /** Calendar links are personal even when the account belongs to no collection. */
+    val calendarAccount: ActiveRecords? = null,
+) {
+    val calendarRecords get() = active?.takeIf { it.login != null } ?: calendarAccount
+}
 
 /** Asks Android to run [AppSync.runJob] when there is a connection, also after the process has stopped. */
 internal interface SyncJobs {
@@ -165,6 +169,8 @@ internal class AppSync(
     private val sendPageRenames: suspend (Login, String, String) -> Unit = { _, _, _ -> },
     /** The tag renames [sendPageRenames] still has to send for a collection. */
     private val pageRenames: suspend (RecordSpace) -> Set<String> = { emptySet() },
+    private val sendCalendar: suspend (ActiveRecords) -> Unit = {},
+    private val forgetCalendar: () -> Unit = {},
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -188,6 +194,7 @@ internal class AppSync(
     private val swept = mutableSetOf<RecordSpace>()
     /** The collections of an account that the last run pulled all of. */
     private val pulled = mutableSetOf<RecordSpace>()
+    private var calendarSettingsVerified = false
     /** The collections adoption has run for, and nothing has come to since. */
     private val adopted = mutableSetOf<RecordSpace>()
     private var job: RunningJob? = null
@@ -331,6 +338,7 @@ internal class AppSync(
 
     @Synchronized
     private fun changeAccount(next: Login?) {
+        if (observed || next == null) forgetCalendar()
         worker?.cancel()
         debounce?.cancel()
         requests.close()
@@ -343,6 +351,7 @@ internal class AppSync(
         login = next
         // What is on the phone for an account is only known to be whole after a run of this sign-in.
         pulled.clear()
+        calendarSettingsVerified = false
         // A run of the old sign-in can still be ending, so it keeps the ones it has.
         refusals = RefusedUploads()
         job = null
@@ -425,6 +434,16 @@ internal class AppSync(
         // Another collection doesn't matter, since the settings are the person's in all of them.
         if (!isSignedIn(active)) throw CancellationException()
     }
+
+    @Synchronized
+    fun ifCalendarPerson(active: ActiveRecords, write: () -> Unit) {
+        val person = status.value.calendarRecords
+        if (active.login != null && login === active.login && person?.personId == active.personId) write()
+    }
+
+    @Synchronized
+    fun calendarReady(active: ActiveRecords) = active.login != null && active == status.value.active &&
+        active.space in pulled && calendarSettingsVerified && status.value.settingsReady
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
 
@@ -560,6 +579,7 @@ internal class AppSync(
             val chosen = picked ?: mainCollection(available, main)
             current.copy(
                 memberships = available,
+                calendarAccount = ActiveRecords(expected, person),
                 active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) },
             )
         }
@@ -836,7 +856,7 @@ internal class AppSync(
 
     /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
     private suspend fun sync(expected: Login): RunEnd {
-        val before = synchronized(this) { pulled.toSet().also { pulled.clear() } }
+        val before = synchronized(this) { calendarSettingsVerified = false; pulled.toSet().also { pulled.clear() } }
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
@@ -844,6 +864,8 @@ internal class AppSync(
         var server: HttpSyncServer? = null
         var changed = true
         var done = false
+        var calendarCollections = emptySet<String>()
+        var calendarSettingsPulled = false
         var left: Boolean? = null
         try {
             server = api(expected)
@@ -883,11 +905,22 @@ internal class AppSync(
             val identified = object : SyncServer by server {
                 override suspend fun getMe() = me
             }
+            var gotPersonalSettings = false
             val run = SyncEngine(store, identified, zone, images, space, Clock.System::now).syncAll {
+                gotPersonalSettings = true
                 update(expected) { it.copy(settingsReady = true) }
                 reschedule()
             }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
+            // The calendar only needs the active collection's records and this person's settings.
+            // A permanently refused attachment (also in another collection) does not make either incomplete.
+            calendarSettingsPulled = gotPersonalSettings && !run.settings.more && moved != Moved.Failed
+            synchronized(this) { if (login === expected) calendarSettingsVerified = calendarSettingsPulled }
+            calendarCollections = run.collections.filter { (id, result) ->
+                val mediaResult = result.media
+                !result.more && id !in run.failed && mediaResult != null &&
+                    !mediaResult.photos.failed && !mediaResult.files.failed
+            }.keys
             for (member in me.collections) {
                 val result = run.collections[member.id] ?: continue
                 // A record the server refuses can stay refused, and the web sends the renames then too.
@@ -936,6 +969,10 @@ internal class AppSync(
         }
         // Settings and some records may have arrived even when a later collection failed.
         if (state.value.active != null) reschedule()
+        if (calendarSettingsPulled && server?.tooOld != true) {
+            state.value.calendarRecords?.takeIf { it.login === expected && (it.collectionId == null || it.collectionId in calendarCollections) }
+                ?.let { active -> scope.launch { sendCalendar(active) } }
+        }
         return when {
             server?.tooOld == true -> RunEnd.TooOld
             done -> RunEnd.Done
