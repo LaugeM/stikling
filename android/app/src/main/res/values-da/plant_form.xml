@@ -339,7 +339,7 @@
     <string name="plant_form_feed_none">Gem først en gødning på siden Gødningsblandinger, så kan du give den med vandet her.</string>
     <string name="plant_form_pots_none">Ingen potter endnu. Åbn Mere, og vælg Potter for at tilføje en.</string>
     <string name="plant_form_fields_empty">Tilføj et felt under Dine egne felter i Mere</string>
-    <string name="plant_form_fields_help">Du kan omdøbe eller fjerne felter under Indstillinger, \"Dine egne felter\".</string>
+    <string name="plant_form_fields_help">Åbn Mere, og vælg Dine egne felter for at omdøbe eller fjerne felter.</string>
     <string name="plant_form_optional">%1$s (valgfrit)</string>
     <string name="plant_form_clear">Ryd</string>
     <string name="plant_form_info">Hvad er %1$s?</string>

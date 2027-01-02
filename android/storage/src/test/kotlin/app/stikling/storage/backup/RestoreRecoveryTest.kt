@@ -24,6 +24,30 @@ import kotlinx.coroutines.test.runTest
 
 class RestoreRecoveryTest : TempFolders() {
     @Test
+    fun onlyACommittedRemovalFreesThePhotoAndUploadOnRestart() = runTest {
+        for (commit in listOf(false, true)) {
+            val root = folder()
+            val snapshot = folder()
+            val store = MemoryRecordStore()
+            val media = FileMediaStore(root.toPath(), Dispatchers.IO)
+            val id = uuid(2)
+            media.putPhoto(collection, id, byteArrayOf(1), byteArrayOf(2))
+            val deletion = RawRecord.read(collection, "photos", """{"id":"$id","deletedAt":"$LATER","updatedAt":"$LATER"}""")
+            media.duringRestore(collection) { batch ->
+                media.removePhoto(collection, id)
+                media.flushRestore(collection)
+                if (commit) store.saveRestore(listOf(deletion), mapOf(deletion.key to null), batch) {}
+                check(root.copyRecursively(snapshot, overwrite = true))
+            }
+            val fresh = FileMediaStore(snapshot.toPath(), Dispatchers.IO)
+            assertEquals(true, fresh.hasPhoto(collection, id, PhotoSize.Full))
+            repeat(2) { fresh.recoverRestores(store) }
+            for (size in PhotoSize.entries) assertEquals(!commit, fresh.hasPhoto(collection, id, size))
+            assertEquals(!commit, fresh.photoUploads(collection, null, 10).isNotEmpty())
+        }
+    }
+
+    @Test
     fun aFailedFlushAbortsBeforeTheRecordsAndReceiptAreSaved() = runTest {
         val source = Device()
         source.photo(2, plant = 5)
