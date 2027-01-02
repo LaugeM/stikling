@@ -154,6 +154,13 @@ import kotlinx.coroutines.delay
 class MainActivity : StiklingActivity() {
     internal var compareSession: app.stikling.compare.CompareSession? = null
         private set
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Android can deny clipboard reads when a session ends in the background.
+        if (hasFocus) (application as StiklingApplication).calendarClipboard.onFocus()
+    }
+
     // A tapped link that hasn't been opened yet, also one that can't be read.
     private var received by mutableStateOf<String?>(null)
 
@@ -1115,6 +1122,7 @@ internal fun StiklingApp(
                                             }
                                         },
                                         notifications = notificationSettings,
+                                        calendar = { app.stikling.calendar.CalendarSettings(sync, refresh) },
                                     )
                                 }
                                 is MoreDestination.ReadingPage -> reading.Show(more, destination, ReadingContext(more.previous, ::closeMore, ::openMore,
