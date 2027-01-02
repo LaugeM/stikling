@@ -166,6 +166,11 @@
     <string name="problems_problem_log_over">Over</string>
     <string name="problems_problem_log_started">Started</string>
     <string name="problems_problem_somethings_wrong">Something\'s wrong</string>
+    <string name="problems_problem_mark_died">Mark as died</string>
+    <string name="problems_problem_mark_died_question">Mark the plant as died?</string>
+    <string name="problems_problem_marked_died">Marked as died.</string>
+    <string name="problems_problem_what_happened">What happened?</string>
+    <string name="problems_case_not_now">Not now</string>
     <string name="problems_problem_went_away_hint">It cleared up without doing much</string>
     <string name="problems_problem_what_happened_heading">What happened</string>
     <string name="problems_release_needs_what">Write what was released.</string>
@@ -211,6 +216,7 @@
     <string name="problems_treat_release_placeholder">e.g. predatory mites, 2 sachets</string>
     <string name="problems_treat_something_else">Something else</string>
     <string name="problems_treat_step">Step %1$s of %2$s of %3$s.</string>
+    <string name="problems_treat_tick_switch">Tick off plants as I go</string>
     <string name="problems_treat_what_placeholder">e.g. Alcohol spray, both sides</string>
     <string name="problems_treat_what_released">What was released</string>
     <string name="problems_treat_what_used">What you used</string>

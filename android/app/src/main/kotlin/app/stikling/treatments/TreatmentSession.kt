@@ -124,11 +124,15 @@ internal class TreatmentSession(
             }
     }
 
-    /** Re-read everything under the pull lock. Only the user's chosen plants and edited details change. */
+    /**
+     * Re-read everything under the pull lock. Only the user's chosen plants and edited details change. [picked] is the
+     * records named with an @ in the notes, when the picker added one.
+     */
     suspend fun changeRound(
         opened: TreatmentRoundEntry,
         recipeChanged: Boolean, recipeId: String?, what: String?, noteChanged: Boolean, notes: String?,
         tick: TickChange?, displayedRecipe: TreatmentPlanChoice? = null, answers: EditAnswers = EditAnswers(),
+        picked: List<JsonObject>? = null,
     ): String? = store.withPullLock {
         mayWrite()
         val stored = row("pestTreatments", opened.id)
@@ -161,17 +165,21 @@ internal class TreatmentSession(
             mine = mine.useRecipe(recipe, what)
         }
         if (noteChanged) mine = mine.note(notes)
-        if (recipeChanged || noteChanged) {
-            val fields = recipeFields + "notes"
+        if (picked != null) mine = mine.pick(picked)
+        // The words and the names they mention are chosen as one, so a record is never left with one of each side
+        val wordsFields = listOf("notes", "mentions")
+        if (recipeChanged || noteChanged || picked != null) {
+            val fields = recipeFields + wordsFields
             fun details(row: TreatmentRoundEntry) = JsonObject(fields.associateWith { row.fields.field(it) ?: JsonNull })
             val newer = details(entry)
-            val merged = EditShape(groups = listOf(recipeFields)).merge(details(opened), details(mine), newer, answers)
+            val groups = listOf(recipeFields, wordsFields)
+            val merged = EditShape(groups = groups).merge(details(opened), details(mine), newer, answers)
             val changed = merged.filter { (k, v) -> v != newer[k] }
             entry = entry.withDetailChanges(JsonObject(changed))
         }
         val initial = entry.original
         var result = initial
-        if (initial != null && (recipeChanged || noteChanged) && entry.fields != page.entry.fields) {
+        if (initial != null && (recipeChanged || noteChanged || picked != null) && entry.fields != page.entry.fields) {
             val write = entry.write(ctx, role, tick = false) as? RecordWrite.Edit
             if (write != null) {
                 result = initial.editToSave(write.edits)

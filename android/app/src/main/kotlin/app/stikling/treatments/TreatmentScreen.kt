@@ -26,6 +26,11 @@ import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
 import androidx.compose.ui.platform.LocalResources
 import app.stikling.core.problems.*
+import app.stikling.core.today.Mentions
+import app.stikling.mentions.MentionField
+import app.stikling.mentions.WithNoteLinks
+import app.stikling.mentions.rememberMentionSource
+import app.stikling.CollectionView
 import app.stikling.core.storage.RawRecord
 import app.stikling.plantform.GuardForm
 import app.stikling.problems.*
@@ -47,10 +52,14 @@ internal fun TreatmentRoute(active: ActiveRecords, revision: Long, path: String,
             failed = false
         } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
+    // The notes of a checklist can name plants, cuttings and pots, which open their own pages from them
+    val mentions = rememberMentionSource(app, CollectionView(active.space, revision), "")
     RecordsPage(active) {
-        session?.let { TreatmentScreen(it, path, revision, close) } ?: Page {
-            BackButton(stringResource(R.string.back), close)
-            if (failed) ReadError { retry++ } else CircularProgressIndicator()
+        WithNoteLinks(mentions, emptyList(), pots = false, open = {}) {
+            session?.let { TreatmentScreen(it, path, revision, close) } ?: Page {
+                BackButton(stringResource(R.string.back), close)
+                if (failed) ReadError { retry++ } else CircularProgressIndicator()
+            }
         }
     }
 }
@@ -145,7 +154,7 @@ internal fun TreatmentScreen(session: TreatmentSession, path: String, revision: 
         val answers = question.answers
         writes.save(desired, exit) {
             session.changeRound(opened, box.recipeChanged, box.pick, box.what, box.noteChanged, box.notes, desired,
-                box.displayedRecipe?.choice(), answers)
+                box.displayedRecipe?.choice(), answers, box.picked.takeIf { box.pickChanged })
         }
     }
 
@@ -321,9 +330,13 @@ private fun RoundBody(page: TreatmentChecklistPage, box: RoundBox, enabled: Bool
                 change(box.copy(what = it, pick = null, recipeChanged = hadRecipe || it != original, displayedRecipe = null))
             }
         }, placeholder = stringResource(R.string.problems_treat_what_placeholder))
-        Field(stringResource(R.string.ci_notes), box.notes, {
-            if (enabled) change(box.copy(notes = it, noteChanged = it != (box.base.field("notes") as? JsonPrimitive)?.contentOrNull.orEmpty()))
-        }, placeholder = stringResource(R.string.problems_treat_notes_placeholder))
+        val basePicked = remember(box.base) { Mentions.stored(box.base) }
+        MentionField(box.notes, box.picked, R.string.ci_notes, R.string.problems_treat_notes_placeholder, enabled) { text, links ->
+            if (enabled) change(box.copy(
+                notes = text, noteChanged = text != (box.base.field("notes") as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                picked = links, pickChanged = links != basePicked,
+            ))
+        }
         // With a soft keyboard, an explicit commit is clearer than interpreting each keystroke as a save.
         NewerVersion(question, TreatmentWords(ProblemWords(LocalResources.current)), enabled, { save(box, null) }, close)
         if (question.question != EditQuestion.Deleted && (box.dirty && page.entry.original != null || question.question != null)) {

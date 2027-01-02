@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -739,5 +740,154 @@ class ProblemsScreenTest {
 
         // Its photos stayed on the history, so there is still something to say
         waitFor("This was deleted somewhere else")
+    }
+
+    private fun closeAsDied() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("What happened")
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("It died")
+        waitFor("Mark the plant as died?")
+    }
+
+    private fun fern() = all("plants").first { it["id"]!!.jsonPrimitive.content == ProblemRecords.fern }
+
+    @Test
+    fun aProblemThatEndsWithThePlantDyingAsksBeforeThePlantIsMarked() {
+        closeAsDied()
+        // The signs of the problem are what is offered as what happened, as on the web
+        app.onNode(hasSetTextAction() and hasText("Yellow leaves")).assertExists()
+        app.onNodeWithText("What happened? (optional)").assertExists()
+        // Nothing is marked until the person says yes
+        assertEquals("Active", fern()["status"]?.jsonPrimitive?.content ?: "Active")
+
+        tap("Mark as died")
+
+        // The question is done and the problem's page is back
+        waitFor("What happened")
+        app.onNodeWithText("Mark the plant as died?").assertDoesNotExist()
+        assertEquals("Died", fern()["status"]!!.jsonPrimitive.content)
+        assertEquals("Yellow leaves", fern()["causeOfDeath"]!!.jsonPrimitive.content)
+        assertEquals("2026-12-17", fern()["statusSince"]!!.jsonPrimitive.content)
+        assertEquals("Marked as died.", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun aPlantSoldWhileTheCloseFormIsOpenIsAskedAboutBeforeItIsMarkedAsDied() {
+        val model = model()
+        show(model, "problem:${ProblemRecords.yellow}")
+        waitFor("What happened")
+        tap("It's over")
+        waitFor("How did it end?")
+        // Another device sold the plant while the close form was open, as a sync brings it
+        runBlocking {
+            val stored = store.find(RecordKey(space, "plants", ProblemRecords.fern))!!.data
+            store.put("plants", JsonObject(stored + ("status" to JsonPrimitive("Sold"))).toString())
+        }
+        model.load()
+        app.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.state.value.book?.problems?.firstOrNull { it.id == ProblemRecords.yellow }
+                ?.plantStored?.get("status")?.jsonPrimitive?.content == "Sold"
+        }
+        // A frame with the records read again, so the close form and the question see the plant as it is stored now
+        app.settle()
+        tap("It died")
+        waitFor("Mark the plant as died?")
+
+        tap("Mark as died")
+
+        // The question starts from the plant as it was when the close form opened, so the sale is asked about
+        waitFor("There is a newer version")
+        assertEquals("Sold", fern()["status"]!!.jsonPrimitive.content)
+    }
+
+    private fun sellTheFern() = runBlocking {
+        val stored = store.find(RecordKey(space, "plants", ProblemRecords.fern))!!.data
+        store.put("plants", JsonObject(stored + ("status" to JsonPrimitive("Sold"))).toString())
+    }
+
+    private fun waitForSoldFern(model: ProblemsViewModel) {
+        app.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.state.value.book?.problems?.firstOrNull { it.id == ProblemRecords.yellow }
+                ?.plantStored?.get("status")?.jsonPrimitive?.content == "Sold"
+        }
+        app.settle()
+    }
+
+    @Test
+    fun aSaleIsStillAskedAboutWhenTheRecordsCouldNotBeReadForAWhile() {
+        var broken = false
+        val failing = object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
+                if (broken) error("unreadable") else store.list(space, kind)
+        }
+        val model = model(failing)
+        show(model, "problem:${ProblemRecords.yellow}")
+        waitFor("What happened")
+        tap("It's over")
+        waitFor("How did it end?")
+        broken = true
+        model.load()
+        waitFor("Couldn't read what is saved on this phone.")
+        sellTheFern()
+        broken = false
+        tap("Try again")
+        waitForSoldFern(model)
+        waitFor("How did it end?")
+        tap("It died")
+        waitFor("Mark the plant as died?")
+        tap("Mark as died")
+
+        waitFor("There is a newer version")
+        assertEquals("Sold", fern()["status"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun aCloseFormThatIsOpenedAgainStartsFromThePlantAsItIsNow() {
+        val model = model()
+        show(model, "problem:${ProblemRecords.yellow}")
+        waitFor("What happened")
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("Back")
+        waitFor("It's over")
+        // Another device changed what belongs with the status, and the plant is still here
+        runBlocking {
+            val stored = store.find(RecordKey(space, "plants", ProblemRecords.fern))!!.data
+            store.put("plants", JsonObject(stored + ("causeOfDeath" to JsonPrimitive("Too wet"))).toString())
+        }
+        model.load()
+        app.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.state.value.book?.problems?.firstOrNull { it.id == ProblemRecords.yellow }
+                ?.plantStored?.get("causeOfDeath")?.jsonPrimitive?.content == "Too wet"
+        }
+        app.settle()
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("It died")
+        waitFor("Mark the plant as died?")
+        tap("Mark as died")
+
+        // The form opened on the changed plant this time, so there is nothing newer to ask about
+        app.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            fern()["status"]?.jsonPrimitive?.content == "Died"
+        }
+    }
+
+    @Test
+    fun aProblemThatEndsWithThePlantDyingLeavesThePlantAliveWhenNotNow() {
+        closeAsDied()
+        tap("Not now")
+
+        waitFor("What happened")
+        app.onNodeWithText("Mark the plant as died?").assertDoesNotExist()
+        assertEquals("Died", all("problems").single()["outcome"]!!.jsonPrimitive.content)
+        assertEquals("Active", fern()["status"]?.jsonPrimitive?.content ?: "Active")
+        assertTrue(all("timeline").none { it["text"]?.jsonPrimitive?.content?.startsWith("Status: Died") == true })
     }
 }

@@ -67,7 +67,16 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
     }))
     /** Overlay only details the editor changed, leaving unrelated names and raw values as they are. */
     fun withDetailChanges(changes: JsonObject) = copy(fields = fields.stitch(changes))
-    fun note(value: String?) = copy(fields = fields.stitch(buildJsonObject { put("notes",formText(value).planJson()) }))
+    /** The words of the notes, which keeps the records still named in them and drops the names taken out. */
+    fun note(value: String?) = copy(fields = fields.stitch(buildJsonObject {
+        put("notes",formText(value).planJson())
+        put("mentions",Mentions.wire(formText(value),Mentions.stored(fields)))
+    }))
+    /** The records an @ names in the notes, of which only those still named in the words are kept. */
+    fun pick(value: List<JsonObject>) = copy(fields = fields.stitch(buildJsonObject {
+        put("mentions",Mentions.wire(fields.text("notes"),value))
+    }))
+    val picked get() = Mentions.stored(fields)
     fun withTicks(ids: List<String>) = copy(fields = fields.stitch(buildJsonObject { put("treatedPlantIds",ids.array()) }))
 
     /** No new row from leaving a draft, changing the notes, or only choosing a recipe. */
@@ -79,7 +88,7 @@ data class TreatmentRoundEntry(val caseId: String, val id: String, val original:
             return makeRecord("pestTreatments",{fields.forEach { (k,v) -> put(k,v) }},id,context)
         }
         require(original.key == RecordKey(context.space,"pestTreatments",id) && original.live(context))
-        val changes = if (tick) setOf("treatedPlantIds") else setOf("recipeId","what","ingredients","method","daysBeforeEating","notes")
+        val changes = if (tick) setOf("treatedPlantIds") else setOf("recipeId","what","ingredients","method","daysBeforeEating","notes","mentions")
         // The last case-insensitive spelling is the actual value. Never send a shadowed spelling
         // or rewrite aliases of fields that the person's action did not change.
         val changed = buildJsonObject {

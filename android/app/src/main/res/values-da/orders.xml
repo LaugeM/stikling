@@ -19,6 +19,7 @@
     <string name="orders_form_item_price">Pris</string>
     <string name="orders_form_items">Hvad bestillingen indeholder</string>
     <string name="orders_form_new_title">Ny bestilling</string>
+    <string name="orders_form_open_plant">Åbn %1$s</string>
     <string name="orders_form_ordered_on">Bestilt den</string>
     <string name="orders_form_pick_plant">Hvilken plante?</string>
     <string name="orders_form_remove_item">Fjern %1$s fra bestillingen</string>

@@ -275,6 +275,55 @@ class TreatmentSessionTest {
         assertEquals("Before", saved.notes)
     }
 
+    @Test fun aRoundNoteKeepsThePlantsItNamesAndDropsTheOnesTakenOutOfTheWords() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        val opened = checkNotNull(s.round(tid(1), null, tid(11))).entry
+        val fern = """{"kind":"Plant","id":"${tid(2)}","name":"Fern"}"""
+        val fig = """{"kind":"Plant","id":"${tid(3)}","name":"Fig"}"""
+        val picked = Json.parseToJsonElement("[$fern,$fig]").jsonArray.map { it.jsonObject }
+        // The first tick saves the round with the words and the picked plants
+        s.changeRound(opened, false, null, null, true, "Spray on @Fern and @Fig", TickChange(listOf(tid(2)), true), picked = picked)
+        val saved = checkNotNull(memory.list(MainSpaces.collection, "pestTreatments").singleOrNull()).data
+        assertEquals(JsonPrimitive("Spray on @Fern and @Fig"), saved.webField("notes"))
+        assertEquals(listOf(tid(2), tid(3)), saved.webField("mentions")!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+        // Taking a name out of the words takes its mention away with it, and the tick stays as it was
+        val round = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        s.changeRound(round, false, null, null, true, "Spray on @Fern only", null)
+        val edited = checkNotNull(memory.list(MainSpaces.collection, "pestTreatments").singleOrNull()).data
+        assertEquals(JsonPrimitive("Spray on @Fern only"), edited.webField("notes"))
+        assertEquals(listOf(tid(2)), edited.webField("mentions")!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+        assertEquals(listOf(tid(2)), edited.webField("treatedPlantIds")!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test fun editingTheNoteHereAsksWhenAnotherDeviceChangedWhoItNames() = runBlocking {
+        seedRound(memory)
+        val s = session()
+        val fern = """{"kind":"Plant","id":"${tid(2)}","name":"Fern"}"""
+        val otherFern = """{"kind":"Plant","id":"${tid(51)}","name":"Fern"}"""
+        val opened = checkNotNull(s.round(tid(1), null, tid(11))).entry
+        s.changeRound(opened, false, null, null, true, "Spray on @Fern", TickChange(listOf(tid(2)), true),
+            picked = Json.parseToJsonElement("[$fern]").jsonArray.map { it.jsonObject })
+        val round = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
+        // Another device names the other plant called Fern in the note, with the words left as they are
+        val stored = memory.list(MainSpaces.collection, "pestTreatments").single()
+        memory.saveLocal(listOf(RawRecord.read(stored.key.space, stored.key.kind,
+            JsonObject(stored.data + ("mentions" to Json.parseToJsonElement("[$otherFern]"))).toString())))
+        val before = memory.find(stored.key)!!.data
+        val asked = runCatching {
+            s.changeRound(round, false, null, null, true, "Spray on @Fern today", null)
+        }.exceptionOrNull()
+        assertTrue(asked is AskFirst)
+        // The note and the names it mentions both stay as the newer version left them
+        val after = memory.find(stored.key)!!.data
+        assertEquals(before, after)
+        assertEquals(JsonPrimitive("Spray on @Fern"), after.webField("notes"))
+        assertEquals(
+            listOf(tid(51)),
+            after.webField("mentions")!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content },
+        )
+    }
+
     @Test fun anotherDeviceStartingTodaysRoundDoesNotReplaceTheOpenDraft() = runBlocking {
         seedRound(memory)
         val s = session()

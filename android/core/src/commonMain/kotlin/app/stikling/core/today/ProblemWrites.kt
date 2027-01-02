@@ -72,12 +72,14 @@ object ProblemWrites {
 
     /**
      * Records one treatment or check on a case, without photos. A [recipe] fills in what was used as it is today, and a
-     * [step] of the plan the case follows marks that step done in [round].
+     * [step] of the plan the case follows marks that step done in [round]. With [ticking] the treatment starts with an
+     * empty list of plants, so the plants can be ticked off one by one on its checklist.
      */
     fun log(
         source: RawRecord, context: WriteContext, role: CollectionRole, kind: CaseLogKind, day: LocalDate,
         note: String? = null, what: String? = null, nextDueOn: LocalDate? = null, daysBeforeEating: Int? = null,
         recipe: RawRecord? = null, release: Boolean = false, step: String? = null, round: Int = 0,
+        picked: List<JsonObject> = emptyList(), ticking: Boolean = false,
     ): RecordWrite.New {
         val parent = open(source, context, role, RecordKinds.pestCases.name, RecordKinds.pestTreatments.name)
         require(day <= context.now.toLocalDateTime(context.zone).date)
@@ -90,20 +92,23 @@ object ProblemWrites {
         require(kind != CaseLogKind.Checked || (used == null && nextDueOn == null && daysBeforeEating == null))
         require(kind != CaseLogKind.Checked || (recipe == null && !release && step == null))
         require(!release || (recipe == null && used != null))
+        require(!ticking || kind != CaseLogKind.Checked)
         if (step != null) {
             require(CaseWrites.planRunning(parent)) { "The case is not following a plan." }
             require(CaseWrites.steps(parent).any { it.string("id").equals(step, ignoreCase = true) })
         }
         val interval = (parent.webField("intervalDays") as? JsonPrimitive)?.intOrNull ?: 4
         val explicitDue = nextDueOn?.takeUnless { step != null || day.daysUntil(it) == interval }
+        val words = clean(note)
         return newRecord(context, RecordKinds.pestTreatments.name) {
             put("caseId", source.key.id); put("planRound", if (step != null) round else 0); put("plantId", JsonNull)
             put("kind", kind.name); put("occurredOn", day.toString()); put("what", str(used))
             put("recipeId", str(recipe?.key?.id)); put("ingredients", saved?.webField("ingredients") as? JsonArray ?: empty)
-            put("method", str(clean(saved?.string("method")))); put("notes", str(clean(note))); put("mentions", JsonNull)
+            put("method", str(clean(saved?.string("method")))); put("notes", str(words))
+            put("mentions", Mentions.wire(words, picked))
             put("nextDueOn", str(explicitDue?.toString())); put("onTrap", JsonNull); put("newTrap", false)
             put("planStepId", str(step?.lowercase())); put("isRelease", release); put("skipped", false)
-            put("treatedPlantIds", JsonNull)
+            put("treatedPlantIds", if (ticking) empty else JsonNull)
             put("daysBeforeEating", daysBeforeEating?.let(::JsonPrimitive) ?: JsonNull)
         }
     }

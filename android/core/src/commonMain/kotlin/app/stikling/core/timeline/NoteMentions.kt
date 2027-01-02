@@ -80,12 +80,16 @@ class MentionReader(private val store: RecordStore, private val space: RecordSpa
         } catch (_: IllegalArgumentException) { null } // A single unreadable record is not a target.
     }
 
+    /**
+     * Which of [outgoing] are live links, and the notes that name [own]. A note that names no record of its own, as one
+     * on a pest case, has only the links.
+     */
     suspend fun profile(own: String, outgoing: List<JsonObject>): MentionProfile {
-        val id = guid(own) ?: return MentionProfile()
         val live = outgoing.mapNotNull(MentionTarget::read).distinct().groupBy { it.kind }.flatMap { (kind, targets) ->
             store.findMany(space, kind.storeKind, targets.map { it.id }).filter { it.isLiveForLinks() }
                 .map { MentionTarget(kind, it.key.id) }
         }.toSet()
+        val id = guid(own) ?: return MentionProfile(live)
         val notes = mutableListOf<MentionedNote>()
         data class Line(val target: MentionTarget, val day: LocalDate, val snippet: String, val entryId: String)
         val lines = mutableListOf<Line>()

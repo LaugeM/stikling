@@ -19,6 +19,7 @@
     <string name="orders_form_item_price">Price</string>
     <string name="orders_form_items">What\'s in the order</string>
     <string name="orders_form_new_title">New order</string>
+    <string name="orders_form_open_plant">Open %1$s</string>
     <string name="orders_form_ordered_on">Ordered on</string>
     <string name="orders_form_pick_plant">Which plant?</string>
     <string name="orders_form_remove_item">Remove %1$s from the order</string>
