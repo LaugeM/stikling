@@ -141,14 +141,15 @@ internal fun PassOnPanel(
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val scope = rememberCoroutineScope()
-    var showNotes by rememberSaveable { mutableStateOf(true) }
+    // Each belongs to the plant or propagation the offer is about
+    var showNotes by rememberSaveable(links?.about) { mutableStateOf(true) }
     // Off until the person asks for it
-    var addToName by rememberSaveable { mutableStateOf(false) }
+    var addToName by rememberSaveable(links?.about) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf(0) }
-    var copied by rememberSaveable { mutableStateOf(false) }
-    var toldOfNotes by rememberSaveable { mutableStateOf(false) }
-    var link by remember { mutableStateOf<ShareLink?>(null) }
+    var error by rememberSaveable(links?.about) { mutableStateOf(0) }
+    var copied by rememberSaveable(links?.about) { mutableStateOf(false) }
+    var toldOfNotes by rememberSaveable(links?.about) { mutableStateOf(false) }
+    var link by remember(links?.about) { mutableStateOf<ShareLink?>(null) }
 
     LaunchedEffect(links) {
         if (links == null || link != null) return@LaunchedEffect
@@ -257,6 +258,10 @@ internal fun PassOnPanel(
                                 outcome?.complete(if (saved) R.string.pass_on_note_waiting else R.string.pass_on_note_failed)
                             }
                         }
+                    } catch (e: SharingFailure) {
+                        // The server said no, so there is no link and no note to tell about later
+                        if (e.status in 400..499) notesOnTheirWay.remove(links.about)
+                        throw e
                     } finally {
                         // The answer can be lost after the link was made, and then the note was never written
                         outcome?.complete(R.string.pass_on_note_failed)
@@ -291,7 +296,7 @@ internal fun PassOnPanel(
                 SwitchRow(stringResource(R.string.plant_actions_add_note, carriedNote), addToName) { if (!busy) addToName = it }
             }
         }
-        if (error != 0) ErrorLine(stringResource(error))
+        if (error != 0) ErrorLine(stringResource(error, MAX_SHARED_PAGES))
         Buttons {
             PrimaryButton(stringResource(if (busy) R.string.pass_on_making else R.string.pass_on_send), !busy && links != null, { send() })
             if (link != null) QuietButton(stringResource(R.string.pass_on_change), true, onChangePage)

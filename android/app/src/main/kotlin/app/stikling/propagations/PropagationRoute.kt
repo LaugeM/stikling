@@ -244,11 +244,11 @@ internal fun PropagationRoute(
                 CompositionLocalProvider(LocalMentionSource provides mentionSource) { PropagationSheets(actions, view, text, formId) }
             }
             // The offer to send whoever got a unit its history, right after giving it away
-            var passOnShare by rememberSaveable { mutableStateOf(false) }
+            var passOnShare by rememberSaveable(selected) { mutableStateOf(false) }
             if (passOnShare && active != null && selected != null) {
                 ShareSheet(active, selected!!, true, onLink = true) { passOnShare = false }
             }
-            if (active != null && selected != null && actions.passOn == selected) {
+            if (active != null && active.canEdit && selected != null && actions.passOn == selected) {
                 val batchId = selected!!
                 val links = remember(active, batchId) { passOnLinks(app, active, batchId, true) }
                 val carried by produceState<String?>(null, batchId, view.revision, language) {
@@ -266,7 +266,7 @@ internal fun PropagationRoute(
                 PassOnSheet(actions::dismissPassOn) {
                     PassOnPanel(signedIn = active.login != null, carriedNote = carried, links = links,
                         sync = { passOnSynced(app, active) },
-                        addNote = { note -> actions.nameNote(batchId, note) },
+                        addNote = { note -> actions.nameNote(active, batchId, note) },
                         close = actions::dismissPassOn,
                         onChangePage = { actions.dismissPassOn(); passOnShare = true })
                 }
