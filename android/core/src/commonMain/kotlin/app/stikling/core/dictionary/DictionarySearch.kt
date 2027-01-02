@@ -18,13 +18,13 @@ data class DictionarySearch(val groups: List<GroupSummary>, val names: List<Dict
     val shownNames: List<DictionaryHit> get() = names.take(maxOf(0, Rows - shownGroups.size))
 
     /** So many names matched that the folded row says there are many instead of counting them. */
-    val many: Boolean get() = names.size >= Max
+    val many: Boolean get() = names.size > Max
 
     companion object {
         /** The most rows shown when the dictionary hits are unfolded. */
         const val Rows = 8
 
-        /** How many names are looked for, enough for the row to say there are many. */
+        /** The most names the folded row counts. One more is looked for, so it can say there are more. */
         const val Max = 100
 
         val Empty = DictionarySearch(emptyList(), emptyList())
@@ -38,5 +38,5 @@ data class DictionarySearch(val groups: List<GroupSummary>, val names: List<Dict
 fun DictionaryBrowser.search(text: String, suggester: NameSuggester?, labels: (DictionaryGroup) -> List<String>): DictionarySearch {
     val typed = text.trim()
     if (typed.isEmpty() || suggester == null || isEmpty) return DictionarySearch.Empty
-    return DictionarySearch(groupsMatching(typed, labels), namesMatching(suggester, typed, DictionarySearch.Max))
+    return DictionarySearch(groupsMatching(typed, labels), namesMatching(suggester, typed, DictionarySearch.Max + 1))
 }

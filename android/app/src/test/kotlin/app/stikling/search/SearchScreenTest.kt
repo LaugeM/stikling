@@ -11,10 +11,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -759,6 +761,37 @@ class SearchScreenTest {
     }
 
     @Test
+    fun anOpenDictionaryStaysWhereItWasWhenThePageStartsOver() {
+        runBlocking {
+            app.records.open().saveLocal((10..49).map { record("plants", """{"id":"${id(it)}","nickname":"Fern $it"}""") })
+        }
+        val records = app.records
+        val media = app.media
+        val view = CollectionView(MainSpaces.collection)
+        val restart = Restart(ui)
+        restart.show { SearchScreen(view, { records.open() }, media, onClose = {}) { _, _ -> } }
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("fern")
+        await("PLANTS · 40")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Show all 40"))
+        ui.onNodeWithText("Show all 40").performClick()
+        ui.waitUntil("Finds the dictionary", 30_000) {
+            runCatching { ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Show") and hasClickAction()) }.isSuccess
+        }
+        ui.onNode(hasText("Show") and hasClickAction()).performClick()
+        ui.settle()
+        val far = hasText("See all in the plant dictionary")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(far)
+        ui.onNode(far).assertIsDisplayed()
+
+        restart.stop()
+        restart.start()
+        ui.settle()
+
+        ui.assertKept(far)
+    }
+
+    @Test
     fun aGuideHitOpensTheGuide() {
         ui.onNodeWithContentDescription("Search").performClick()
         await("Search everything")
@@ -789,7 +822,10 @@ class SearchScreenTest {
         await("1 name in the plant dictionary", timeoutMillis = 30_000)
         ui.onNodeWithText("Hoya carnosa").assertDoesNotExist()
         ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("1 name in the plant dictionary"))
-        ui.onNode(hasText("Show") and hasClickAction()).assertHeightIsAtLeast(48.dp).performClick()
+        ui.onNode(hasText("Show") and hasClickAction()).assertHeightIsAtLeast(48.dp)
+            .assertContentDescriptionEquals("Show, 1 name in the plant dictionary")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+            .performClick()
         await("Show fewer")
         ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Hoya carnosa"))
         ui.onNodeWithText("Hoya carnosa").assertHeightIsAtLeast(48.dp).performClick()

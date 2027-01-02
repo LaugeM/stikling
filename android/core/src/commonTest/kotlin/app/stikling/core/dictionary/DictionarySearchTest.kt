@@ -69,10 +69,10 @@ class DictionarySearchTest {
         assertFalse(found.many)
     }
 
-    @Test fun aHundredNamesAreNotCountedAndMentionMany() {
-        val hundred = DictionarySearch(emptyList(), List(DictionarySearch.Max) { hoya })
-        assertTrue(hundred.many)
-        assertEquals(DictionarySearch.Rows, hundred.shownNames.size)
-        assertFalse(DictionarySearch(emptyList(), List(DictionarySearch.Max - 1) { hoya }).many)
+    @Test fun moreThanAHundredNamesAreNotCounted() {
+        val over = DictionarySearch(emptyList(), List(DictionarySearch.Max + 1) { hoya })
+        assertTrue(over.many)
+        assertEquals(DictionarySearch.Rows, over.shownNames.size)
+        assertFalse(DictionarySearch(emptyList(), List(DictionarySearch.Max) { hoya }).many)
     }
 }

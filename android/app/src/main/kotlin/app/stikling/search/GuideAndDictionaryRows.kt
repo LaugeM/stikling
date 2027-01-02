@@ -30,6 +30,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -229,11 +232,16 @@ private fun DictionaryFoldRow(line: String, expanded: Boolean, toggle: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(line, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        val label = stringResource(if (expanded) R.string.search_show_fewer else R.string.search_dictionary_show)
         TextButton(
             onClick = toggle,
-            modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp),
+            // Read by itself, the button says what it folds and whether that is open
+            modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).semantics {
+                contentDescription = "$label, $line"
+                if (expanded) collapse { toggle(); true } else expand { toggle(); true }
+            },
         ) {
-            Text(if (expanded) stringResource(R.string.search_show_fewer) else stringResource(R.string.search_dictionary_show))
+            Text(label)
         }
     }
 }

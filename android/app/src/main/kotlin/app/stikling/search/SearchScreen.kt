@@ -169,12 +169,12 @@ internal fun SearchScreen(
         // The guides and the dictionary come with the app, so they are read once and need no records or sign-in.
         val guides = rememberGuides(language)
         val dictionaryLookup = rememberDictionaryLookup(language)
-        val list = rememberKeptListState(collection.space.id,
-            ready = state.load is SearchLoadState.Ready && !state.searching && help != null &&
-                guides != null && dictionaryLookup != null)
         val dictionaryLabels = rememberDictionaryLabels()
         val guideHits = rememberGuideMatches(query.trim(), guides)
         val dictionaryHits = rememberDictionaryMatches(query.trim(), dictionaryLookup, dictionaryLabels)
+        val list = rememberKeptListState(collection.space.id,
+            ready = state.load is SearchLoadState.Ready && !state.searching && help != null &&
+                guideHits != null && dictionaryHits != null)
         var dictionaryOpen by rememberSaveable { mutableStateOf(false) }
 
         // The account behind the open collection. Past searches and the pages it may open belong to it,
