@@ -111,6 +111,7 @@ private class TodayMoveActionsImpl(
     override fun move(ids: List<String>) {
         if (ids.isEmpty()) return
         val (entry, receipts) = state.entry to state.receipts
+        val waiting = state.cameIn
         val room = entry.place?.trim()
         if (room.isNullOrEmpty()) {
             state = state.copy(message = resources.getString(R.string.today_bring_in_pick), error = false)
@@ -120,8 +121,13 @@ private class TodayMoveActionsImpl(
             val moved = session(app.records.open()).move(ids, room)
             val names = resources.getQuantityString(R.plurals.today_plants, moved.moved, moved.moved)
             SeasonMoveState(
-                message = resources.getString(R.string.today_list_moved, names, room),
-                cameIn = moved.cameIn, entry = entry, receipts = receipts + moved.receipts,
+                message = listOfNotNull(
+                    resources.getString(R.string.today_list_moved, names, room),
+                    resources.getString(R.string.problems_app_save_failed).takeIf { moved.stopped },
+                ).joinToString(" "),
+                error = moved.stopped,
+                // Plants from an earlier move still wait for their answer, as on the web
+                cameIn = (waiting + moved.cameIn).distinct(), entry = entry, receipts = receipts + moved.receipts,
             )
         }
     }

@@ -89,6 +89,19 @@ class BringInSessionTest {
         assertEquals(2, store.list(editor.space, "timeline").size)
     }
 
+    @Test fun theMovesSavedBeforeOneFailsCanStillBeUndone() = runBlocking {
+        seed()
+        // The collection is switched right after the first plant is saved, so the second is refused
+        var current = true
+        val moved = BringInSession(store, editor, "en", clock, zone, { current }, { current = false }).move(listOf(id(1), id(2)), "Hall")
+        assertTrue(moved.stopped)
+        assertEquals(listOf(id(1)), moved.receipts.map { it.id })
+        assertEquals(listOf(id(1)), moved.cameIn)
+        assertEquals(patio, plant(2).placeId)
+        assertEquals(1, session().undo(moved.receipts))
+        assertEquals(patio, plant(1).placeId)
+    }
+
     @Test fun undoPutsThePlantBackAndTakesItsHistoryLineOffAsTheMapUndoDoes() = runBlocking {
         seed()
         val moved = session().move(listOf(id(1), id(2)), "Hall")

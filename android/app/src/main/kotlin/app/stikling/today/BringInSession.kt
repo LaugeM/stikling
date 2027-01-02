@@ -12,10 +12,16 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.Places
 import app.stikling.maps.MapsSession
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
 /** What one move into the rooms did. [receipts] is kept so the move can be undone afterwards, as on the map. */
-internal class BringInMoved(val receipts: List<RoomMoveReceipt>, val cameIn: List<String>) {
+internal class BringInMoved(
+    val receipts: List<RoomMoveReceipt>,
+    val cameIn: List<String>,
+    /** A later plant could not be moved. The ones in [receipts] are saved all the same. */
+    val stopped: Boolean = false,
+) {
     val moved get() = receipts.size
 }
 
@@ -43,8 +49,8 @@ internal class BringInSession(
     /**
      * Moves [ids] to [room], as the person picked it, like "Kitchen" or "Kitchen / Windowsill". A room or spot
      * that isn't there yet is made, as a move to a typed name does on the map. A plant already there or gone
-     * from the collection is left alone. Throws RoomMapChanged when a plant or its room changed since the
-     * list was read.
+     * from the collection is left alone. Each move is saved by itself. When one fails after others were saved,
+     * those are still returned, so they can be undone and checked for pests. Throws when nothing was moved.
      */
     suspend fun move(ids: List<String>, room: String): BringInMoved {
         require(room.isNotBlank()) { "A room is needed." }
@@ -55,13 +61,19 @@ internal class BringInSession(
         )
         val map = maps()
         val receipts = mutableListOf<RoomMoveReceipt>()
-        for (id in ids) {
+        fun moved(stopped: Boolean = false) = BringInMoved(receipts, receipts.filter { it.cameIn }.map { it.id }, stopped)
+        for (id in ids) try {
             val plant = plant(id) ?: continue
             val at = places.find(plant.placeId)?.id
             val receipt = map.move(RoomMapItem(plant.id, plant.nickname.orEmpty(), at, cutting = false, shape = "Plant"), null, room)
             if (receipt != null) receipts += receipt
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (receipts.isEmpty()) throw e
+            return moved(stopped = true)
         }
-        return BringInMoved(receipts, receipts.filter { it.cameIn }.map { it.id })
+        return moved()
     }
 
     /** Puts every moved plant back where it came from, as Undo on the room map does. The count is how many went back. */
