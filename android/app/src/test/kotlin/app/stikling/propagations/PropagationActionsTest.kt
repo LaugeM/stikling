@@ -88,6 +88,13 @@ class PropagationActionsTest {
         }
     }
 
+    /** The model the open sheet saves through. */
+    private fun actions() =
+        ViewModelProvider(ui.activity)[propagationActionsViewModelKey(main), PropagationActionsViewModel::class.java]
+
+    /** Waits for every save the model started to finish, so a second tap's save can't still be running. */
+    private fun awaitSaves() = ui.waitUntil(10_000) { !actions().hasActiveSave }
+
     private fun openProfile(record: RawRecord = batch()) {
         ui.onNodeWithText("Propagate").performClick()
         runBlocking { app.records.open().saveLocal(listOf(record)) }
@@ -204,7 +211,7 @@ class PropagationActionsTest {
             }
         ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
         ui.waitForIdle()
-        Thread.sleep(300)
+        awaitSaves()
         assertEquals(listOf("Roots showing"), list("timeline").map { text(it["text"]) })
         waitFor("Roots showing")
         ui.onNodeWithText("Add a note").assertDoesNotExist()
@@ -226,9 +233,7 @@ class PropagationActionsTest {
             it()
             it()
         }
-        ui.waitUntil(10_000) { list("measurements").isNotEmpty() }
-        ui.waitForIdle()
-        Thread.sleep(300)
+        awaitSaves()
         assertEquals(listOf("Measured"), list("timeline").map { text(it["event"]) })
         assertEquals(listOf("12.5"), list("measurements").map { text(it["value"]) })
         waitFor("12.5 cm tall")
@@ -377,9 +382,7 @@ class PropagationActionsTest {
                 it()
                 it()
             }
-        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
-        ui.waitForIdle()
-        Thread.sleep(300)
+        awaitSaves()
         assertEquals(1, list("timeline").size)
         assertEquals("2", text(list("propagations").single()["failedCount"]))
         assertEquals("Rotted", text(list("timeline").single()["failReason"]))

@@ -35,11 +35,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -378,6 +382,16 @@ class RemoveFromPhoneTest {
         awaitText(R.string.remove_done)
         assertEquals(listOf("alex SignedIn"), asked)
     }
+}
+
+/** Reading what is on the phone, with no Android around it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RemoveFromPhoneReadingTest {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val session = AccountSession(FakeTokenStore(), FakeAuthServer(), elapsedMs = { 0 })
+    private val people = listOf(OnPhone("sam", "Sam", Waiting()))
+
+    @After fun stop() = scope.cancel()
 
     @Test
     fun aDatabaseThatCannotBeReadOffersNothing() = runBlocking {
@@ -399,28 +413,35 @@ class RemoveFromPhoneTest {
     }
 
     @Test
-    fun aSlowOldAnswerDoesNotReplaceANewerOne() = runBlocking {
-        val reads = SupervisorJob()
+    fun aSlowOldAnswerDoesNotReplaceANewerOne() = runTest {
+        val worker = StandardTestDispatcher(testScheduler)
         val started = CompletableDeferred<Unit>()
         val slow = CompletableDeferred<Unit>()
         val calls = AtomicInteger()
-        val phone = RemoveFromPhone(CoroutineScope(reads + Dispatchers.Default), session, {
+        val phoneScope = CoroutineScope(SupervisorJob() + worker)
+        val phone = RemoveFromPhone(phoneScope, session, {
             if (calls.incrementAndGet() == 1) {
                 started.complete(Unit)
                 slow.await()
                 people
             } else emptyList()
         }) { _, _ -> Waiting() }
-        withTimeout(5_000) {
+
+        try {
             phone.refresh()
-            started.await()
+            runCurrent()
+            // The first read is in the list now, and holds the lock while it waits
+            assertTrue(started.isCompleted)
+            // The second read has to wait for it, so it can't answer first
             phone.refresh()
-            // Time for the second read to overtake the first, if it could
-            delay(100)
+            runCurrent()
+            assertEquals(1, calls.get())
             slow.complete(Unit)
-            reads.children.forEach { it.join() }
+            advanceUntilIdle()
+            assertEquals(2, calls.get())
+            assertTrue(phone.state.value.people.isEmpty())
+        } finally {
+            phoneScope.cancel()
         }
-        assertEquals(2, calls.get())
-        assertTrue(phone.state.value.people.isEmpty())
     }
 }
