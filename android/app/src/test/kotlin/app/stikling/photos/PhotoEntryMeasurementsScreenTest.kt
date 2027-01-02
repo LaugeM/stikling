@@ -77,8 +77,11 @@ class PhotoEntryMeasurementsScreenTest {
         waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.any { it.draft != null } == true } }
     }
 
-    private fun chooseAndMeasure() {
+    private fun chooseAndMeasure(drawn: Boolean = true) {
         choosePhoto()
+        // The app knows about the photo before the sheet has drawn it, and the tap has to wait for what moves the page
+        val save = hasText(app.getString(R.string.photo_entry_keep)) and hasClickAction() and isEnabled()
+        if (drawn) waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Measure").performScrollTo().performClick()
     }
 
@@ -141,7 +144,7 @@ class PhotoEntryMeasurementsScreenTest {
         val shown = mutableStateOf(PhotosState())
         val editor = mutableStateOf(true)
         restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, editor.value, editor.value)(Modifier) }
-        chooseAndMeasure()
+        chooseAndMeasure(drawn = false)
         val height = hasSetTextAction() and hasText("Height (cm)")
         ui.onNode(height).performScrollTo().performTextInput("7,5")
         waitFor { app.photos.state.value.busy.isEmpty() }
@@ -187,6 +190,29 @@ class PhotoEntryMeasurementsScreenTest {
         ui.onNodeWithText("Keep editing").performClick()
         ui.onNodeWithText("Leave").assertDoesNotExist()
         assertEquals(1, app.photos.state.value.waiting!!.size)
+    }
+
+    /** Low enough that the sheet scrolls. On a higher screen it grows upwards, and nothing below the photo moves anyway. */
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h420dp")
+    @Test fun nothingBelowThePhotoMovesWhenItsPictureArrives() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState(waiting = emptyList()))
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        choosePhoto()
+        val ready = app.photos.state.value
+        // A picture that can't be read stands for one that hasn't been read yet
+        val unread = ready.waiting!!.map { it.copy(folder = java.io.File(it.folder, "not-there")) }
+        ui.runOnIdle { shown.value = ready.copy(waiting = unread) }
+        ui.awaitNode(hasText("Measure"))
+        val picture = hasContentDescription("Photo 1", substring = true)
+        ui.onNode(picture).assertDoesNotExist()
+        ui.onNodeWithText("Measure").performScrollTo()
+        val before = ui.onNodeWithText("Measure").fetchSemanticsNode().positionInRoot.y
+
+        ui.runOnIdle { shown.value = ready }
+        ui.awaitNode(picture)
+        assertEquals(before, ui.onNodeWithText("Measure").fetchSemanticsNode().positionInRoot.y, 0.5f)
     }
 
     @Test fun oneBackDuringReceiptAsksOnceWhenThePhotoIsReady() = backBeforePhotoIsDrawn(receiving = true)

@@ -183,8 +183,12 @@ internal fun subjectPhotoEntry(
             for ((index, photo) in waiting.take(3).withIndex()) key(photo.id) {
                 val (fileKey, cached) = cache.peekFile(photo.thumbnail, 192)
                 val image by produceState(cached, photo.id, fileKey) { value = cached ?: cache.decodeFile(photo.thumbnail, 192) }
-                image?.let { Image(it, stringResource(R.string.photos_tile, index + 1,
-                    takenText(photo.photo.taken(now, zone).first.instant.toLocalDateTime(zone).date, now, zone)), Modifier.size(96.dp)) }
+                // The space is there before the picture is read, so nothing below moves under a finger
+                Box(Modifier.size(96.dp)) {
+                    image?.let { Image(it, stringResource(R.string.photos_tile, index + 1,
+                        takenText(photo.photo.taken(now, zone).first.instant.toLocalDateTime(zone).date, now, zone)),
+                        Modifier.fillMaxSize()) }
+                }
             }
             if (waiting.isNotEmpty()) NoteAndDay(waiting, choices, busy || !canMeasure, now, zone)
             if (canMeasure) {
