@@ -8,6 +8,7 @@ import io
 import pathlib
 import re
 import tempfile
+import time
 import unittest
 import unittest.mock
 
@@ -26,6 +27,22 @@ SCREEN = """UI hierarchy dumped to: /dev/tty
 <node text="" content-desc="Photo of Test fern" class="a" package="app.stikling" bounds="[40,500][400,900]" />
 </node></hierarchy>
 """
+
+MORE_PAGES = ROOT / "android" / "app" / "src" / "main" / "kotlin" / "app" / "stikling" / "MorePages.kt"
+APPEARANCE = ROOT / "android" / "app" / "src" / "main" / "kotlin" / "app" / "stikling" / "AppearanceSettings.kt"
+
+
+def more_rows():
+    """The rows on More in the order the app draws them: the ones above the groups, then each group of
+    moreEntries in the order MorePage goes through MoreGroup.entries."""
+    pages = MORE_PAGES.read_text(encoding="utf-8")
+    appearance = APPEARANCE.read_text(encoding="utf-8")
+    body = appearance[appearance.index("fun MorePage("):]
+    body = body[:body.index("fun AppearanceSettings(")]
+    above = re.findall(r"HelpRow\(R\.string\.(\w+)", body)
+    groups = re.findall(r"^\s*(\w+)\(R\.string\.", pages[pages.index("enum class MoreGroup"):], re.M)
+    entries = re.findall(r"MoreEntry\(MoreGroup\.(\w+), R\.string\.(\w+)", pages)
+    return above + [name for group, name in sorted(entries, key=lambda entry: groups.index(entry[0]))]
 
 
 class EmulatorCheckTests(unittest.TestCase):
@@ -95,6 +112,116 @@ class EmulatorCheckTests(unittest.TestCase):
             check.main()
         # Nothing on it is changed, not even to tidy up
         self.assertEqual([("shell", "getprop ro.hardware")], asked)
+
+    def test_more_is_gone_through_in_the_order_the_app_draws_its_rows(self):
+        rows = more_rows()
+        keys = [row for _, row, _ in check.MORE]
+        for key in keys:
+            self.assertIn(key, rows, f"{key} is not a row on More in MorePages.kt")
+        positions = [rows.index(key) for key in keys]
+        self.assertEqual(sorted(set(positions)), positions,
+                         "The rows in MORE are out of the order MorePage draws them")
+
+    def test_the_screen_size_is_asked_for_once_until_the_phone_or_its_size_changes(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        asked, turned = [], [False]
+
+        def adb(*args, **more):
+            if "dumpsys" in args[-1]:
+                asked.append(args[-1])
+                return "cur=2376x1080" if turned[0] else "cur=1080x2376"
+            return ""
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "sleep"):
+            self.assertEqual((1080, 2376), phone.display_size())
+            self.assertEqual((1080, 2376), phone.display_size())
+            self.assertEqual(1, len(asked))
+            turned[0] = True
+            phone.turn(True)
+            self.assertEqual((2376, 1080), phone.display_size())
+            self.assertEqual(2, len(asked))
+            phone.shell("wm size 1080x2376")
+            phone.display_size()
+            self.assertEqual(3, len(asked))
+        # The size is kept on the class, so a phone that never asked for it, as round_check.py makes one, has none
+        self.assertIsNone(check.Emulator._display_size)
+
+    def test_a_text_at_the_edge_of_the_screen_is_taken_without_scrolling(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        edge, calls = SCREEN.replace("[40,500][400,900]", "[40,100][400,200]"), []
+
+        def adb(*args, **more):
+            calls.append(args[-1])
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            return edge
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            self.assertEqual(100, phone.find("Test fern", clear=False)["top"])
+            self.assertEqual([], [call for call in calls if "swipe" in call])
+            # It is scrolled only for a find that brings it away from the bars
+            looked = len(calls)
+            self.assertEqual(100, phone.find("Test fern")["top"])
+        self.assertTrue(any("swipe" in call for call in calls[looked:]))
+
+    def test_a_reading_that_nothing_has_changed_is_used_again(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        now, reads = [100.0], []
+
+        def adb(*args, **more):
+            if "uiautomator" in args[-1]:
+                reads.append(args[-1])
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            return SCREEN
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "monotonic", lambda: now[0]), \
+                unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            phone.screen()
+            self.assertEqual(1, len(reads))
+            # Nothing has happened since it was read, so it is the same screen
+            phone.find("Test fern", clear=False)
+            phone.to_top("Plants")
+            self.assertEqual(1, len(reads))
+            # A tap changes it, so it is read again
+            phone.shell("input tap 1 1")
+            now[0] = 150.0
+            phone.find("Test fern", clear=False)
+            self.assertEqual(2, len(reads))
+            # Nothing has happened since that reading, so it is used again, also later on
+            now[0] = 300.0
+            phone.find("Test fern", clear=False)
+            phone.to_top("Plants")
+            self.assertEqual(2, len(reads))
+            # A reading taken at the same moment as a tap is not one the tap has left alone
+            phone.screen()
+            self.assertEqual(3, len(reads))
+            phone.shell("input tap 1 1")
+            phone.find("Test fern", clear=False)
+            self.assertEqual(4, len(reads))
+
+    def test_a_page_that_stops_moving_is_left_without_waiting(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock, calls = [0.0], []
+
+        def adb(*args, **more):
+            clock[0] += 1
+            calls.append(args[-1])
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            return SCREEN.replace("Photo of Test fern", "Other row")
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            with self.assertRaises(check.CheckFailed):
+                phone.find("Not there", wait=0)
+        # It is swiped twice before the page is known to be at its end, not for the 30 seconds it is given
+        self.assertEqual(2, len([call for call in calls if "swipe" in call]))
+        self.assertLess(clock[0], 30)
 
     def test_the_reader_is_used_until_it_fails_and_waits_for_a_tap_to_work(self):
         phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
