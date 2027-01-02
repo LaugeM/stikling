@@ -18,6 +18,15 @@
     <string name="search_group_pots">Pots</string>
     <string name="search_group_tags">Tags</string>
     <string name="search_group_heading">%1$s · %2$d</string>
+    <string name="search_guides_group">Guides</string>
+    <string name="search_dictionary_group">In the dictionary</string>
+    <string name="search_dictionary_show">Show</string>
+    <string name="search_dictionary_all">See all in the plant dictionary</string>
+    <plurals name="search_dictionary_names">
+        <item quantity="one">1 name in the plant dictionary</item>
+        <item quantity="other">%1$d names in the plant dictionary</item>
+    </plurals>
+    <string name="search_dictionary_names_many">Over 100 names in the plant dictionary</string>
     <string name="search_show_all">Show all %1$d</string>
     <string name="search_show_fewer">Show fewer</string>
     <string name="search_badge_gone">Gone</string>

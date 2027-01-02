@@ -80,6 +80,8 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.dictionary.DictionarySearch
+import app.stikling.core.search.GuideHit
 import app.stikling.core.search.NoteSource
 import app.stikling.core.search.SearchItem
 import app.stikling.core.search.SearchKind
@@ -164,8 +166,16 @@ internal fun SearchScreen(
         val state by session.state.collectAsStateWithLifecycle()
         // Out here, so the list is also where it was after an opened hit. A loaded search stays loaded while typing.
         val help = rememberHelpMatches(query, language, onPage != null)
+        // The guides and the dictionary come with the app, so they are read once and need no records or sign-in.
+        val guides = rememberGuides(language)
+        val dictionaryLookup = rememberDictionaryLookup(language)
+        val dictionaryLabels = rememberDictionaryLabels()
+        val guideHits = rememberGuideMatches(query.trim(), guides)
+        val dictionaryHits = rememberDictionaryMatches(query.trim(), dictionaryLookup, dictionaryLabels)
         val list = rememberKeptListState(collection.space.id,
-            ready = state.load is SearchLoadState.Ready && !state.searching && help != null)
+            ready = state.load is SearchLoadState.Ready && !state.searching && help != null &&
+                guideHits != null && dictionaryHits != null)
+        var dictionaryOpen by rememberSaveable { mutableStateOf(false) }
 
         // The account behind the open collection. Past searches and the pages it may open belong to it,
         // and stay untouched while some other collection is the open one.
@@ -204,6 +214,7 @@ internal fun SearchScreen(
             query = next
             expandedKinds = emptyList()
             allMatches = false
+            dictionaryOpen = false
             session.search(next)
         }
 
@@ -276,6 +287,14 @@ internal fun SearchScreen(
                     keepQuery(query)
                     open(HelpQueryPage(query.trim()))
                 } },
+                guides = guideHits,
+                dictionary = dictionaryHits,
+                dictionaryOpen = dictionaryOpen,
+                onToggleDictionary = { dictionaryOpen = !dictionaryOpen },
+                onOpenPath = { path ->
+                    keepQuery(query)
+                    pages = listOf(path)
+                },
                 onOpenPage = { page ->
                     keepQuery(query)
                     page.open()
@@ -314,6 +333,14 @@ private fun SearchBody(
     help: HelpAnswers?,
     onHelpAnswer: (String, String?) -> Unit,
     onSearchHelp: (() -> Unit)?,
+    /** The guides this query found, null while they are looked up. */
+    guides: List<GuideHit>?,
+    /** What the dictionary found, null while it is looked up. */
+    dictionary: DictionarySearch?,
+    dictionaryOpen: Boolean,
+    onToggleDictionary: () -> Unit,
+    /** Opens the page a path names, like "guide:hoyas" or a page of the dictionary. */
+    onOpenPath: (String) -> Unit,
     onOpenPage: (SearchPage) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier,
@@ -331,6 +358,10 @@ private fun SearchBody(
     val clearAction = query.takeIf { it.isNotEmpty() }?.let {
         @Composable { ClearSearchButton { onQueryChange("") } }
     }
+    // The Guides, Help answers and dictionary come with the app and are read off the main thread, so a search with
+    // nothing from the records yet isn't finished until all three have answered.
+    val reading = help == null || guides == null || dictionary == null
+    val foundOutside = help?.isEmpty == false || guides?.isEmpty() == false || dictionary?.isEmpty == false
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -411,14 +442,17 @@ private fun SearchBody(
                         )
                     }
                 }
-                state.load is SearchLoadState.Loading || state.searching ||
-                    (help == null && state.results.isEmpty && pageMatches.isEmpty()) -> {
+                state.load is SearchLoadState.Loading || state.searching -> {
                     item(key = "loading") {
                         CircularProgressIndicator(Modifier.padding(top = 16.dp))
                     }
                 }
-                state.results.isEmpty && pageMatches.isEmpty() && help?.isEmpty == true && !state.searching -> {
-                    item(key = "empty") {
+                // Nothing from the records or the pages yet, and nothing from the Help answers, the guides or the
+                // dictionary so far. More may still be read.
+                state.results.isEmpty && pageMatches.isEmpty() && !foundOutside -> {
+                    if (reading) item(key = "loading") {
+                        CircularProgressIndicator(Modifier.padding(top = 16.dp))
+                    } else item(key = "empty") {
                         EmptyBox(query.trim(), onSearchHelp)
                     }
                 }
@@ -460,6 +494,14 @@ private fun SearchBody(
             if (help != null && !help.isEmpty && onSearchHelp != null) {
                 helpAnswerRows(help, query.trim(), onHelpAnswer, onSearchHelp)
             }
+            guideAndDictionaryRows(
+                guides = guides.orEmpty(),
+                dictionary = dictionary ?: DictionarySearch.Empty,
+                query = query.trim(),
+                dictionaryOpen = dictionaryOpen,
+                onToggleDictionary = onToggleDictionary,
+                open = onOpenPath,
+            )
             // These are normal, available destinations from More; they don't depend on a readable record index.
             if (query.isBlank() && allPages.isNotEmpty()) {
                 item(key = "all:heading") { SearchPageHeading(stringResource(R.string.search_all_pages)) }

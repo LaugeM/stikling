@@ -18,6 +18,15 @@
     <string name="search_group_pots">Potter</string>
     <string name="search_group_tags">Tags</string>
     <string name="search_group_heading">%1$s · %2$d</string>
+    <string name="search_guides_group">Guider</string>
+    <string name="search_dictionary_group">I ordbogen</string>
+    <string name="search_dictionary_show">Vis</string>
+    <string name="search_dictionary_all">Se alle i planteordbogen</string>
+    <plurals name="search_dictionary_names">
+        <item quantity="one">1 navn i planteordbogen</item>
+        <item quantity="other">%1$d navne i planteordbogen</item>
+    </plurals>
+    <string name="search_dictionary_names_many">Over 100 navne i planteordbogen</string>
     <string name="search_show_all">Vis alle %1$d</string>
     <string name="search_show_fewer">Vis færre</string>
     <string name="search_badge_gone">Væk</string>
