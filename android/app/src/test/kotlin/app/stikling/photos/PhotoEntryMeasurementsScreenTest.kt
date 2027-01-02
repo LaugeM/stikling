@@ -58,6 +58,9 @@ class PhotoEntryMeasurementsScreenTest {
         waitFor { app.sync.state.value.active?.space == space }
         restart.show { AddPhoto(subject) }
         chooseAndMeasure()
+        // The app knows about the photo before the sheet has drawn it, and until then the sheet has nothing to ask about
+        val save = hasText(app.getString(R.string.photo_entry_keep)) and hasClickAction() and isEnabled()
+        waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun chooseAndMeasure() {
@@ -172,7 +175,7 @@ class PhotoEntryMeasurementsScreenTest {
     @Test fun backAndCancelShareOneQuestion() {
         pick(SubjectType.Plant)
         ui.pressBackInSheet()
-        ui.onNodeWithText("Leave").assertExists()
+        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
         // The dialog covers Cancel for a finger, but not for a tap that was already on its way.
         ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         ui.onAllNodesWithText("Leave").assertCountEquals(1)
