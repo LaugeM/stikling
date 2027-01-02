@@ -112,9 +112,20 @@ class SitterPrintHandoffTest {
         for (layout in SitterLayout.entries) {
             val page = SitterPageRules.build(sheet.copy(choices = SitterChoices(layout = layout, visits = VisitPattern.EveryDay),
                 collection = data), day, TimeZone.UTC, words)
+            // SDK 34 in Robolectric has no native PdfDocument writer. Check the real public rows and
+            // spool a known one-page PDF here; SitterPlatformPrintTest also exercises the real writer.
+            assertTrue(sitterPdfRows(page, words).flatten().any { "Synthetic fern" in it.text })
+            val source = checkNotNull(SitterPrintHandoffTest::class.java.getResourceAsStream("/sitter/one-page.pdf")).use { it.readBytes() }
+            assertTrue(source.size > 256) // both the streamed body and the held-back trailer are exercised
             val target = temp.newFile()
             val adapter = SitterPrintAdapter("Test sheet", temp.root, SitterPrints(), { true },
-                render = { a, r, out, check -> writeSitterPdf(context, a, r, page, words, emptyMap(), out, check) },
+                render = { a, requested, out, check ->
+                    assertEquals(attrs, a)
+                    assertEquals(ranges.toList(), requested.toList())
+                    check()
+                    out.write(source)
+                    ranges
+                },
                 scope = this)
             var delivered = emptyList<PageRange>()
             var cancelled = false; var failed = false
@@ -124,6 +135,7 @@ class SitterPrintHandoffTest {
             assertFalse(failed)
             assertEquals(ranges.toList(), delivered)
             val bytes = target.readBytes()
+            assertArrayEquals(source, bytes)
             assertEquals("%PDF", bytes.decodeToString(0, 4))
             assertTrue(bytes.decodeToString(bytes.size - 20, bytes.size).contains("%%EOF"))
         }

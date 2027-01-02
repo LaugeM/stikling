@@ -46,6 +46,9 @@ class SitterPendingScreenTest {
         ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
     }
 
+    // A deleted-choice warning repeats the field name as its heading. Interact with the choice, not the heading.
+    private fun choice(label: String) = ui.onNode(hasText(label) and isToggleable())
+
     private fun leaveAndReturn(how: String) {
         val app = ui.activity.application as StiklingApplication
         val live = RawRecord.read(MainSpaces.collection, "sitterSheets",
@@ -62,12 +65,13 @@ class SitterPendingScreenTest {
         val warning = ui.activity.getString(R.string.sitter_choices_not_saved)
         val print = ui.activity.getString(R.string.sitter_sheet_print)
         waitFor(places)
-        ui.onNodeWithText(places).assertIsOn()
+        choice(places).assertIsOn()
         store(RawRecord.read(live.key.space, live.key.kind,
             """{"id":"$SITTER_SHEET_ID","deletedAt":"2026-01-03T08:00:00Z","updatedAt":"2026-01-03T08:00:00Z"}"""))
-        ui.onNodeWithText(places).performScrollTo().performClick()
+        choice(places).performScrollTo().performClick()
         waitFor(warning)
-        ui.onNodeWithText(places).assertIsOff()
+        ui.onNode(hasText(places) and !isToggleable()).assertExists()
+        choice(places).assertIsOff()
         ui.onNodeWithText(print).performScrollTo().assertIsEnabled()
         when (how) {
             "turn" -> restart.turn()
@@ -79,7 +83,7 @@ class SitterPendingScreenTest {
             else -> error("unknown test")
         }
         waitFor(warning)
-        ui.onNodeWithText(places).assertIsOff()
+        choice(places).assertIsOff()
         // A refresh unrelated to the draft really ran: the renamed plant now appears on the paper.
         store(RawRecord.read(MainSpaces.collection, "plants",
             """{"id":"f8610000-0000-4000-8000-000000000001","nickname":"Refreshed synthetic fern"}"""))
@@ -87,7 +91,7 @@ class SitterPendingScreenTest {
         app.collectionView.value = view.copy(revision = view.revision + 1)
         waitFor("Refreshed synthetic fern")
         ui.onNodeWithText(warning).assertExists()
-        ui.onNodeWithText(places).assertIsOff()
+        choice(places).assertIsOff()
         ui.onNodeWithText(print).performScrollTo().assertIsEnabled()
         // Restore the synthetic row externally: retry can now merge without undoing a deletion.
         store(live)
@@ -141,9 +145,9 @@ class SitterPendingScreenTest {
         val warning = app.getString(R.string.sitter_choices_not_saved)
         if (withPendingPlaces) {
             store(sheet(""""deletedAt":"2026-01-03T08:00:00Z","updatedAt":"2026-01-03T08:00:00Z""""))
-            ui.onNodeWithText(places).performScrollTo().performClick()
+            choice(places).performScrollTo().performClick()
             waitFor(warning)
-            ui.onNodeWithText(places).assertIsOff()
+            choice(places).assertIsOff()
         }
         // A separate device saves Visits, also bringing the sheet back if Places was pending.
         val witness = RawRecord.read(MainSpaces.collection, "plants",
@@ -156,7 +160,7 @@ class SitterPendingScreenTest {
         waitFor("Process witness fern")
         if (withPendingPlaces) {
             waitFor(warning)
-            ui.onNodeWithText(places).assertIsOff()
+            choice(places).assertIsOff()
             ui.onNodeWithText("Save").performScrollTo().performClick()
             ui.waitUntil(15_000) { ui.onAllNodesWithText(warning).fetchSemanticsNodes().isEmpty() }
             val saved = runBlocking { app.records.open().find(first.key)!! }
@@ -187,9 +191,9 @@ class SitterPendingScreenTest {
         path.mkdirs()
         val blocker = java.io.File(path, "synthetic-blocker").apply { writeText("test only") }
         try {
-            ui.onNodeWithText(label).performScrollTo().performClick()
+            choice(label).performScrollTo().performClick()
             waitFor(cannotKeep)
-            ui.onNodeWithText(label).assertIsOn()
+            choice(label).assertIsOn()
             ui.onNodeWithText(print).performScrollTo().assertIsNotEnabled()
             ui.onNodeWithText(app.getString(R.string.wishes_wishlist_share_as_text)).assertIsNotEnabled()
             ui.onNodeWithText(app.getString(R.string.sitter_sheet_title)).assertDoesNotExist()
@@ -198,7 +202,7 @@ class SitterPendingScreenTest {
         }
         ui.onNodeWithText("Save").performScrollTo().performClick()
         ui.waitUntil(15_000) { ui.onAllNodesWithText(cannotKeep).fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText(label).assertIsOff()
+        choice(label).assertIsOff()
     }
 
     @Test fun thePrintAndSharePaperNeverUsesJustHiddenPlacesWhileStorageIsHeldOrFailed() = runBlocking {

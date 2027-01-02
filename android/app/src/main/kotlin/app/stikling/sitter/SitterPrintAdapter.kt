@@ -59,7 +59,7 @@ internal class SitterPrintAdapter(
         // revocation, truncate the file again after that writer has actually unwound.
         val rollback = try {
             out.channel.position()
-            ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.dup(destination.fileDescriptor))
+            ParcelFileDescriptor.AutoCloseOutputStream(destination.dup())
         } catch (_: Exception) { null }
         fun discard() {
             // Regular file: remove any unacknowledged prefix. Pipe: cancellation discards
