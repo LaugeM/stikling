@@ -1,0 +1,4 @@
+<resources>
+  <string name="stocktake_review_changed">Planten står et andet sted, eller resultatet er ændret. Se den nye liste før du svarer igen.</string>
+  <string name="stocktake_gone_changed">Planten er flyttet eller har fået et andet resultat, mens du havde vinduet åbent. Intet er gemt endnu. Tryk på knappen igen, hvis det stadig passer.</string>
+</resources>

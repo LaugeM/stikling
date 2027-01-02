@@ -26,6 +26,7 @@ import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.RecordStore
 import app.stikling.edits.FormQuestion
+import app.stikling.edits.sheetOwner
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,8 @@ internal class OrdersViewModel(
     var revision by mutableStateOf(0L)
         private set
     val space get() = active.space
+    // The same member may temporarily lose edit access. Never keep the box across a different person or collection.
+    val unpackOwner = active.copy(role = null).sheetOwner
     var data by mutableStateOf<OrderPageData?>(null)
         private set
     /** Comes after the orders, and is only a help. */
