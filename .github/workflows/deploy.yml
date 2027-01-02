@@ -401,9 +401,12 @@ jobs:
 
   # Needs the Azure resources, and their ids as repository secrets. See docs/ops/hosting.md.
   # Runs before the Pages deploy, so the app never reaches people before the API it expects.
+  # Checks needs explicitly because build depends on api-image-check, which is skipped on push.
   deploy-api:
     needs: [build, api-image]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.api-image.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -489,7 +492,9 @@ jobs:
 
   deploy:
     needs: [build, deploy-api]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.deploy-api.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
