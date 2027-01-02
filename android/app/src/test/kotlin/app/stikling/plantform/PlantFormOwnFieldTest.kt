@@ -3,6 +3,7 @@ package app.stikling.plantform
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -51,12 +52,12 @@ class PlantFormOwnFieldTest {
         ui.onNodeWithText("Plants").performClick()
         await("Fern")
         ui.onNodeWithText("Fern").performClick()
-        await(hasContentDescriptionEdit())
-        ui.onNode(hasText(label(R.string.plant_form_edit)) and hasClickAction()).performClick()
+        await(hasEdit())
+        ui.onNode(hasEdit() and hasClickAction()).performClick()
         await(hasSetTextAction() and hasText("Genus"))
     }
 
-    private fun hasContentDescriptionEdit() = androidx.compose.ui.test.hasContentDescription(label(R.string.plant_form_edit))
+    private fun hasEdit() = hasContentDescription(label(R.string.plant_form_edit))
 
     /** Opens the part of More details that holds the person's own fields. */
     private fun openFields() {
