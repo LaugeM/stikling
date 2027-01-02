@@ -14,4 +14,8 @@
         <item quantity="one">%1$d plant had already been moved and stays where it is.</item>
         <item quantity="other">%1$d plants had already been moved and stay where they are.</item>
     </plurals>
+    <string name="today_bring_in_frost">Choose a place indoors or somewhere frost-free.</string>
+    <string name="today_undo_changed">Something changed since the move. No plants were moved back.</string>
+    <string name="today_look_again_changed">This reminder has changed or is no longer due.</string>
+    <string name="today_winter_light_name">Winter light</string>
 </resources>

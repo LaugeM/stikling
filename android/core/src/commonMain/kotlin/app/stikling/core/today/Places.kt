@@ -42,6 +42,7 @@ class Places(places: List<Place> = emptyList()) {
 
     fun isOutdoors(id: String?) = find(id)?.let { it.outdoors || find(it.roomId)?.outdoors == true } == true
     fun isFrostFree(id: String?) = find(id)?.let { it.frostFree || find(it.roomId)?.frostFree == true } == true
+    fun canBringInTo(id: String) = !isOutdoors(id) || isFrostFree(id)
     fun isIn(id: String?, scopeId: String?): Boolean {
         val place = find(id) ?: return false
         val scope = find(scopeId) ?: return false

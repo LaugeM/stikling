@@ -44,21 +44,19 @@ internal class MapsSession(val store:RecordStore,val active:ActiveRecords,val la
         val b=book();val rows=store.list(active.space,"places").associateBy{it.key.id}
         RoomMapSave.changes(b,rows,f,ctx(),answers).map { RecordWrite.New(it) } to Unit
     }
-    suspend fun move(item:RoomMapItem,id:String?,input:String?)=commit{RoomMapMoves(store,ctx(),role).move(item,id,input)}
+    suspend fun move(item:RoomMapItem,id:String?,input:String?,bringIn:Boolean=false)=commit{RoomMapMoves(store,ctx(),role).move(item,id,input,bringIn)}
     suspend fun undo(receipt:RoomMoveReceipt)=commit{RoomMapMoves(store,ctx(),role).undo(receipt)}
+    suspend fun undo(receipts:List<RoomMoveReceipt>)=commit{RoomMapMoves(store,ctx(),role).undo(receipts)}
     suspend fun checkNeighbour(room:String,id:String)=commit {
         checkMapNeighbour(store,ctx(),role,language,room,id) to Unit
     }
-    suspend fun inspect(id:String,quarantine:Boolean)=commit{
-        val q=if(quarantine)SyncedSettingsLoader(store,active.space,ctx().copy(space=active.person)).load().quarantineDays else 14
-        RoomMapMoves(store,ctx(),role).inspect(id,quarantine,q) to Unit
-    }
+    suspend fun inspect(id: String, quarantine: Boolean) = inspect(listOf(id), quarantine)
     /** The same answer for several plants, saved in one write, so a failure answers none of them. */
     suspend fun inspect(ids:List<String>,quarantine:Boolean)=commit{
         val context=ctx()
         val q=if(quarantine)SyncedSettingsLoader(store,active.space,context.copy(space=active.person)).load().quarantineDays else 14
         val moves=RoomMapMoves(store,context,role)
-        ids.flatMap{moves.inspect(it,quarantine,q)} to Unit
+        moves.inspectCameIn(ids,quarantine,q)
     }
 }
 
