@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="case_form_clear_search">Ryd søgning</string>
+    <string name="case_form_seen_here_on">Set her på %1$s</string>
+    <string name="case_form_seen_hint">De planter du fandt dem på. De øvrige behandles stadig.</string>
+    <string name="case_form_remove_seen">Fjern %1$s</string>
+    <string name="case_form_without_plan">Starter den dag du fandt skadedyrene. Uden en plan behandler du med intervallet nedenfor.</string>
+    <string name="case_form_starts_on_found_day">Starter den dag du fandt skadedyrene.</string>
+    <string name="case_form_interval_after_plan">Bruges når planen er gennemført.</string>
+    <string name="case_form_interval_following">Følger %1$s. Intervallet bruges hvis du stopper planen.</string>
+    <string name="case_form_not_found">Den sag findes ikke.</string>
+    <string name="case_problem_closed_elsewhere">Problemet var allerede afsluttet et andet sted med udfaldet \"%1$s\". Det er det, der gælder.</string>
+    <string name="case_form_new_plan">Lav en ny plan</string>
+    <string name="case_notice_check">Tjek logget.</string>
+    <string name="case_notice_treated">Behandling logget.</string>
+    <string name="case_notice_following">Følger %1$s.</string>
+    <string name="case_notice_skipped">Trin sprunget over.</string>
+    <string name="case_notice_moved">Trin flyttet til %1$s.</string>
+    <string name="case_notice_stop">Planen er stoppet.</string>
+    <string name="case_notice_seen">%1$s er markeret som set</string>
+    <string name="case_notice_resolved">Sagen er løst.</string>
+    <string name="problems_problem_log_updated">Opdateret</string>
+</resources>

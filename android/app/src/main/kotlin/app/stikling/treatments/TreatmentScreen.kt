@@ -390,5 +390,5 @@ internal fun MakePlan(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         min = case.view.case.startedOn, max = book.today)
     val recipes = book.recipes.map { TreatmentPlanChoice(it.id, it.name, emptyList(), it.method, it.daysBeforeEating) }
     PlanForm(box, recipes, !nav.enabled, false, { form = Json.encodeToString(it) }, nav.back, nav.question, nav.drop,
-        onSave = { nav.save { makePlan(case.id, box.id, box.draft(), on) } }, onDelete = {}, forCase = true)
+        onSave = { nav.save(After.CaseNotice(R.string.case_notice_following, leave = true)) { makePlan(case.id, box.id, box.draft(), on) } }, onDelete = {}, forCase = true)
 }

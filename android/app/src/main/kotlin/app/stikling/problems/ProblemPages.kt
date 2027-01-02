@@ -39,6 +39,7 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.earlierProblems
 import app.stikling.core.problems.LeadUpItem
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.problems.ProblemLogLine
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.ProblemUpdateWrites
@@ -101,34 +102,45 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         1 -> words.text(R.string.problems_problem_day_yesterday)
         else -> words.date(on)
     }
-    Panel {
-        Label(words.joined(day(problem.startedOn), words.text(R.string.problems_problem_log_started)))
-        Body(words.signs(problem.knownSigns))
-        row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-        nav.photos?.OnLine(row.openedPhotoIds, name)
-    }
-    for (update in row.updates.reversed()) key(update.id) {
+    for (line in row.journal) key(line.key) {
         Panel {
-            Label(words.joined(day(update.occurredOn), words.text(R.string.problems_problem_log_how_it_looked)))
-            words.trend(update.trend)?.let { Body(it) }
-            words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
-            update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-            nav.photos?.OnLine(update.photoIds, name)
-            if (nav.canEdit && plant.inCollection) {
+            when (line) {
+                is ProblemLogLine.Opened -> {
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_started)))
+                    Body(words.signs(problem.knownSigns))
+                    row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                }
+                is ProblemLogLine.Observation -> {
+                    val update = line.update
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_how_it_looked)))
+                    words.trend(update.trend)?.let { Body(it) }
+                    words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
+                    update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                }
+                is ProblemLogLine.Change -> {
+                    val resources = LocalResources.current
+                    val language = words.text(R.string.today_language)
+                    val inches = LocalUnits.current.inches
+                    val text = remember(resources, language, inches) { DiaryText(resources, language, inches) }
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
+                        Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_updated)))
+                        text.lines(line.entry.text, line.lines, line.entry.kind, line.entry.event)
+                            ?.takeIf { it.isNotBlank() }?.let { Body(it) }
+                    }
+                }
+                is ProblemLogLine.Closed -> {
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_over)))
+                    CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
+                }
+            }
+            if (line.photoIds.isNotEmpty()) nav.photos?.OnLine(line.photoIds, name, row.journalPhotos)
+            if (line is ProblemLogLine.Observation && nav.canEdit && plant.inCollection) {
                 val change = words.text(R.string.problems_update_change)
-                // Every update has the same button, so a screen reader hears which day it is for
                 QuietButton(
-                    change, nav.enabled, { nav.open(Pages.editUpdate(update.id)) },
-                    modifier = Modifier.semantics { contentDescription = "$change, ${words.date(update.occurredOn)}" },
+                    change, nav.enabled, { nav.open(Pages.editUpdate(line.update.id)) },
+                    modifier = Modifier.semantics { contentDescription = "$change, ${words.date(line.day)}" },
                 )
             }
-        }
-    }
-    if (closed != null) {
-        Panel {
-            Label(words.joined(day(closed), words.text(R.string.problems_problem_log_over)))
-            CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
-            nav.photos?.OnLine(row.closedPhotoIds, name)
         }
     }
     row.leadUp?.let { LeadUp(nav, plant.id, it, ::day) }

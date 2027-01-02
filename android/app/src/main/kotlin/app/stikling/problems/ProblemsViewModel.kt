@@ -27,6 +27,8 @@ import kotlinx.datetime.TimeZone
 
 /** Where the screen goes after a write was saved. */
 internal sealed interface After {
+    data class CaseNotice(val text: Int, val detail: String? = null, val leave: Boolean = false) : After
+    data class KeptEnding(val result: ProblemsSession.KeptEnding) : After
     data class NeighbourNotice(val text: Int, val plant: String) : After
     /** Stays where it is. */
     data object Stay : After
@@ -48,6 +50,7 @@ internal data class ProblemsUi(
     val canEdit: Boolean = false,
     val busy: Boolean = false,
     val saveFailed: Boolean = false,
+    val placeGone: Boolean = false,
     /** Set when a write was saved, until the screen has acted on it: the page it came from, and what then. */
     val after: Pair<String, After>? = null,
 )
@@ -90,18 +93,26 @@ internal class ProblemsViewModel(
 
     fun write(page: String, after: After, block: suspend ProblemsSession.() -> Any?) {
         val current = session ?: return
-        if (mutableState.value.busy) return
-        mutableState.update { it.copy(busy = true, saveFailed = false, after = null) }
+        if (mutableState.value.busy || mutableState.value.after?.first == page) return
+        mutableState.update { it.copy(busy = true, saveFailed = false, placeGone = false, after = null) }
         val asker = question.form
         viewModelScope.launch {
             var next: Pair<String, After>? = null
             var failed = false
+            var placeGone = false
             try {
                 val made = withContext(Dispatchers.Default) { current.block() }
-                next = page to if (after is After.Open && made is String) After.Open(after.page + made) else after
+                next = page to when {
+                    made is ProblemsSession.KeptEnding -> After.KeptEnding(made)
+                    after is After.CaseNotice && made is List<*> && made.isEmpty() -> if (after.leave) After.Back else After.Stay
+                    after is After.Open && made is String -> After.Open(after.page + made)
+                    else -> after
+                }
                 if (question.form == asker) question.clear()
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: CasePlaceGone) {
+                placeGone = true
             } catch (e: AskFirst) {
                 if (question.form == asker) question.ask(e.question)
             } catch (e: Exception) {
@@ -120,14 +131,14 @@ internal class ProblemsViewModel(
             }
             reading++
             mutableState.update {
-                it.copy(book = book, loadFailed = book == null, busy = false, saveFailed = failed, after = next)
+                it.copy(book = book, loadFailed = book == null, busy = false, saveFailed = failed, placeGone = placeGone, after = next)
             }
         }
     }
 
     fun done() = mutableState.update { it.copy(after = null) }
 
-    fun clearFailure() = mutableState.update { it.copy(saveFailed = false) }
+    fun clearFailure() = mutableState.update { it.copy(saveFailed = false, placeGone = false) }
 
     private fun log(e: Exception) {
         // Only the type and where it was thrown: a message can quote a record.

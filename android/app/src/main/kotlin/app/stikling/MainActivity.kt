@@ -952,7 +952,10 @@ internal fun StiklingApp(
                         val active = sync.active
                         if (active == null) CollectionUnavailable(sync)
                         else problemPages.KeepPage("problems") {
-                            CompositionLocalProvider(LocalFormPlace provides FormPlace.Problems) {
+                            // Only the menu itself is called More. Over What's new, Today or a plant it just goes back.
+                            val overMenu = shownTab == Tab.More && more.current == null
+                            CompositionLocalProvider(LocalFormPlace provides FormPlace.Problems,
+                                LocalMenuLabel provides if (overMenu) R.string.more else R.string.back) {
                                 key(active.space) { ProblemsRoute(page, active, collection) { problems = null } }
                             }
                         }
