@@ -137,7 +137,7 @@ class TreatmentNotesScreenTest {
     fun tickingOffPlantsIsOffUntilTurnedOnAndThenSavingOpensTheChecklistOfThePlants() {
         open("case:$many")
         await("Delete case")
-        tap("Log treatment")
+        tap("Log a treatment")
         await("What you used")
         val row = ui.onNode(hasText(switch) and isToggleable())
         row.performScrollTo().assertIsOff()
@@ -161,7 +161,7 @@ class TreatmentNotesScreenTest {
     fun aTreatmentThatTicksOffNothingCoversTheWholeCase() {
         open("case:$many")
         await("Delete case")
-        tap("Log treatment")
+        tap("Log a treatment")
         await("What you used")
         ui.onNode(hasText(switch) and isToggleable()).performScrollTo().assertIsOff()
         ui.onNodeWithText("What you used").performScrollTo().performTextInput("Soap spray")

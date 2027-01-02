@@ -91,11 +91,13 @@ class LeadUpEntryScreenTest {
         ui.onNode(hasText(moved) and hasClickAction()).performScrollTo().performClick()
 
         // The plant's page is drawn, and the jump brought the entry into view even though other notes are newer
-        await("About this plant")
+        ui.waitUntil("Leaves the problem", 20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(hasText("In the 30 days before")).fetchSemanticsNodes().isEmpty()
+        }
         ui.waitUntil("Scrolls to the entry", 20_000) {
             shadowOf(Looper.getMainLooper()).idle()
             runCatching { ui.onNode(hasText(moved)).assertIsDisplayed(); true }.getOrDefault(false)
         }
-        ui.onNode(hasText("In the 30 days before")).assertDoesNotExist()
     }
 }

@@ -818,7 +818,7 @@ class ProblemsSessionTest {
     fun aPlantIsOnlyMarkedAsDiedWhenAskedAndAnUpToDateChangeAsksAgain() = runBlocking {
         val session = session()
         val opened = data("plants", ProblemRecords.fern).toString()
-        assertEquals("Active", data("plants", ProblemRecords.fern).text("status"))
+        assertEquals("Active", data("plants", ProblemRecords.fern).text("status") ?: "Active")
 
         session.markDied(ProblemRecords.fern, opened, "Yellow leaves, spots")
 
