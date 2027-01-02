@@ -130,7 +130,11 @@ class TreatmentNotesScreenTest {
         // The link opens the plant's page
         val point = layouts.single().getBoundingBox(words.indexOf("@Fern") + 2).center
         paragraph.performTouchInput { click(point) }
-        await("About this plant")
+        // The heading can be below the edge of the screen, where the list hasn't drawn it yet
+        ui.waitUntil("The page of the plant opens", 20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("About this plant")) }.isSuccess
+        }
     }
 
     @Test
