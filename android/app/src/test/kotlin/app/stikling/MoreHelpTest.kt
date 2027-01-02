@@ -93,7 +93,7 @@ class MoreHelpTest {
         val fields = intent.dataString!!.split('&')
         assertEquals(2, fields.size)
         assertEquals("mailto:support@stikling.app?subject=Problem%20in%20Stikling%20for%20Android", fields.first())
-        assertEquals("body=Ærø + 50% &bcc= ?#🌱\r\nSecond line\r\nThird\r\nLast\r\n\r\nAndroid 14 · Stikling $version · en", Uri.decode(fields.last()))
+        assertEquals("body=Ærø + 50% &bcc= ?#🌱\r\nSecond line\r\nThird\r\nLast\r\n\r\nAndroid 14 · Stikling $version (${BuildConfig.VERSION_CODE}) · en", Uri.decode(fields.last()))
         assertTrue(fields.last().contains("%2B"))
         assertNull(intent.data!!.fragment)
         assertNull(intent.extras)
