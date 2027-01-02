@@ -34,15 +34,15 @@ import org.robolectric.annotation.GraphicsMode
 class NotificationSettingsChangesTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
-    /** Lets every change that was started finish. */
-    private fun settle() = repeat(100) {
+    /** Waits for every change the model started, so none is still saving. */
+    private fun settled(model: NotificationSettingsViewModel) = app.waitUntil(5_000) {
         shadowOf(Looper.getMainLooper()).idle()
-        Thread.sleep(10)
+        !model.hasPendingWork
     }
 
     private fun viewModel(): NotificationSettingsViewModel {
         val viewModel = NotificationSettingsViewModel(app.activity.application, ActiveRecords())
-        settle()
+        settled(viewModel)
         return viewModel
     }
 
@@ -68,8 +68,8 @@ class NotificationSettingsChangesTest {
 
         viewModel.turnOn()
         viewModel.turnOff()
-        settle()
-
+        settled(viewModel)
+        // Both changes have finished in order, so this is what the screen shows now
         assertFalse(ReminderPreferences(app.activity).on)
         assertEquals(false, viewModel.state.value?.on)
     }
@@ -82,7 +82,7 @@ class NotificationSettingsChangesTest {
 
         app.onNodeWithContentDescription("Monday").performClick()
         app.onNodeWithContentDescription("Tuesday").performClick()
-        settle()
+        settled(viewModel)
 
         val stored = runBlocking { ReminderController(app.activity).settings().notifyWeekdays }
         assertEquals(listOf(Weekday.Monday, Weekday.Tuesday), stored)
