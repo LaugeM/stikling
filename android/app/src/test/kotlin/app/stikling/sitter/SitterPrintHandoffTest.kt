@@ -113,7 +113,7 @@ class SitterPrintHandoffTest {
             val page = SitterPageRules.build(sheet.copy(choices = SitterChoices(layout = layout, visits = VisitPattern.EveryDay),
                 collection = data), day, TimeZone.UTC, words)
             // SDK 34 in Robolectric has no native PdfDocument writer. Check the real public rows and
-            // spool a known one-page PDF here; SitterPlatformPrintTest also exercises the real writer.
+            // spool a known one-page PDF here.
             assertTrue(sitterPdfRows(page, words).flatten().any { "Synthetic fern" in it.text })
             val source = checkNotNull(SitterPrintHandoffTest::class.java.getResourceAsStream("/sitter/one-page.pdf")).use { it.readBytes() }
             assertTrue(source.size > 256) // both the streamed body and the held-back trailer are exercised
