@@ -270,7 +270,7 @@
               "question": "Do I need an account?",
               "answer": [
                 "No. An account is optional, and nearly everything works without one. It is what you need to have the same plants on several devices, to share a collection with someone, and to find a name from a photo. To make one, open <b>More</b> and tap <b>Sign in</b>.",
-                "When you sign in, what you added while signed out moves into your own collection."
+                "If you have already added something when you sign in, you are asked whether to add it to your collection or keep it apart on the phone."
               ],
               "related": [
                 "when-sync"
