@@ -105,7 +105,8 @@ class RoomsEditTest {
         store.gate?.complete(Unit)
     }
 
-    private fun show(vararg records: RawRecord, role: CollectionRole? = null, edits: Boolean = true, feet: Boolean = false) {
+    private fun show(vararg records: RawRecord, role: CollectionRole? = null, edits: Boolean = true, feet: Boolean = false,
+        openStore: suspend () -> RecordStore = { store }) {
         runBlocking { if (records.isNotEmpty()) memory.saveLocal(records.toList()) }
         val owner = ActiveRecords(role = role)
         app.activityRule.scenario.onActivity {
@@ -113,7 +114,7 @@ class RoomsEditTest {
                 StiklingTheme {
                     CompositionLocalProvider(LocalUnits provides PlantFormUnits(inches = feet)) {
                         RoomsScreen(
-                            CollectionView(space, revision), openStore = { store }, language = "en", onBack = {},
+                            CollectionView(space, revision), openStore = openStore, language = "en", onBack = {},
                             access = if (edits) RoomsAccess(owner, { current }, { sent++ }) else null,
                         )
                     }
@@ -479,10 +480,19 @@ class RoomsEditTest {
 
     @Test
     fun theOrderForGoingRoundIsMovedSavedAndPutBack() {
+        val readingUsual = CompletableDeferred<Unit>()
+        val finishRead = CompletableDeferred<Unit>()
         show(
             room(1, "Office"),
             record("plants", """{"id":"${id(11)}","nickname":"Aloe","placeId":"${id(1)}"}"""),
             record("plants", """{"id":"${id(12)}","nickname":"Basil","placeId":"${id(1)}"}"""),
+            openStore = {
+                if (store.saves.get() == 2) {
+                    readingUsual.complete(Unit)
+                    finishRead.await()
+                }
+                store
+            },
         )
         openPage("Office")
         openMenu("Office")
@@ -501,11 +511,20 @@ class RoomsEditTest {
         assertEquals("""["${id(12)}","${id(11)}"]""", named("Office")["roundOrder"].toString())
 
         waitFor("Use the usual order")
-        app.onNodeWithText("Use the usual order").performClick()
+        try {
+            app.onNodeWithText("Use the usual order").performClick()
+            app.waitUntil(5_000) { readingUsual.isCompleted }
+            assertEquals(JsonNull, named("Office")["roundOrder"])
+            // The write is durable, but Cancel is still beside the old button until the page rereads it.
+            app.onNodeWithText("Back to the usual order.").assertDoesNotExist()
+        } finally {
+            finishRead.complete(Unit)
+        }
         waitFor("Back to the usual order.")
-        assertEquals(JsonNull, named("Office")["roundOrder"])
-        app.onNodeWithText("Cancel").performClick()
+        app.onNodeWithText("Use the usual order").assertDoesNotExist()
+        app.onNodeWithText("Cancel").assertIsEnabled().performClick()
         waitFor("Office")
+        app.onNodeWithContentDescription("More about Office").assertExists()
         app.onNodeWithText("Order for going round").assertDoesNotExist()
     }
 

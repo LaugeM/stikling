@@ -109,7 +109,7 @@ private sealed interface ListState {
 private sealed interface PageState {
     data object Loading : PageState
     data object Failed : PageState
-    data class Ready(val id: String, val view: RoomPageView?) : PageState
+    data class Ready(val id: String, val view: RoomPageView?, val attempt: Int) : PageState
 }
 
 /** The sheets of this screen. */
@@ -263,7 +263,8 @@ internal fun RoomsScreen(
     var pageState by remember(space) { mutableStateOf<PageState>(PageState.Loading) }
     // Read the climate only after About is opened. Folding it again keeps the snapshot for this place.
     val withReadings = aboutOpen || (pageState as? PageState.Ready)?.takeIf { it.id == open }?.view?.conditions != null
-    LaunchedEffect(collection, open, retry, language, withReadings) {
+    val attempt = retry
+    LaunchedEffect(collection, open, attempt, language, withReadings) {
         if (open == null) return@LaunchedEffect
         // A place that was removed somewhere else stays on the screen while something typed about it is open here. After a
         // turn of the phone, or when Android ended the app, the page is made from the place as it was when that was opened.
@@ -272,7 +273,7 @@ internal fun RoomsScreen(
         val read = try {
             withContext(Dispatchers.Default) {
                 val reader = RoomReader(openStore(), space, TimeZone.currentSystemDefault())
-                PageState.Ready(open, reader.page(open, language, typedOn.takeIf { shown == null }, withReadings))
+                PageState.Ready(open, reader.page(open, language, typedOn.takeIf { shown == null }, withReadings), attempt)
             }
         } catch (e: CancellationException) {
             throw e
@@ -439,7 +440,11 @@ internal fun RoomsScreen(
     }
 
     val rows = if (ordering && view != null) orderRows(view, order, names) else emptyList()
-    val orderMessage = orderSaid?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
+    // The usual-order button shares its row with Cancel. Do not announce the new order with the old
+    // controls: the button appearing or disappearing would move Cancel just as someone goes to tap it.
+    val read = pageState as? PageState.Ready
+    val orderMessage = orderSaid?.takeIf { read?.id == open && read?.attempt == attempt }
+        ?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         val key = when {
