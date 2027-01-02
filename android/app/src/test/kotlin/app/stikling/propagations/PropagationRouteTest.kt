@@ -253,7 +253,7 @@ class PropagationRouteTest {
     fun aSeedlingsCrossAndLotReturnToItsPlaceInTheHistory() {
         val crossLink = openSeedlingsLinks()
         ui.onNodeWithText(crossLink).performClick()
-        waitFor("Window pair (Alfa × Beta)")
+        waitFor("Window pair") // the page shows the parents under the name
         ui.onNode(hasAnyAncestor(hasTestTag("breedingBack")) and hasText("Seedling 17") and hasClickAction())
             .performScrollTo().performClick()
         waitFor(crossLink) // no second scroll through the thirty observations

@@ -1,5 +1,6 @@
 package app.stikling.core.compare
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.crosses.*
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
@@ -46,6 +47,21 @@ private fun guidInQuery(s:String):String? {
     val t=s.trim().let { if((it.startsWith('{') && it.endsWith('}')) || (it.startsWith('(') && it.endsWith(')'))) it.substring(1,it.length-1) else it }
     return guid(if(t.length==32) t.substring(0,8)+"-"+t.substring(8,12)+"-"+t.substring(12,16)+"-"+t.substring(16,20)+"-"+t.substring(20) else t)
 }
+/** Local comparison addresses keep the record kind: a GUID alone need not be unique across kinds. */
+fun seedlingChoice(key: RecordKey) = key.kind + "~" + key.id
+
+/** Old web-shaped GUIDs are accepted only when they identify exactly one eligible child. */
+fun selectedSeedlings(young: BreedingSeedlings, query: String?): Set<String> {
+    val candidates = (young.batches + young.plants).map { it.key }.distinct().groupBy { it.id }
+    return query.orEmpty().split(',').mapNotNullTo(linkedSetOf()) { raw ->
+        val token = raw.trim()
+        val id = guidInQuery(token.substringAfter('~')) ?: return@mapNotNullTo null
+        val keys = candidates[id].orEmpty()
+        val match = if ('~' in token) keys.singleOrNull { it.kind == token.substringBefore('~') } else keys.singleOrNull()
+        match?.let(::seedlingChoice)
+    }
+}
+
 class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:TimeZone, private val language:String, role:CollectionRole) {
     companion object {
         val base = listOf("plants","propagations","crosses","seedLots")
@@ -61,6 +77,18 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
     }
     private val book=BreedingPages(space,rows.filter { it.key.kind in base }.map(::asBookRow),zone,language,role)
     private fun live(kind:String)=byKind[kind].orEmpty().filter { it.data.text("deletedAt")==null }
+    /** A known owner type wins over a bare GUID, including a pot, wish or place whose GUID
+     * happens to match a seedling. An old row with no type may still name one unambiguous child. */
+    private fun RawRecord.belongsTo(id: String, type: SubjectType, legacyMeasurement: Boolean = false): Boolean {
+        if (data.idAt("subjectId") != id) return false
+        val raw = data.webField("subjectType")?.takeUnless { it == JsonNull } ?: return id !in book.ambiguousSubjectIds
+        val actual = (raw as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, SubjectType.entries, true) }
+        if (actual == type) return true
+        // The existing web golden vector has historical measurements stamped with the default
+        // Plant type on a propagation's own timeline entry. This exception never applies to photos.
+        return legacyMeasurement && type == SubjectType.Propagation && actual == SubjectType.Plant && id !in book.ambiguousSubjectIds
+    }
+    private fun typeOf(batch: Boolean) = if (batch) SubjectType.Propagation else SubjectType.Plant
     private fun newestLeaf(row:RawRecord,batch:Boolean):ComparedLeaf? {
         val bound=row.data.text("acquiredOn")?.let(::LooseDate)
         val parent=if(batch) null else row.data.idAt("fromPropagationId")
@@ -70,17 +98,23 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
             else->d<=bound.start
         }
         val l=live("leaves").filter { leaf->
-            val id=leaf.data.idAt("subjectId")
-            id==row.webId() || (parent!=null && id==parent && inRange(leaf.day("on")?:MIN_DAY))
+            leaf.belongsTo(row.webId(), typeOf(batch)) ||
+                (parent != null && leaf.belongsTo(parent, SubjectType.Propagation) && inRange(leaf.day("on") ?: MIN_DAY))
         }.maxWithOrNull(compareBy<RawRecord> { it.day("on")?:MIN_DAY }.thenBy { it.stamp("createdAt",zone) })?:return null
         return ComparedLeaf(l.day("on")?:MIN_DAY,l.data.webField("rating").string?.let { DotNetEnum.parse(it,Variegation.entries) }?.name?:"Medium")
     }
-    private fun newestPhoto(id:String)=live("photos").filter { it.data.idAt("subjectId")==id && it.data.bool("isReference")!=true }
-        .maxByOrNull { it.stamp("takenAt",zone) }?.webId()
+    private val photosById by lazy { byKind["photos"].orEmpty().associateBy { it.webId() } }
+    private fun photoFor(row: RawRecord, type: SubjectType): String? {
+        val id = row.webId()
+        chosenSeedlingCover(row, photosById, book.ambiguousSubjectIds)?.let { return it }
+        // Without an explicit cover only the subject's own newest photo is eligible.
+        return live("photos").filter { it.isLiveForLinks() && it.belongsTo(id, type) && it.data.bool("isReference") != true }
+            .maxByOrNull { it.stamp("takenAt", zone) }?.webId()
+    }
     private val kindNames by lazy { MeasurementForm.kindNames(byKind["ownMeasureKinds"].orEmpty()) }
-    private fun readings(id:String):List<ComparedMeasure> {
-        val entries=live("timeline").filter { it.data.idAt("subjectId")==id }.mapTo(mutableSetOf()) { it.webId() }
-        val rows=byKind["measurements"].orEmpty().filter { it.data.idAt("subjectId")==id && it.data.idAt("entryId") in entries }
+    private fun readings(id:String, type: SubjectType):List<ComparedMeasure> {
+        val entries=live("timeline").filter { it.belongsTo(id, type) }.mapTo(mutableSetOf()) { it.webId() }
+        val rows=live("measurements").filter { it.belongsTo(id, type, legacyMeasurement = true) && it.data.idAt("entryId") in entries }
         val readings=rows.mapNotNull { r->
             val v=MeasurementForm.byEntry(listOf(r),zone,language.startsWith("da",true),kindNames).values.firstOrNull()?.firstOrNull() ?: return@mapNotNull null
             val m=ComparedMeasure(v.kind?.name,v.ownKindId,v.name,v.length,MeasurementAmount.readStored(v.value).display)
@@ -113,20 +147,19 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
                 else -> CompareLabel(o.webField("status").toString().trim('"'),raw=true)
             }
         }
-        val verdict=o.webField("verdict")?.takeUnless { it==JsonNull }?.let {
-            val v=o.enumField("verdict",CompareVerdict.entries)
+        val verdict=o.webField("verdict").string?.let { DotNetEnum.parse(it, CompareVerdict.entries) }?.let { v ->
             ComparedVerdict(when(v){CompareVerdict.Keep->"VerdictKept";CompareVerdict.Pass->"VerdictPassed";else->"VerdictUndecided"},
-                o.text("verdictReason")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty),o.webField("verdictRating")?.takeUnless{a->a==JsonNull}?.jsonPrimitive?.content?.toInt())
+                o.text("verdictReason")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty),(o.webField("verdictRating") as? JsonPrimitive)?.intOrNull)
         }
-        val traits=o.webField("traits")?.takeUnless { it==JsonNull }?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
-        return SeedlingColumn(id,name,(if(batch)"propagations/" else "plants/")+id,batch,o.idAt("coverPhotoId")?:newestPhoto(id),traits,age,status,newestLeaf(r,batch),readings(id),verdict)
+        val traits=(o.webField("traits") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+        return SeedlingColumn(id,name,(if(batch)"propagations/" else "plants/")+id,batch,photoFor(r, typeOf(batch)), traits, age, status, newestLeaf(r,batch), readings(id, typeOf(batch)), verdict)
     }
     fun seedlings(crossId:String,ids:String?,today:LocalDate):SeedlingComparison {
         val c=book.crosses.firstOrNull { it.raw.webId()==guidInQuery(crossId) }?:return SeedlingComparison(null,emptyList())
-        val want=ids.orEmpty().split(',').mapNotNull(::guidInQuery).toSet()
         val young=book.seedlings(c)
-        return SeedlingComparison(c,young.batches.filter { it.webId() in want }.map { column(it,c,true,today) }+
-            young.plants.filter { it.webId() in want }.map { column(it,c,false,today) })
+        val want=selectedSeedlings(young, ids)
+        return SeedlingComparison(c,young.batches.filter { seedlingChoice(it.key) in want }.map { column(it,c,true,today) }+
+            young.plants.filter { seedlingChoice(it.key) in want }.map { column(it,c,false,today) })
     }
     fun pair(crossId:String):ComparedPair? {
         val c=book.crosses.firstOrNull { it.raw.webId()==guidInQuery(crossId) }?:return null
