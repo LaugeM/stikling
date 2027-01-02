@@ -103,6 +103,8 @@ internal data class SyncStatus(
     val signedOutLeft: Boolean = false,
     /** Photos and files the server won't take. They are among the [pending] ones. */
     val refusedMedia: Int = 0,
+    /** The sign-in, even before a collection has been selected. Never saved to disk. */
+    val accountLogin: Login? = null,
     /** Calendar links are personal even when the account belongs to no collection. */
     val calendarAccount: ActiveRecords? = null,
 ) {
@@ -374,6 +376,7 @@ internal class AppSync(
         if (next != null && status.value.active == null) bump(null)
         publish(SyncStatus(
             signedIn = next != null,
+            accountLogin = next,
             localLoaded = next == null,
             settingsReady = next == null,
             active = if (next == null) ActiveRecords() else null,
@@ -665,6 +668,13 @@ internal class AppSync(
         val run = request(expected) ?: return false
         run.end.await()
         return active.space in run.pulled
+    }
+
+    /** Like SyncRunner.DownloadMyDataAsync: wait for a fresh attempt, including one requested
+     * during another run. A sync problem does not hide the copy already held by the server. */
+    suspend fun beforeAccountDownload(expected: Login) {
+        val run = request(expected) ?: throw CancellationException()
+        if (run.end.await() == RunEnd.SignedOut) throw CancellationException()
     }
 
     /** A received copy stages images and records under one receipt, like a backup restore. */
