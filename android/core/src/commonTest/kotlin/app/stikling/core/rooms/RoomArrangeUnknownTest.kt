@@ -56,7 +56,9 @@ class RoomArrangeUnknownTest {
         val conflict=(question.question as EditQuestion.Newer).conflicts.single()
         fun position(wall:String,x:Double,y:Double)=buildJsonObject { put("wall",wall);put("x",x);put("y",y) }
         assertEquals(position("FutureWall",.37,.3),conflict.mine)
-        assertEquals(position("Right",1.0,.8),conflict.newer)
+        // Read as the other device wrote it. JavaScript writes 1.0 as 1, and a number is compared by its text.
+        val stored=remote.data.webField("map")!!.jsonObject
+        assertEquals(buildJsonObject { for(field in listOf("wall","x","y")) put(field,stored.webField(field)!!) },conflict.newer)
         assertTrue(save(EditAnswers().pick(conflict,EditChoice.Newer)).isEmpty())
         val result=save(EditAnswers().pick(conflict,EditChoice.Mine)).single().data.webField("map")!!.jsonObject
         for ((key,value) in conflict.mine) assertEquals(value,result.webField(key))
