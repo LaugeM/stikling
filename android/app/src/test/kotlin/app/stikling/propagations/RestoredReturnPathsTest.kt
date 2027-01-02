@@ -43,9 +43,18 @@ class RestoredReturnPathsTest {
     private fun cutting(n: Int, name: String, stage: String, note: String, space: RecordSpace = MainSpaces.collection) =
         RawRecord.read(space, "propagations", """{"id":"${id(n)}","nickname":"$name","stage":"$stage","startedOn":"2026-03-01","notes":"$note"}""")
 
-    private fun seed(vararg rows: RawRecord) = runBlocking { app.records.open().saveLocal(rows.toList()) }
+    private fun seed(vararg rows: RawRecord) {
+        started()
+        runBlocking { app.records.open().saveLocal(rows.toList()) }
+    }
+
+    /** The activity starts the collection in the background. Neither the stored rows nor a drawn page can race it. */
+    private fun started() = ui.waitUntil(20_000) {
+        app.sync.state.value.run { localLoaded && active != null }
+    }
 
     private fun start(active: () -> ActiveRecords = { ActiveRecords() }): Restart {
+        started()
         val application = app
         return Restart(ui).also { restart ->
             restart.show {
