@@ -96,9 +96,9 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     var discard by rememberSaveable{mutableStateOf(false)};var deleteSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
     val obj=Json.parseToJsonElement(draft).jsonObject
     val quantity = kind.quantityField()
-    val openingQuantityText = rememberSaveable<String?> { quantity?.let {
+    val openingQuantityText by rememberSaveable { mutableStateOf(quantity?.let {
         BreedingForms.displayedAmount(openingFields, it, w.language) ?: openingFields.word(it).orEmpty()
-    } }
+    }) }
     var typedQuantity by rememberSaveable { mutableStateOf<String?>(null) }
     val changed = draft != original || (typedQuantity != null && typedQuantity != openingQuantityText)
     val enabled=!job.busy
