@@ -5,7 +5,7 @@
     <string name="collection_catalogue_number">Nr. %1$s</string>
     <string name="collection_dictionary_detail">Gennemse alle slægter og arter, og hvor de vokser vildt</string>
     <string name="collection_compare_old_results">Samlingen kunne ikke læses igen. De tidligere resultater er ikke længere aktuelle.</string>
-    <string name="collection_compare_range">%1$d–%2$d af %3$d</string>
+    <string name="collection_compare_range">%1$d til %2$d af %3$d</string>
     <string name="collection_compare_previous">Forrige</string>
     <string name="collection_compare_next">Næste</string>
 </resources>
