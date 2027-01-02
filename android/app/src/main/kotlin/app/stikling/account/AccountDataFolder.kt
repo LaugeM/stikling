@@ -16,8 +16,12 @@ import java.io.OutputStream
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Only a name and MIME type read from the published document can confirm a saved ZIP. */
 internal sealed interface AccountZipReceipt {
@@ -105,6 +109,16 @@ private val exportHttp by lazy {
     }
 }
 
+/** Does [work], and stops it as soon as [signedOut] returns, also while it waits for an answer from the server. */
+internal suspend fun <T> untilSignedOut(signedOut: suspend () -> Unit, work: suspend () -> T): T = coroutineScope {
+    val result = async { work() }
+    val watch = launch {
+        signedOut()
+        result.cancel()
+    }
+    try { result.await() } finally { watch.cancel() }
+}
+
 internal suspend fun downloadAccountData(app: StiklingApplication, session: AccountSession, login: Login, tree: Uri): AccountZipReceipt {
     if (tree.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isTreeUri(tree) ||
         tree.authority?.substringAfterLast('@') == PhotoInbox.authority(app)) throw CannotSaveAccountData()
@@ -112,11 +126,13 @@ internal suspend fun downloadAccountData(app: StiklingApplication, session: Acco
     session.ifCurrent(login) { }
     val api = AccountDataExport(exportHttp, AccountConfig.API_BASE, AccountConfig.ISSUER, BuildConfig.VERSION_CODE,
         { session.accessToken(login) }, { rejected, retried -> session.unauthorized(login, rejected, retried) })
-    return saveAccountZip(PickedAccountFolder(app.contentResolver, tree), "stikling-data-${LocalDate.now()}.zip",
-        write = { output ->
-            api.writeTo { bytes, count ->
-                if (app.sync.state.value.accountLogin !== login) throw CancellationException()
-                output.write(bytes, 0, count)
-            }
-        }, ifCurrent = { rename -> session.ifCurrent(login) { currentCoroutineContext().ensureActive(); rename() } })
+    return untilSignedOut({ app.sync.state.first { it.accountLogin !== login } }) {
+        saveAccountZip(PickedAccountFolder(app.contentResolver, tree), "stikling-data-${LocalDate.now()}.zip",
+            write = { output ->
+                api.writeTo { bytes, count ->
+                    if (app.sync.state.value.accountLogin !== login) throw CancellationException()
+                    output.write(bytes, 0, count)
+                }
+            }, ifCurrent = { rename -> session.ifCurrent(login) { currentCoroutineContext().ensureActive(); rename() } })
+    }
 }

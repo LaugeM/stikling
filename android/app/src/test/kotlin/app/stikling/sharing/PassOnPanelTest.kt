@@ -408,4 +408,49 @@ class PassOnPanelTest {
         ui.waitUntil(10_000) { shadowOf(ui.activity).peekNextStartedActivity() != null }
         shared()
     }
+
+    @Test
+    fun anOldAnswerAboutTheLinkDoesNotHideTheOneThatWasJustMade() {
+        val answer = CompletableDeferred<ShareLink?>()
+        var answered = false
+        val links = object : PassOnLinks {
+            override val about = "slow"
+            override suspend fun read(): ShareLink? = answer.await().also { answered = true }
+            override suspend fun create(showNotes: Boolean): ShareLink = link
+        }
+        open(links = links, carriedNote = "Sumatra 12", addNote = { false })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) { ui.onAllNodes(hasText(text(R.string.pass_on_change))).fetchSemanticsNodes().isNotEmpty() }
+        answer.complete(null)
+        ui.waitUntil(10_000) { answered }
+        ui.waitForIdle()
+        button(text(R.string.pass_on_change)).assertExists()
+    }
+
+    @Test
+    fun anEarlierTryDoesNotTakeTheMessageOfALaterOne() {
+        val go = CompletableDeferred<Unit>()
+        var asked = false
+        val links = object : PassOnLinks {
+            override val about = "twice"
+            override suspend fun read(): ShareLink? = null
+            override suspend fun create(showNotes: Boolean): ShareLink {
+                asked = true
+                go.await()
+                throw SharingFailure(409)
+            }
+        }
+        open(links = links, carriedNote = "Sumatra 12")
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) { asked }
+        // What another panel for the same plant has put there meanwhile
+        val later = CompletableDeferred(R.string.pass_on_note_failed)
+        notesOnTheirWay["twice"] = later
+        go.complete(Unit)
+        ui.waitUntil(10_000) { ui.onAllNodes(hasText(text(R.string.pass_on_send))).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitForIdle()
+        assertSame(later, notesOnTheirWay["twice"])
+    }
 }

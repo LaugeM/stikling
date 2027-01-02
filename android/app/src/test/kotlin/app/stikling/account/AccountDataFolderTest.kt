@@ -4,7 +4,10 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -84,5 +87,27 @@ class AccountDataFolderTest {
         assertTrue(error is CannotSaveAccountData)
         assertEquals(0, folder.opened)
         assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun signingOutStopsADownloadThatIsStillWaitingForTheServer(): Unit = runBlocking {
+        val folder = Folder()
+        val signedOut = CompletableDeferred<Unit>()
+        val error = runCatching { withTimeout(10_000) { untilSignedOut({ signedOut.await() }) {
+            saveAccountZip(folder, name, { it.write(1); signedOut.complete(Unit); awaitCancellation() }, { it() })
+        } } }.exceptionOrNull()
+        assertTrue(error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException)
+        assertTrue(folder.files.isEmpty())
+    }
+
+    @Test
+    fun aDownloadThatEndsWhileSignedInIsNotHeldBack(): Unit = runBlocking {
+        val folder = Folder()
+        val saved = withTimeout(10_000) { untilSignedOut({ awaitCancellation() }) {
+            saveAccountZip(folder, name, { it.write(1) }, { it() })
+        } }
+        assertTrue(saved is AccountZipReceipt.Confirmed)
+        val failed = runCatching { withTimeout(10_000) { untilSignedOut({ awaitCancellation() }) { throw IOException() } } }.exceptionOrNull()
+        assertTrue(failed is IOException)
     }
 }
