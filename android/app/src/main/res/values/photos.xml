@@ -21,6 +21,7 @@
     <string name="photos_working">Working…</string>
     <string name="photos_all_sorted">All sorted</string>
     <string name="photos_done">Done</string>
+    <string name="photos_open_subject">Open %1$s</string>
     <string name="photos_discard">Discard</string>
     <string name="photos_discard_taken">Photos taken from Stikling are not in your gallery, so they are gone for good.</string>
     <string name="photos_note">Add a note (optional)</string>

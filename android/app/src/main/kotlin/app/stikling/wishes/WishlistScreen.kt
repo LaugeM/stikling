@@ -74,7 +74,9 @@ internal fun wishlistViewModelKey(space: RecordSpace) = "wishlist|${space.owner.
 
 /** The wishlist of the collection, under More. */
 @Composable
-internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, backLabel: Int = R.string.back) {
+internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, backLabel: Int = R.string.back,
+    /** What the list is searched for when it opens, when it was opened from a search somewhere else. */
+    startSearch: String = "") {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -95,7 +97,7 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, back
         if (!opened) model.clearError()
         opened = true
     }
-    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack, backLabel)
+    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack, backLabel, startSearch)
 }
 
 @Composable
@@ -109,8 +111,9 @@ internal fun WishlistScreen(
     fallbacks: WishFallbacks,
     onBack: () -> Unit,
     backLabel: Int = R.string.back,
+    startSearch: String = "",
 ) {
-    var search by rememberSaveable(collection.space.id) { mutableStateOf("") }
+    var search by rememberSaveable(collection.space.id) { mutableStateOf(startSearch) }
     var level by rememberSaveable(collection.space.id) { mutableStateOf<WishPriority?>(null) }
     var pages by rememberSaveable(collection.space.id) { mutableStateOf(emptyList<String>()) }
     var shareOpen by rememberSaveable(collection.space.id) { mutableStateOf(false) }

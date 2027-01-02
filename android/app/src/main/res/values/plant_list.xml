@@ -103,4 +103,6 @@
     <string name="list_left_lost_track">Lost track of</string>
     <string name="list_left_culled">Culled</string>
     <string name="list_left_pests">Thrown out for pests</string>
+    <string name="list_on_wishlist">On your wishlist</string>
+    <string name="list_go_round">Go round</string>
 </resources>
