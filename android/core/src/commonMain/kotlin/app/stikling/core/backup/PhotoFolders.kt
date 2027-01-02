@@ -238,7 +238,7 @@ object PhotoFolders {
     /** "yyyy-MM-dd HH-mm" in the zone the download is made in. */
     private fun stamp(local: LocalDateTime): String {
         fun two(value: Int) = value.toString().padStart(2, '0')
-        return "${local.year.toString().padStart(4, '0')}-${two(local.month.number)}-${two(local.dayOfMonth)}" +
+        return "${local.year.toString().padStart(4, '0')}-${two(local.month.number)}-${two(local.day)}" +
             " ${two(local.hour)}-${two(local.minute)}"
     }
 

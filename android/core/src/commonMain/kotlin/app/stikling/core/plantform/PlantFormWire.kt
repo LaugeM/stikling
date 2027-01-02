@@ -8,7 +8,6 @@ import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.UtcOffset
-import kotlinx.datetime.offsetAt
 import kotlin.time.Instant
 
 internal fun formText(value: String?) = value?.let(DotNetText::trim)?.ifEmpty { null }

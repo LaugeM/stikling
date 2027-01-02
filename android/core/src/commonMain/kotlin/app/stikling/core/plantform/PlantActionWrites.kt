@@ -17,7 +17,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -543,7 +543,7 @@ object PlantActionWrites {
     /** The moment a day is recorded at: now for today, noon where the device is for an earlier day. */
     private fun momentOn(day: LocalDate, ctx: WriteContext): PlantLogMoment {
         if (day == today(ctx)) return PlantLogMoment(ctx.now, ctx.zone.offsetAt(ctx.now))
-        val at = day.atTime(12, 0).toInstant(ctx.zone)
+        val at = day.atTime(12, 0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
         return PlantLogMoment(at, ctx.zone.offsetAt(at))
     }
 

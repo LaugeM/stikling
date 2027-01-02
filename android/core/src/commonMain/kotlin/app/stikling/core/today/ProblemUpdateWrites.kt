@@ -13,7 +13,7 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
@@ -249,7 +249,7 @@ object ProblemUpdateWrites {
     private fun sign(name: String) = ProblemSign.parse(name)
 
     private fun rewrite(line: RawRecord, context: WriteContext, lines: List<ProblemWrites.Line>, day: LocalDate): RecordWrite {
-        val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
+        val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         return CaseWrites.edit(line, context, listOf(
             "text" to JsonPrimitive(lines.joinToString("\n") { it.english }), "lines" to JsonArray(lines.map { it.json() }),
             "occurredAt" to JsonPrimitive(ProblemWrites.stamp(moment, context.zone.offsetAt(moment))),

@@ -21,7 +21,6 @@ import app.stikling.core.today.WriteContext
 import io.ktor.util.sha1
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
-import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 import kotlin.uuid.Uuid

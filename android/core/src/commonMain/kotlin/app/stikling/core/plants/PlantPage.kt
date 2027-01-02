@@ -412,7 +412,7 @@ private fun readCare(
     val day = data.day("occurredOn") ?: return null
     val created = timestamp(data.webField("createdAt").string, zone)
     // Care only has a day. What was logged on the day itself is placed at that time.
-    val at = created?.takeIf { it.toLocalDateTime(zone).date == day } ?: day.atTime(12, 0).toInstant(zone)
+    val at = created?.takeIf { it.toLocalDateTime(zone).date == day } ?: day.atTime(12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     fun whole(name: String, range: IntRange) = (data.webField(name) as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
     fun number(name: String) = (data[name] as? JsonPrimitive)?.contentOrNull
     val kind = when (val value = data.webField("kind")) {

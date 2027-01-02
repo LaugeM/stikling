@@ -8,6 +8,7 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.tags.TagPageRules
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
+import kotlinx.datetime.number
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -96,7 +97,7 @@ object AllPhotos {
     fun group(tiles: List<PhotoTile>, zone: TimeZone): List<PhotoMonth> {
         val byMonth = tiles.groupBy {
             val local = it.photo.takenAt.toLocalDateTime(zone)
-            local.year to local.monthNumber
+            local.year to local.month.number
         }
         return byMonth.keys
             .sortedWith(compareByDescending<Pair<Int, Int>> { it.first }.thenByDescending { it.second })

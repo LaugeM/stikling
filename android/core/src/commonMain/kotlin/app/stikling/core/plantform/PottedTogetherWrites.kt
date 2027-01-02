@@ -17,7 +17,7 @@ import app.stikling.core.today.TodayStrings
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
@@ -259,7 +259,7 @@ object PottedTogetherWrites {
 
         fun moment(date: LocalDate): PlantLogMoment {
             if (date == today()) return PlantLogMoment(ctx.now, ctx.zone.offsetAt(ctx.now))
-            val instant = date.atTime(12, 0).toInstant(ctx.zone)
+            val instant = date.atTime(12, 0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
             return PlantLogMoment(instant, ctx.zone.offsetAt(instant))
         }
 

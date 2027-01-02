@@ -181,7 +181,7 @@ internal fun shifted(now: Instant, day: LocalDate, zone: TimeZone): Instant {
     val local = now.toLocalDateTime(zone)
     if (local.date == day) return now
     val wall = LocalDateTime(day, local.time)
-    val first = wall.toInstant(zone)
+    val first = wall.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     val laterOffset = zone.offsetAt(first + 1.days)
     val later = wall.toInstant(laterOffset)
     return if (later > first && later.toLocalDateTime(zone) == wall) later else first
