@@ -9,4 +9,5 @@
     <string name="pass_on_copy_failed">The link couldn\'t be copied. Select it and copy it by hand.</string>
     <string name="pass_on_offline">Connect to the internet to make a link.</string>
     <string name="pass_on_not_now">Not now</string>
+    <string name="pass_on_notes_are_on">A link was already on, and its page shows your notes. Change what the page shows first, or send it as it is.</string>
 </resources>

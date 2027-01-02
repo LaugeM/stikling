@@ -3,6 +3,7 @@ import app.stikling.sharing.PassOnPanel
 import app.stikling.sharing.PassOnSheet
 import app.stikling.sharing.ShareSheet
 import app.stikling.sharing.passOnLinks
+import app.stikling.sharing.passOnSynced
 import app.stikling.core.plantform.LineageNotes
 import app.stikling.mentions.*
 
@@ -227,7 +228,7 @@ internal fun PropagationRoute(
             // The offer to send whoever got a unit its history, right after giving it away
             var passOnShare by rememberSaveable { mutableStateOf(false) }
             if (passOnShare && active != null && selected != null) {
-                ShareSheet(active, selected!!, true) { passOnShare = false }
+                ShareSheet(active, selected!!, true, onLink = true) { passOnShare = false }
             }
             if (active != null && selected != null && actions.passOn == selected) {
                 val batchId = selected!!
@@ -235,7 +236,8 @@ internal fun PropagationRoute(
                 val carried by produceState<String?>(null, batchId, view.revision, language) {
                     value = try {
                         withContext(Dispatchers.Default) {
-                            LineageNotes.read(app.records.open(), view.space, language).propagation(batchId).carried
+                            LineageNotes.read(app.records.open(), view.space, language).propagation(batchId)
+                                .let { it.carried.takeIf { _ -> it.own == null } }
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -245,7 +247,7 @@ internal fun PropagationRoute(
                 }
                 PassOnSheet(actions::dismissPassOn) {
                     PassOnPanel(signedIn = active.login != null, carriedNote = carried, links = links,
-                        sync = { app.sync.pullNow(active) },
+                        sync = { passOnSynced(app, active) },
                         addNote = { note -> actions.nameNote(batchId, note) },
                         close = actions::dismissPassOn,
                         onChangePage = { actions.dismissPassOn(); passOnShare = true })
@@ -454,7 +456,7 @@ internal fun PropagationRoute(
                                                     doing = doing,
                                                     correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
                                                     delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
-                                                    openPassOn = { actions.showPassOn(batch.id) },
+                                                    openPassOn = { actions.showPassOn(batch.id) }.takeIf { active?.canEdit == true },
                                                 ), growth = growth, openPhoto = startPhoto, files = profileFiles,
                                                     rooting = { FirstRootIntervalLine(list, batch, text) })
                                             }

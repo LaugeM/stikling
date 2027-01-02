@@ -7,6 +7,7 @@ import app.stikling.sharing.PassOnSheet
 import app.stikling.sharing.ShareSheet
 import app.stikling.rooms.LinkButton
 import app.stikling.sharing.passOnLinks
+import app.stikling.sharing.passOnSynced
 import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
@@ -170,15 +171,15 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
     val passOn = remember(active, plantId) {
-        PassOnSetup(active.login != null, passOnLinks(app, active, plantId, false)) { app.sync.pullNow(active) }
+        PassOnSetup(active.login != null, passOnLinks(app, active, plantId, false)) { passOnSynced(app, active) }
     }
     val days = state.page?.diary
     val growth = if (days == null) null else {
         val entries = remember(days) { days.flatMap { day -> day.entries.map { it.id } + day.lines.map { it.id } }.toSet() }
         rememberGrowthRow(CollectionView(active.space, revision), plantId, SubjectType.Plant, entries)
     }
-    if (sheet.value == "share" && state.page != null) {
-        ShareSheet(active, plantId, false) { sheet.value = null }
+    if ((sheet.value == "share" || sheet.value == "share-link") && state.page != null) {
+        ShareSheet(active, plantId, false, onLink = sheet.value == "share-link") { sheet.value = null }
     }
     val mentions = rememberMentionSource(app, CollectionView(active.space, revision), plantId)
     val outgoing = remember(days) { days.orEmpty().flatMap { day -> day.entries.filterIsInstance<DiaryNote>().flatMap { it.mentions } } }
@@ -187,7 +188,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
         CompositionLocalProvider(LocalProfileFiles provides files) {
             PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-                growth = growth, openPhoto = openPhoto, openEntry = openEntry, addPhoto = addPhoto, passOn = passOn)
+                growth = growth, openPhoto = openPhoto, openEntry = openEntry, addPhoto = addPhoto, passOn = passOn.takeIf { active.canEdit })
         }
     }
 }
@@ -681,7 +682,7 @@ private fun Ready(
         }), busy, state.problem, close) {
             send { actions.delete(entry) }
         }
-        which == "share" -> Unit
+        which == "share" || which == "share-link" -> Unit
         which == "passon" -> if (passOn == null) {
             LaunchedEffect(which) { sheet = null }
         } else {
@@ -689,7 +690,7 @@ private fun Ready(
             PassOnSheet(close) {
                 PassOnPanel(signedIn = passOn.signedIn, carriedNote = doing.offers?.carriedNote, links = passOn.links,
                     sync = passOn.sync, addNote = { note -> actions.nameNote(note) }, close = close,
-                    onChangePage = { close(); open("share") })
+                    onChangePage = { close(); open("share-link") })
             }
         }
         which == "describe" -> key(space?.id, page.row.plant.id) {
@@ -1023,7 +1024,7 @@ private fun LazyListScope.profile(
             }
         }
     }
-    if (row.status in listOf(PlantStatus.GivenAway, PlantStatus.Sold)) item(key = "passon-link") {
+    if (row.status in listOf(PlantStatus.GivenAway, PlantStatus.Sold) && links.edit != null) item(key = "passon-link") {
         LinkButton(stringResource(R.string.pass_on_send), onClick = { doing.open("passon") })
     }
     if (row.plant.inCollection) item(key = "still-flowering") { StillFlowering(growing, Modifier.padding(bottom = 14.dp)) }

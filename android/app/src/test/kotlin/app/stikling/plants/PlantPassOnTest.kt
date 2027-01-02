@@ -84,9 +84,9 @@ class PlantPassOnTest {
 
     @Test
     fun theOfferStaysWhenThePhoneIsTurned() {
-        markAsGone("Gave it away or sold it", "Mark as given away", mutableStateOf(listOf()))
+        val restart = markAsGone("Gave it away or sold it", "Mark as given away", mutableStateOf(listOf()))
         await(offer())
-        ui.activityRule.scenario.recreate()
+        restart.turn()
         await(offer())
     }
 

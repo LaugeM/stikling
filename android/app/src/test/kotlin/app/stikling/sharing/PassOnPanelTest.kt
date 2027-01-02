@@ -16,6 +16,7 @@ import app.stikling.Restart
 import app.stikling.StiklingTheme
 import app.stikling.account.SignIn
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -63,7 +64,7 @@ class PassOnPanelTest {
 
     private fun open(
         signedIn: Boolean = true, carriedNote: String? = null, links: PassOnLinks,
-        sync: suspend () -> Unit = {}, addNote: suspend (String) -> Unit = {},
+        sync: suspend () -> Boolean = { true }, addNote: suspend (String) -> Unit = {},
         close: () -> Unit = {}, onChangePage: () -> Unit = {}, signIn: SignIn? = null,
     ): Restart {
         val restart = Restart(ui)
@@ -110,10 +111,10 @@ class PassOnPanelTest {
 
     @Test
     fun sendingWithTheNotesSwitchOffMakesTheLinkWithoutNotes() {
-        val links = FakeLinks(made = link)
+        val links = FakeLinks(made = link.copy(showNotes = false))
         var synced = 0
         var closed = 0
-        open(links = links, sync = { synced++ }, close = { closed++ })
+        open(links = links, sync = { synced++; true }, close = { closed++ })
         switch(text(R.string.pass_on_show_notes)).assertIsOn().performClick()
         switch(text(R.string.pass_on_show_notes)).assertIsOff()
         button(text(R.string.pass_on_send)).performClick()
@@ -122,9 +123,7 @@ class PassOnPanelTest {
         assertEquals(listOf(false), links.created)
         // The sync comes before the link is asked for
         assertEquals(1, synced)
-        assertEquals(0, closed)
         shared()
-        ui.waitForIdle()
         assertEquals(1, closed)
     }
 
@@ -186,10 +185,56 @@ class PassOnPanelTest {
         button(text(R.string.pass_on_send)).performClick()
         ui.waitForIdle()
         assertTrue(links.created.isEmpty())
-        assertEquals(0, closed)
         shared()
-        ui.waitForIdle()
         assertEquals(1, closed)
+    }
+
+    @Test
+    fun aLinkThatWasOnWithNotesIsNotSentUnseenWhenTheyWereTurnedOff() {
+        // The first reading found no link, and the server answers the one another phone made
+        val links = FakeLinks(made = link)
+        open(links = links)
+        switch(text(R.string.pass_on_show_notes)).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText(text(R.string.pass_on_notes_are_on))).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        button(text(R.string.pass_on_change)).assertExists()
+        // Having been told, the person can send it as it is
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        shared()
+    }
+
+    @Test
+    fun noLinkIsMadeWhileChangesAreOnlyOnThePhone() {
+        val links = FakeLinks(made = link)
+        open(links = links, sync = { false })
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText(text(R.string.publish_sync))).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(links.created.isEmpty())
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun turningThePhoneWhileTheNoteIsWrittenLetsItFinish() {
+        val started = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+        val notes = mutableListOf<String>()
+        val restart = open(links = FakeLinks(made = link), carriedNote = "Sumatra 12",
+            addNote = { started.complete(Unit); go.await(); notes += it })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        assertTrue(started.isCompleted)
+        restart.turn()
+        ui.waitForIdle()
+        go.complete(Unit)
+        ui.waitForIdle()
+        assertEquals(listOf("Sumatra 12"), notes)
     }
 
     @Test

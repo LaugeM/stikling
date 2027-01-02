@@ -34,6 +34,7 @@ import app.stikling.FormSheet
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.account.SignIn
+import app.stikling.core.sync.SyncKinds
 import app.stikling.plantform.SwitchRow
 import app.stikling.problems.Body
 import app.stikling.problems.Buttons
@@ -42,7 +43,9 @@ import app.stikling.problems.PrimaryButton
 import app.stikling.problems.QuietButton
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
 internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
@@ -73,8 +76,16 @@ internal fun passOnLinks(app: StiklingApplication, active: ActiveRecords, subjec
     return passOnLinks(api, subjectId, propagation)
 }
 
+/**
+ * Syncs, and says whether the server has everything from this phone. A page made before that could show
+ * something that was just taken out here.
+ */
+internal suspend fun passOnSynced(app: StiklingApplication, active: ActiveRecords): Boolean =
+    app.sync.pullNow(active) &&
+        app.records.open().pending(active.space, SyncKinds.collection.toSet(), 1, null).isEmpty()
+
 /** What the plant page hands to the offer: whether there is an account, its link client, and how to sync. */
-internal class PassOnSetup(val signedIn: Boolean = false, val links: PassOnLinks? = null, val sync: suspend () -> Unit = {})
+internal class PassOnSetup(val signedIn: Boolean = false, val links: PassOnLinks? = null, val sync: suspend () -> Boolean = { true })
 
 /**
  * Offered right after something was given away or sold: a link to its photos and story, to send to whoever
@@ -90,8 +101,8 @@ internal fun PassOnPanel(
     carriedNote: String?,
     /** Its share link, through the app's own client. Null when there is no account to ask. */
     links: PassOnLinks?,
-    /** Syncs the collection and the changes on this phone, before the server is asked for the link. */
-    sync: suspend () -> Unit,
+    /** Syncs before the server is asked for the link. False when changes are still only on this phone. */
+    sync: suspend () -> Boolean,
     /** Writes the carried note into its name, once the link has been made. */
     addNote: suspend (String) -> Unit,
     /** Not now, or after the share menu was opened. */
@@ -121,6 +132,7 @@ internal fun PassOnPanel(
     var busy by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(0) }
     var copied by rememberSaveable { mutableStateOf(false) }
+    var toldOfNotes by rememberSaveable { mutableStateOf(false) }
     var link by remember { mutableStateOf<ShareLink?>(null) }
 
     LaunchedEffect(links) {
@@ -164,6 +176,15 @@ internal fun PassOnPanel(
         }
     }
 
+    // A link that was on already keeps what it shows. When that is the notes the person just turned off, they are
+    // told once before it is sent, and can change the page first.
+    fun shareKnown(known: ShareLink) {
+        if (!showNotes && known.showNotes && !toldOfNotes) {
+            toldOfNotes = true
+            error = R.string.pass_on_notes_are_on
+        } else share(known.url)
+    }
+
     fun failed(e: Exception) {
         if (e is SharingFailure && (e.status == 401 || e.status == 403)) app.sync.refresh()
         error = when (e) {
@@ -179,29 +200,37 @@ internal fun PassOnPanel(
         copied = false
         val known = link
         if (known != null) {
-            share(known.url)
+            shareKnown(known)
             return
         }
         busy = true
         scope.launch {
             try {
                 // The page has to be on the server before it can be shown from there, so it is synced first
-                sync()
-                val made = links.create(showNotes)
-                link = made
-                // Only now, so a link that failed writes nothing. The page on the server needs the note too, so
-                // it is synced again. If that fails the link stands: the note goes up with the next sync.
-                if (addToName && carriedNote != null) {
-                    try {
-                        addNote(carriedNote)
-                        sync()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // The link is made and stays. The note is saved on the device and goes up with the next sync.
+                if (!sync()) {
+                    error = R.string.publish_sync
+                    return@launch
+                }
+                // Turning the phone or closing the sheet must not leave the link on without the note that was asked for
+                val made = withContext(NonCancellable) {
+                    links.create(showNotes).also {
+                        link = it
+                        // Only now, so a link that failed writes nothing
+                        if (addToName && carriedNote != null) try {
+                            addNote(carriedNote)
+                        } catch (_: Exception) {
+                            // The link is made and stays. The note can still be added from the edit form.
+                        }
                     }
                 }
-                share(made.url)
+                // The page on the server needs the note too. If this fails it goes up with the next sync.
+                if (addToName && carriedNote != null) try {
+                    sync()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+                shareKnown(made)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
