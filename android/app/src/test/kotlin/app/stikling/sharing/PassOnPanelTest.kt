@@ -2,6 +2,9 @@ package app.stikling.sharing
 
 import android.content.Intent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
@@ -64,7 +67,7 @@ class PassOnPanelTest {
 
     private fun open(
         signedIn: Boolean = true, carriedNote: String? = null, links: PassOnLinks,
-        sync: suspend () -> Boolean = { true }, addNote: suspend (String) -> Unit = {},
+        sync: suspend () -> Boolean = { true }, addNote: suspend (String) -> Boolean = { true },
         close: () -> Unit = {}, onChangePage: () -> Unit = {}, signIn: SignIn? = null,
     ): Restart {
         val restart = Restart(ui)
@@ -132,7 +135,7 @@ class PassOnPanelTest {
         val links = FakeLinks(made = link)
         links.failure = IOException("offline")
         val notes = mutableListOf<String>()
-        open(links = links, carriedNote = "Sumatra 12", addNote = { notes += it })
+        open(links = links, carriedNote = "Sumatra 12", addNote = { notes.add(it) })
         switch(text(R.string.plant_actions_add_note, "Sumatra 12")).assertIsOff().performClick()
         button(text(R.string.pass_on_send)).performClick()
         ui.waitUntil(10_000) {
@@ -156,7 +159,7 @@ class PassOnPanelTest {
         val links = FakeLinks(made = link)
         val notes = mutableListOf<String>()
         var closed = 0
-        open(links = links, carriedNote = "Sumatra 12", addNote = { notes += it }, close = { closed++ })
+        open(links = links, carriedNote = "Sumatra 12", addNote = { notes.add(it) }, close = { closed++ })
         assertTrue(notes.isEmpty())
         switch(text(R.string.plant_actions_add_note, "Sumatra 12")).assertIsOff().performClick()
         button(text(R.string.pass_on_send)).performClick()
@@ -225,7 +228,7 @@ class PassOnPanelTest {
         val go = CompletableDeferred<Unit>()
         val notes = mutableListOf<String>()
         val restart = open(links = FakeLinks(made = link), carriedNote = "Sumatra 12",
-            addNote = { started.complete(Unit); go.await(); notes += it })
+            addNote = { started.complete(Unit); go.await(); notes.add(it) })
         switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
         button(text(R.string.pass_on_send)).performClick()
         ui.waitForIdle()
@@ -235,6 +238,44 @@ class PassOnPanelTest {
         go.complete(Unit)
         ui.waitForIdle()
         assertEquals(listOf("Sumatra 12"), notes)
+        // The sheet that asked is gone, so no share menu opens by itself
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun closingItWhileTheLinkIsMadeOpensNoShareMenu() {
+        val go = CompletableDeferred<Unit>()
+        var asked = false
+        val slow = object : PassOnLinks {
+            override suspend fun read(): ShareLink? = null
+            override suspend fun create(showNotes: Boolean): ShareLink { asked = true; go.await(); return link }
+        }
+        var shown by mutableStateOf(true)
+        Restart(ui).show {
+            StiklingTheme { if (shown) PassOnPanel(true, null, slow, { true }, { true }, { shown = false }, {}) }
+        }
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        assertTrue(asked)
+        button(text(R.string.pass_on_not_now)).performClick()
+        ui.waitForIdle()
+        go.complete(Unit)
+        ui.waitForIdle()
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun aNoteThatWasNotSavedIsSaidBeforeTheLinkIsSent() {
+        open(links = FakeLinks(made = link), carriedNote = "Sumatra 12", addNote = { false })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText(text(R.string.pass_on_note_failed))).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        shared()
     }
 
     @Test

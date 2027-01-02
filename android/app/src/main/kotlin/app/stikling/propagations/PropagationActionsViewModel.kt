@@ -508,10 +508,11 @@ internal class PropagationActionsViewModel(
     }
 
     /** A locality or code from its parent line, written into its name, once the link has been made. */
-    suspend fun nameNote(batchId: String, note: String) {
-        val owner = app.sync.state.value.active ?: return
+    suspend fun nameNote(batchId: String, note: String): Boolean {
+        val owner = app.sync.state.value.active ?: return false
         val session = session(owner)
         withContext(Dispatchers.Default) { session.setNameNote(batchId, note) }
+        return true
     }
 
     fun reload() {

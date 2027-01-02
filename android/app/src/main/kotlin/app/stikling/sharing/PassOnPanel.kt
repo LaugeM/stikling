@@ -44,6 +44,8 @@ import app.stikling.problems.QuietButton
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -103,8 +105,8 @@ internal fun PassOnPanel(
     links: PassOnLinks?,
     /** Syncs before the server is asked for the link. False when changes are still only on this phone. */
     sync: suspend () -> Boolean,
-    /** Writes the carried note into its name, once the link has been made. */
-    addNote: suspend (String) -> Unit,
+    /** Writes the carried note into its name, once the link has been made. False when it wasn't saved. */
+    addNote: suspend (String) -> Boolean,
     /** Not now, or after the share menu was opened. */
     close: () -> Unit,
     /** Opens the Share sheet on the link. */
@@ -212,16 +214,24 @@ internal fun PassOnPanel(
                     return@launch
                 }
                 // Turning the phone or closing the sheet must not leave the link on without the note that was asked for
+                var noteFailed = false
                 val made = withContext(NonCancellable) {
                     links.create(showNotes).also {
                         link = it
                         // Only now, so a link that failed writes nothing
                         if (addToName && carriedNote != null) try {
-                            addNote(carriedNote)
+                            noteFailed = !addNote(carriedNote)
                         } catch (_: Exception) {
-                            // The link is made and stays. The note can still be added from the edit form.
+                            noteFailed = true
                         }
                     }
+                }
+                // Closed or turned meanwhile, so nothing may open from here
+                currentCoroutineContext().ensureActive()
+                if (noteFailed) {
+                    // The link is made and stays, and the person decides whether to send it without the note
+                    error = R.string.pass_on_note_failed
+                    return@launch
                 }
                 // The page on the server needs the note too. If this fails it goes up with the next sync.
                 if (addToName && carriedNote != null) try {
@@ -230,6 +240,7 @@ internal fun PassOnPanel(
                     throw e
                 } catch (_: Exception) {
                 }
+                currentCoroutineContext().ensureActive()
                 shareKnown(made)
             } catch (e: CancellationException) {
                 throw e

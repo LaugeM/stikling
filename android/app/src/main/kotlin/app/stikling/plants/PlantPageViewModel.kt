@@ -133,7 +133,7 @@ internal class PlantPageViewModel(
     override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
     override fun leaving(open: Boolean) = write { leaving(open) }
     override fun leave(form: PlantDeparture) = write { leave(form) }
-    override suspend fun nameNote(note: String) { session().act(PlantAction.NameNote(note)) }
+    override suspend fun nameNote(note: String) = session().act(PlantAction.NameNote(note))
     override fun act(action: PlantAction) = write { act(action) }
     override fun offers() = write { readOffers() }
 }
@@ -172,8 +172,8 @@ internal interface PlantPageActions {
     fun leaving(open: Boolean)
     /** Saves what that sheet says. */
     fun leave(form: PlantDeparture)
-    /** Writes a locality or code into its own name note, for the offer to send its history. */
-    suspend fun nameNote(note: String) {}
+    /** Writes a locality or code into its own name note, for the offer to send its history. False when it wasn't saved. */
+    suspend fun nameNote(note: String): Boolean = false
     fun act(action: PlantAction)
     /** Reads what the sheets have to pick from. */
     fun offers()

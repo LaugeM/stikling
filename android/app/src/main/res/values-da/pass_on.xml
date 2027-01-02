@@ -10,4 +10,5 @@
     <string name="pass_on_offline">Opret forbindelse til internettet for at lave et link.</string>
     <string name="pass_on_not_now">Ikke nu</string>
     <string name="pass_on_notes_are_on">Der var allerede et link, og siden viser dine noter. Ændr først, hvad siden viser, eller send den, som den er.</string>
+    <string name="pass_on_note_failed">Linket er klar, men noten kunne ikke tilføjes til navnet. Send linket uden den, eller tilføj først selv noten til navnet.</string>
 </resources>
