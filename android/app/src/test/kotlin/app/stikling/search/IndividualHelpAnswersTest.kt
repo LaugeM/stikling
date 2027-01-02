@@ -71,8 +71,11 @@ class IndividualHelpAnswersTest {
         ui.waitUntil("Back restores the selected search result", 10_000) {
             ui.onAllNodes(row).fetchSemanticsNodes().size == 1
         }
-        scrollTo("input")
-        ui.onNode(hasSetTextAction() and hasText(query)).assertExists()
+        // Slower results can still move the list after Back, so scroll again until the field is there.
+        ui.waitUntil("Back restores the query", 10_000) {
+            scrollTo("input")
+            ui.onAllNodes(hasSetTextAction() and hasText(query)).fetchSemanticsNodes().size == 1
+        }
         ui.onNode(openAnswer).assertDoesNotExist()
         ui.onNode(hasSetTextAction()).performTextReplacement("zzqxnoanswer")
         scrollTo("empty")
