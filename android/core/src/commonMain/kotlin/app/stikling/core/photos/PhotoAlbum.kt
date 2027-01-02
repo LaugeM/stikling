@@ -114,6 +114,24 @@ sealed interface PhotoAction {
 
 class PhotoChanged(val version: String) : Exception()
 
+private fun RawRecord.viewerMark(): PhotoMark? {
+    val shape = DotNetEnum.parse(data.webField("shape").string ?: return null, HistoryMarkupShape.entries) ?: return null
+    fun point(field: String) = data.number(field)?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
+    return PhotoMark(key.id, shape, MarkPoints(point("x1"), point("y1"), point("x2"), point("y2")),
+        data.text("label"), data.text("updatedAt").orEmpty())
+}
+
+/** Saved marks in their paint order, including on pot photos which do not offer a markup editor. */
+suspend fun RecordStore.visiblePhotoMarks(photo: RecordKey): List<PhotoMark> {
+    require(photo.kind == RecordKinds.photos.name)
+    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+    return mentioning(photo.space, "photoMarkups", photo.id).filter {
+        it.key.space == photo.space && it.key.kind == "photoMarkups" && !it.isDeleted() && it.data.idAt("photoId") == photo.id
+    }.mapNotNull { raw ->
+        raw.viewerMark()?.let { timestamp(raw.data.webField("createdAt").string, zone) to it }
+    }.sortedBy { it.first }.map { it.second }
+}
+
 /** The subject comes from the open profile. A link to another subject's photo never gives write access. */
 class PhotoAlbum(
     private val store: RecordStore, private val owner: RecordKey, private val role: CollectionRole,
@@ -133,14 +151,6 @@ class PhotoAlbum(
     private suspend fun marks(id: String) = store.mentioning(owner.space, "photoMarkups", id)
         .filter { !it.isDeleted() && it.data.idAt("photoId") == id }
 
-    private fun mark(row: RawRecord): PhotoMark? {
-        val data = row.data
-        val shape = DotNetEnum.parse(data.webField("shape").string ?: return null, HistoryMarkupShape.entries) ?: return null
-        fun point(field: String) = data.number(field)?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
-        return PhotoMark(row.key.id, shape, MarkPoints(point("x1"), point("y1"), point("x2"), point("y2")),
-            data.text("label"), data.text("updatedAt").orEmpty())
-    }
-
     private suspend fun photo(id: String) = requireNotNull(store.find(RecordKey(owner.space, "photos", id)))
         .also { require(!it.isDeleted() && belongs(it)) }
 
@@ -149,11 +159,7 @@ class PhotoAlbum(
     suspend fun details(id: String): PhotoDetails {
         val row = photo(id)
         val change = mayChange(row)
-        // These are also the numbers and the paint order in the viewer, as in PhotoMarkupService.GetForPhotosAsync.
-        val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
-        val visibleMarks = marks(id).mapNotNull { raw ->
-            mark(raw)?.let { timestamp(raw.data.webField("createdAt").string, zone) to it }
-        }.sortedBy { it.first }.map { it.second }
+        val visibleMarks = store.visiblePhotoMarks(row.key)
         val width = row.data.number("width")
         val height = row.data.number("height")
         val aspect = if (width != null && height != null && width > 0 && height > 0) width / height else null
@@ -204,7 +210,7 @@ class PhotoAlbum(
                     if (saved != null) {
                         require(saved.isDeleted() || saved.data.idAt("photoId") == id)
                         // The same drawing again keeps a deletion, and never makes another mark.
-                        val before = mark(saved)
+                        val before = saved.viewerMark()
                         if (before != null && action.shape == before.shape && action.points.tidy() == before.points &&
                             markup.tidyLabel(action.label) == before.label) return@withPullLock
                         // The draft was changed after that save. What somebody did to the mark since is asked about first.

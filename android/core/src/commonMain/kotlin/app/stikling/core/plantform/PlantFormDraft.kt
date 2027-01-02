@@ -74,12 +74,15 @@ data class PlantFormDraft(
     val copyOf: String? = null,
     val copyDate: String? = null,
     val fromInbox: Boolean = false,
+    /** These choices belong to the form, never the plant record. */
+    val wishId: String? = null,
+    val markWishGot: Boolean = true,
 ) : FormDraft<PlantFormDraft> {
     private val row get() = PlantRow(values)
     private val before get() = PlantRow(opened)
 
     override val changed get() = values != opened || formText(seller) != formText(openedSeller) || formText(newRoom) != null ||
-        formText(newSpot) != null || typed.isNotEmpty() || ownFields.isNotEmpty() || backQuarantine || backChecked
+        formText(newSpot) != null || typed.isNotEmpty() || ownFields.isNotEmpty() || backQuarantine || backChecked || (isNew && !markWishGot)
 
     fun text(key: String) = row.text(key).orEmpty()
     /** A picked value, or null when there is none. */

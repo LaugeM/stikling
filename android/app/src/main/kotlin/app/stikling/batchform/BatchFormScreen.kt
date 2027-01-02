@@ -95,7 +95,9 @@ internal fun BatchFormRoute(
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: BatchFormViewModel = viewModel(key = "batch-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, formId, active, language) } })
-    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved,
+        wish = { draft, state -> state.batch?.let { draft.wish(it, state.dictionary::current)?.key?.id } },
+        withoutWish = { it.copy(markWishGot = false) }) { form ->
         val batch = batchForm(form, language)
         FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant, startAtWater, milestone) }))
     }
@@ -114,7 +116,7 @@ private fun batchForm(form: FormView<BatchFormDraft>, language: String): BatchUi
     val days = remember(resources, language) { DiaryText(resources, language) }
     val text = remember(resources, language, units, days) { BatchFormText(resources, language == "da", units, days) }
     val names = remember(resources) { SubjectNames(resources) }
-    val wish = remember(draft, data, state.dictionary) { draft.wish(data, state.dictionary::current) != null }
+    val wish = form.offeredWishId != null
     val lastTime = remember(draft, data) { if (draft.isNew) draft.lastTime(data) else null }
     val ui = FormUi(draft.form, PlantFormState(state.today, names = state.names, errors = state.errors, refused = state.refused?.form), records, choices,
         text, names, days) { change -> form.update { it.edit(change) } }

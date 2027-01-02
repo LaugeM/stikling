@@ -83,6 +83,7 @@ import app.stikling.rooms.RoomsScreen
 import app.stikling.shelves.ShelfPhotoScreen
 import app.stikling.shelves.ShelfPhotosScreen
 import app.stikling.week.WeekRoute
+import app.stikling.watering.LocalWaterPlants
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
@@ -215,7 +216,7 @@ internal fun OpenPages(
                     if (previousKind == "collection") R.string.collection_title else label,
                     back, { open(newPlantPage()) })
             }
-            "swap" -> SwapScreen(view, label, back, open, lists?.plants)
+            "swap" -> SwapScreen(view, label, back, open, lists?.plants ?: LocalWaterPlants.current)
             "quick-add" -> QuickAddScreen(view,
                 if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
@@ -281,13 +282,14 @@ internal fun OpenPages(
             }
             "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
-            "edit", "new", "newphotos", "copyplant", "inboxplant" -> {
+            "edit", "new", "newphotos", "copyplant", "inboxplant", "wishplant" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("edit:")
                 val subject = if (page.startsWith("copyplant:")) PlantFormSubject(formId, true, copyOf = about)
                     else if (page.startsWith("inboxplant:")) PlantFormSubject(formId, true, inbox = about.split(','))
+                    else if (page.startsWith("wishplant:")) PlantFormSubject(formId, true, wishId = about)
                     else if (page.startsWith("newphotos:")) PlantFormSubject(formId, true, startsFromPhotos = true)
                     else if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
@@ -329,7 +331,7 @@ internal fun OpenPages(
                 }
             }
             // The same for a propagation
-            "editbatch", "newbatch", "sow", "inboxbatch" -> {
+            "editbatch", "newbatch", "sow", "inboxbatch", "wishbatch" -> {
                 val parts = id.split('|', limit = 3)
                 val (about, formId) = parts
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -337,6 +339,7 @@ internal fun OpenPages(
                 val isNew = !page.startsWith("editbatch:")
                 val subject = when {
                     page.startsWith("inboxbatch:") -> PlantFormSubject(formId, true, inbox = about.split(','))
+                    page.startsWith("wishbatch:") -> PlantFormSubject(formId, true, wishId = about)
                     page.startsWith("sow:") -> PlantFormSubject(formId, true, lotId = about)
                     isNew -> PlantFormSubject(formId, true, about.ifEmpty { null })
                     else -> PlantFormSubject(about, false)
@@ -454,7 +457,7 @@ internal fun OpenPages(
                 val isNew = page.startsWith("wish-new:")
                 val subject = if (isNew) WishFormSubject(formId, true, nameOfPage(about)) else WishFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
+                else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() }, openPlant = { open("plant:$it") })
             }
             // The labels for picked plants or cuttings, in place of what opened them
             "labels" -> {

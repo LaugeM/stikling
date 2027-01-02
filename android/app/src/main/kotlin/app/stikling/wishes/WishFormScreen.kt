@@ -120,6 +120,7 @@ internal fun WishFormRoute(
     backLabel: Int,
     leave: () -> Unit,
     saved: () -> Unit,
+    openPlant: (String) -> Unit = {},
 ) {
     val language = stringResource(R.string.today_language)
     val resources = LocalResources.current
@@ -130,13 +131,13 @@ internal fun WishFormRoute(
         factory = viewModelFactory { initializer { WishFormViewModel(app, subject, formId, active, language, fallbacks) } },
     )
     val state by model.state.collectAsStateWithLifecycle()
-    var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
+    var draft by rememberSaveable(active.space.id, formId, stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
     LifecycleStartEffect(model, revision) {
         model.refresh(draft?.row)
         onStopOrDispose {}
     }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
-    var sent by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
+    var sent by rememberSaveable(active.space.id, formId, stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
     LaunchedEffect(state.start) {
         val start = state.start?.let { WishFormDraft.fromForm(subject.id, state.isNew, it, danish, state.row, state.photoIds.isNotEmpty()) } ?: return@LaunchedEffect
         val typed = draft
@@ -197,6 +198,7 @@ internal fun WishFormRoute(
             }
         },
         delete = model::delete,
+        openPlant = openPlant,
         leave = leaveForm,
         removePhoto = { id ->
             if (id in state.photoIds) draft = draft?.let { it.copy(removedPhotoIds = it.removedPhotoIds + id) }
@@ -238,6 +240,7 @@ internal fun WishFormScreen(
     delete: () -> Unit,
     leave: () -> Unit,
     removePhoto: (String) -> Unit,
+    openPlant: (String) -> Unit,
     addPhoto: @Composable () -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -289,6 +292,7 @@ internal fun WishFormScreen(
                 save = save,
                 saveBelow = !low,
                 delete = delete,
+                openPlant = openPlant,
                 leave = leave,
                 removePhoto = removePhoto,
                 addPhoto = addPhoto,
@@ -342,6 +346,7 @@ private fun WishFormBody(
     modifier: Modifier,
     confirmDelete: Boolean,
     setConfirmDelete: (Boolean) -> Unit,
+    openPlant: (String) -> Unit,
 ) {
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
@@ -461,19 +466,7 @@ private fun WishFormBody(
                         help = stringResource(R.string.wishes_wish_edit_name_hint),
                     )
                     // The warnings about plants not got again, from what is typed now
-                    if (warnings.size == 1) {
-                        val one = warnings[0]
-                        val why = one.reason
-                        Hint(
-                            if (why == null) stringResource(R.string.wishes_would_not_get_again_one_no_why, one.name)
-                            else stringResource(R.string.wishes_would_not_get_again_one, one.name, why)
-                        )
-                    } else if (warnings.size > 1) {
-                        Hint(stringResource(R.string.wishes_would_not_get_again_some,
-                            warnings.joinToString("; ") { w ->
-                                listOfNotNull(w.name, w.reason).joinToString(": ")
-                            }))
-                    }
+                    WishWarningLinks(warnings, openPlant)
                 }
 
                 // Getting it
