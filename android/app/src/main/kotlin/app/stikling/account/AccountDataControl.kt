@@ -19,7 +19,6 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -36,8 +35,6 @@ private sealed interface DownloadState {
 private class AccountDownloadModel(private val save: suspend (Uri) -> AccountZipReceipt) : ViewModel() {
     var state by mutableStateOf<DownloadState>(DownloadState.Ready)
         private set
-    private var work: Job? = null
-    private var generation = 0
 
     fun choose(): Boolean {
         if (state == DownloadState.Choosing || state == DownloadState.Writing) return false
@@ -54,8 +51,7 @@ private class AccountDownloadModel(private val save: suspend (Uri) -> AccountZip
             return
         }
         state = DownloadState.Writing
-        val attempt = ++generation
-        work = viewModelScope.launch {
+        viewModelScope.launch {
             var result: DownloadState = DownloadState.Ready
             try {
                 result = DownloadState.Written(withContext(Dispatchers.IO) { save(folder) })
@@ -66,15 +62,15 @@ private class AccountDownloadModel(private val save: suspend (Uri) -> AccountZip
             } catch (_: Exception) {
                 result = DownloadState.Failed(R.string.account_export_failed)
             } finally {
-                if (generation == attempt) state = result
+                state = result
             }
         }
     }
 
-    fun leave() {
-        generation++
-        work?.cancel()
-        state = DownloadState.Ready
+    /** The folder chooser can't answer a page that is gone. A download goes on, so looking at the plants
+     * while many photos are fetched doesn't throw the file away. It stops by itself when the login changes. */
+    fun left() {
+        if (state == DownloadState.Choosing) state = DownloadState.Ready
     }
 }
 
@@ -86,7 +82,7 @@ internal fun AccountDataControl(login: Login, accountBusy: Boolean, save: suspen
     }
     val activity = LocalActivity.current
     DisposableEffect(model, activity) {
-        onDispose { if (activity?.isChangingConfigurations != true) model.leave() }
+        onDispose { if (activity?.isChangingConfigurations != true) model.left() }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(), model::picked)
     val state = model.state

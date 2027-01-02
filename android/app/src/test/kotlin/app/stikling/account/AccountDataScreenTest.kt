@@ -9,6 +9,9 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -137,5 +140,50 @@ class AccountDataScreenTest {
         val check = ui.activity.getString(R.string.account_export_check_folder)
         ui.waitUntil(7_000) { ui.onAllNodesWithText(check).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(saved).assertDoesNotExist()
+    }
+
+    @Test
+    fun aDownloadGoesOnWhileAnotherPageIsOpenAndShowsItsFileOnReturn() {
+        val login = Login("synthetic")
+        val gate = CompletableDeferred<Unit>()
+        var shown by mutableStateOf(true)
+        var writes = 0
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                        if (shown) AccountSection(AccountState.SignedIn("Test", null), false, false, {}, {}, download = {
+                            AccountDataControl(login, false) {
+                                writes++
+                                gate.await()
+                                AccountZipReceipt.Confirmed("stikling-data-2026-10-12.zip")
+                            }
+                        })
+                    }
+                }
+            }
+        }
+        // The page goes away while the folder chooser is open, so its answer can't come any more.
+        ui.onNodeWithText(title).performClick()
+        ui.runOnIdle { shown = false }
+        ui.onNodeWithText(title).assertDoesNotExist()
+        ui.runOnIdle { shown = true }
+        ui.onNodeWithText(title).assertIsEnabled().performClick()
+        answer(Activity.RESULT_OK, Uri.parse("content://example.invalid/tree/chosen"))
+        ui.onNodeWithText(title).assertIsNotEnabled()
+
+        ui.runOnIdle { shown = false }
+        ui.onNodeWithText(title).assertDoesNotExist()
+        ui.runOnIdle { shown = true }
+        ui.onNodeWithText(ui.activity.getString(R.string.account_export_preparing)).assertExists()
+        ui.onNodeWithText(title).assertIsNotEnabled()
+
+        ui.runOnIdle { shown = false }
+        gate.complete(Unit)
+        ui.waitForIdle()
+        ui.runOnIdle { shown = true }
+        val saved = ui.activity.getString(R.string.account_export_saved, "stikling-data-2026-10-12.zip")
+        ui.waitUntil(7_000) { ui.onAllNodesWithText(saved).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, writes)
     }
 }
