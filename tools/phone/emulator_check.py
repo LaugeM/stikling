@@ -48,9 +48,9 @@ MORE = [
     ("away", "away_title", "away_empty"),
     ("sitter", "sitter_sheet_away_sitter_sheet", "sitter_sheet_intro"),
     ("wishlist", "wishes_wishlist_title", WISH),
-    ("crosses", "breeding_nav_book", "r7_cross_log_title"),
     ("swap", "offer_swaptitle", "offer_intro"),
     ("propagation-results", "more_propagation_results", "plant_stats_stats_hint"),
+    ("crosses", "breeding_nav_book", "r7_cross_log_title"),
     ("receive", "receive_title", "receive_intro"),
     ("scan", "scan_title", "scan_intro"),
     ("flowering", "prop_tl_kind_flowering", "week_flowering_flowering_empty_title"),
@@ -94,7 +94,8 @@ FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_fail
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
           "supplies_failed", "away_failed", "tags_read_failed",
           "dictionary_could_not_load", "dictionary_collection_failed", "guides_help_failed")
-OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
+OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back",
+               "tidy_up_removed_title", "tidy_screen_your_data")
 
 
 class CheckFailed(Exception):
@@ -263,11 +264,17 @@ class ScreenReader:
 
 class Emulator:
     # How long the app gets to react to a tap before the screen is read, so it isn't the old screen
-    REACTS = 0.8
+    REACTS = 0.45
     # A page that hasn't changed for this long has loaded, so what isn't on it has to be further down
     STILL = 1.5
     reader = None
     acted = 0.0
+    # The screen's size, which only changes when the phone is turned or its size is set, so it is asked for once
+    _display_size = None
+    # When the screen was last read, so a reading a tap has not changed is used again
+    read_at = 0.0
+    reads = 0
+    swipes = 0
 
     def __init__(self, serial, out):
         if not re.fullmatch(r"emulator-\d+", serial):
@@ -285,9 +292,24 @@ class Emulator:
 
     def shell(self, command, **more):
         answer = self.adb("shell", command, **more)
-        if command.startswith(("input ", "am ")):
+        if command.startswith(("input ", "am ", "cmd ", "settings ", "wm ")):
             self.acted = time.monotonic()
+            self.read_at = 0.0
+        if command.startswith("input swipe "):
+            self.swipes += 1
+        if command.startswith("wm ") or "user_rotation" in command:
+            self._display_size = None
         return answer
+
+    def display_size(self):
+        """The screen's width and height, kept until the phone is turned or its size is set."""
+        if self._display_size is None:
+            size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
+            dims = tuple(map(int, re.findall(r"\d+", size)))
+            if len(dims) != 2:
+                raise CheckFailed(f"couldn't read the screen size: {size!r}")
+            self._display_size = dims
+        return self._display_size
 
     def read_faster(self):
         """Reads the screen with ScreenReader from here on, when it can be built and started."""
@@ -322,6 +344,7 @@ class Emulator:
                 self.last = nodes(xml)
                 wait = other_app_hangs(self.last)
                 if not wait:
+                    self.read_at, self.reads = time.monotonic(), self.reads + 1
                     return self.last
                 self.tap(wait)
             time.sleep(0.5)
@@ -348,18 +371,32 @@ class Emulator:
                 raise CheckFailed(f'"{text}" is still on the screen after {seconds} s')
             time.sleep(0.3)
 
-    def find(self, text, whole=False, wait=4):
+    def fresh(self):
+        """The screen as it was read, without reading it again, when nothing has changed it since."""
+        if self.last and self.read_at > self.acted:
+            return self.last
+        return self.screen()
+
+    def find(self, text, whole=False, wait=4, clear=True):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
-        Pages open at the top, and More where it was left, so it only looks downwards. On a page with two columns it only scrolls
-        the one on the right. It gives up when the page has stood still for 30 seconds."""
-        size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
-        width, height = map(int, re.findall(r"\d+", size))
+        Pages open at the top, and More where it was left, so it looks downwards first. A text that is on the
+        screen at the top edge is scrolled up into the middle, and a page that ends before the text is there is
+        looked over once more from its top, since swipes can have carried it past a page that was still loading
+        or still moving. On a page with two columns it only scrolls the one on the right. It gives up when the
+        page has stood still for 30 seconds. Without clear it takes a text anywhere on the screen, so it isn't
+        scrolled to the middle for nothing."""
+        width, height = self.display_size()
         scroll = f"input swipe {width // 2} {int(height * 0.65)} {width // 2} {int(height * 0.3)} 560"
+        back = f"input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.7)} 560"
+
+        def middle(node):
+            return (node["top"] + node["bottom"]) / 2
+
         before = None
         start = time.monotonic()
         end = start + 30
         # The page may still be loading, so it isn't scrolled at once unless the caller already waited for it
-        screen = self.screen()
+        screen = self.fresh()
         still, seen = time.monotonic(), screen
         while not matching(screen, text, whole):
             now = time.monotonic()
@@ -369,21 +406,60 @@ class Emulator:
             screen = self.screen()
             if screen != seen:
                 still, seen = time.monotonic(), screen
+        # How many swipes in a row have left the page where it was
+        unchanged = 0
+        # Whether a swipe has moved the page at all here, and whether it has been looked over from its top again
+        changed, again = False, False
         while True:
             found = matching(screen, text, whole)
-            clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
-            if clear:
-                return clear[0]
+            in_view = [n for n in found if not clear or height * 0.15 < middle(n) < height * 0.75]
+            if in_view:
+                return in_view[0]
             now = time.monotonic()
             if screen != before:
                 end = min(now + 30, start + 300)
+            # The text is on the screen but up at the top edge, so looking further down would only take it out
+            # of view again. Scrolling up brings it into the middle.
+            if found and middle(found[0]) <= height * 0.15:
+                if now > end or unchanged >= 2:
+                    return found[0]
+                before = screen
+                self.shell(back)
+                if not self.reader:
+                    time.sleep(0.4)
+                moved = self.screen()
+                changed = changed or moved != screen
+                unchanged = 0 if moved != screen else unchanged + 1
+                screen = moved
+                continue
             # A page that doesn't move is at its end, or not loaded yet
             if screen == before and found or now > end:
                 break
+            # With no wait the page has loaded, so two swipes that change nothing mean it is at its end
+            if wait == 0 and unchanged >= 2:
+                break
+            # The page has moved and then stopped, though the text isn't there. It can have been carried past
+            # while the page was loading or still moving, so it is looked over from its top once before the
+            # end of the page is taken for the answer.
+            if not found and changed and unchanged >= 2 and not again and wait > 0:
+                again, unchanged = True, 0
+                while unchanged < 2 and time.monotonic() <= end:
+                    self.shell(back)
+                    if not self.reader:
+                        time.sleep(0.4)
+                    moved = self.screen()
+                    unchanged = 0 if moved != screen else unchanged + 1
+                    screen = moved
+                unchanged, before = 0, None
+                continue
             before = screen
             self.shell(scroll)
-            time.sleep(0.4)
-            screen = self.screen()
+            if not self.reader:
+                time.sleep(0.4)
+            moved = self.screen()
+            changed = changed or moved != screen
+            unchanged = 0 if moved != screen else unchanged + 1
+            screen = moved
         # The end of the page, so what is there can't come further up
         if found:
             return found[0]
@@ -391,14 +467,14 @@ class Emulator:
 
     def to_top(self, text, seconds=60):
         """Scrolls up until [text], which is at the top of the page, is on the screen."""
-        size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
-        width, height = map(int, re.findall(r"\d+", size))
+        width, height = self.display_size()
         end = time.monotonic() + seconds
-        while not matching(self.screen(), text):
+        while not matching(self.fresh(), text):
             if time.monotonic() > end:
                 raise CheckFailed(f'"{text}" is not at the top of the page after {seconds} s')
             self.shell(f"input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.7)} 200")
-            time.sleep(0.4)
+            if not self.reader:
+                time.sleep(0.4)
 
     def picture(self, name):
         done = subprocess.run(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
@@ -432,6 +508,7 @@ class Emulator:
     def turn(self, side):
         self.shell("settings put system accelerometer_rotation 0")
         self.shell(f"settings put system user_rotation {1 if side else 0}")
+        self._display_size = None
         time.sleep(1)
 
 
@@ -442,6 +519,8 @@ class Walk:
         self.phone, self.name, self.text = phone, name, texts(LANGUAGES[language][0])
         self.count = 0
         self.tabs = {}
+        # How long each page took, so the slowest ones can be named at the end
+        self.timings = []
 
     def start(self):
         self.phone.start()
@@ -459,10 +538,13 @@ class Walk:
     def seen(self, page, text=None):
         """Finds what the page has to show, takes its picture and checks that it isn't an error."""
         self.count += 1
+        started = time.monotonic()
         try:
-            self.phone.find(text) if text else self.phone.screen()
+            # The text is only looked for, so the page isn't scrolled to bring it to the middle
+            self.phone.find(text, clear=False) if text else self.phone.screen()
         finally:
             self.phone.picture(f"{self.name}-{self.count:02d}-{page}")
+            self.timings.append((page, time.monotonic() - started))
         screen = self.phone.last
         for failed in FAILED:
             if matching(screen, self.text[failed]):
@@ -667,10 +749,12 @@ def run(phone, args):
     for name in args.only:
         (language, dark, size, side), part = RUNS[name]
         started = time.monotonic()
+        reads, swipes = phone.reads, phone.swipes
+        walk = Walk(phone, name, language)
         problem = None
         try:
             phone.look(language, dark, size, side)
-            part(Walk(phone, name, language))
+            part(walk)
         except (CheckFailed, subprocess.TimeoutExpired) as e:
             problem = str(e)
             phone.picture(f"{name}-FAILED")
@@ -679,6 +763,10 @@ def run(phone, args):
             problem = f"{problem or 'the app crashed'}\n{crash}"
             phone.adb("logcat", "-b", "all", "-c", check=False)
         print(f"{'FAILED' if problem else 'ok':6} {name} ({time.monotonic() - started:.0f} s)", flush=True)
+        if walk.timings:
+            pages = sorted(walk.timings, key=lambda timing: timing[1], reverse=True)[:5]
+            print("       slowest: " + ", ".join(f"{page} {took:.1f} s" for page, took in pages)
+                  + f"; {phone.reads - reads} reads, {phone.swipes - swipes} swipes", flush=True)
         if problem:
             print("       " + problem.replace("\n", "\n       "), flush=True)
             problems.append(name)

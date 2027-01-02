@@ -1,0 +1,4 @@
+<resources>
+    <string name="sitter_choices_not_saved">Arket viser dine valg, men de er ikke gemt til næste gang.</string>
+    <string name="sitter_choice_receipt_failed">Telefonen kunne ikke huske dit seneste valg. De tidligere valg er stadig markeret. Prøv at gemme igen, før du printer, deler eller forlader arket.</string>
+</resources>

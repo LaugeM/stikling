@@ -30,7 +30,8 @@ public static class BackupMerge
     /// <param name="now">When the restore happens, which an item brought back is stamped with.</param>
     public static MergeResult<T> Merge<T>(IEnumerable<T> existing, IEnumerable<T> incoming, DateTimeOffset now) where T : Entity
     {
-        var mine = existing.ToDictionary(e => e.Id);
+        // Older restores could leave two keys differing only in case on the device.
+        var mine = Newest(existing).ToDictionary(e => e.Id);
         var save = new List<T>();
         var broughtBackIds = new List<Guid>();
         int added = 0, updated = 0, broughtBack = 0, skipped = 0;

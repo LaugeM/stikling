@@ -62,18 +62,42 @@ class ProfileFilesScreenTest {
                 }
             }
         } }
-        // The gallery may load asynchronously. Scrolling to a key is independent of whether the card's text is ready.
-        ui.waitUntil(20_000) {
-            try {
-                ui.onNode(hasScrollToIndexAction()).performScrollToKey("profile-files")
-                ui.onAllNodesWithContentDescription(app.getString(R.string.order_file_options, if (cutting) cuttingFile else plantFile))
-                    .fetchSemanticsNodes().isNotEmpty()
-            } catch (_: AssertionError) { false } catch (_: IllegalArgumentException) { false }
+        // The gallery and promises cards load asynchronously above the files card. Wait for promises on the
+        // cutting page before scrolling to profile-files so a late expansion cannot push files out of composition.
+        if (cutting) {
+            ui.waitUntil(20_000) {
+                try {
+                    ui.onNode(hasScrollToIndexAction()).performScrollToKey("promises")
+                    ui.onAllNodesWithText(app.getString(R.string.promises_sellers_promises_heading))
+                        .fetchSemanticsNodes().isNotEmpty()
+                } catch (_: AssertionError) { false } catch (_: IllegalArgumentException) { false }
+            }
         }
+        showProfileFiles(fileOptions(if (cutting) cuttingFile else plantFile))
+    }
+
+    private fun fileOptions(name: String) = hasContentDescription(app.getString(R.string.order_file_options, name))
+
+    /**
+     * The files card is the last item of the list, so a section above it that finishes loading after the page opens
+     * can push it off the screen and out of the composition. A bare scroll only finds an item that is composed.
+     */
+    private fun showProfileFiles(what: SemanticsMatcher) = ui.waitUntil(20_000) {
+        try {
+            ui.onNode(hasScrollToIndexAction()).performScrollToKey("profile-files")
+            ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+        } catch (_: AssertionError) { false } catch (_: IllegalArgumentException) { false }
+    }
+
+    /** Opens the file's menu without the layout moving under the tap while the list is still filling in. */
+    private fun clickFileOptions(name: String) {
+        showProfileFiles(fileOptions(name))
+        ui.onNode(fileOptions(name)).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     @Test fun plantFileFitsAtDoubleTextSizeAndOpensItsOwnOptions() {
         open(false)
+        showProfileFiles(hasText(plantFile))
         val layouts = mutableListOf<TextLayoutResult>()
         ui.onNodeWithText(plantFile, useUnmergedTree = true).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
@@ -85,7 +109,7 @@ class ProfileFilesScreenTest {
             assertTrue(text.getLineRight(i) - text.getLineLeft(i) <= text.size.width + 1)
         }
         ui.onNodeWithText(cuttingFile).assertDoesNotExist()
-        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, plantFile)).performScrollTo().performClick()
+        clickFileOptions(plantFile)
         ui.onNodeWithText(app.getString(R.string.order_file_rename)).assertExists()
         ui.onNodeWithText(app.getString(R.string.order_file_save_to_device)).assertExists()
     }
@@ -94,7 +118,7 @@ class ProfileFilesScreenTest {
     fun cuttingUsesItsOwnMetadataAndAsksBeforeDeleting() {
         open(true)
         ui.onNodeWithText(plantFile).assertDoesNotExist()
-        ui.onNodeWithContentDescription(app.getString(R.string.order_file_options, cuttingFile)).performScrollTo().performClick()
+        clickFileOptions(cuttingFile)
         ui.onNodeWithText(app.getString(R.string.problems_app_delete)).performScrollTo().performClick()
         ui.onNodeWithText(app.getString(R.string.order_file_ask), substring = true).assertExists()
         assertEquals(2, runBlocking { app.records.open().list(checkNotNull(app.sync.state.value.active).space, "files").size })

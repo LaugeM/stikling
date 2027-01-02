@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_bring_in_room">Move them to</string>
+    <string name="today_bring_in_pick">Pick a room first.</string>
+    <string name="today_moved_in">Moved in</string>
+    <string name="today_move_all_in">Move all in</string>
+    <string name="today_not_this_winter">Not this winter</string>
+    <string name="today_list_moved">Moved %1$s to %2$s.</string>
+    <string name="today_list_came_in">%1$s came in from outside.</string>
+    <string name="today_list_put_in_quarantine_done">Put %1$s in quarantine.</string>
+    <string name="today_list_checked_for_pests">Checked %1$s for pests.</string>
+    <string name="today_list_moved_back">%1$s moved back.</string>
+    <plurals name="today_list_elsewhere">
+        <item quantity="one">%1$d plant had already been moved and stays where it is.</item>
+        <item quantity="other">%1$d plants had already been moved and stay where they are.</item>
+    </plurals>
+    <string name="today_bring_in_frost">Choose a place indoors or somewhere frost-free.</string>
+    <string name="today_undo_changed">Something changed since the move. No plants were moved back.</string>
+    <string name="today_look_again_changed">This reminder has changed or is no longer due.</string>
+    <string name="today_winter_light_name">Winter light</string>
+</resources>

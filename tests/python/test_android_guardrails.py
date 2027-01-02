@@ -1,4 +1,5 @@
 """Static guardrails for the Android app, checked as text so they stay fast. Run from the repository root with: python -m unittest"""
+import functools
 import os
 import pathlib
 import re
@@ -20,7 +21,6 @@ UNKEYED_VIEWMODELS = {}
 # file: count, counted by thread_sleep_count on text with comments and strings stripped.
 THREAD_SLEEPS = {
     "android/app/src/test/kotlin/app/stikling/AppUpdatedTest.kt": 2,
-    "android/app/src/test/kotlin/app/stikling/BackupViewModelTest.kt": 1,
     "android/app/src/test/kotlin/app/stikling/NotificationSettingsChangesTest.kt": 1,
     "android/app/src/test/kotlin/app/stikling/SyncWorkTest.kt": 1,
     "android/app/src/test/kotlin/app/stikling/orders/OrdersViewModelTest.kt": 2,
@@ -239,6 +239,8 @@ def has_top_level_key(args):
 
 def unkeyed_viewmodel_lines(text):
     """The line numbers of the viewModel(...) calls whose own arguments have no key =."""
+    if "viewModel" not in text:
+        return []
     code = blanked(text)
     lines = []
     for start, args in viewmodel_arg_spans(code):
@@ -249,11 +251,15 @@ def unkeyed_viewmodel_lines(text):
 
 def has_assumed_skip(text):
     """Whether the code, not a comment or a string, skips with assumeTrue or Assume."""
+    if "assumeTrue" not in text and "Assume." not in text:
+        return False
     return ASSUMED_SKIP.search(blanked(text)) is not None
 
 
 def thread_sleep_count(text):
     """The Thread.sleep(...) calls in the code, not in comments or strings."""
+    if "Thread.sleep" not in text:
+        return 0
     return len(THREAD_SLEEP.findall(blanked(text)))
 
 
@@ -264,6 +270,8 @@ def raw_field_reads(text):
     holding the pattern does not count, and the field name is then read from the original
     text at the same position. Whitespace before the bracket and inside it is allowed.
     """
+    if ".data" not in text:
+        return []
     code = blanked(text)
     found = []
     for match in RAW_FIELD_READ.finditer(code):
@@ -271,6 +279,12 @@ def raw_field_reads(text):
         if name in STAMP_FIELDS:
             found.append(name)
     return found
+
+
+@functools.lru_cache(maxsize=1)
+def golden_vector_names():
+    """The names of the golden vector files, read once rather than for every Kotlin test."""
+    return tuple(sorted(path.name for path in GOLDEN.glob("*.json")))
 
 
 def reads_golden_vectors(text):
@@ -284,7 +298,7 @@ def reads_golden_vectors(text):
     code = blanked(text, keep_strings=True)
     if "golden" in code.lower():
         return True
-    return any(re.search(rf'"{re.escape(f.name)}"', code) for f in GOLDEN.glob("*.json"))
+    return any(re.search(rf'"{re.escape(name)}"', code) for name in golden_vector_names())
 
 
 def ci_only_parallelism_keys(text):
@@ -332,7 +346,7 @@ class AndroidGuardrails(unittest.TestCase):
         wrong = []
         for path in kotlin_test_files():
             text = path.read_text(encoding="utf-8")
-            if reads_golden_vectors(text) and has_assumed_skip(text):
+            if has_assumed_skip(text) and reads_golden_vectors(text):
                 wrong.append(relative(path))
         self.assertEqual(
             [],

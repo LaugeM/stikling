@@ -115,6 +115,30 @@ class TransferScreensTest {
         assertLabelFits(choose)
     }
 
+    @Test fun theCatalogueLinkStaysWhenThereAreNoRoomsToMove(){
+        val opened=AtomicInteger()
+        show{MovingHouseScreen(it,{},{},{opened.incrementAndGet()})}
+        waitFor(words.get("Moving.NoRooms"))
+        val link=words.get("Moving.LinkFromMoving")
+        app.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        app.runOnIdle{Assert.assertEquals(1,opened.get())}
+    }
+
+    @Test fun theCatalogueLinkStaysAfterTheMoveIsDone(){
+        val opened=AtomicInteger()
+        runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
+            """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}
+        show{MovingHouseScreen(it,{},{},{opened.incrementAndGet()})}
+        waitFor(words.get("Moving.DayLabel"))
+        click(words.get("Moving.Next"));waitFor(words.get("Moving.RoomsHeading"))
+        click(words.get("Moving.Next"));waitFor(words.get("Moving.SummaryHeading"))
+        click(words.get("Moving.Save"))
+        waitFor(words.get("Moving.DoneHeading"))
+        val link=words.get("Moving.LinkFromMoving")
+        app.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        app.runOnIdle{Assert.assertEquals(1,opened.get())}
+    }
+
     @Test fun movingShowsDateAndRoomOptions(){
         runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
             """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}
@@ -285,7 +309,7 @@ class TransferScreensTest {
     @Test fun propagationImportHasItsOwnEntry(){show{ImportPropagationsScreen(it,{})};waitFor(words.get("Tidy.ImportPropsIntro"))}
     @Test fun compareHasAnOfflinePublicPageFallbackWithoutNetwork(){
         show { CompareScreen(it,{},{},lookup={PublicLookup(offline=true)}) }
-        waitFor(words.get("Compare.Go"));app.onNode(hasSetTextAction()).performTextInput("@aloe")
+        waitFor(words.get("Compare.Go"));app.awaitNode(hasSetTextAction());app.onNode(hasSetTextAction()).performTextInput("@aloe")
         click(words.get("Compare.Go"));waitFor(words.get("Compare.Offline"));click(words.get("Compare.PasteInstead"));waitFor(words.get("Compare.InputHint"))
     }
 
@@ -297,6 +321,7 @@ class TransferScreensTest {
         runBlocking { application.records.open().saveLocal(listOf(plant)) }
         show { CompareScreen(it, {}, {}) }
         waitFor(words.get("Compare.Go"))
+        app.awaitNode(hasSetTextAction()) // closed until the draft is read
         app.onNode(hasSetTextAction()).performTextInput("Plants I'm looking for\n- $name\n- $name")
         click(words.get("Compare.Go"))
         val label = words.get("Compare.MarkLabel", name)
@@ -316,6 +341,7 @@ class TransferScreensTest {
             if(lookups.incrementAndGet()==1)PublicLookup(list=friend) else PublicLookup(offline=true)
         })}
         waitFor(words.get("Compare.Go"))
+        app.awaitNode(hasSetTextAction()) // closed until the draft is read
         app.onNode(hasSetTextAction()).performTextInput("@aloe")
         click(words.get("Compare.Go"))
         click(words.get("Compare.AddLabel","Synthetic Ficus"))

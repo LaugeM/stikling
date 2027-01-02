@@ -63,12 +63,12 @@ internal fun LinkActions(url: String) {
     }
 }
 
-/** The profile's Share sheet can open the separate publishing panel. */
+/** The profile's Share sheet can open the separate publishing panel. With [onLink] it opens there and closes from there. */
 @Composable
-internal fun ShareSheet(active: ActiveRecords, id: String, propagation: Boolean, close: () -> Unit) {
-    var link by rememberSaveable(active, id, propagation) { mutableStateOf(false) }
+internal fun ShareSheet(active: ActiveRecords, id: String, propagation: Boolean, onLink: Boolean = false, close: () -> Unit) {
+    var link by rememberSaveable(active, id, propagation) { mutableStateOf(onLink) }
     val holder = rememberSaveableStateHolder()
-    val back = { if (link) link = false else close() }
+    val back = { if (link && !onLink) link = false else close() }
     CardDialog(back) {
         holder.SaveableStateProvider(if (link) "link" else "card") {
             if (link) SharingScreen(active, back, id, propagation)

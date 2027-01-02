@@ -58,7 +58,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, string? personName, RegisteredCollection collection, bool confirmed)
     {
         if (!await (await Module).InvokeAsync<bool>("prepareSync", openId,
-            new { personId, subject, personName, collectionId = collection.Id, collection.IsOwner, collection.Name, collection.OwnerName }, confirmed))
+            new { personId, subject, personName, collectionId = collection.Id, collection.Role, collection.IsOwner, collection.Name, collection.OwnerName }, confirmed))
             return false;
 
         if (preparedFor != (personId, collection.Id))

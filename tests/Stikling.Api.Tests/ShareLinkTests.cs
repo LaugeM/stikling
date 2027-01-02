@@ -15,9 +15,48 @@ using static Stikling.Api.People.MeEndpoints;
 namespace Stikling.Api.Tests;
 
 [Collection(ApiCollection.Sharing)]
-public class ShareLinkTests(ApiFactory api)
+public class ShareLinkTests(ApiFactory api, ShareLinkTests.ShareHosts hosts)
+    : IClassFixture<ShareLinkTests.ShareHosts>
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// The two hosts the tests here start, each shared by the tests that use it. One has the share
+    /// address and the other the visitor limit, and they are kept apart since their settings differ.
+    /// Each is made on the first test that asks, since xUnit makes a class fixture before it hands the
+    /// collection's own fixture to the test.
+    /// </summary>
+    public sealed class ShareHosts : IDisposable
+    {
+        private readonly object gate = new();
+        private WebApplicationFactory<Program>? share;
+        private WebApplicationFactory<Program>? limited;
+
+        public WebApplicationFactory<Program> ShareFor(ApiFactory api)
+        {
+            lock (gate)
+                return share ??= api.InEnvironment("Testing", new() { ["Share:Host"] = "share.stikling.app" });
+        }
+
+        public WebApplicationFactory<Program> LimitedFor(ApiFactory api)
+        {
+            lock (gate)
+                return limited ??= api.InEnvironment("Testing", new()
+                {
+                    ["RequestLimits:PublicBurst"] = "3",
+                    ["RequestLimits:PublicPerMinute"] = "1",
+                });
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+            {
+                share?.Dispose();
+                limited?.Dispose();
+            }
+        }
+    }
 
     private record SignedIn(HttpClient Client, Guid PersonId, Guid CollectionId);
 
@@ -839,9 +878,6 @@ public class ShareLinkTests(ApiFactory api)
 
     // The share host
 
-    private WebApplicationFactory<Program> ShareHost() =>
-        api.InEnvironment("Testing", new() { ["Share:Host"] = "share.stikling.app" });
-
     private static HttpClient OnShareHost(WebApplicationFactory<Program> server) =>
         server.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://share.stikling.app/"), AllowAutoRedirect = false });
 
@@ -852,8 +888,7 @@ public class ShareLinkTests(ApiFactory api)
         var plant = await AddPlant(me);
         var photo = await AddPhoto(me, plant);
         var link = await Share(me, plant);
-        using var server = ShareHost();
-        using var client = OnShareHost(server);
+        using var client = OnShareHost(hosts.ShareFor(api));
 
         var page = await client.GetAsync($"/{TokenOf(link)}");
         var html = await page.Content.ReadAsStringAsync();
@@ -868,8 +903,7 @@ public class ShareLinkTests(ApiFactory api)
     [Fact]
     public async Task On_the_share_host_the_front_door_goes_to_the_app()
     {
-        using var server = ShareHost();
-        using var client = OnShareHost(server);
+        using var client = OnShareHost(hosts.ShareFor(api));
 
         var response = await client.GetAsync("/");
 
@@ -881,8 +915,7 @@ public class ShareLinkTests(ApiFactory api)
     public async Task On_the_share_host_the_apps_endpoints_are_not_reachable()
     {
         var me = await SignIn();
-        using var server = ShareHost();
-        using var client = OnShareHost(server);
+        using var client = OnShareHost(hosts.ShareFor(api));
 
         var response = await client.GetAsync($"/collections/{me.CollectionId}/shares");
 
@@ -899,12 +932,6 @@ public class ShareLinkTests(ApiFactory api)
 
     // Limits for visitors
 
-    private WebApplicationFactory<Program> Limited() => api.InEnvironment("Testing", new()
-    {
-        ["RequestLimits:PublicBurst"] = "3",
-        ["RequestLimits:PublicPerMinute"] = "1",
-    });
-
     private static Task<HttpResponseMessage> From(HttpClient client, string address, string path = "/s/nothing")
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -915,8 +942,7 @@ public class ShareLinkTests(ApiFactory api)
     [Fact]
     public async Task One_address_going_over_the_limit_gets_429_with_when_to_try_again_and_others_are_not_slowed()
     {
-        using var server = Limited();
-        using var client = server.CreateClient();
+        using var client = hosts.LimitedFor(api).CreateClient();
 
         var responses = new List<HttpResponseMessage>();
         for (var i = 0; i < 8; i++)
@@ -933,8 +959,7 @@ public class ShareLinkTests(ApiFactory api)
     [Fact]
     public async Task Only_the_address_the_ingress_added_counts()
     {
-        using var server = Limited();
-        using var client = server.CreateClient();
+        using var client = hosts.LimitedFor(api).CreateClient();
 
         // The caller's own X-Forwarded-For comes first, and the ingress adds the address it saw last
         var responses = new List<HttpResponseMessage>();
@@ -947,8 +972,7 @@ public class ShareLinkTests(ApiFactory api)
     [Fact]
     public async Task Requests_outside_the_share_pages_are_still_not_limited_without_a_sign_in()
     {
-        using var server = Limited();
-        using var client = server.CreateClient();
+        using var client = hosts.LimitedFor(api).CreateClient();
 
         for (var i = 0; i < 10; i++)
             Assert.NotEqual(HttpStatusCode.TooManyRequests, (await From(client, "203.0.113.20", "/health")).StatusCode);

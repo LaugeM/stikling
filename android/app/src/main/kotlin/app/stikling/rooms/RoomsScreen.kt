@@ -133,10 +133,10 @@ internal fun roomsAccess(app: StiklingApplication, collection: CollectionView): 
 
 /** An old room screen must not launch its round in a newly opened collection. */
 internal fun roomRoundStarter(space: RecordSpace, active: ActiveRecords?, start: ((RoundRequest) -> Unit)?,
-    current: () -> ActiveRecords?): ((String) -> Unit)? {
+    origin: RoomRoundOrigin = RoomRoundOrigin.RoomPage, current: () -> ActiveRecords?): ((String) -> Unit)? {
     if (active == null || active.space != space || !active.canLog || start == null) return null
     return { id ->
-        if (current() == active) start(RoundRequest.Room(id, origin = RoomRoundOrigin.RoomPage))
+        if (current() == active) start(RoundRequest.Room(id, origin = origin))
     }
 }
 
@@ -489,6 +489,7 @@ internal fun RoomsScreen(
                     )
                     else -> page(
                         open, pageState, names, cuttings,
+                        space = space, revision = collection.revision, date = date, canAddPhotos = access != null,
                         expanded = expanded, showAll = { expanded = expanded + it }, startRound = startRound,
                         leftMessage = (view?.place?.leftOn ?: view?.room?.leftOn)?.let {
                             words.get("Moving.FromBeforeTheMove", date(it))
@@ -802,7 +803,8 @@ private fun LazyListScope.list(
         ListState.Failed -> item(key = "failed") { FailedLine(onRetry) }
         is ListState.Ready -> {
             if (state.index.stillToPlace > 0) item(key = "still-to-place") { WaitingRoomButton(state.index.stillToPlace, place) }
-            if (state.index.rooms.isEmpty() && state.index.oldRooms.isEmpty()) {
+            // Rooms left behind are kept below, so a home with none of its own still starts here
+            if (state.index.rooms.isEmpty()) {
                 item(key = "empty") {
                     Text(
                         stringResource(R.string.rooms_empty),
@@ -873,6 +875,10 @@ private fun LazyListScope.page(
     state: PageState,
     names: SubjectNames,
     cuttings: PropagationText,
+    space: RecordSpace,
+    revision: Long,
+    date: (LocalDate) -> String,
+    canAddPhotos: Boolean,
     expanded: List<String>,
     showAll: (String) -> Unit,
     startRound: ((String) -> Unit)?,
@@ -905,7 +911,8 @@ private fun LazyListScope.page(
                 )
             }
         state is PageState.Ready && state.id == open ->
-            pageReady(state.view!!, names, cuttings, expanded, showAll, startRound, leftMessage, onUseAgain, onOpen, onMore, onAddSpot, aboutOpen, onAbout, openPage, note, actions, message, busy)
+            pageReady(state.view!!, names, cuttings, space, revision, date, canAddPhotos, expanded, showAll, startRound, leftMessage,
+                onUseAgain, onOpen, onMore, onAddSpot, aboutOpen, onAbout, openPage, note, actions, message, busy)
         state is PageState.Failed -> item(key = "failed") { FailedLine(onRetry) }
         else -> item(key = "loading") { LoadingLine() }
     }
@@ -915,6 +922,10 @@ private fun LazyListScope.pageReady(
     view: RoomPageView,
     names: SubjectNames,
     cuttings: PropagationText,
+    space: RecordSpace,
+    revision: Long,
+    date: (LocalDate) -> String,
+    canAddPhotos: Boolean,
     expanded: List<String>,
     showAll: (String) -> Unit,
     startRound: ((String) -> Unit)?,
@@ -962,6 +973,19 @@ private fun LazyListScope.pageReady(
     }
     if (openPage != null) item(key = "room-map") {
         OutlineButton(stringResource(R.string.map_show_map), { openPage(MapPageRoute.forPlace(view.place.id)) })
+    }
+    // The shelf photos first, as on the web, then the plants under the spots they stand in
+    item(key = "photos") {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionLabel(stringResource(R.string.room_photos_title))
+            if (view.photos.isEmpty()) Hint(stringResource(R.string.room_photos_hint))
+            RoomPhotoStrip(
+                view.photos, space, date, revision,
+                onOpenPhoto = openPage?.let { open -> { photoId -> open("shelfphoto:$photoId") } },
+                onAllPhotos = openPage?.let { open -> { open("shelf:${view.place.id}") } },
+            )
+            if (canAddPhotos) RoomPhotoAddButton(space, view.place.id, enabled = !busy)
+        }
     }
     for (group in view.groups) {
         val spot = group.spot

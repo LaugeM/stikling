@@ -14,6 +14,7 @@ import app.stikling.core.plantform.PlantFormChoices
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormError
 import app.stikling.core.plantform.PlantFormOutcome
+import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.propagations.BatchFormData
 import app.stikling.core.storage.RawRecord
@@ -47,6 +48,9 @@ internal data class PlantFormSubject(
     val name: NameInUse? = null,
     val copyOf: String? = null,
     val inbox: List<String> = emptyList(),
+    /** A new plant that starts with its photos, as the web's plants/new?from=photos does. */
+    val startsFromPhotos: Boolean = false,
+    val wishId: String? = null,
 )
 
 internal data class FormState<D>(
@@ -68,6 +72,7 @@ internal data class FormState<D>(
     /** Counts the tries that ended in errors, so the same ones are read out again. */
     val tries: Int = 0,
     val saved: Boolean = false,
+    val likesOffer: app.stikling.core.plantform.SpeciesLikesOffer? = null,
     /** What the person has to answer before it can be saved. */
     val question: EditQuestion? = null,
 )
@@ -109,7 +114,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
     /** [kept] is the record as a form that came back opened it, which is what it goes by when the record is deleted since. */
     protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<D>
     /** Throws AskFirst when the record was changed or deleted somewhere else and [answers] don't settle it. */
-    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers): PlantFormOutcome
+    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers, offeredWishId: String?): PlantFormOutcome
 
     private val write: FormWrite = write ?: { plan ->
         store.withPullLock {
@@ -163,13 +168,18 @@ internal abstract class FormSession<D : FormDraft<D>>(
         }
     }
 
+    /** Dismissing a question only clears this refusal; a later Save checks the wish again. */
+    fun keepEditingWish() = update { state ->
+        state.copy(errors = state.errors.filterNot { it.problem == PlantFormProblem.WishNoLongerOpen })
+    }
+
     private suspend fun read(more: List<RecordKind>) = PlantFormRecords.read(store, active.space, active.person, zone, more)
 
     /**
      * Saves [draft] as the records are now, under the lock the pulls take. While that runs, and once it went through,
      * another tap does nothing.
      */
-    suspend fun save(draft: D, answers: EditAnswers = EditAnswers()) {
+    suspend fun save(draft: D, answers: EditAnswers = EditAnswers(), offeredWishId: String? = null) {
         require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
@@ -184,7 +194,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
             else withContext(Dispatchers.Default) {
                 write { _, photos ->
                     val context = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-                    plan(draft, read(saves), photos, context, answers)
+                    plan(draft, read(saves), photos, context, answers, offeredWishId)
                         .also { outcome = it }.let { (it as? PlantFormOutcome.Save)?.records.orEmpty() }
                 }
                 if (outcome is PlantFormOutcome.Save) saved()
@@ -204,7 +214,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
         val went = trouble == null && question == null && errors.isEmpty()
         update {
             it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble, question = question,
-                tries = it.tries + if (went) 0 else 1, saved = went)
+                tries = it.tries + if (went) 0 else 1, saved = went, likesOffer = (outcome as? PlantFormOutcome.Save)?.offer)
         }
     }
 }

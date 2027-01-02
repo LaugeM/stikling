@@ -113,13 +113,19 @@ fun lookAgainGap(problem: Problem, updates: List<ProblemUpdate>): Int? {
     return again?.let { day -> lookAgainChoices.minBy { kotlin.math.abs(it - on.daysUntil(day)) } }
 }
 
+/**
+ * The day [problem] asked to look again, when that day has come by [day]. Null when it asked for no look again, or
+ * when the day is still ahead. [updates] are the problem's updates that are not deleted.
+ */
+fun lookAgainDueOn(problem: Problem, updates: List<ProblemUpdate>, day: LocalDate): LocalDate? =
+    newestLook(problem, updates).second?.takeIf { it <= day }
+
 internal fun lookAgainDue(data: TodayData, day: LocalDate): List<LookAgain> {
     val plants = data.activePlants.associateBy { it.id }
     val updates = data.problemUpdates.filterNot { it.isDeleted }.groupBy { it.problemId }
     return data.problems.filter { !it.isDeleted && it.closedOn == null }.mapNotNull { problem ->
         val plant = plants[problem.subjectId] ?: return@mapNotNull null
-        newestLook(problem, updates[problem.id].orEmpty()).second?.takeIf { it <= day }
-            ?.let { LookAgain(problem, plant, it) }
+        lookAgainDueOn(problem, updates[problem.id].orEmpty(), day)?.let { LookAgain(problem, plant, it) }
     }.sortedBy { it.since }
 }
 

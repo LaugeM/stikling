@@ -27,6 +27,13 @@ import app.stikling.guides.HelpActions
 import app.stikling.guides.HelpTopicScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.supplies.SuppliesScreen
+import app.stikling.EmptyPropagationList
+import app.stikling.problems.BackButton
+import app.stikling.compare.CompareVisit
+import app.stikling.compare.LocalCompareVisit
+import app.stikling.compare.CompareRoute
+import app.stikling.compare.rememberCompareRoute
+import androidx.compose.runtime.key
 import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.quickadd.QuickAddScreen
@@ -44,13 +51,16 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
+import app.stikling.core.propagations.CuttingProfileField
 import app.stikling.batchform.BatchFormRoute
 import app.stikling.core.dictionary.DictionaryPage
+import app.stikling.core.dictionary.dictionaryAt
 import app.stikling.core.names.NameInUse
 import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.CollectionScreen
 import app.stikling.dictionary.DictionaryLinks
 import app.stikling.dictionary.DictionaryRoute
+import app.stikling.dictionary.NotFound
 import app.stikling.dictionary.NameLinks
 import app.stikling.dictionary.NameTitle
 import app.stikling.dictionary.PlantNamesScreen
@@ -81,6 +91,7 @@ import app.stikling.rooms.RoomsScreen
 import app.stikling.shelves.ShelfPhotoScreen
 import app.stikling.shelves.ShelfPhotosScreen
 import app.stikling.week.WeekRoute
+import app.stikling.watering.LocalWaterPlants
 import app.stikling.wishes.WishFormRoute
 import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
@@ -89,6 +100,9 @@ import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
+
+/** The page for adding a plant that starts from its photos, as the web's plants/new?from=photos does. */
+internal fun newPhotosPlantPage() = "newphotos:|${Uuid.random()}"
 
 /** The page for adding an order, with [seller] filled in and [wish] put on it when they are given. */
 internal fun newOrderPage(seller: String? = null, wish: String? = null) =
@@ -114,16 +128,25 @@ internal fun allPhotosPage() = "allphotos:"
 /** The page of a plant, with one of its photos asked for from All photos. */
 internal fun plantPageAtPhoto(plantId: String, photoId: String) = "plant:$plantId?photo=${Uri.encode(photoId)}"
 
+/** The page of a plant, with one of its diary entries asked for, as from the lead-up of a problem. */
+internal fun plantPageAtEntry(plantId: String, entryId: String) = "plant:$plantId?entry=${Uri.encode(entryId)}"
+
 /** The page of a propagation, with one of its photos asked for from All photos. */
 internal fun propagationPageAtPhoto(propagationId: String, photoId: String) = "propagation:$propagationId?photo=${Uri.encode(photoId)}"
 
-/** The subject id of a page, and the photo asked for from All photos, when there is one. */
-internal fun pageAtPhoto(id: String): Pair<String, String?> {
-    val mark = "?photo="
-    val at = id.indexOf(mark)
-    if (at < 0) return id to null
-    return id.substring(0, at) to Uri.decode(id.substring(at + mark.length)).ifEmpty { null }
+/** The subject id of a page, and the photo or diary entry asked for on it, when there is one. */
+internal data class PageAsk(val subject: String, val photo: String? = null, val entry: String? = null, val made: Boolean = false)
+
+internal fun pageAsk(id: String): PageAsk {
+    val at = id.indexOf('?')
+    if (at < 0) return PageAsk(id)
+    fun value(key: String) = id.substring(at + 1).split('&').firstOrNull { it.substringBefore('=') == key }
+        ?.substringAfter('=', "")?.let { Uri.decode(it) }?.ifEmpty { null }
+    return PageAsk(id.substring(0, at), photo = value("photo"), entry = value("entry"), made = value("made") == "true")
 }
+
+/** The subject id of a page, and the photo asked for from All photos, when there is one. */
+internal fun pageAtPhoto(id: String): Pair<String, String?> = pageAsk(id).let { it.subject to it.photo }
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -145,7 +168,10 @@ internal fun OpenPages(
         current.value.filterNot { it.startsWith("tag:") }.map { it.substringAfterLast('|', "") }.filter { it.isNotEmpty() },
         top = "${current.value.size}|${current.value.lastOrNull()}",
     )
+    // Popping/replacing a route, rather than a temporary Compose disposal, ends its private visit.
+    val compareRoutes = mutableMapOf<Int, CompareRoute>()
     fun showNow(next: List<String>) {
+        compareRoutes.forEach { (i, route) -> if (next.getOrNull(i) != current.value.getOrNull(i)) route.close() }
         current.value = next
         show(next)
     }
@@ -184,7 +210,20 @@ internal fun OpenPages(
     val id = page.substringAfter(':')
     val caller = current.value.getOrNull(current.value.lastIndex - 1)
     val mapCaller = caller?.takeIf { it.startsWith("map:") }?.let { MapPageRoute.read(it).kind }
-    CompositionLocalProvider(LocalOpenForms provides forms, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
+    // A detail may cover a comparison. Remove its private drafts only when that visit really leaves the stack.
+    var compareVisit: CompareVisit? = null
+    if (pages.any { it.substringBefore(':') == "compare" }) {
+        val sync by app.sync.state.collectAsStateWithLifecycle()
+        val active = sync.active?.takeIf { it.space == view.space }
+        pages.forEachIndexed { index, route ->
+            if (route.substringBefore(':') == "compare") key(index, route) {
+                val handle = rememberCompareRoute()
+                compareRoutes[index] = handle
+                if (active != null) compareVisit = handle.visit(active)
+            }
+        }
+    }
+    CompositionLocalProvider(LocalOpenForms provides forms, LocalCompareVisit provides compareVisit, LocalBreedingView provides view, LocalOpenCross provides { crossId -> open("breeding:crosses/$crossId") }) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "move", "compare", "place-after-move", "plant-import", "cutting-import" ->
                 TransferPage(page, view, when (label) {
@@ -201,9 +240,9 @@ internal fun OpenPages(
                     if (previousKind == "collection") R.string.collection_title else label,
                     back, { open(newPlantPage()) })
             }
-            "swap" -> SwapScreen(view, label, back, open, lists?.plants)
+            "swap" -> SwapScreen(view, label, back, open, lists?.plants ?: LocalWaterPlants.current)
             "quick-add" -> QuickAddScreen(view,
-                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
+                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, if (id == "keep-form") back else quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "supplies" -> SuppliesScreen(view, back, initialPage = id, rootBackLabel = label)
             "stocktake" -> {
@@ -223,7 +262,9 @@ internal fun OpenPages(
                 }
             }
             "plant" -> {
-                val (plantId, photoId) = pageAtPhoto(id)
+                val ask = pageAsk(id)
+                val plantId = ask.subject
+                val photoId = ask.photo
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
                 val active = sync.active?.takeIf { it.space == view.space }
@@ -238,7 +279,7 @@ internal fun OpenPages(
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, plantId, cutting = false)) },
                         names = NameLinks(view, open), flowering = { open("flowering:") }, mentionPage = open),
-                    openPhoto = photoId)
+                    openPhoto = photoId, openEntry = ask.entry)
             }
             "flowering" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -265,18 +306,23 @@ internal fun OpenPages(
             }
             "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
-            "edit", "new", "copyplant", "inboxplant" -> {
+            "edit", "new", "newphotos", "copyplant", "inboxplant", "wishplant" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("edit:")
                 val subject = if (page.startsWith("copyplant:")) PlantFormSubject(formId, true, copyOf = about)
                     else if (page.startsWith("inboxplant:")) PlantFormSubject(formId, true, inbox = about.split(','))
+                    else if (page.startsWith("wishplant:")) PlantFormSubject(formId, true, wishId = about)
+                    else if (page.startsWith("newphotos:")) PlantFormSubject(formId, true, startsFromPhotos = true)
                     else if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
-                    quickAdd = if (isNew && about.isEmpty() && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    startCutting = { parent -> form("newbatch", parent) },
+                    quickAdd = if (page.startsWith("new:") && about.isEmpty() && !subject.startsFromPhotos)
+                        ({ keep -> open(if (keep) "quick-add:keep-form" else "quick-add:") }) else null,
+                    importPlants = if (page.startsWith("new:") && about.isEmpty() && !subject.startsFromPhotos) ({ open("plant-import:") }) else null,
                     leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
@@ -308,11 +354,11 @@ internal fun OpenPages(
                         close()
                         // The page of the deleted order goes too
                         if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
-                    }, seller = given.takeIf { isNew }, wish = wish)
+                    }, open = open, seller = given.takeIf { isNew }, wish = wish)
                 }
             }
             // The same for a propagation
-            "editbatch", "newbatch", "sow", "inboxbatch" -> {
+            "editbatch", "newbatch", "sow", "inboxbatch", "wishbatch" -> {
                 val parts = id.split('|', limit = 3)
                 val (about, formId) = parts
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -320,13 +366,16 @@ internal fun OpenPages(
                 val isNew = !page.startsWith("editbatch:")
                 val subject = when {
                     page.startsWith("inboxbatch:") -> PlantFormSubject(formId, true, inbox = about.split(','))
+                    page.startsWith("wishbatch:") -> PlantFormSubject(formId, true, wishId = about)
                     page.startsWith("sow:") -> PlantFormSubject(formId, true, lotId = about)
                     isNew -> PlantFormSubject(formId, true, about.ifEmpty { null })
                     else -> PlantFormSubject(about, false)
                 }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else BatchFormRoute(app, subject, formId, active, view.revision, label, startAtWater = !isNew && parts.getOrNull(2) == "water", leave = back, saved = {
-                    close(if (isNew) "propagation:$formId" else null)
+                else BatchFormRoute(app, subject, formId, active, view.revision, label, startAtWater = !isNew && parts.getOrNull(2) == "water",
+                    milestone = CuttingProfileField.entries.firstOrNull { !isNew && it.route == parts.getOrNull(2) },
+                    leave = back, saved = {
+                    if (current.value.lastOrNull() == page) close(if (isNew) "propagation:$formId?made=true" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "batch-seller" -> SellersScreen(view, back, fromSupplies = false, initialSeller = id, detailBackLabel = label)
@@ -363,26 +412,30 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else if (page.startsWith("collection:")) CollectionScreen(app, view, stringResource(label), back, open,
-                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists)
-                else DictionaryRoute(DictionaryPage.of(id), view, active, DictionaryLinks(back, stringResource(label), open, form))
+                else if (page.startsWith("collection:")) CollectionScreen(app, active, view, stringResource(label), back, open,
+                    addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists ?: CollectionLists(
+                        { open("collection-plants:") }, { open("collection-propagations:") }))
+                else dictionaryAt(id).let { (target, ask) ->
+                    val links = DictionaryLinks(back, stringResource(label), open, form)
+                    if (target == DictionaryPage.Index && id.substringBefore('?').startsWith("group/"))
+                        NotFound(links) { links.page(DictionaryPage.Index) }
+                    else DictionaryRoute(target, view, active, links, ask)
+                }
             }
             "plant-names" -> PlantNamesScreen(app, view, stringResource(label), back)
-            // The plants behind a bar on Your collection
-            "genus-plants" -> {
-                val genus = Uri.decode(id).ifEmpty { null }
-                SomePlants(app, view, { NameTitle(genus ?: stringResource(R.string.collection_no_genus), italic = genus != null) },
-                    label, back, { open("plant:$it") }) { loadGenus(genus, it) }
-            }
-            // The room menu opens the actual Plants screen (not the counts from Your collection).
-            "plants-at" -> {
+            // The figures and bars lead to the actual lists, not read-only copies of their rows.
+            "collection-plants", "genus-plants", "room-plants", "plants-at" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
+                val kind = page.substringBefore(':')
                 if (sync.active?.space != view.space) Loading(Modifier.padding(32.dp))
-                else PlantsScreen(app, view, initialPlace = id, backToPlace = back)
+                else PlantsScreen(app, view, backToPlace = back, collectionBack = kind != "plants-at",
+                    initialPlace = id.takeIf { kind == "room-plants" || kind == "plants-at" },
+                    initialGenus = Uri.decode(id).takeIf { kind == "genus-plants" })
             }
-            "room-plants" -> SomePlants(app, view, { rows ->
-                NameTitle(rows.firstOrNull()?.room?.name ?: stringResource(R.string.plants), italic = false)
-            }, label, back, { open("plant:$it") }) { loadRoom(id, it) }
+            "collection-propagations" -> {
+                PropagationRoute(view, listBack = { BackButton(stringResource(R.string.collection_title), back) },
+                    empty = { add, openImport -> EmptyPropagationList(add, openImport) })
+            }
             "scan-label" -> CompositionLocalProvider(LocalMenuLabel provides label) {
                 ScanLabel(app, view, back, open)
             }
@@ -417,7 +470,7 @@ internal fun OpenPages(
                 }, marking = marking, markSubject = focus.substringAfter('=', "").takeIf { type != null }, markType = type)
             }
             // For someone who can't edit a wish, who gets the list in place of its form
-            "wishlist" -> WishlistScreen(view, back, backLabel = label)
+            "wishlist" -> WishlistScreen(view, back, backLabel = label, startSearch = id)
             "soil-mixes" -> CatalogueDestination.Soil.Open(view, label, id, back)
             "products" -> CatalogueDestination.Products.Open(view, label, id, back)
             "feeds" -> CatalogueDestination.Feeds.Open(view,
@@ -433,7 +486,7 @@ internal fun OpenPages(
                 val isNew = page.startsWith("wish-new:")
                 val subject = if (isNew) WishFormSubject(formId, true, nameOfPage(about)) else WishFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
+                else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() }, openPlant = { open("plant:$it") })
             }
             // The labels for picked plants or cuttings, in place of what opened them
             "labels" -> {
@@ -442,8 +495,13 @@ internal fun OpenPages(
             }
             // A cutting opened from All photos, at the photo its tile showed
             "propagation" -> {
-                val (batchId, photoId) = pageAtPhoto(id)
-                PropagationRoute(view, start = batchId, startPhoto = photoId, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
+                val ask = pageAsk(id)
+                // Replace rather than push on dismissal: ordinary visits and a restored back stack
+                // must never resurrect the creation receipt after it was closed.
+                val dismissMade: (() -> Unit)? = if (!ask.made) null else ({
+                    if (current.value.lastOrNull() == page) close("propagation:${ask.subject}")
+                })
+                PropagationRoute(view, start = ask.subject, startPhoto = ask.photo, dismissMade = dismissMade, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }, openMention = open) { _, _ ->
                     Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                 }
             }

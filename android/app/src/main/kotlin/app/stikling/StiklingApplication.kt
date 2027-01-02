@@ -80,9 +80,16 @@ open class StiklingApplication : Application() {
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
     internal val removal by lazy { RemoveFromPhone(appScope, account, sync::onPhone, sync::removeFromPhone) }
     internal val pageRenames by lazy { app.stikling.sharing.PageRenames(noBackupFilesDir) }
-    internal val sync by lazy {
+    internal open fun syncApi(login: app.stikling.account.Login) = Accounts.api(account, login)
+    internal open suspend fun checkCalendarAddress(address: app.stikling.core.calendar.CalendarAddress) =
+        app.stikling.calendar.checkIssuedCalendarAddress(address)
+    internal val calendarClipboard by lazy { app.stikling.calendar.CalendarClipboard(this) }
+    private val calendarDevice by lazy { app.stikling.calendar.CalendarDevice(noBackupFilesDir, calendarClipboard::retire) }
+    private val calendarService = lazy { app.stikling.calendar.calendarService(this, calendarDevice) }
+    internal val calendar by calendarService
+    internal val sync: AppSync by lazy {
         AppSync(
-            appScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
+            appScope, account, records::open, { media }, ::syncApi, collectionView,
             readLast = { times.getLong(it, 0).takeIf { time -> time > 0 } },
             saveLast = { person, time -> times.edit { putLong(person, time) } },
             readChoice = { choices.getString(it, null) },
@@ -90,6 +97,11 @@ open class StiklingApplication : Application() {
             clearNotification = { ReminderNotification.clear(this) },
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
             jobs = SyncWork(this),
+            sendCalendar = { calendar.afterSync(it) },
+            forgetCalendar = {
+                if (calendarService.isInitialized()) calendar.forgetSession()
+                calendarDevice.clear()
+            },
             sendPageRenames = { login, person, collection ->
                 pageRenames.send(collectionSpace(person, collection)) { data ->
                     app.stikling.sharing.sharingApi(account, login, collection) { true }.rename(data)
@@ -110,10 +122,12 @@ open class StiklingApplication : Application() {
             },
         )
     }
+    internal val comparisonDrafts by lazy { app.stikling.compare.CompareDrafts(noBackupFilesDir.resolve("compare-drafts")) }
     private val started = System.currentTimeMillis()
 
     /** The part of a removal that isn't in the database or the media folder. */
     internal fun forget(space: RecordSpace) {
+        comparisonDrafts.forget(space)
         readRecords.clear()
         photoCache.evictAll()
         backupDays.forget(space)

@@ -44,7 +44,8 @@ private enum class Tool { View, Compare, Caption, Frame, Marks, Delete, Move, Co
 @Composable
 internal fun PhotoViewer(
     row: List<PlantPicture>, start: String, name: String, text: DiaryText, photos: PagePhotos,
-    reference: String? = null, owner: RecordKey? = null, onPage: (String) -> Unit = {}, close: () -> Unit,
+    reference: String? = null, owner: RecordKey? = null, onPage: (String) -> Unit = {},
+    readOnlyMarks: (suspend (String) -> List<PhotoMark>)? = null, close: () -> Unit,
 ) {
     if (row.isEmpty() && owner == null) return
     val app = LocalContext.current.applicationContext as? StiklingApplication
@@ -79,6 +80,20 @@ internal fun PhotoViewer(
     var failed by remember(id) { mutableStateOf(false) }
     var album by remember(owner, active) { mutableStateOf<PhotoAlbum?>(null) }
     var details by remember(id, active) { mutableStateOf<PhotoDetails?>(null) }
+    var guestMarks by remember(id, photos.space) { mutableStateOf(emptyList<PhotoMark>()) }
+    LaunchedEffect(id, photos.space, revision, readOnlyMarks) {
+        if (owner == null && readOnlyMarks != null) {
+            try {
+                guestMarks = withContext(Dispatchers.Default) { readOnlyMarks(id) }
+                failed = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                guestMarks = emptyList()
+                failed = true
+            }
+        }
+    }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(owner, active, id, revision, reload) {
         if (app == null || owner == null || active == null) return@LaunchedEffect
@@ -159,7 +174,7 @@ internal fun PhotoViewer(
                 val info = details
                 val editor = active?.canEdit == true
                 val own = reference == null
-                val marks = info?.marks.orEmpty()
+                val marks = if (owner == null) guestMarks else info?.marks.orEmpty()
                 if (failed || conflict != null) Text(stringResource(if (failed) R.string.viewer_failed else R.string.viewer_newer),
                     Modifier.padding(horizontal = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     color = MaterialTheme.colorScheme.error)

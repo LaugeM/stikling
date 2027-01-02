@@ -68,9 +68,9 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
         // The widget and tabs drop the same choices as Back, including stage, pot-up and care.
-        // Only notes and corrections are restored by PropagationActionsViewModel after process death.
+        // The view model also restores dirty stage, care, pot-up and ending drafts after a process stop.
         GuardForm(formId, view.space.id, makes = null, unsaved = open.isChanged, photos = false, leave = model::close,
-            saving = model.busy, submission = open.submission, keptByModelOnly = open.kind != SheetKind.Note && open.kind != SheetKind.Correct)
+            saving = model.busy, submission = open.submission, keptByModelOnly = open.kind == SheetKind.Delete)
         val entry = open.entry
         val cleared = open.cleared
         when {
@@ -98,6 +98,13 @@ private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: Pr
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val data = open.data
+            if ((open.readOnly || open.error == ActionError.Gone) && open.pending != null) {
+                Title(stringResource(if (open.kind == SheetKind.Care) R.string.prop_care else R.string.act_how_far))
+                Problem(model, open)
+                val resources = LocalResources.current
+                SelectionContainer { Column { open.pending?.lines(resources)?.forEach { Text(it) } } }
+                return@Column
+            }
             when (open.kind) {
                 SheetKind.Note -> if (open.readOnly || open.error == ActionError.Gone) {
                     Title(stringResource(R.string.act_note_title))
@@ -217,7 +224,20 @@ internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
         }
     }
     open.error?.let {
+        val date = open.foundDate
+        val count = open.foundCount
+        if (it == ActionError.Changed && date != null) {
+            val found = date.found.day?.let { day -> PropagationText(LocalResources.current).date(day) }
+                ?: stringResource(R.string.cutting_date_none)
+            Warning(stringResource(if (date.removing) R.string.cutting_remove_changed else R.string.cutting_date_changed, found))
+            return@let
+        }
+        if (it == ActionError.Changed && count != null) {
+            Warning(stringResource(R.string.cutting_count_changed, count))
+            return@let
+        }
         Warning(stringResource(when (it) {
+            ActionError.Changed -> R.string.batch_end_changed
             ActionError.Save -> R.string.act_save_failed
             ActionError.Refused -> R.string.plant_page_problem_refused
             ActionError.NeedName -> R.string.act_potup_needs_name
@@ -286,6 +306,7 @@ private fun ActionError?.asSaveProblem() = when (this) {
     null -> null
     ActionError.Gone -> SaveProblem.BatchGone
     ActionError.EntryGone -> SaveProblem.Gone
+    ActionError.Changed -> SaveProblem.BatchChanged
     ActionError.Refused -> SaveProblem.Refused
     ActionError.Save, ActionError.NeedName -> SaveProblem.Failed
 }
@@ -439,7 +460,7 @@ private fun DateRow(
     val today = model.today()
     Column {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        fun begin() = ask { input.edit(field, day ?: today) }
+        fun begin() = ask { input.edit(field, day ?: today, day) }
         when {
             input.editing == field -> {
                 val draft = input.draft ?: today

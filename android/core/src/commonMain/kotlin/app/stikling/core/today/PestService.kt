@@ -14,6 +14,11 @@ data class PestCaseView(
     val isDue get() = daysUntilDue != null && daysUntilDue <= 0
 }
 
+/** The wait from this particular treatment's label, as in PestTreatment.EatingWaitUntil. */
+val PestTreatment.eatingWaitUntil: LocalDate?
+    get() = daysBeforeEating?.takeIf { it > 0 && kind == PestTreatmentKind.Treated && !skipped }
+        ?.let { occurredOn.plusDays(it) }
+
 private class PlanProgress(val case: PestCase, treatments: List<PestTreatment>) {
     private val steps = case.planSteps
     private val completed = treatments.filter { it.planStepId != null }
@@ -116,9 +121,7 @@ object PestService {
                         it.occurredOn >= since && it.occurredOn in day.plusDays(-6)..day
                 }
                 val plants = data.activePlants.filter { covers(case, it, data.places) }.sortedBy { it.sortName(language) }
-                val wait = if (plants.any { it.eatsIt }) treated.mapNotNull { t ->
-                    t.daysBeforeEating?.takeIf { it > 0 }?.let { t.occurredOn.plusDays(it) }
-                }.maxOrNull() else null
+                val wait = if (plants.any { it.eatsIt }) treated.mapNotNull { it.eatingWaitUntil }.maxOrNull() else null
                 PestCaseView(
                     case, if (case.scope == PestScope.Room) data.places.nameOf(case.placeId) else null,
                     plants, last, next, next?.let { day.daysUntil(it) }, cleanDays, target, ready, plan.step,

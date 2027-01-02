@@ -14,12 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.LocalMenuLabel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.CatalogueDestination
@@ -37,10 +41,15 @@ import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
+import app.stikling.plants.plantPageAtEntry
+import app.stikling.mentions.MentionSource
+import app.stikling.mentions.WithNoteLinks
+import app.stikling.mentions.rememberMentionSource
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.today.CloseOutcome
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.care.SubjectType
 import kotlin.uuid.Uuid
@@ -67,6 +76,15 @@ internal object Pages {
     fun stepId(page: String) = page.split(':').getOrNull(3)
     fun stepRound(page: String) = page.split(':').getOrNull(4)?.toIntOrNull()
     fun problem(id: String) = "problem:$id"
+
+    /** The question about marking the plant as died, after a problem ended that way. */
+    fun died(problemId: String) = "$DIED:$problemId"
+    const val DIED = "died"
+
+    /** A page of another part of the collection that a note names, like a propagation or a pot. */
+    fun mention(route: String) = "$MENTION:$route"
+    fun mentionRoute(page: String) = page.substringAfter("$MENTION:")
+    const val MENTION = "mention"
     fun report(plantId: String) = "report:$plantId:${Uuid.random()}"
     fun update(problemId: String) = "update:$problemId:${Uuid.random()}"
     fun editProblem(problemId: String) = "editProblem:$problemId"
@@ -135,6 +153,8 @@ internal class ProblemNav(
     val back: () -> Unit,
     /** Null where the plant's page can't be shown. */
     val openPlant: ((String) -> Unit)?,
+    /** Opens the plant's page at one of its diary entries. Null where the plant's page can't be shown. */
+    val openPlantEntry: ((String, String) -> Unit)? = null,
     val form: OpenForm,
     val question: FormQuestion,
     val space: String,
@@ -144,6 +164,10 @@ internal class ProblemNav(
     val photos: ProblemPhotos?,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
+    /** The plant as it was when the close form of the problem on this page opened, as JSON. Null when there is none. */
+    val openedPlant: String? = null,
+    /** Keeps the plant as it was when the close form of the problem on this page opened. */
+    val keepOpenedPlant: (String) -> Unit = {},
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
 ) {
     /** A write from this page. The screen moves on only when it is saved. */
@@ -164,15 +188,19 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
     // A link in a reading page over Search uses Search's guard. Don't forget forms on the covered problem stack.
     if (LocalFormPlace.current != FormPlace.Search) GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
-    ProblemsScreen(target, model, onClose, space = active.space.id,
+    // A page another part of the app shows, and the pages it leads to, as the Plants tab shows them
+    val show: @Composable (route: String, close: () -> Unit) -> Unit = { route, close ->
+        var pages by rememberSaveable(route) { mutableStateOf(listOf(route)) }
+        OpenPages(app, collection, pages, R.string.back) { if (it.isEmpty()) close() else pages = it }
+    }
+    ProblemsScreen(target, model, onClose, space = active.space.id, listBackLabel = LocalMenuLabel.current,
         recipePage = { close -> CatalogueDestination.Recipes.Open(collection, R.string.problems_case_log_treatment, null, close) },
         treatmentPage = { path, close -> TreatmentRoute(active, collection.revision, path, close) },
         photos = remember(app, collection) { ProblemPhotos(app, collection) },
-    ) { plantId, close ->
-        // The plant's page and the pages it leads to, as the Plants tab shows them
-        var pages by rememberSaveable { mutableStateOf(listOf("plant:$plantId")) }
-        OpenPages(app, collection, pages, R.string.back) { if (it.isEmpty()) close() else pages = it }
-    }
+        mentionPage = show,
+        mentions = rememberMentionSource(app, collection, ""),
+        plantPage = { plantId, close -> show(Pages.plant(plantId), close) },
+    )
 }
 
 @Composable
@@ -180,9 +208,14 @@ internal fun ProblemsScreen(
     target: String, model: ProblemsViewModel, onClose: () -> Unit, modifier: Modifier = Modifier,
     /** The collection's space, for the guard of the forms. */
     space: String = "",
+    listBackLabel: Int = R.string.back,
     treatmentPage: (@Composable (page: String, close: () -> Unit) -> Unit)? = null,
     recipePage: (@Composable (close: () -> Unit) -> Unit)? = null,
     photos: ProblemPhotos? = null,
+    /** Any other page of the collection that a note names, like a propagation or a pot. */
+    mentionPage: (@Composable (route: String, close: () -> Unit) -> Unit)? = null,
+    /** Null where the notes of this screen show no links to the records they name. */
+    mentions: MentionSource? = null,
     /** The plant's page, for the links to it. It has a scroll and a way back of its own. */
     plantPage: (@Composable (plantId: String, close: () -> Unit) -> Unit)? = null,
 ) {
@@ -192,7 +225,23 @@ internal fun ProblemsScreen(
     val words = remember(resources) { ProblemWords(resources) }
     // The open pages, the one shown last. Kept as text so it survives the phone being turned.
     var path by rememberSaveable(target) { mutableStateOf(target.ifEmpty { Pages.LIST }) }
+    // The plant as it was when the close form opened, and the problem it is for. The question after a close with Died
+    // starts from it, and the problem it is for keeps it from ever belonging to another one.
+    var closeOpened by rememberSaveable { mutableStateOf("") }
+    var closeProblem by rememberSaveable { mutableStateOf("") }
+    var caseNotice by rememberSaveable(space, target) { mutableStateOf(0) }
+    var noticeFor by rememberSaveable(space, target) { mutableStateOf("") }
+    var noticeDetail by rememberSaveable(space, target) { mutableStateOf("") }
+    var keptProblem by rememberSaveable(space, target) { mutableStateOf("") }
+    var keptOutcome by rememberSaveable(space, target) { mutableStateOf("") }
     val page = path.substringAfterLast('\n')
+    // It is kept as long as the close form or its question is open, and the next time the form opens it starts anew
+    LaunchedEffect(page) {
+        if (page.substringBefore(':') !in setOf("close", Pages.DIED)) {
+            closeOpened = ""
+            closeProblem = ""
+        }
+    }
     val holder = rememberSaveableStateHolder()
     val guard = LocalUnsavedForms.current
     val form = remember(page) { OpenForm() }
@@ -206,13 +255,22 @@ internal fun ProblemsScreen(
     }
 
     fun back(saved: Boolean = false) {
+        caseNotice = 0
+        keptProblem = ""
         model.clearFailure()
         model.question.clear()
         asking = false
         forget(listOf(page), saved)
-        if ('\n' in path) path = path.substringBeforeLast('\n') else onClose()
+        val under = path.split('\n').dropLast(1)
+        // Making a plan from the chooser starts it immediately. Only then is the chooser finished as well.
+        val fromChooser = saved && page.startsWith("makePlan:") && under.lastOrNull() == "follow:${Pages.id(page)}"
+        if (fromChooser) forget(under.takeLast(1), saved = true)
+        val remaining = if (fromChooser) under.dropLast(1) else under
+        if (remaining.isNotEmpty()) path = remaining.joinToString("\n") else onClose()
     }
     fun open(next: String) {
+        caseNotice = 0
+        keptProblem = ""
         model.clearFailure()
         path = "$path\n$next"
     }
@@ -221,11 +279,25 @@ internal fun ProblemsScreen(
         val (from, after) = ui.after ?: return@LaunchedEffect
         if (from == page) {
             when (after) {
+                is After.CaseNotice -> {
+                    if (after.leave) back(saved = true)
+                    noticeFor = Pages.id(from)
+                    noticeDetail = if (after.text == R.string.case_notice_following)
+                        ui.book?.cases?.firstOrNull { it.id == noticeFor }?.view?.case?.planName.orEmpty()
+                    else after.detail.orEmpty()
+                    caseNotice = after.text
+                }
+                is After.KeptEnding -> {
+                    back(saved = true)
+                    keptProblem = Pages.id(from)
+                    keptOutcome = after.result.outcome?.name.orEmpty()
+                }
                 After.Stay -> Unit
                 is After.NeighbourNotice -> Toast.makeText(context, resources.getString(after.text, after.plant), Toast.LENGTH_LONG).show()
                 After.Back -> {
                     // The plant's page says it only in its folded part, so it is said here
                     if (page.startsWith("${Pages.CHECK}:")) Toast.makeText(context, R.string.problems_check_saved, Toast.LENGTH_SHORT).show()
+                    if (page.startsWith("${Pages.DIED}:")) Toast.makeText(context, R.string.problems_problem_marked_died, Toast.LENGTH_SHORT).show()
                     back(saved = true)
                 }
                 is After.TreatIfActive -> {
@@ -260,30 +332,47 @@ internal fun ProblemsScreen(
     if (asking) LeaveDialog(form.photos || guard?.hasPhotos(problemFormId(page)) == true, stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, photos = photos, drop = { back() }) { after, block ->
+    val openPlantEntry: ((String, String) -> Unit)? = plantPage?.let { { id, entry -> open(plantPageAtEntry(id, entry)) } }
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, openPlantEntry, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, photos = photos, drop = { back() },
+        openedPlant = closeOpened.takeIf { it.isNotEmpty() && closeProblem == Pages.id(page) },
+        keepOpenedPlant = { stored -> closeProblem = Pages.id(page); closeOpened = stored },
+    ) { after, block ->
         model.write(page, after, block)
     }
-    holder.KeepPage(page) {
-        if (page == "treatment-recipes" && recipePage != null) {
-            recipePage { back() }
-        } else if (treatmentPage != null && page.substringBefore(':') in setOf("round", "ticks")) {
-            treatmentPage(page) { back() }
-        } else if (plantPage != null && page.startsWith("plant:")) {
-            val report: (String) -> Unit = { open(Pages.report(it)) }
-            CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
-                plantPage(page.substringAfter(':'), nav.back)
-            }
-        } else Page(modifier, ready = ui.book != null) {
-            val book = ui.book
-            // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
-            BackButton(stringResource(R.string.back), nav.back)
-            when {
-                book != null -> Content(nav, book)
-                ui.loadFailed -> {
-                    ErrorLine(stringResource(R.string.problems_app_read_failed))
-                    SecondaryButton(stringResource(R.string.rooms_try_again), true, model::load)
+    // The records the notes of this book name, for the links that work and the names that don't
+    val mentionsIn = remember(ui.book) { ui.book?.cases?.flatMap { case -> case.treatments.flatMap { it.mentions } }.orEmpty() }
+    WithNoteLinks(mentions, mentionsIn, ui.canEdit, { open(Pages.mention(it)) }) {
+        holder.KeepPage(page) {
+            if (page == "treatment-recipes" && recipePage != null) {
+                recipePage { back() }
+            } else if (treatmentPage != null && page.substringBefore(':') in setOf("round", "ticks")) {
+                treatmentPage(page) { back() }
+            } else if (mentionPage != null && page.startsWith("${Pages.MENTION}:")) {
+                mentionPage(Pages.mentionRoute(page)) { back() }
+            } else if (plantPage != null && page.startsWith("plant:")) {
+                val report: (String) -> Unit = { open(Pages.report(it)) }
+                CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
+                    plantPage(page.substringAfter(':'), nav.back)
                 }
-                else -> CircularProgressIndicator()
+            } else Page(modifier, ready = ui.book != null) {
+                val book = ui.book
+                // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
+                BackButton(stringResource(if (page == Pages.LIST) listBackLabel else R.string.back), nav.back)
+                val announced = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                if (caseNotice != 0 && page == Pages.case(noticeFor)) Muted(words.text(caseNotice, noticeDetail), announced)
+                if (page == Pages.problem(keptProblem)) {
+                    CloseOutcome.entries.firstOrNull { it.name == keptOutcome }?.let {
+                        Muted(words.text(R.string.case_problem_closed_elsewhere, words.outcome(it)), announced)
+                    }
+                }
+                when {
+                    book != null -> Content(nav, book)
+                    ui.loadFailed -> {
+                        ErrorLine(stringResource(R.string.problems_app_read_failed))
+                        SecondaryButton(stringResource(R.string.rooms_try_again), true, model::load)
+                    }
+                    else -> CircularProgressIndicator()
+                }
             }
         }
     }
@@ -308,6 +397,7 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
         "symptoms" -> SymptomPage(nav, book, id, Pages.signs(nav.page))
         "editUpdate" -> EditUpdatePage(nav, book, id)
         "close" -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else ClosePage(nav, book, problem)
+        Pages.DIED -> if (problem == null) Muted(stringResource(R.string.problems_problem_gone)) else DiedPage(nav, problem)
         else -> if (case == null) {
             Muted(stringResource(R.string.problems_case_gone))
         } else when (kind) {

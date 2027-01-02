@@ -95,6 +95,20 @@ class MapsSessionTest {
         memory.saveLocal(listOf(RawRecord.read(MainSpaces.collection,"plants",
             """{"id":"${mid(9)}","nickname":"Fern","placeId":"${mid(1)}","updatedAt":"2026-12-24T11:00:00Z"}""")))
     }
+    @Test fun inspectionOfAPlantThatWentBackOutsideWritesNothing()=runBlocking{
+        seedSubject()
+        val patio=RawRecord.read(MainSpaces.collection,"places",
+            """{"id":"${mid(3)}","name":"Patio","outdoors":true,"updatedAt":"2026-12-24T11:00:00Z"}""")
+        memory.saveLocal(listOf(patio))
+        val row=memory.find(RecordKey(MainSpaces.collection,"plants",mid(9)))!!
+        memory.saveLocal(listOf(RawRecord.read(row.key.space,row.key.kind,
+            JsonObject(row.data+("placeId" to JsonPrimitive(mid(3)))).toString())))
+        val s=session()
+        // The answer is refused because the plant is no longer indoors, so nothing is written
+        assertEquals(0,s.inspect(mid(9),false))
+        assertEquals(0,s.inspect(mid(9),true))
+        assertTrue(memory.list(MainSpaces.collection,"pestTreatments").isEmpty());assertEquals(0,signals)
+    }
     @Test fun inspectionFailureBeforeCommitAndLostReceiptDoNotDoubleLog()=runBlocking{
         seedSubject();val s=session();store.fail=true
         assertTrue(runCatching{s.inspect(mid(9),false)}.isFailure)

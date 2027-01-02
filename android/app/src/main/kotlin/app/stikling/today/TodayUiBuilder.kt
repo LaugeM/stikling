@@ -134,7 +134,7 @@ internal class TodayUiBuilder(
         val propagations = data.propagations.filterNot { it.isDeleted }
         if (plants.isEmpty() && propagations.isEmpty()) {
             // What can't be read may be the plants, so the app mustn't look empty
-            return if (data.unreadable == 0) TodayUi.FirstRun(date(day))
+            return if (data.unreadable == 0) TodayUi.FirstRun(date(day), away = sections.away)
             else TodayUi.Failed(date(day), "Unreadable records: ${data.unreadable}")
         }
 
@@ -147,12 +147,13 @@ internal class TodayUiBuilder(
         )
         val away = sections.awayNow
         val reminders = away == null && !sections.isEasyDay
+        val hasExample = role == CollectionRole.Editor && (plants.any { it.id in ColeusFamily.plants } ||
+            propagations.any { it.id in ColeusFamily.propagations })
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
-            example = if (role == CollectionRole.Editor && !sections.isEasyDay &&
-                (plants.any { it.id == ColeusFamily.mother || it.id == ColeusFamily.young } ||
-                    propagations.any { it.id == ColeusFamily.current || it.id == ColeusFamily.first })) {
+            hasExample = hasExample,
+            example = if (hasExample && !sections.isEasyDay) {
                 val name = plants.firstOrNull { it.id == ColeusFamily.mother }?.nickname?.takeIf { it.isNotBlank() }
                 text(R.string.tour_example_is, name ?: text(R.string.tour_mother_nickname))
             } else null,
@@ -376,7 +377,7 @@ internal class TodayUiBuilder(
                 val signs = ProblemText.signs(item.problem.knownSigns, language)
                 val lasted = ProblemText.daysLasted(item.problem, day)
                 plantRow(item.plant, day, key = item.problem.id, details = listOf(joined(signs, days(lasted))))
-                    .copy(open = "problem:${item.problem.id}")
+                    .copy(open = "problem:${item.problem.id}", lookAgainOn = item.since)
             },
         )
 
@@ -444,7 +445,7 @@ internal class TodayUiBuilder(
                     val meta = plant.lowestTemperature?.let {
                         joined(place, text(R.string.today_bring_in_lowest, temperature(it, fahrenheit)))
                     } ?: place.orEmpty()
-                    plantRow(plant, day, meta = meta)
+                    plantRow(plant, day, meta = meta).copy(placeId = data.places.find(plant.placeId)?.id)
                 },
                 lead = text(R.string.today_bring_in_text, date(frost)),
             )

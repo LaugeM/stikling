@@ -47,6 +47,7 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
      */
     fun add(
         subject: RawRecord, photos: List<StoredPhoto>, note: String? = null, day: LocalDate? = null, became: RawRecord? = null,
+        firstEntryId: String? = null,
     ): List<RecordWrite> {
         require(subject.key.space == context.space)
         val type = when (subject.key.kind) {
@@ -78,7 +79,11 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
         val records = records(owner.key.id, ownerType, photos, dated, isReference = became != null)
         // A wish gets only the photo records, as Photos.RecordSavedAsync does on the web
         if (type == SubjectType.Wish || type == SubjectType.Pot) return records
-        val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
+        // A preassigned id lets the inbox recognize this submission after process death. All
+        // records, fields and history groupings remain exactly as for an ordinary Add photos.
+        var first = firstEntryId?.let { requireNotNull(guid(it)) }
+        val logging = if (first == null) context else context.copy(newId = { first?.also { first = null } ?: context.newId() })
+        val entries = PlantLogWrites(logging, role).addPhotos(subject.key.id, dated, note, subjectType = type)
         return records + entries + listOfNotNull(cover(subject, dated))
     }
 

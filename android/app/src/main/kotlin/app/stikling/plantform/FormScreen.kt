@@ -45,6 +45,7 @@ import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
 import app.stikling.rememberPhotoCache
 import app.stikling.core.plantform.FormDraft
+import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.WaitingPhoto
@@ -78,6 +79,8 @@ internal class FormView<D : FormDraft<D>>(
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when photos aren't added here. */
     val addPhoto: (@Composable () -> Unit)?,
+    /** The wish offered by this rendering, not a later sync or dictionary result. */
+    val offeredWishId: String? = null,
 ) {
     val discardPhotos get() = photos.any { it.draft != null } || photosBusy || photoLater
     val hasPhotos get() = photos.isNotEmpty() || photosBusy || photoLater
@@ -88,9 +91,10 @@ internal class FormView<D : FormDraft<D>>(
 @Composable
 internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
-    leave: () -> Unit, saved: () -> Unit, screen: @Composable (FormView<D>) -> Unit,
+    leave: () -> Unit, saved: () -> Unit, wish: (D, FormState<D>) -> String?, withoutWish: (D) -> D,
+    afterSave: ((FormState<D>) -> Unit)? = null, screen: @Composable (FormView<D>) -> Unit,
 ) {
-    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
+    var draft by rememberSaveable(formId, active.space.id, stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
         model.refresh(draft?.openedRow)
         onStopOrDispose {}
@@ -98,7 +102,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     val state by model.state.collectAsStateWithLifecycle()
     val guard = LocalUnsavedForms.current
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
-    var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
+    var sent by rememberSaveable(formId, active.space.id, stateSaver = drafts) { mutableStateOf<D?>(null) }
     LaunchedEffect(state.start) {
         val start = state.start ?: return@LaunchedEffect
         val typed = draft
@@ -107,7 +111,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     LaunchedEffect(state.saved) {
         if (state.saved) {
             guard?.forget(formId)
-            saved()
+            if (afterSave != null) afterSave(state) else saved()
         }
     }
 
@@ -129,15 +133,18 @@ internal fun <D : FormDraft<D>> FormRoute(
     }
     val activity = LocalActivity.current as? MainActivity
     val photosUnread = photos.waiting == null && guard?.hasPhotos(formId) == true
+    val shown = draft
+    val offeredWishId = remember(shown, state.batch, state.records, state.dictionary) { shown?.let { wish(it, state) } }
+    fun submit(value: D, wishId: String?) {
+        sent = value
+        model.save(value, incoming, wishId)
+    }
     val form = FormView(
-        state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
+        state, model.question, shown, active.canEdit, offeredWishId = offeredWishId, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = { model.refresh(draft?.openedRow) }, save = {
-            draft?.let {
-                sent = it
-                model.save(it, incoming)
-            }
+            if (shown != null && draft == shown) submit(shown, offeredWishId)
         },
         leave = {
             guard?.forget(formId)
@@ -150,8 +157,14 @@ internal fun <D : FormDraft<D>> FormRoute(
         },
         addPhoto = if (!model.addsPhotos) null else ({
             if (activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-                { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
-                missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
+                { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = active.canEdit && !state.busy && !state.saved,
+                missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen,
+                // As on the web, a form that starts from photos asks for photos from the gallery
+                gallery = when {
+                    !model.startsFromPhotos -> null
+                    mine.isEmpty() -> R.string.plant_from_photos_pick
+                    else -> R.string.plant_from_photos_more
+                })
         }),
     )
     // Before the photos are read, a form that came back doesn't know whether it has some
@@ -159,6 +172,26 @@ internal fun <D : FormDraft<D>> FormRoute(
     GuardForm(formId, active.space.id, target.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
         form.discardPhotos, form.leave, saving = state.busy)
     CompositionLocalProvider(LocalFormPhotos provides target) { screen(form) }
+
+    if (shown != null && state.errors.any { it.problem == PlantFormProblem.WishNoLongerOpen } && active.canEdit && !state.busy) {
+        val stay = model::keepEditingWish
+        AlertDialog(
+            onDismissRequest = stay,
+            title = { Text(stringResource(R.string.wish_acquisition_closed)) },
+            text = { Text(stringResource(R.string.wish_acquisition_question)) },
+            dismissButton = { TextButton(stay) { Text(stringResource(R.string.plant_form_leave_no)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    stay()
+                    if (draft == shown) {
+                        val independent = withoutWish(shown)
+                        draft = independent
+                        submit(independent, null)
+                    }
+                }) { Text(stringResource(R.string.wish_acquisition_independent)) }
+            },
+        )
+    }
 }
 
 /** The bar over a form, what is shown while there is none, and the question when it is left. [body] is null until it can be drawn. */
@@ -310,10 +343,11 @@ internal val LocalFormPhotos = compositionLocalOf<PhotoTarget?> { null }
 
 /** The photos that are saved with the form: those of something new, or the one a stored plant's name was found from. */
 @Composable
-internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords) {
+internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords, hint: Int? = null) {
     val add = form.addPhoto
     if (add == null && form.photos.isEmpty()) return
     Group(R.string.plant_form_photos) {
+        if (hint != null) Hint(stringResource(hint))
         if (form.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (photo in form.photos) key(photo.id) {
                 WaitingPhotoTile(photo, !form.state.busy && !form.photosBusy, { form.removePhoto(photo.id) },
@@ -351,13 +385,13 @@ internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emp
 
 /** The chrome of a photo tile in a form: the picture's space and a button that removes it. */
 @Composable
-internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
+internal fun PhotoTile(enabled: Boolean, remove: (() -> Unit)?, picture: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(104.dp)) {
         Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer)) {
             picture()
         }
-        IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
+        if (remove != null) IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.plant_form_photo_remove),
                 Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(5.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
         }

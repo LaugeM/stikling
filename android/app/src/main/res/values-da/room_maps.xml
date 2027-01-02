@@ -112,7 +112,7 @@
   <string name="map_move_another_room">Et andet rum</string>
   <string name="map_moved">%1$s er flyttet til %2$s.</string>
   <string name="map_moved_back">%1$s er tilbage hvor den stod.</string>
-  <string name="map_moved_again">%1$s er flyttet igen i mellemtiden, så den bliver hvor den er.</string>
+  <string name="map_moved_again">Flytningen kunne ikke fortrydes. %1$s bliver stående.</string>
   <string name="map_undo">Fortryd</string>
   <string name="map_show_it_there">Vis den på kortet</string>
   <string name="map_go_round_from_here">Gå runden herfra</string>
@@ -179,6 +179,7 @@
   <string name="map_conflict_unset">Ikke valgt</string>
   <string name="map_conflict_unknown">Ukendt værdi (%1$s)</string>
   <string name="map_came_in">%1$s er kommet ind udefra.</string>
+  <string name="map_inspect_nothing_saved">Der blev ikke gemt noget. Planten er ændret i mellemtiden.</string>
   <string name="map_not_now">Ikke nu</string>
   <string name="map_before_move">Fra før flytningen, flyttet fra den %1$s</string>
   <string name="map_room_unsaved">Dine ændringer i rummet er ikke gemt.</string>

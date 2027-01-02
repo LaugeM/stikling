@@ -53,7 +53,13 @@ import app.stikling.core.names.EverydayNameBook
 import app.stikling.core.plants.*
 import app.stikling.share.PlantListShareSheet
 import app.stikling.share.plantsToShare
+import app.stikling.core.wishes.WishSearch
+import app.stikling.rooms.roomRoundStarter
+import app.stikling.watering.LocalCardRound
+import app.stikling.round.RoomRoundOrigin
 import app.stikling.today.SubjectNames
+import app.stikling.wishes.wishFallbacks
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,13 +80,17 @@ internal fun PlantsScreen(
     initialPlace: String? = null,
     backToPlace: (() -> Unit)? = null,
     initialCode: String? = null,
+    /** null: all genera; empty: the plants with no genus, as on the collection bar. */
+    initialGenus: String? = null,
+    collectionBack: Boolean = false,
     load: suspend (StiklingApplication, CollectionView, String, Boolean) -> ListSnapshot = ::loadList,
 ) {
     val initial = InitialGoodMonth.current
     var linkedCode by rememberSaveable(view.space.id, initialCode) { mutableStateOf(initialCode) }
-    var query by rememberSaveable(view.space.id, initialPlace, initialCode, stateSaver = querySaver) {
+    var query by rememberSaveable(view.space.id, initialPlace, initialCode, initialGenus, stateSaver = querySaver) {
         mutableStateOf(if (initialCode != null) PlantQuery(status = PlantGroup.All)
-            else PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
+            else PlantQuery(goodFor = initial.takeIf { initialPlace == null && !collectionBack },
+                genus = initialGenus?.ifEmpty { null }, noGenus = initialGenus == ""))
     }
     // A view the user opens, or a different room or spot they choose, replaces the link's explicit filter.
     var linkedPlace by rememberSaveable(view.space.id, initialPlace) { mutableStateOf(initialPlace) }
@@ -129,6 +139,10 @@ internal fun PlantsScreen(
         var cold by rememberSaveable { mutableStateOf(false) }
         var updated by remember { mutableStateOf<BatchResult?>(null) }
         val canLog = sync.value.active?.let { it.space == view.space && it.canLog } == true
+        // An old list must not start its round in another collection or for a role that has left
+        val startRound = roomRoundStarter(view.space, sync.value.active, LocalCardRound.current, origin = RoomRoundOrigin.Plants) {
+            app.sync.state.value.active
+        }
         // Keep the scope of a selected share even if sync removes the last picked plant.
         var shareSelection by picks.share
         val shareOpen = shareSelection != null
@@ -214,6 +228,10 @@ internal fun PlantsScreen(
                     plantListSections(visible, display.sort, display.layout, language)
                 }
                 val elsewhere = remember(list, query.tags) { list.taggedElsewhere(query.tags) }
+                val fallbacks = remember(app.resources) { wishFallbacks(app.resources) }
+                val wishMatches = remember(loaded, query.search, loaded.wishNames, fallbacks, language) {
+                    WishSearch.openWishes(loaded.wishes, query.search, loaded.wishNames, fallbacks, language)
+                }
                 val hasSavedAwayView = remember(list, loaded.views) {
                     list.rows.isEmpty() && loaded.views.views.any { list.taggedElsewhere(it.filters.tags).isNotEmpty() }
                 }
@@ -255,7 +273,8 @@ internal fun PlantsScreen(
                             val place = list.places.nameOf(initialPlace)
                             Box {
                                 BackButton(
-                                    if (place != null) stringResource(R.string.round_back_to, place) else stringResource(R.string.back),
+                                    if (collectionBack) stringResource(R.string.back)
+                                    else if (place != null) stringResource(R.string.round_back_to, place) else stringResource(R.string.back),
                                     backToPlace,
                                 )
                             }
@@ -277,6 +296,13 @@ internal fun PlantsScreen(
                                     }
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                    if (list.rows.isNotEmpty())
+                                        PlantListDestinations(canLog, open = { pages = listOf(it) }, coldNight = { cold = true }, canEdit = canEdit,
+                                            select = if (selecting) null else ({ selecting = true }))
+                                    if (!selecting) TextButton(onClick = { pages = listOf("collection:") },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.collection_open))
+                                    }
                                     if (canEdit && !selecting) TextButton(
                                         onClick = { pages = listOf("stocktake") },
                                         modifier = Modifier.heightIn(min = 48.dp),
@@ -288,6 +314,11 @@ internal fun PlantsScreen(
                                     if (canEdit && !selecting) TextButton(onClick = { pages = listOf("plant-import:") },
                                         modifier = Modifier.heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.r7_transfer_account_importtitle))
+                                    }
+                                    // A new plant that starts with its photos, as the web's link from the first screen
+                                    if (canEdit && !selecting) TextButton(onClick = { pages = listOf(newPhotosPlantPage()) },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.plant_from_photos_link))
                                     }
                                     if (!selecting && list.rows.any { it.active && it.plant.lowestTemperature != null })
                                         TextButton({ cold = true }) { Text(stringResource(R.string.list_cold)) }
@@ -335,7 +366,7 @@ internal fun PlantsScreen(
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
                         if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                EmptyPlantCollection(sync.value, view.space)
+                                EmptyPlantCollection(sync.value, view.space, open = { pages = listOf(it) })
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -369,6 +400,12 @@ internal fun PlantsScreen(
                                     TextButton(onClick = { pages = listOf("shelf:${place.id}") }) {
                                         Text(stringResource(R.string.shelf_photos_list_title))
                                     }
+                                    // A room with spots of its own walks it one spot at a time, as on the web
+                                    if (canLog && startRound != null && (place.roomId != null || list.places.spotsIn(place.id).isEmpty()))
+                                        TextButton(onClick = { startRound(place.id) },
+                                        Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.list_go_round))
+                                    }
                                 }
                             }
                             if (elsewhere.isNotEmpty()) item(key = "elsewhere-heading", span = { GridItemSpan(maxLineSpan) }) {
@@ -383,7 +420,7 @@ internal fun PlantsScreen(
                                 }
                             }
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space)
+                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space, open = { pages = listOf(it) })
                                 else EmptyPlantResults(query, clearFilters)
                             }
                             if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -458,6 +495,18 @@ internal fun PlantsScreen(
                                     openPlant = { pages = listOf("plant:$id") }, quickLabel = quickLabel,
                                     openQuick = openQuick, content = body,
                                 )
+                            }
+                            if (wishMatches.isNotEmpty()) item(key = "wishlist-heading", span = { GridItemSpan(maxLineSpan) }) {
+                                Meta(stringResource(R.string.list_on_wishlist), Modifier.semantics { heading() })
+                            }
+                            // As on the wishlist, only someone who can edit opens a wish's form. Others see it there, with the same search
+                            items(wishMatches, key = { "wish:${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { wish ->
+                                Box {
+                                    TextButton({ pages = listOf(if (canEdit) "wish-edit:${wish.id}|${Uuid.random()}" else "wishlist:${query.search?.trim().orEmpty()}") },
+                                        Modifier.heightIn(min = 48.dp)) {
+                                        Text(wish.name, fontStyle = if (wish.botanical) FontStyle.Italic else null)
+                                    }
+                                }
                             }
                         }
                     }
@@ -681,7 +730,7 @@ internal fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modif
 }
 
 @Composable
-private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, flowering: FloweringStage? = null,
+internal fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, flowering: FloweringStage? = null,
                      showDeathDetails: Boolean = false) {
     val name = names.plant(row.plant)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {

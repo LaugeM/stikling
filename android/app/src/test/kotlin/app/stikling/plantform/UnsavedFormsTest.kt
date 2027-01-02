@@ -83,7 +83,7 @@ class UnsavedFormsTest {
             ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
         }
     } catch (timeout: ComposeTimeoutException) {
-        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onRoot().printToString(), timeout)
+        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onAllNodes(isRoot()).printToString(), timeout)
     }
     private fun await(text: String) = await(hasText(text))
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
@@ -302,11 +302,12 @@ class UnsavedFormsTest {
         await(recipient)
         ui.onNode(recipient).assertTextContains("Still here")
 
-        // This older action is not written to SavedStateHandle. With a genuinely new model
-        // there must not be a phantom prompt or a repeated handover while the list loads.
+        // The draft is also saved with the page, so a genuinely new model still asks before it is
+        // dropped. Leaving it then drops it, and nothing is handed over.
         restart.now()
         tapTab("Today")
-        noQuestion()
+        await(question)
+        tap("Leave")
         ui.onNode(hasText("Today") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertIsSelected()
         assertTrue(runBlocking { application.records.open().list(MainSpaces.collection, "timeline").isEmpty() })
     }
@@ -433,12 +434,15 @@ class UnsavedFormsTest {
         ui.onNodeWithText("Fern").performClick()
         await(hasContentDescription("More about this plant"))
         val button = hasText(action) and hasClickAction()
-        // The card is read independently of the plant and is below its facts.
+        // The card and sections above it load independently of the plant, so re-scroll until the button is actually on screen.
         ui.waitUntil(20_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            runCatching { ui.onNode(hasScrollToNodeAction()).performScrollToNode(button) }.isSuccess
+            runCatching {
+                ui.onNode(hasScrollToNodeAction()).performScrollToNode(button)
+                ui.onNode(button).performScrollTo().assertIsDisplayed()
+            }.isSuccess
         }
-        ui.onNode(button).performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        ui.onNode(button).performSemanticsAction(SemanticsActions.OnClick)
         return promise
     }
 
@@ -646,8 +650,12 @@ class UnsavedFormsTest {
         tap("Keep editing")
         ui.onNode(tile).assertIsOn()
         assertEquals(1, waiting())
-        back()
+        back() // Leaving just the inbox discards its changed selection, not the wish or its reserved photo.
+        await(hasText(app.getString(R.string.plant_form_leave_text)) and hasAnyAncestor(isDialog()))
+        ui.onAllNodes(isDialog()).assertCountEquals(1)
+        tap("Leave")
         await(hasSetTextAction() and hasText("Genus"))
+        assertEquals(1, waiting())
         box("Genus").assertTextContains("Monstera")
 
         tickIt()

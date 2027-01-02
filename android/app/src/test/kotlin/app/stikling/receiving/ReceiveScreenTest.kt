@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.*
+import app.stikling.core.receiving.ShareCopy
 import app.stikling.core.storage.RawRecord
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.CountDownLatch
@@ -69,6 +71,9 @@ class ReceiveScreenTest {
         ui.onNodeWithText(link).assertExists()
         ui.onNodeWithText("Show preview").performClick()
         waitFor("First root")
+        ui.onNodeWithText("Make it yours").assertExists()
+        ui.onNodeWithText("Leave it empty to call it by its name.").assertExists()
+        ui.onNodeWithText("Kept with it. Never shown on a share link.").assertExists()
         ui.onNodeWithText("Add to my collection").performScrollTo().performClick()
         ui.waitUntil(20_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
@@ -155,7 +160,8 @@ class ReceiveScreenTest {
         visible = true
         waitFor("Saving photos, 0 of 1")
         checkNotNull(hold).countDown()
-        waitFor("Some photos could not be saved")
+        waitFor("0 of 1 photos copied. 1 couldn't be fetched.")
+        ui.onNodeWithText("Open it anyway").assertExists()
         ui.onNodeWithText("Already in your collection").assertExists()
         ui.onNodeWithText("Get missing photos").assertExists()
         assertEquals(1, plants().size)
@@ -172,9 +178,24 @@ class ReceiveScreenTest {
 
     private fun isDeleted() = "2099-01-01" in Json.parseToJsonElement(plants().single().json).jsonObject["deletedAt"].toString()
 
+    /** Puts the copy in the collection without its photo, as a save that could not fetch it leaves it. */
+    private fun saveWithoutThePhoto(active: ActiveRecords) = runBlocking {
+        // The session asks from the database's own thread, where the activity can't be read
+        val app = app
+        val session = ReceiveSession(app.records.open(), app.media, active, { app.sync.state.value.active }) {}
+        val copy = ShareCopy.read(withPhoto)
+        session.commit(copy, session.checkCopy(copy), ReceiveForm("Mona", "", "", 1), File("."), emptySet())
+    }
+
     @Test fun gettingMissingPhotosDoesNotBringBackADeletedPlant() {
-        startSaving()
-        checkNotNull(hold).countDown()
+        // The page opens on a copy that is already here with a photo missing, so nothing is being saved while the
+        // plant is deleted. A page that has just saved checks the collection again, and that check can see the
+        // deletion, which would take the button away before it is tapped.
+        val active = runBlocking { app.sync.active() }
+        saveWithoutThePhoto(active)
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { ReceiveScreen(app, active, token, {}, api) {} } }
+        }
         waitFor("Get missing photos")
         deletePlant()
         ui.onNodeWithText("Get missing photos").performScrollTo().performClick()

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.Loading
 import app.stikling.R
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.OrderPageRules
@@ -32,6 +33,7 @@ import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
 import app.stikling.plants.DayField
 import app.stikling.plants.ProblemLine
+import app.stikling.plants.Retry
 import app.stikling.plants.SaveProblem
 import app.stikling.plants.Sheet
 import app.stikling.rooms.LinkButton
@@ -41,6 +43,7 @@ import app.stikling.rooms.RoomPicker
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** What is picked in the sheet, kept as text while the phone is turned or the app is stopped. */
@@ -51,32 +54,52 @@ internal data class UnpackInput(
     val more: Set<String> = emptySet(), val tidy: Set<String> = emptySet(),
     /** Unpack was tapped, so a restored sheet can tell its own save from another device's change. */
     val saveStarted: Boolean = false,
+    /** Local draft label when the order disappears while the sheet is open. */
+    val sellerAtOpen: String? = null,
+    /** Includes the implicit "today" at the instant of tapping, even if restore is after midnight. */
+    val submittedDay: String? = null,
 ) {
-    val changed get() = day != null || room != PlaceEntry() || choices.any { it != ParcelChoice(it.itemId, it.name, it.isBotanical) }
+    val changed get() = day != null || room != PlaceEntry() || choices.any { it.hasInput() }
     fun choice(id: String, change: (ParcelChoice) -> ParcelChoice) = copy(choices = choices.map { if (it.itemId == id) change(it) else it })
 
     companion object {
-        fun of(order: Parcel) = UnpackInput(Uuid.random().toString(), OrderPageRules.startingChoices(order))
+        fun of(order: Parcel) = UnpackInput(Uuid.random().toString(), OrderPageRules.startingChoices(order), sellerAtOpen = order.sellerName)
     }
 }
 
-internal val unpackSaver = Saver<UnpackInput?, String>({ it?.let { input -> Json.encodeToString(input) } }, { Json.decodeFromString(it) })
+private fun ParcelChoice.hasInput() = this != ParcelChoice(itemId, name, isBotanical)
+
+/** rememberSaveable inputs reset a live composition; a process restore must also validate who and what was saved. */
+@Serializable
+private data class SavedUnpack(val owner: String, val orderId: String, val input: UnpackInput)
+
+internal fun unpackSaver(owner: String, orderId: String) = Saver<UnpackInput?, String>(
+    save = { input -> input?.let { Json.encodeToString(SavedUnpack(owner, orderId, it)) } },
+    restore = { saved ->
+        try { Json.decodeFromString<SavedUnpack>(saved).takeIf { it.owner == owner && it.orderId == orderId }?.input }
+        catch (_: SerializationException) { null } // An old unscoped box cannot prove which collection it came from.
+    },
+)
 
 /** Tick what came and how it was, and the items become plants and cuttings: `UnpackSheet`. [close] gets how many were left alone. */
 @Composable
 internal fun UnpackSheet(
-    model: OrdersViewModel, data: OrderPageData, order: Parcel, input: UnpackInput, words: OrderText,
+    model: OrdersViewModel, data: OrderPageData?, order: Parcel?, input: UnpackInput, words: OrderText,
     change: ((UnpackInput) -> UnpackInput) -> Unit, close: (skipped: Int) -> Unit,
 ) {
     val job = model.job?.takeIf { it.from == input.id }
     val busy = job?.state == OrderWorkState.Busy
-    val waiting = order.lines.filter { it.waiting }.map { it.id }.toSet()
-    // While it is saved the rows stay, though the items stop waiting before the sheet hears that it went well
-    val shown = if (busy) input.choices else input.choices.filter { it.itemId in waiting }
+    val waiting = order?.lines.orEmpty().filter { it.waiting }.map { it.id }.toSet()
+    // A pull may remove an item, but not the note, condition or plant name someone is still typing.
+    val shown = if (busy || input.saveStarted || order == null || input.day != null || input.room != PlaceEntry()) input.choices else input.choices.filter { it.itemId in waiting || it.hasInput() }
     val asked = input.choices.filter { it.ticked || it.missing }
-    // The second case is a save from this sheet that finished while the app was stopped
-    val over = !busy && job?.state != OrderWorkState.Failed && job?.state != OrderWorkState.Gone &&
-        (shown.isEmpty() || input.saveStarted && asked.isNotEmpty() && asked.none { it.itemId in waiting })
+    // Older snapshots didn't record an implicit day. Don't guess "today" for a detailed old draft.
+    val submitted = input.submittedDay ?: input.day
+    val canCheckDay = submitted != null || asked.none { it.ticked } ||
+        input.room == PlaceEntry() && asked.none { it.hasInput() }
+    val over = data?.canEdit == true && order != null && !busy && job?.state != OrderWorkState.Failed && job?.state != OrderWorkState.Gone &&
+        (if (!input.saveStarted) !input.changed && shown.isEmpty() else canCheckDay &&
+            OrderPageRules.matchesUnpackReceipt(order, data.places, input.choices, submitted?.let(LocalDate::parse), input.room.place))
     LaunchedEffect(job?.state, over) {
         if (job?.state == OrderWorkState.Done) close(job.skipped) else if (over) close(0)
     }
@@ -88,22 +111,51 @@ internal fun UnpackSheet(
     val ready = OrderPageRules.canSave(shown)
     val day = input.day?.let(LocalDate::parse) ?: model.today
     // What is picked while a save runs wouldn't be part of it
-    fun set(next: (UnpackInput) -> UnpackInput) { if (model.job.let { it?.from != input.id || it.state != OrderWorkState.Busy }) change(next) }
+    fun set(next: (UnpackInput) -> UnpackInput) {
+        if (data?.canEdit == true && model.current() && model.job.let { it?.from != input.id || it.state != OrderWorkState.Busy }) change { previous ->
+            val edited = next(previous)
+            if (previous.choices != edited.choices || previous.day != edited.day || previous.room != edited.room)
+                edited.copy(saveStarted = false, submittedDay = null) else edited
+        }
+    }
     fun set(id: String, next: (ParcelChoice) -> ParcelChoice) = set { it.choice(id, next) }
 
     // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
     GuardForm(input.id, model.space.id, makes = null, unsaved = !over && job?.state != OrderWorkState.Done && (input.changed || busy), photos = false,
         leave = { close(0) }, saving = busy)
     Sheet(
-        stringResource(R.string.orders_unpack_title, order.sellerName.orEmpty()),
+        stringResource(R.string.orders_unpack_title, (order?.sellerName ?: input.sellerAtOpen).orEmpty()),
         if (ticked == 0 && ready) stringResource(R.string.act_save) else pluralStringResource(R.plurals.orders_unpack_button, ticked, ticked),
-        ready && data.canEdit, busy, SaveProblem.Failed.takeIf { job?.state == OrderWorkState.Failed }, { close(0) },
-        {
-            change { it.copy(saveStarted = true) }
-            model.unpack(input.id, order.id, input.choices, day, input.room.place)
+        order != null && ready && data?.canEdit == true, busy,
+        when {
+            data?.canEdit == false -> SaveProblem.Refused
+            job?.state == OrderWorkState.Failed -> SaveProblem.Failed
+            else -> null
+        },
+        { close(0) }, {
+            if (order != null && data?.canEdit == true && model.current()) {
+                change { it.copy(saveStarted = true, submittedDay = day.toString()) }
+                model.unpack(input.id, order.id, input.choices, day, input.room.place)
+            }
         }, input.changed, holds = true,
     ) {
-        if (job?.state == OrderWorkState.Gone) ProblemLine(stringResource(R.string.orders_gone))
+        // Keep a dirty sheet guarded as the role changes or is read again. No write or edit controls are exposed.
+        if (data == null || !data.canEdit) {
+            if (data == null) {
+                if (model.failed) Retry(R.string.plants_failed, model::refresh) else Loading()
+            } else {
+                input.choices.filter { it.note.isNotBlank() }.forEach { choice ->
+                    Text(choice.name ?: stringResource(R.string.orders_order_item_unnamed))
+                    Text(choice.note)
+                }
+            }
+            return@Sheet
+        }
+        if (order == null || job?.state == OrderWorkState.Gone) ProblemLine(stringResource(R.string.orders_gone))
+        else if (!busy) {
+            val changedElsewhere = shown.count { it.itemId !in waiting && (it.ticked || it.missing) }
+            if (changedElsewhere > 0) ProblemLine(pluralStringResource(R.plurals.orders_unpack_skipped, changedElsewhere, changedElsewhere))
+        }
         DayField(stringResource(R.string.orders_unpack_arrived_on), words.days.picked(day, model.today), day, model.today, model.today) { picked ->
             set { it.copy(day = picked.toString().takeIf { picked != model.today }) }
         }

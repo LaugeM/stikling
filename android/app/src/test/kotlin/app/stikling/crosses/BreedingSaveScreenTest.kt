@@ -10,6 +10,7 @@ import app.stikling.Restart
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.crosses.CrossWrites
 import app.stikling.core.storage.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
@@ -36,11 +37,11 @@ class BreedingSaveScreenTest {
     private var arrived by mutableStateOf<String?>(null)
     @After fun close() = runBlocking { app.records.close() }
 
-    private fun open(path: String) {
+    private fun open(path: String, revision: () -> Long = { 0L }) {
         ui.waitUntil(10_000) { app.sync.state.value.active?.canEdit == true }
         val active = requireNotNull(app.sync.state.value.active)
         ui.activityRule.scenario.onActivity { activity -> activity.setContent {
-            MaterialTheme { BreedingPage(app, active, 0, requireNotNull(breedingPagePath(path)), { arrived = it }, { arrived = "back" }) }
+            MaterialTheme { BreedingPage(app, active, revision(), requireNotNull(breedingPagePath(path)), { arrived = it }, { arrived = "back" }) }
         } }
         ui.waitUntil(10_000) { ui.onAllNodesWithText(w.t("Save")).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -108,6 +109,52 @@ class BreedingSaveScreenTest {
         click(w.t("Save"))
         verify("crosses", "seedAmount", JsonPrimitive(1.5))
         runBlocking { assertEquals(cross.data["future"], app.records.open().find(cross.key)!!.data["future"]) }
+    }
+
+    @Test fun groupingErrorsWinEvenWhenTheNewSpellingEqualsTheRawLegacyToken() {
+        val lot = RawRecord.read(space, "seedLots", """{"id":"$id","genus":"Trialia","amount":"12.000"}""")
+        runBlocking { app.records.open().saveLocal(listOf(lot)) }
+        open("seedlots/$id/edit")
+        val label = w.t("LotAmount")
+        box(label).assertTextContains("12")
+        for (text in listOf("12.000", "1.000.000")) {
+            type(label, text)
+            click(w.t("Save"))
+            val grouped = SemanticsMatcher.expectValue(SemanticsProperties.Error, w.t("NumberGrouped")) and hasText(label)
+            ui.waitUntil(10_000) { ui.onAllNodes(grouped).fetchSemanticsNodes().isNotEmpty() }
+            assertNull(arrived)
+            runBlocking { assertEquals(lot.json, app.records.open().find(lot.key)!!.json) }
+        }
+        type(label, "7,5"); click(w.t("Save"))
+        verify("seedLots", "amount", JsonPrimitive(7.5))
+    }
+
+    @Test fun lateCrossAndFirstLotDoNotRedirectOrReplaceTheTypedOrdinaryLot() {
+        val rev = mutableLongStateOf(0L)
+        open("seedlots/new?cross=$id") { rev.longValue }
+        type(w.t("LotSource"), "Trial stand")
+        type(w.t("Note"), "Draft at the stand")
+        val cross = RawRecord.read(space, "crosses", """{"id":"$id","name":"Trial cross","podParentName":"Trial A","pollenParentName":"Trial B","pollinatedOn":"2024-02-01"}""")
+        val firstId = CrossWrites.lotFromCross(cross, emptyList(), emptyList()).id
+        val first = RawRecord.read(space, "seedLots", """{"id":"$firstId","crossId":"$id","note":"Remote first lot"}""")
+        runBlocking { app.records.open().saveLocal(listOf(cross, first)) }
+        ui.runOnIdle { rev.longValue++ }
+        // Wait for the newly loaded book without selecting the newly available cross.
+        click(w.t("LotCross") + ": " + w.t("LotNoCross"))
+        val option = hasText("Trial cross") and hasAnyAncestor(isDialog())
+        ui.waitUntil(10_000) { ui.onAllNodes(option).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasText(app.getString(android.R.string.cancel)) and hasAnyAncestor(isDialog())).performClick()
+        assertNull(arrived)
+        click(w.t("Save"))
+        ui.waitUntil(10_000) { arrived != null }
+        runBlocking {
+            val store = app.records.open()
+            val added = store.list(space, "seedLots").single { it.key.id != firstId }
+            assertEquals("seedlots/" + added.key.id, arrived)
+            assertEquals("Draft at the stand", added.data.word("note"))
+            assertEquals("Trial stand", added.data.word("source")); assertNull(added.data.word("crossId"))
+            assertEquals(first.json, store.find(first.key)!!.json)
+        }
     }
 
     @Test fun saveANewLotFromItsEditorWritesTheEnteredDecimalAndItsSwitch() {

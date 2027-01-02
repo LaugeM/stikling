@@ -27,7 +27,7 @@ data class PlantFormError(val problem: FormProblem, val field: String? = null, /
 
 sealed interface PlantFormOutcome {
     /** Everything to save, in one go. */
-    data class Save(val records: List<RawRecord>) : PlantFormOutcome
+    data class Save(val records: List<RawRecord>, val offer: SpeciesLikesOffer? = null) : PlantFormOutcome
     data class Refused(val errors: List<PlantFormError>) : PlantFormOutcome
     /** The new plant is stored already just as the form has it, so this is the same form once more. */
     data object SavedBefore : PlantFormOutcome
@@ -134,7 +134,10 @@ object PlantFormSave {
                 now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
                 PhotoWrites(ctx, role).add(stored, photos), ctx)
         }
-        return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, listOfNotNull(now.storedPlant(draft.id))))
+        val saved = records(placeWrites + sellerWrites + plantWrites, listOfNotNull(now.storedPlant(draft.id)))
+        val plant = saved.firstOrNull { it.key.kind == RecordKinds.plants.name && it.key.id == draft.id }
+        val offer = plant?.let { SpeciesLikesOffer.after(stored?.data ?: draft.opened, it, now.raw(RecordKinds.plants)) }
+        return PlantFormOutcome.Save(saved, offer)
     }
 
     private fun problems(plant: Map<String, JsonElement>, id: String, today: LocalDate) =

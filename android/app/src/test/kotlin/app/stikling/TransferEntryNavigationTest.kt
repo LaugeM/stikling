@@ -134,7 +134,10 @@ class TransferEntryNavigationTest {
         back(R.string.today)
         ui.onNodeWithText(label).assertExists()
     }
+}
 
+/** Which compare links the app opens, with no Android around it. */
+class TransferEntryLinkTest {
     @Test fun onlyLocalValidSubjectLinksAreRouted() {
         val id = "10000000-0000-4000-8000-000000000002"
         assertEquals("plant:$id", localComparePage("plants/$id"))

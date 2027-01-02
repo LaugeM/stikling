@@ -4,6 +4,7 @@ import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.care.SubjectType
 import app.stikling.core.model.Plant
+import app.stikling.core.rooms.Room
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
 
@@ -13,6 +14,8 @@ data class TodayButtonsBoard(
     val photos: List<PhotoButtonRow>,
     val lost: LostScopeUi?,
     val heldWater: Map<String, RowUi> = emptyMap(),
+    /** The rooms the plants to bring in can move to: indoors or frost free. */
+    val bringInRooms: List<Room> = emptyList(),
 )
 data class PhotoButtonRow(val row: RowUi, val type: SubjectType) {
     val hasEarlierPhoto get() = row.photoId != null
@@ -65,5 +68,12 @@ internal fun todayButtonsBoard(
             put(key, row.copy(meta = text, alertMeta = null, description = "${row.name}, $text", waterUndo = BoardAction.UndoWaterDelay(key, until)))
         }
     }
-    return TodayButtonsBoard(TodayButtonTargets.of(data, s), photos, lost, heldRows)
+    // The plants to bring in pick one room for the lot, as on the web: every room that isn't outdoors, and a
+    // frost free one outside still counts as indoors
+    val rooms = if (s.away || s.bringInNow.isEmpty()) emptyList() else Room.list(
+        data.places, data.plants, emptyList(), resources.getString(R.string.today_language),
+    ).filter { data.places.canBringInTo(it.id) }.map { room ->
+        room.copy(spots = room.spots.filter { data.places.canBringInTo(it.id) })
+    }
+    return TodayButtonsBoard(TodayButtonTargets.of(data, s), photos, lost, heldRows, rooms)
 }

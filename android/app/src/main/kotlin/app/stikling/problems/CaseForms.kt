@@ -12,13 +12,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.core.problems.RecipeRead
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.webField
+import app.stikling.edits.SheetCopy
 import app.stikling.core.edits.EditUnit
 import app.stikling.core.model.Pest
 import app.stikling.core.model.Place
@@ -27,6 +34,10 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant
+import app.stikling.core.plantform.PlaceFormWrites
+import app.stikling.core.problems.CaseTypedPlace
+import app.stikling.core.problems.currentCasePlace
+import app.stikling.core.problems.CasePlantSearch
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.today.CaseForm
@@ -35,6 +46,8 @@ import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.usualIntervalDays
 import app.stikling.edits.EditWords
 import app.stikling.edits.NewerVersion
+import app.stikling.mentions.MentionField
+import app.stikling.plantform.SwitchRow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -45,11 +58,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.uuid.Uuid
 
 private const val MAX_DAYS_BEFORE_EATING = 365
+private const val RECIPE_COPY_MISSING = "!choose-again"
 
 /** The pest and plant a form is about, under its heading. */
 @Composable
@@ -70,7 +85,7 @@ private fun FormButtons(nav: ProblemNav, label: String, enabled: Boolean = true,
 internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onStep: Boolean) {
     val words = nav.words
     val view = case.view
-    val check = view.isCheck && !onStep
+    val check = rememberSaveable { view.isCheck && !onStep }
     // Keep both the form/photo id and the particular step that was tapped through a recreation.
     val openedId = if (onStep) Pages.stepId(nav.page) else null
     val openedRound = if (onStep) Pages.stepRound(nav.page) else null
@@ -95,22 +110,41 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     // A deliberate extra treatment is independent of the progress on the plan.
     val maySave = !onStep || sameStep || (offPlan && view.case.isOpen)
     var release by rememberSaveable { mutableStateOf(false) }
-    var recipeId by rememberSaveable { mutableStateOf(startRecipe?.id) }
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val token = rememberSaveable(nav.space, nav.page) { Uuid.random().toString() }
+    val copy = remember(token) {
+        SheetCopy(SheetCopy.folder(app.noBackupFilesDir, app.sync.state.value.active?.person ?: MainSpaces.person), token)
+    }
+    val saver = remember(copy) {
+        Saver<String, String>(save = { copy.saveText("draft", it) ?: RECIPE_COPY_MISSING },
+            restore = { copy.readText("draft", it) ?: RECIPE_COPY_MISSING })
+    }
+    var selected by rememberSaveable(nav.space, nav.page, stateSaver = saver) { mutableStateOf(startRecipe?.snapshot?.toString().orEmpty()) }
+    val missingRecipe = selected == RECIPE_COPY_MISSING
+    val pickedRecipe = remember(selected) {
+        selected.takeIf { it.isNotEmpty() && !missingRecipe }?.let { RecipeRead.capture(Json.parseToJsonElement(it).jsonObject) }
+    }
     var what by rememberSaveable { mutableStateOf(startWhat) }
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
     // Empty follows the date and the case's interval, until a date is picked by hand
     var next by rememberSaveable { mutableStateOf("") }
     var eating by rememberSaveable { mutableStateOf(startDays?.toString().orEmpty()) }
     var note by rememberSaveable { mutableStateOf("") }
+    // The mentions the picker kept, as JSON so they survive a recreation
+    var pickedNotesJson by rememberSaveable { mutableStateOf("[]") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Ticking off the plants one by one only makes sense for a treatment on more than one plant, where the checklist
+    // of its plants can be opened
+    val canTick = !check && nav.hasTreatmentPages && view.plants.size > 1
+    var tickOff by rememberSaveable { mutableStateOf(false) }
 
     val target = nav.photos?.target(nav.page)
     val hasPhotos = target != null && nav.photos.waitFor(target)
-    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note, photos = hasPhotos)
+    WatchForm(nav, offPlan, release, pickedRecipe?.id, what, day, next, eating, note, pickedNotesJson, tickOff, photos = hasPhotos)
 
     val occurred = LocalDate.parse(day)
     val onPlan = step != null && !offPlan
-    val recipe = book.recipes.firstOrNull { it.id == recipeId }.takeUnless { check || release }
+    val recipe = pickedRecipe.takeUnless { check || release }
     val nextDue = next.ifEmpty { null }?.let(LocalDate::parse)
         ?: occurred.plus(DatePeriod(days = view.case.intervalDays))
 
@@ -137,14 +171,18 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             { release == it }, { release = it },
         )
     }
-    if (!check && !release && book.recipes.isNotEmpty()) {
+    if (!check && !release && (book.recipes.isNotEmpty() || recipe != null || missingRecipe)) {
+        val choices = book.recipes.map { if (recipe != null && it.id == recipe.id) recipe else it }.toMutableList()
+        if (recipe != null && choices.none { it.id == recipe.id }) choices += recipe
+        if (missingRecipe) ErrorLine(words.text(R.string.plant_actions_not_read))
         Label(words.text(R.string.problems_treat_recipe))
         Chips(
-            book.recipes.map { it.id as String? to it.name } + (null to words.text(R.string.problems_treat_something_else)),
-            { recipeId == it },
+            choices.map { it.id as String? to it.name } + (null to words.text(R.string.problems_treat_something_else)),
+            { !missingRecipe && recipe?.id == it },
             { picked ->
-                recipeId = picked
-                book.recipes.firstOrNull { it.id == picked }?.let { eating = it.daysBeforeEating?.toString().orEmpty() }
+                val choice = choices.firstOrNull { it.id == picked }
+                selected = choice?.snapshot?.toString().orEmpty()
+                if (choice != null || missingRecipe) eating = choice?.daysBeforeEating?.toString().orEmpty()
             },
         )
         if (recipe != null) {
@@ -183,15 +221,21 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             hint = words.text(R.string.problems_treat_days_before_eating_hint),
         )
     }
-    if (!check && !release && book.recipes.isEmpty() && nav.hasRecipePage) {
+    if (!check && !release && recipe == null && book.recipes.isEmpty() && nav.hasRecipePage) {
         SecondaryButton(words.text(R.string.feeds_treat_recipes_link), nav.enabled, { nav.open("treatment-recipes") })
     }
-    Field(
-        words.text(R.string.problems_case_edit_notes), note, { note = it }, lines = 2,
-        placeholder = words.text(
-            if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
-        ),
-    )
+    val pickedNotes = remember(pickedNotesJson) {
+        runCatching { Json.parseToJsonElement(pickedNotesJson).jsonArray.filterIsInstance<JsonObject>() }.getOrDefault(emptyList())
+    }
+    MentionField(
+        note, pickedNotes, R.string.problems_case_edit_notes,
+        hint = if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
+        enabled = nav.enabled,
+    ) { typedWords, list ->
+        note = typedWords
+        pickedNotesJson = JsonArray(list).toString()
+    }
+    if (canTick) SwitchRow(words.text(R.string.problems_treat_tick_switch), tickOff) { tickOff = it }
     // Photos that wait keep the choice, also when the plants were moved out of the case meanwhile
     val photoPlants = view.plants.ifEmpty { if (hasPhotos) book.plants.filter { it.inCollection } else emptyList() }
     val photoPlant = if (target == null) null else {
@@ -200,7 +244,7 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     error?.let { ErrorLine(words.text(it)) }
     if (!maySave) Muted(words.text(R.string.garden_changed))
     val photosReady = target == null || photoPlant != null || (!hasPhotos && nav.photos.inboxLoaded())
-    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment), maySave && photosReady) {
+    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment), maySave && photosReady && (!missingRecipe || check || release)) {
         val days = eating.trim().ifEmpty { null }
         val number = days?.toIntOrNull()
         error = when {
@@ -210,6 +254,7 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             else -> null
         }
         if (error == null) {
+            val ticking = canTick && tickOff
             val input = TreatInput(
                 kind = if (check) PestTreatmentKind.Checked else PestTreatmentKind.Treated,
                 day = occurred,
@@ -217,12 +262,17 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
                 note = note,
                 nextDue = nextDue.takeUnless { onPlan },
                 daysBeforeEating = number,
-                recipeId = recipe?.id,
+                recipe = recipe?.snapshot,
                 release = release,
                 stepId = step?.id.takeIf { onPlan },
                 round = if (onPlan) openedRound ?: return@FormButtons else 0,
+                picked = pickedNotes,
+                ticking = ticking,
             )
-            nav.save { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
+            // The checklist for ticking off the plants as they are treated follows the treatment
+            val after = if (ticking) After.Open("ticks:${case.id}:")
+                else After.CaseNotice(if (check) R.string.case_notice_check else R.string.case_notice_treated, leave = true)
+            nav.save(after) { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
         }
     }
 }
@@ -283,6 +333,9 @@ internal fun FollowPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val plan = book.plans.firstOrNull { it.id == planId }
 
     FormTitle(words.text(R.string.problems_case_follow_plan), nav, case)
+    if (nav.hasTreatmentPages && nav.canEdit) QuietButton(words.text(R.string.case_form_new_plan), nav.enabled, {
+        nav.open("makePlan:${case.id}")
+    })
     Chips(book.plans.map { it.id to it.name }, { planId == it }, { planId = it })
     plan?.let { Muted(words.summary(it)) }
     DateButton(
@@ -291,7 +344,7 @@ internal fun FollowPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     )
     FormButtons(nav, words.text(R.string.problems_case_start_plan), enabled = plan != null) {
         val picked = plan?.id ?: return@FormButtons
-        nav.save { followPlan(case.id, picked, on) }
+        nav.save(After.CaseNotice(R.string.case_notice_following, leave = true)) { followPlan(case.id, picked, on) }
     }
 }
 
@@ -310,7 +363,7 @@ internal fun MovePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     if (step == null) Muted(words.text(R.string.garden_changed))
     FormButtons(nav, words.text(R.string.problems_case_move), enabled = step != null) {
         val id = step?.id ?: return@FormButtons
-        nav.save { moveStep(case.id, id, view.round, on) }
+        nav.save(After.CaseNotice(R.string.case_notice_moved, words.date(on), leave = true)) { moveStep(case.id, id, view.round, on) }
     }
 }
 
@@ -329,25 +382,16 @@ private fun PlantFinder(nav: ProblemNav, book: ProblemBook, plants: List<Plant>,
     Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
     if (search.isBlank()) return
     val matches = remember(plants, search, words, book.places) {
-        val query = search.trim()
-        plants.filter { matches(nav, book, it, query) }
+        val query = CasePlantSearch(search)
+        plants.asSequence().filter { query.matches(it, words.name(it).text, book.places.nameOf(it.placeId)) }.take(MATCHES_SHOWN).toList()
     }
     if (matches.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
-    for (plant in matches.take(MATCHES_SHOWN)) {
-        SecondaryButton(words.name(plant).text, nav.enabled, {
+    for (plant in matches) {
+        SecondaryButton(words.joined(words.name(plant).text, book.places.nameOf(plant.placeId)), nav.enabled, {
             onPick(plant)
             search = ""
         }, Modifier.fillMaxWidth())
     }
-}
-
-private fun matches(nav: ProblemNav, book: ProblemBook, plant: Plant, query: String): Boolean {
-    if (query.isEmpty()) return true
-    return nav.words.name(plant).text.contains(query, ignoreCase = true) ||
-        plant.genus?.contains(query, ignoreCase = true) == true ||
-        plant.species?.contains(query, ignoreCase = true) == true ||
-        plant.cultivar?.contains(query, ignoreCase = true) == true ||
-        book.places.nameOf(plant.placeId)?.contains(query, ignoreCase = true) == true
 }
 
 /** Found some on a case being watched: ask where first, then go back to treating. */
@@ -424,7 +468,7 @@ internal fun EditCasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead?) {
     val formId = rememberSaveable { Uuid.random().toString() }
     LaunchedEffect(formId) { nav.question.opened(formId) }
     val stored = opened
-    if (stored == null) Muted(nav.words.text(R.string.problems_case_gone)) else CaseFormPage(nav, book, stored)
+    if (stored == null) Muted(nav.words.text(R.string.case_form_not_found)) else CaseFormPage(nav, book, stored)
 }
 
 /**
@@ -434,9 +478,8 @@ internal fun EditCasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead?) {
 @Composable
 internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, plantId: String = "") {
     val words = nav.words
-    val old = remember(opened) {
-        opened?.let { CaseWrites.form(Json.parseToJsonElement(it).jsonObject, TimeZone.currentSystemDefault()) }
-    }
+    val original = remember(opened) { opened?.let { Json.parseToJsonElement(it).jsonObject } }
+    val old = remember(original) { original?.let { CaseWrites.form(it, TimeZone.currentSystemDefault()) } }
     val from = book.plants.firstOrNull { it.id == plantId && it.inCollection }?.id.orEmpty()
 
     var pestName by rememberSaveable { mutableStateOf((old?.pest ?: Pest.SpiderMites).name) }
@@ -445,6 +488,11 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
     var resolved by rememberSaveable { mutableStateOf(old?.resolvedOn?.toString().orEmpty()) }
     var scopeName by rememberSaveable { mutableStateOf((old?.scope ?: PestScope.PickedPlants).name) }
     var placeId by rememberSaveable { mutableStateOf(old?.placeId) }
+    var newRoom by rememberSaveable { mutableStateOf<String?>(null) }
+    var newSpot by rememberSaveable { mutableStateOf<String?>(null) }
+    val typedPlace = if (scopeName == PestScope.Room.name && (newRoom != null || newSpot != null))
+        CaseTypedPlace(placeId, newRoom, newSpot) else null
+    val intendedPlace = if (typedPlace == null) placeId else typedPlace.marker
     var picked by rememberSaveable { mutableStateOf(old?.plantIds?.joinToString(",") ?: from) }
     var found by rememberSaveable { mutableStateOf(old?.foundOnPlantIds?.joinToString(",") ?: from) }
     var interval by rememberSaveable { mutableStateOf((old?.intervalDays ?: usualIntervalDays(Pest.SpiderMites)).toString()) }
@@ -468,7 +516,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
     // What Save would store, so a search for a plant, or one ticked and unticked, is no change
     WatchForm(
         nav, pest, day, status, resolved.takeIf { status == PestCaseStatus.Resolved }, scope,
-        placeId.takeIf { scope == PestScope.Room },
+        intendedPlace.takeIf { scope == PestScope.Room },
         pickedList.sorted().takeIf { scope == PestScope.PickedPlants }, foundList.sorted(),
         interval.trim(), notes.ifBlank { null }, planId, photos = hasPhotos,
     )
@@ -509,22 +557,25 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         { scope == it },
         { next ->
             scopeName = next.name
-            if (next != PestScope.Room) placeId = null
+            if (next != PestScope.Room) { placeId = null; newRoom = null; newSpot = null }
             picked = if (next == PestScope.PickedPlants) found.ids().fold(picked) { all, id -> all.with(id) } else ""
         },
     )
     if (scope == PestScope.PickedPlants) {
         if (plants.size > SEARCH_FROM) Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
-        Muted(words.text(R.string.problems_case_edit_picked, pickedSet.size.toString()))
+        if (pickedSet.isNotEmpty()) Muted(words.text(R.string.problems_case_edit_picked, pickedSet.size.toString()))
         val shown = remember(plants, search, words, book.places) {
             if (plants.size > SEARCH_FROM) {
-                val query = search.trim()
-                plants.filter { matches(nav, book, it, query) }
+                val query = CasePlantSearch(search)
+                plants.filter { query.matches(it, words.name(it).text, book.places.nameOf(it.placeId)) }
             } else {
                 plants
             }
         }
-        if (shown.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
+        if (shown.isEmpty()) {
+            Muted(words.text(R.string.problems_case_edit_no_plants_match))
+            if (search.isNotBlank()) QuietButton(words.text(R.string.case_form_clear_search), nav.enabled, { search = "" })
+        }
         if (shown.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(shown, key = { it.id }) { plant ->
                 val on = plant.id in pickedSet
@@ -541,7 +592,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
                         Chips(
                             listOf(Unit to label), { seenHere },
                             { found = if (seenHere) found.without(plant.id) else found.with(plant.id) },
-                            description = "$label, $name",
+                            description = words.text(R.string.case_form_seen_here_on, name),
                         )
                     }
                 }
@@ -551,28 +602,47 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
         if (scope == PestScope.Room) {
             Label(words.text(R.string.problems_case_edit_room))
             val language = words.text(R.string.today_language)
-            val choices = remember(book.places, language) {
-                val byName = compareBy<Place, String>(displayNameOrder(language)) { it.name }
-                val spots = book.places.live.groupBy { book.places.find(it.roomId)?.id }
-                book.places.rooms.sortedWith(byName).flatMap { room ->
-                    listOf(room) + spots[room.id].orEmpty().sortedWith(byName)
-                }.mapNotNull { place -> book.places.nameOf(place.id)?.let { place.id as String? to it } }
+            val chosen = book.places.find(placeId)
+            val parent = book.places.roomOf(placeId)?.takeIf { it.roomId == null }
+            val rooms = remember(book.places, language, parent) {
+                val order = compareBy<Place, String>(displayNameOrder(language)) { it.name }
+                (book.places.currentRooms + listOfNotNull(parent)).distinctBy { it.id }.sortedWith(order)
             }
-            Chips(
-                choices,
-                { placeId == it }, { placeId = it },
-            )
+            Chips(listOf(null as String? to words.text(R.string.act_potup_no_room)) + rooms.map { it.id to it.name },
+                { newRoom == null && it == parent?.id }, { id -> placeId = id; newRoom = null; newSpot = null })
+            QuietButton(words.text(R.string.act_potup_new_room), nav.enabled, { placeId = null; newRoom = ""; newSpot = null })
+            if (newRoom != null) Field(words.text(R.string.act_potup_new_room_label), newRoom.orEmpty(), { newRoom = it },
+                placeholder = words.text(R.string.act_potup_room_example))
+            val roomName = (newRoom ?: parent?.name).orEmpty().trim()
+            if (roomName.isNotEmpty()) {
+                val known = if (newRoom == null) parent else rooms.firstOrNull { PlaceFormWrites.sameName(it.name, roomName) }
+                val spots = remember(book.places, known, language) {
+                    known?.let { book.places.spotsIn(it.id) }.orEmpty().sortedWith(compareBy(displayNameOrder(language)) { it.name })
+                }
+                Label(words.text(R.string.act_potup_spot_in, roomName))
+                Chips(listOf(null as String? to words.text(R.string.act_potup_anywhere, roomName)) + spots.map { it.id to it.name },
+                    { id -> newSpot == null && (if (id == null) chosen?.roomId == null else chosen?.id == id) },
+                    { id ->
+                        newSpot = null
+                        if (id != null || newRoom == null) { newRoom = null; placeId = id ?: parent?.id }
+                    })
+                QuietButton(words.text(R.string.act_potup_new_spot), nav.enabled, { placeId = parent?.id; newSpot = "" })
+                if (newSpot != null) Field(words.text(R.string.act_potup_new_spot_label, roomName), newSpot.orEmpty(), { newSpot = it },
+                    placeholder = words.text(R.string.act_potup_spot_example))
+            }
+            Muted(words.text(R.string.act_potup_spot_hint))
         } else {
             Muted(words.text(R.string.problems_case_edit_everywhere))
         }
         val seen = remember(plants, foundSet) { plants.filter { it.id in foundSet } }
         val unseen = remember(plants, foundSet) { plants.filter { it.id !in foundSet } }
         Label(words.text(R.string.problems_app_seen_on))
+        Muted(words.text(R.string.case_form_seen_hint))
         for (plant in seen) {
             val name = words.name(plant).text
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Body(name) }
-                QuietButton(words.text(R.string.problems_app_remove), nav.enabled, { found = found.without(plant.id) })
+                QuietButton(words.text(R.string.case_form_remove_seen, name), nav.enabled, { found = found.without(plant.id) })
             }
         }
         PlantFinder(nav, book, unseen) { found = found.with(it.id) }
@@ -592,37 +662,48 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
             listOf(null as String? to words.text(R.string.problems_case_edit_no_plan)) + book.plans.map { it.id to it.name },
             { planId == it }, { planId = it },
         )
+        Muted(words.text(if (planId == null) R.string.case_form_without_plan else R.string.case_form_starts_on_found_day))
         book.plans.firstOrNull { it.id == planId }?.let { Muted(words.summary(it)) }
     }
+    val following = original?.takeIf { CaseWrites.planToStop(it) != null }
     Field(
         words.text(R.string.problems_case_edit_treat_every), interval, { interval = it }, number = true,
-        hint = words.text(intervalHint(pest)),
+        hint = when {
+            planId != null -> words.text(R.string.case_form_interval_after_plan)
+            following != null -> words.text(R.string.case_form_interval_following,
+                (following.webField("planName") as? JsonPrimitive)?.contentOrNull.orEmpty())
+            else -> words.text(intervalHint(pest))
+        },
     )
     Field(words.text(R.string.problems_case_edit_notes), notes, { notes = it }, lines = 3)
 
+    if (nav.ui.placeGone && scope == PestScope.Room && book.places.currentCasePlace(placeId) == null &&
+        CaseFormError.PickRoom.name !in errors.ids()) ErrorLine(words.text(R.string.problems_pest_case_pick_room))
     for (name in errors.ids()) ErrorLine(words.text(errorText(CaseFormError.valueOf(name))))
     val save: () -> Unit = save@{
         val form = CaseForm(
-            pest, started, status, resolvedOn, scope, placeId.takeIf { scope == PestScope.Room },
+            pest, started, status, resolvedOn, scope, intendedPlace.takeIf { scope == PestScope.Room },
             if (scope == PestScope.PickedPlants) picked.ids() else emptyList(), found.ids(),
             interval.trim().toIntOrNull() ?: 0, notes.ifBlank { null },
         )
-        val wrong = CaseWrites.errors(form, book.today)
+        val stalePick = scope == PestScope.Room && typedPlace == null && placeId != null &&
+            (old?.scope != PestScope.Room || old?.placeId != placeId) && book.places.currentCasePlace(placeId) == null
+        val wrong = CaseWrites.errors(if (stalePick) form.copy(placeId = null) else form, book.today)
         errors = wrong.joinToString(",") { it.name }
         if (wrong.isNotEmpty()) return@save nav.question.hide()
         if (opened == null) {
             val plan = planId
             nav.save(After.Open(Pages.case(""))) {
-                openCase(form, plan, target.takeIf { photoPlant != null || hasPhotos }, photoPlant)
+                openCase(form, plan, target.takeIf { photoPlant != null || hasPhotos }, photoPlant, typedPlace)
             }
         } else {
             val answers = nav.question.answers
-            nav.save { editCase(opened, form, answers) }
+            nav.save { editCase(opened, form, answers, typedPlace) }
         }
     }
     if (opened != null) {
         NewerVersion(
-            nav.question, remember(book, words) { CaseFormWords(words, book) }, nav.enabled, onBringBack = save, onLeave = nav.drop,
+            nav.question, remember(book, words, typedPlace) { CaseFormWords(words, book, typedPlace) }, nav.enabled, onBringBack = save, onLeave = nav.drop,
             goneNote = words.text(R.string.newer_gone_treatments),
         )
     }
@@ -632,7 +713,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, opened: String?, p
 }
 
 /** What the question about a newer version calls the parts of a case, which is what the form calls them. */
-private class CaseFormWords(private val words: ProblemWords, private val book: ProblemBook) : EditWords {
+private class CaseFormWords(private val words: ProblemWords, private val book: ProblemBook, private val typed: CaseTypedPlace?) : EditWords {
     override fun heading(unit: EditUnit) = words.text(
         when (unit.fields.first()) {
             "pest" -> R.string.problems_case_edit_pest
@@ -653,7 +734,7 @@ private class CaseFormWords(private val words: ProblemWords, private val book: P
             "status" -> words.joined(words.status(PestCaseStatus.valueOf(value)), text("resolvedOn")?.let { words.date(LocalDate.parse(it)) })
             "scope" -> when (PestScope.valueOf(value)) {
                 PestScope.Everywhere -> words.text(R.string.today_scope_all_plants)
-                PestScope.Room -> book.places.nameOf(text("placeId"))
+                PestScope.Room -> typed?.takeIf { it.marker == text("placeId") }?.label(book.places) ?: book.places.nameOf(text("placeId"))
                 PestScope.PickedPlants -> {
                     val picked = (values["plantIds"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet()
                     book.plants.filter { it.id in picked }.joinToString { words.name(it).text }.ifEmpty { null }

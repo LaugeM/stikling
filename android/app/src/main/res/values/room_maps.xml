@@ -112,7 +112,7 @@
   <string name="map_move_another_room">Another room</string>
   <string name="map_moved">Moved %1$s to %2$s.</string>
   <string name="map_moved_back">%1$s is back where it was.</string>
-  <string name="map_moved_again">%1$s has been moved again since, so it stays where it is.</string>
+  <string name="map_moved_again">The move could not be undone. %1$s stays where it is.</string>
   <string name="map_undo">Undo</string>
   <string name="map_show_it_there">Show it there</string>
   <string name="map_go_round_from_here">Go round from here</string>
@@ -179,6 +179,7 @@
   <string name="map_conflict_unset">Not set</string>
   <string name="map_conflict_unknown">Unknown value (%1$s)</string>
   <string name="map_came_in">%1$s came in from outside.</string>
+  <string name="map_inspect_nothing_saved">Nothing was saved. The plant has changed in the meantime.</string>
   <string name="map_not_now">Not now</string>
   <string name="map_before_move">From before the move, left %1$s</string>
   <string name="map_room_unsaved">Your changes to this room haven\'t been saved.</string>

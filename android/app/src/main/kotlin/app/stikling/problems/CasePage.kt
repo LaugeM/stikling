@@ -23,7 +23,10 @@ import app.stikling.core.model.Plant
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.trapCatches
+import app.stikling.core.today.CaseWrites
+import app.stikling.core.today.eatingWaitUntil
 import app.stikling.core.today.caughtOnTrap
+import app.stikling.mentions.LinkedNote
 import kotlinx.datetime.daysUntil
 
 /** PestCaseDetail.razor: how the case stands, its plan, its history and the plants it covers. */
@@ -96,7 +99,7 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
                 Body(words.plural(R.plurals.problems_case_clean_ready, weeks))
                 if (editor) {
                     PrimaryButton(words.text(R.string.problems_case_resolve), nav.enabled, {
-                        nav.save(After.Stay) { resolve(case.id) }
+                        nav.save(After.CaseNotice(R.string.case_notice_resolved)) { resolve(case.id) }
                     })
                 }
             } else {
@@ -124,7 +127,8 @@ internal fun CasePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
 private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
     val words = nav.words
     val view = case.view
-    var stopping by rememberSaveable { mutableStateOf(false) }
+    val shown = remember(case.stored) { CaseWrites.planToStop(case.stored) }
+    var stopping by rememberSaveable { mutableStateOf<String?>(null) }
     Panel {
         Heading(words.text(R.string.problems_case_plan_heading, view.case.planName.orEmpty()))
         if ((view.case.planRepeatAfterDays ?: 0) >= 1) Muted(words.text(R.string.problems_case_round, view.round.toString()))
@@ -153,7 +157,7 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
                 Buttons {
                     PrimaryButton(words.text(R.string.problems_case_log_step), nav.enabled, { nav.open(Pages.step(case.id, step.id, view.round)) })
                     SecondaryButton(words.text(R.string.problems_case_skip), nav.enabled, {
-                        nav.save(After.Stay) { skip(case.id, step.id, view.round) }
+                        nav.save(After.CaseNotice(R.string.case_notice_skipped)) { skip(case.id, step.id, view.round) }
                     })
                     SecondaryButton(words.text(R.string.problems_case_move), nav.enabled, { nav.open(Pages.move(case.id, step.id, view.round)) })
                 }
@@ -173,19 +177,19 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
                 words.date(stopped),
             ))
         }
-        if (view.case.planRunning && nav.canEdit) {
-            QuietButton(words.text(R.string.problems_case_stop_plan), nav.enabled, { stopping = true })
+        if (shown != null && nav.canEdit) {
+            QuietButton(words.text(R.string.problems_case_stop_plan), nav.enabled, { stopping = shown })
         }
     }
-    if (stopping) {
+    if (shown != null && stopping == shown && nav.canEdit) {
         Confirm(
             words.plural(R.plurals.problems_case_stop_confirm, view.case.intervalDays),
             words.text(R.string.problems_case_stop_plan),
             onConfirm = {
-                stopping = false
-                nav.save(After.Stay) { stopPlan(case.id) }
+                stopping = null
+                nav.save(After.CaseNotice(R.string.case_notice_stop)) { stopPlan(case.id, shown) }
             },
-            onDismiss = { stopping = false },
+            onDismiss = { stopping = null },
         )
     }
 }
@@ -318,9 +322,17 @@ private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             Column {
                 Body(words.done(case, row))
                 Muted(words.date(row.treatment.occurredOn))
-                row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                row.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    // The names the note chose are links to their records, when those still exist
+                    if (row.mentions.isEmpty()) Muted(notes) else LinkedNote(notes, row.mentions)
+                }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
+                if (view.eatingWaitUntil != null) {
+                    row.treatment.eatingWaitUntil?.takeIf { book.today < it }?.let { until ->
+                        Muted(words.text(R.string.problems_wait_until, words.date(until)))
+                    }
+                }
                 nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos)
                 val ids = row.treatedPlantIds
                 if (nav.hasTreatmentPages && ids != null && row.treatment.kind == PestTreatmentKind.Treated) {
@@ -408,7 +420,7 @@ private fun PlantLine(nav: ProblemNav, book: ProblemBook, case: CaseRead, plant:
             Chips(
                 listOf(Unit to label), { seen },
                 {
-                    nav.save(After.Stay) {
+                    nav.save(if (seen) After.Stay else After.CaseNotice(R.string.case_notice_seen, name)) {
                         if (seen) seen(case.id, emptyList(), listOf(plant.id)) else seen(case.id, listOf(plant.id), emptyList())
                     }
                 },

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_export_heading">Your data</string>
+    <string name="account_export_download">Download your data</string>
+    <string name="account_export_hint">A ZIP of everything the Stikling server holds about you, photos included, and what the sign-in service has.</string>
+    <string name="account_export_profile_hint">Choose a folder for the ZIP. On Android the sign-in details cover your profile and primary email. Use the web app to include your sign-in history and other sign-in details.</string>
+    <string name="account_export_preparing">Getting your data ready. With a lot of photos this can take a while…</string>
+    <string name="account_export_failed">Couldn\'t download your data. Check that you\'re online and try again.</string>
+    <string name="account_export_folder_failed">The ZIP could not be saved safely here. Try another folder.</string>
+    <string name="account_export_saved">Saved as %1$s.</string>
+    <string name="account_export_check_folder">The download finished, but this folder did not confirm the ZIP file name and type. Check the folder before downloading again.</string>
+</resources>

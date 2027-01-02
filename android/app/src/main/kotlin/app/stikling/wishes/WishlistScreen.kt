@@ -74,7 +74,9 @@ internal fun wishlistViewModelKey(space: RecordSpace) = "wishlist|${space.owner.
 
 /** The wishlist of the collection, under More. */
 @Composable
-internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, backLabel: Int = R.string.back) {
+internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, backLabel: Int = R.string.back,
+    /** What the list is searched for when it opens, when it was opened from a search somewhere else. */
+    startSearch: String = "") {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -95,7 +97,7 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit, back
         if (!opened) model.clearError()
         opened = true
     }
-    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack, backLabel)
+    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack, backLabel, startSearch)
 }
 
 @Composable
@@ -109,8 +111,9 @@ internal fun WishlistScreen(
     fallbacks: WishFallbacks,
     onBack: () -> Unit,
     backLabel: Int = R.string.back,
+    startSearch: String = "",
 ) {
-    var search by rememberSaveable(collection.space.id) { mutableStateOf("") }
+    var search by rememberSaveable(collection.space.id) { mutableStateOf(startSearch) }
     var level by rememberSaveable(collection.space.id) { mutableStateOf<WishPriority?>(null) }
     var pages by rememberSaveable(collection.space.id) { mutableStateOf(emptyList<String>()) }
     var shareOpen by rememberSaveable(collection.space.id) { mutableStateOf(false) }
@@ -237,6 +240,11 @@ internal fun WishlistScreen(
                                 onOpenOrder = { pages = listOf("order:$it") },
                                 onGotIt = { choosing = card.wish.id },
                                 onCancel = { choosing = null; pickingOrder = null },
+                                onStart = { kind ->
+                                    choosing = null
+                                    pickingOrder = null
+                                    pages = listOf("$kind:${card.wish.id}|${Uuid.random()}")
+                                },
                                 onOrderChoice = {
                                     if (listing.orderChoices.isEmpty()) {
                                         choosing = null
@@ -307,12 +315,13 @@ internal fun WishlistScreen(
 
     OpenPages(app, collection, pages, R.string.wishes_wishlist_title) { pages = it }
 
-    if (shareOpen && listing != null && data != null) {
+    if (shareOpen && listing?.shareAllowed == true && data != null) {
         WishShareSheet(
             wishes = data.wishes,
             language = language,
             names = names,
             resources = resources,
+            current = { app.sync.state.value.active?.space == collection.space && app.collectionView.value == collection },
             onDismiss = { shareOpen = false },
         )
     }
@@ -334,6 +343,7 @@ private fun OpenWishCard(
     shouldBringIntoView: () -> Boolean,
     onOpen: () -> Unit,
     onOpenOrder: (String) -> Unit,
+    onStart: (String) -> Unit,
     onGotIt: () -> Unit,
     onCancel: () -> Unit,
     onOrderChoice: () -> Unit,
@@ -373,7 +383,7 @@ private fun OpenWishCard(
                 val onOrder = card.onOrder
                 when {
                     choosing -> GotItChoice(pickingOrder, orderChoices, busy,
-                        onOrderChoice, onCancel, onPickOrder, onNewOrder)
+                        onStart, onOrderChoice, onCancel, onPickOrder, onNewOrder)
                     onOrder != null -> LinkButton(
                         onOrder.seller?.let { stringResource(R.string.wishes_wish_on_order_from, it) }
                             ?: stringResource(R.string.wishes_wish_on_an_order),
@@ -404,6 +414,7 @@ private fun GotItChoice(
     pickingOrder: Boolean,
     orderChoices: List<WishOrderChoice>,
     busy: Boolean,
+    onStart: (String) -> Unit,
     onOrderChoice: () -> Unit,
     onCancel: () -> Unit,
     onPickOrder: (String) -> Unit,
@@ -415,6 +426,8 @@ private fun GotItChoice(
         Meta(label)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically) {
+            LinkButton(stringResource(R.string.wishes_wishlist_a_plant), { onStart("wishplant") }, enabled = !busy)
+            LinkButton(stringResource(R.string.wishes_wishlist_a_cutting), { onStart("wishbatch") }, enabled = !busy)
             LinkButton(stringResource(R.string.wishes_wish_on_an_order), onOrderChoice, enabled = !busy)
             LinkButton(stringResource(R.string.cancel), onCancel, enabled = !busy)
         }

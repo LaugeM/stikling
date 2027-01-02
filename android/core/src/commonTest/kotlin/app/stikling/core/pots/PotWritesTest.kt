@@ -83,6 +83,18 @@ class PotWritesTest {
     }
 
     @Test
+    fun removingAPotKeepsOtherSubjectsPhotosAndTheirBytesWhenTheIdsCoincide() {
+        val pot = row("pots", """"name":"Synthetic pot"""")
+        fun photo(n: Int, type: String?) = RawRecord.read(space, "photos",
+            """{"id":"aa000000-0000-4000-8000-${n.toString().padStart(12, '0')}","subjectId":"$potId"${type?.let { ""","subjectType":"$it"""" }.orEmpty()}}""")
+        val own = photo(1, "Pot")
+        val unrelated = listOf(photo(2, "Wish"), photo(3, "Plant"), photo(4, null))
+        val deletion = PotWrites.delete(potId, pot, listOf(own) + unrelated, context, CollectionRole.Editor)
+        assertEquals(listOf(own.key.id), deletion.photoIds)
+        assertEquals(listOf(own.key, pot.key), deletion.writes.filterIsInstance<RecordWrite.Edit>().map { it.key })
+    }
+
+    @Test
     fun foreignCollectionsAndUnreadableRecordsCannotAffectTheWrites() {
         val other = RecordSpace(RecordOwner.Collection, "other")
         val photo = row("photos", """"subjectId":"$potId"""", other)
@@ -91,8 +103,8 @@ class PotWritesTest {
         assertFailsWith<IllegalArgumentException> { PotWrites.setCover(pot, photo, context, editor) }
         assertFailsWith<IllegalArgumentException> { PotWrites.delete(potId, pot, listOf(photo), context, editor) }
         fun delete(body: String) = PotWrites.delete(potId, pot, listOf(row("photos", body)), context, editor)
-        assertFailsWith<IllegalArgumentException> { delete(""""subjectId":{}""") }
-        assertFailsWith<IllegalArgumentException> { delete(""""subjectId":"$potId","takenAt":"bad"""") }
+        assertFailsWith<IllegalArgumentException> { delete(""""subjectType":"Pot","subjectId":{}""") }
+        assertFailsWith<IllegalArgumentException> { delete(""""subjectType":"Pot","subjectId":"$potId","takenAt":"bad"""") }
         assertFailsWith<IllegalArgumentException> {
             PotWrites.chooseContainer("Box", null, listOf(row("pots", """"forPropagation":"maybe"""")), context, editor)
         }

@@ -145,6 +145,24 @@ class PotsSessionTest {
     }
 
     @Test
+    fun editingAPotKeepsTheBytesOfAPhotoThatBecameReceivedSinceOpening() = runBlocking {
+        val original = pot(1, """"name":"Synthetic jar","coverPhotoId":"${id(9)}"""")
+        val before = photo(9, """"subjectType":"Pot","subjectId":"${id(1)}","future":3""")
+        memory.saveLocal(listOf(original, before))
+        val form = session()
+        val draft = LibraryPot.from(original.data).copy(notes = "New synthetic note")
+        // The removal checkbox referred to an ordinary photo; a pull changes it before the write.
+        val received = photo(9, """"subjectType":"Pot","subjectId":"${id(1)}","receivedHistoryId":"${id(35)}","future":3""")
+        memory.saveLocal(listOf(received))
+        assertTrue(form.save(id(1), draft, original, setOf(id(9))).isEmpty())
+        assertEquals(received, memory.find(received.key))
+        assertEquals(id(9), pots().single().text("coverPhotoId"))
+        assertEquals("New synthetic note", pots().single().text("notes"))
+        assertTrue(runCatching { form.removePhoto(id(1), id(9)) }.isFailure)
+        assertEquals(received, memory.find(received.key))
+    }
+
+    @Test
     fun aRemovalOnlyDeletesCurrentPotPhotosAndKeepsUnknownFields() = runBlocking {
         val original = pot(1, """"name":"Jar","coverPhotoId":"${id(9)}","future":42""")
         memory.saveLocal(listOf(

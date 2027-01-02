@@ -408,7 +408,8 @@ class ProblemFormsTest {
         tap("Got better")
         await("It came back")
         back()
-        back()
+        // The list says where it goes back to, and the tab at the bottom has the same word
+        ui.onNode(button("More") and !SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performScrollTo().performClick()
         await("3 open")
     }
 

@@ -2,6 +2,7 @@ package app.stikling.photos
 
 import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +35,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.MainActivity
@@ -89,9 +96,14 @@ internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
     sameAngle: (() -> Unit)? = null,
+    /** A label of its own makes a button that goes straight to the gallery, for a form that starts from old photos. */
+    @StringRes gallery: Int? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
+        if (gallery != null) OutlineButton(onChoose, Modifier.heightIn(min = 48.dp), enabled = enabled && !busy, shape = PhotoControl) {
+            Text(stringResource(if (busy) R.string.photos_adding else gallery), style = MaterialTheme.typography.labelLarge)
+        }
+        else PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
         MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }
@@ -165,10 +177,11 @@ internal fun PhotoMenuButton(
 
 internal val PhotoControl = RoundedCornerShape(12.dp)
 
-/** What a round of adding photos ended with, read out when it changes. */
+/** What a round of adding photos ended with, read out when it changes. With [open] the name it was added to is a link. */
 @Composable
 internal fun PhotoResultLines(
     result: PhotoResult, name: String?, collection: String?, waitingHere: Boolean, modifier: Modifier = Modifier,
+    open: (() -> Unit)? = null,
 ) {
     val resources = LocalResources.current
     val (done, wrong) = remember(result, name, collection, resources) {
@@ -176,7 +189,24 @@ internal fun PhotoResultLines(
     }
     if (done.isEmpty() && wrong.isEmpty()) return
     Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (line in done) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        val currentOpen by rememberUpdatedState(open)
+        val colors = MaterialTheme.colorScheme
+        val receipt = if (open != null && name != null && result.added > 0) done.firstOrNull() else null
+        if (receipt == null || name == null) {
+            for (line in done) Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        } else {
+            val text = remember(receipt, name, colors.secondary) {
+                buildAnnotatedString {
+                    append(receipt)
+                    val start = receipt.lastIndexOf(name)
+                    if (start >= 0) addLink(LinkAnnotation.Clickable("photos-subject",
+                        TextLinkStyles(style = SpanStyle(color = colors.secondary, textDecoration = TextDecoration.Underline))) { currentOpen?.invoke() },
+                        start, start + name.length)
+                }
+            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            for (line in done.drop(1)) Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        }
         for (line in wrong) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     }
 }

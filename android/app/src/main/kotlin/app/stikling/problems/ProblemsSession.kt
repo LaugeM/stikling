@@ -7,10 +7,20 @@ import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.RecordReader
+import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.PlantDeparture
+import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.storage.webField
 import app.stikling.core.today.PestService
+import app.stikling.core.problems.closedOutcome
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.model.PestScope
+import app.stikling.core.problems.CaseTypedPlace
+import app.stikling.core.problems.currentCasePlace
+import app.stikling.core.model.placeForList
+import app.stikling.core.today.Places
 import app.stikling.core.problems.ProblemReader
 import app.stikling.core.problems.TreatmentPlanDraft
 import app.stikling.core.pests.PestWrites
@@ -46,6 +56,8 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -57,14 +69,19 @@ internal data class TreatInput(
     val note: String = "",
     val nextDue: LocalDate? = null,
     val daysBeforeEating: Int? = null,
-    val recipeId: String? = null,
+    val recipe: JsonObject? = null,
     val release: Boolean = false,
     val stepId: String? = null,
     val round: Int = 0,
+    /** The records named with an @ in the notes, as the picker held them. */
+    val picked: List<JsonObject> = emptyList(),
+    /** Ticking off the plants one by one after the save, which starts the treatment with none ticked yet. */
+    val ticking: Boolean = false,
 )
 
 /** A record the screen meant to change is no longer stored. */
 internal class ProblemGoneException : Exception()
+internal class CasePlaceGone : Exception()
 
 /** The collection changed, or the person may no longer write. Nothing is saved. */
 internal class NotAllowedException : Exception()
@@ -103,24 +120,33 @@ internal class ProblemsSession(
 
     suspend fun load(): ProblemBook = ProblemReader(store, space, active.person, zone).load(today(), language)
 
-    /** [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. */
+    /**
+     * [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. Returns the id of the
+     * treatment, so the checklist for ticking off its plants can be opened.
+     */
     suspend fun treat(
         caseId: String, input: TreatInput, photos: PhotoTarget? = null, photoPlant: String? = null,
-    ) = writeWithPhotos(photoPlant, photos) { context, added ->
-        val case = record(RecordKinds.pestCases, caseId)
-        val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
-        val check = input.kind == PestTreatmentKind.Checked
-        if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
-        val log = ProblemWrites.log(
-            case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
-            what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
-            daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
-            recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
-            step = input.stepId.takeUnless { check }, round = input.round,
-        )
-        listOf(log) + ofPlant(photoPlant, context, added) { plantId, ids ->
-            PestWrites(context, role).addLine(case, log.record, plantId, ids)
+    ): String {
+        val writes = writeWithPhotos(photoPlant, photos) { context, added ->
+            val case = record(RecordKinds.pestCases, caseId)
+            // This is an observation about what was used, not an edit to a recipe. A catalogue
+            // pull must not substitute a different dose or erase the choice after the form opened.
+            val recipe = input.recipe?.let { RawRecord.read(space, RecordKinds.treatmentRecipes.name, it.toString()) }
+            val check = input.kind == PestTreatmentKind.Checked
+            if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
+            val log = ProblemWrites.log(
+                case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
+                what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
+                daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
+                recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
+                step = input.stepId.takeUnless { check }, round = input.round,
+                picked = input.picked, ticking = input.ticking && !check,
+            )
+            listOf(log) + ofPlant(photoPlant, context, added) { plantId, ids ->
+                PestWrites(context, role).addLine(case, log.record, plantId, ids)
+            }
         }
+        return (writes.first() as RecordWrite.New).record.key.id
     }
 
     suspend fun skip(caseId: String, stepId: String, round: Int) = write {
@@ -150,8 +176,8 @@ internal class ProblemsSession(
         listOf(CaseWrites.followPlan(case, it, role, record(RecordKinds.treatmentPlans, planId), on))
     }
 
-    suspend fun stopPlan(caseId: String) = write {
-        listOf(CaseWrites.stopPlan(record(RecordKinds.pestCases, caseId), it, role))
+    suspend fun stopPlan(caseId: String, shown: String) = write {
+        CaseWrites.stopShownPlan(record(RecordKinds.pestCases, caseId), it, role, shown)
     }
 
     suspend fun resolve(caseId: String) = write {
@@ -239,13 +265,14 @@ internal class ProblemsSession(
 
     /** Returns the id of the new case. [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. */
     suspend fun openCase(
-        form: CaseForm, planId: String?, photos: PhotoTarget? = null, photoPlant: String? = null,
+        form: CaseForm, planId: String?, photos: PhotoTarget? = null, photoPlant: String? = null, typedPlace: CaseTypedPlace? = null,
     ): String {
         val writes = writeWithPhotos(photoPlant, photos) { context, added ->
             val plan = planId?.let { record(RecordKinds.treatmentPlans, it) }
+            val (located, newPlaces) = resolveCasePlace(form, typedPlace, context)
             CaseWrites.openCase(
-                context, role, form, knownPlants(), plan, photoPlant.takeIf { added.isNotEmpty() }, added.map { it.id },
-            ) + ofPlant(photoPlant, context, added) { _, _ -> emptyList() }
+                context, role, located, knownPlants(), plan, photoPlant.takeIf { added.isNotEmpty() }, added.map { it.id },
+            ) + newPlaces + ofPlant(photoPlant, context, added) { _, _ -> emptyList() }
         }
         return (writes.first() as RecordWrite.New).record.key.id
     }
@@ -254,18 +281,35 @@ internal class ProblemsSession(
      * Saves the form over a case. [opened] is the stored case the form was filled in from, as JSON. Throws AskFirst when
      * the case was changed or deleted somewhere else since, and the person has to choose first.
      */
-    suspend fun editCase(opened: String, form: CaseForm, answers: EditAnswers = EditAnswers()) = write {
+    suspend fun editCase(opened: String, form: CaseForm, answers: EditAnswers = EditAnswers(), typedPlace: CaseTypedPlace? = null) = write {
         val was = RawRecord.read(space, RecordKinds.pestCases.name, opened)
         val base = EditBase.of(store.find(was.key), was, answers, it)
-        val merged = CaseWrites.merge(
-            CaseWrites.form(was.data, zone), form, CaseWrites.form(base.row.data, zone), answers, today(),
-        )
-        base.writes(
+        val openedForm = CaseWrites.form(was.data, zone)
+        val merged = CaseWrites.merge(openedForm, form, CaseWrites.form(base.row.data, zone), answers, today())
+        // Keep the stored id for untouched coverage (including an old address) or a winning remote edit.
+        // An explicitly changed choice that won the merge must still resolve under the write lock.
+        val changed = form.scope == PestScope.Room && (openedForm.scope != PestScope.Room || form.placeId != openedForm.placeId)
+        val (located, newPlaces) = resolveCasePlace(merged, typedPlace, it, changed && merged.placeId == form.placeId)
+        newPlaces + base.writes(
             CaseWrites.editCase(
-                base.row, it, role, merged, knownPlants(), all(RecordKinds.timeline), all(RecordKinds.pestTreatments),
+                base.row, it, role, located, knownPlants(), all(RecordKinds.timeline), all(RecordKinds.pestTreatments),
             ),
             it,
         )
+    }
+
+    private suspend fun resolveCasePlace(form: CaseForm, typed: CaseTypedPlace?, ctx: WriteContext,
+        checkSelection: Boolean = true): Pair<CaseForm, List<RecordWrite>> {
+        if (form.scope != PestScope.Room || !checkSelection) return form to emptyList()
+        val reader = RecordReader(zone)
+        val places = Places(all(RecordKinds.places).mapNotNull { reader.placeForList(it.data) })
+        if (typed == null || form.placeId != typed.marker) {
+            val current = places.currentCasePlace(guid(form.placeId)) ?: throw CasePlaceGone()
+            return form.copy(placeId = current) to emptyList()
+        }
+        if (typed.room == null && places.currentCasePlace(typed.parent) == null) throw CasePlaceGone()
+        val result = typed.resolve(places, role, ctx)
+        return form.copy(placeId = requireNotNull(result.id)) to result.writes
     }
 
     /** Returns the id of the new problem. [photos] is what the photos on the form wait for. */
@@ -283,18 +327,24 @@ internal class ProblemsSession(
 
     /**
      * Adds an update to the problem as it was when the form opened, which is [opened] as JSON. Throws AskFirst when the
-     * problem was deleted somewhere else since. [photos] is what the photos on the form wait for.
+     * problem was deleted somewhere else since. [photos] is what the photos on the form wait for. [stillAllowed] runs
+     * under the write lock, so what it checks can't change before the save; when it answers false, nothing is written.
      */
     suspend fun addUpdate(
         opened: String, form: UpdateForm, photos: PhotoTarget? = null, answers: EditAnswers = EditAnswers(),
+        stillAllowed: suspend () -> Boolean = { true },
     ): List<RecordWrite> {
         val was = RawRecord.read(space, RecordKinds.problems.name, opened)
         val plantId = checkNotNull(ProblemUpdateWrites.plantId(was.data)).lowercase()
         return writeWithPhotos(plantId, photos) { context, added ->
-            val problem = EditBase.of(store.find(was.key), was, answers, context)
-            // Also without photos, since nothing new goes on a plant that was deleted while the form was open
-            val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
-            onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
+            if (!stillAllowed()) {
+                emptyList<RecordWrite>()
+            } else {
+                val problem = EditBase.of(store.find(was.key), was, answers, context)
+                // Also without photos, since nothing new goes on a plant that was deleted while the form was open
+                val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
+                onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
+            }
         }
     }
 
@@ -333,8 +383,43 @@ internal class ProblemsSession(
         )
     }
 
-    suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome) = write {
-        ProblemWrites.close(record(RecordKinds.problems, problemId), it, role, day, outcome)
+    /** Null means this tap closed the problem and may offer the follow-up about its plant. */
+    data class KeptEnding(val outcome: CloseOutcome?)
+
+    suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome): KeptEnding? {
+        var kept: KeptEnding? = null
+        write { context ->
+            val current = store.find(RecordKey(space, RecordKinds.problems.name, problemId))
+            if (current == null || current.isDeleted()) {
+                kept = KeptEnding(null)
+                emptyList()
+            } else if (current.data.webField("closedOn")?.let { it != JsonNull } == true) {
+                kept = KeptEnding(current.data.closedOutcome())
+                emptyList()
+            } else ProblemWrites.close(current, context, role, day, outcome)
+        }
+        return kept
+    }
+
+    /**
+     * Marks the plant of a problem as died, as the sheet on its page does. [opened] is the plant's record as the
+     * question opened, and [cause] what the person wrote, which can be empty. Throws AskFirst when the plant was
+     * changed somewhere else since, as the plant's page does.
+     */
+    suspend fun markDied(
+        plantId: String, opened: String, cause: String, answers: EditAnswers = EditAnswers(),
+    ) = write { context ->
+        val was = RawRecord.read(space, RecordKinds.plants.name, opened)
+        require(was.key.id == plantId) { "The plant is not the one the question is about." }
+        val plants = all(RecordKinds.plants)
+        val base = EditBase.of(plants.firstOrNull { it.key == was.key }, was, answers, context)
+        val typed = requireNotNull(PlantDeparture.read(plantAsRead(was).data)) { "The plant can't be read." }
+            .to(PlantStatus.Died).write("causeOfDeath", cause.trim())
+        val stored = requireNotNull(PlantDeparture.read(plantAsRead(base.row).data)) { "The plant can't be read." }
+        base.writes(
+            FullPlantFormWrites.setStatus(base.row, typed.changesOnto(stored, answers), plants, role, context),
+            context,
+        )
     }
 
     suspend fun reopen(problemId: String) = write {

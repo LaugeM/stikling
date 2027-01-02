@@ -3,11 +3,13 @@ package app.stikling
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.printToString
 
 /** The main looper is paused under Robolectric, and only a semantics query idles it. */
 internal fun ComposeTestRule.settle() {
@@ -31,8 +33,20 @@ internal fun ComposeTestRule.reachItem(key: String, timeoutMillis: Long) {
     onNode(contains).performScrollToKey(key)
 }
 
-internal fun ComposeTestRule.awaitNode(what: SemanticsMatcher) =
+internal fun ComposeTestRule.awaitNode(what: SemanticsMatcher) = try {
     waitUntil(15_000) { onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
+} catch (timeout: ComposeTimeoutException) {
+    val shown = try {
+        onAllNodes(isRoot(), useUnmergedTree = false).printToString(maxDepth = Int.MAX_VALUE)
+    } catch (_: AssertionError) {
+        "(no tree)"
+    } catch (_: IllegalArgumentException) {
+        "(no tree)"
+    } catch (_: IllegalStateException) {
+        "(no tree)"
+    }
+    throw AssertionError("Missing ${what.description} on screen:\n" + shown, timeout)
+}
 
 /**
  * Scrolls to whichever of the two isn't on screen, so it doesn't matter which way the list is sorted, and returns it

@@ -102,6 +102,9 @@ private val RowGap = 10.dp
 private val SectionGap = 28.dp
 private val PageWidth = 600.dp
 
+/** The sections that stand after the plants to bring in, where the web puts it. */
+private val AFTER_BRING_IN = setOf("putOut", "winterLight", "goodMonths", "outerPot", "water", "care")
+
 /** The Label style: small, upper case, muted. Section headings never compete with their rows. */
 @Composable
 private fun labelStyle() = TextStyle(
@@ -157,10 +160,15 @@ internal fun TodayScreen(
     onAddPhotos: (() -> Unit)? = null,
     waitingPhotos: Int = 0,
     onFirstLink: ((FirstCollectionLink) -> Unit)? = null,
+    removeExample: (() -> Unit)? = null,
     tourStart: @Composable () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = androidx.compose.runtime.saveable.rememberSaveable(collection, saver = expandedTodaySaver) { mutableStateMapOf<String, Boolean>() }
+    // Read here, in composition, so the bring-in section stays for as long as the moves have something to say
+    val moves = LocalTodayMoves.current
+    val keepBringIn = moves?.owner?.canEdit == true && moves.state.keepsBringIn
+    val bringInHeading = stringResource(R.string.today_bring_in)
     TodayButtonFrame(state, modifier) { state ->
         careActions?.let { CareAnnouncer(it) }
         if (easyDay != null) EasyDayAnnouncer(state as? TodayUi.Ready)
@@ -176,6 +184,12 @@ internal fun TodayScreen(
                 TodayUi.Loading -> item(key = "heading") { Heading(date = null) }
                 is TodayUi.FirstRun -> {
                     item(key = "heading") { Heading(state.date) }
+                    // Going away is offered on a loaded, empty collection too, as the web's heading link is
+                    if (!state.away && canEdit && awayActions?.canEdit == true) item(key = "planning") {
+                        TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.away_title))
+                        }
+                    }
                     notice(signInEnded, tooOld, missingPhotos)
                     if (signInEnded == null) item(key = "first-run") {
                         if (canEdit) {
@@ -242,7 +256,8 @@ internal fun TodayScreen(
                 is TodayUi.Ready -> ready(
                     state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions,
                     missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions,
-                    onGoodMonth = onGoodMonth, onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos,
+                    removeExample = removeExample, onGoodMonth = onGoodMonth, onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos,
+                    keepBringIn = keepBringIn, bringInHeading = bringInHeading,
                 )
             }
         }
@@ -276,6 +291,9 @@ private fun LazyListScope.ready(
     onGoodMonth: ((GoodMonthKind) -> Unit)?,
     onAddPhotos: (() -> Unit)?,
     waitingPhotos: Int,
+    removeExample: (() -> Unit)?,
+    keepBringIn: Boolean,
+    bringInHeading: String,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -299,7 +317,12 @@ private fun LazyListScope.ready(
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
     state.example?.takeIf { canEdit }?.let { line ->
-        item(key = "coleus-example") { Text(line, style = MaterialTheme.typography.bodyMedium) }
+        item(key = "coleus-example") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+                if (removeExample != null) TextButton(onClick = removeExample) { Text(stringResource(R.string.tour_remove)) }
+            }
+        }
     }
     state.unreadable?.let { line ->
         item(key = "unreadable") { Text(line, Modifier.padding(bottom = 20.dp), style = metaStyle()) }
@@ -346,7 +369,13 @@ private fun LazyListScope.ready(
     }
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
+    var bringInShown = false
     for (section in state.todo) {
+        // Where the list's rows are gone, the section stays in its place, before what comes after it
+        if (!bringInShown && section.key in AFTER_BRING_IN) {
+            bringInLeftover(state, keepBringIn, bringInHeading, expanded, onStartRound, careActions)
+            bringInShown = true
+        }
         // A role can change before the board is rebuilt.
         if (section.key != "stocktake" || canEdit) {
             section(section, onStartRound, expanded, careActions,
@@ -354,6 +383,7 @@ private fun LazyListScope.ready(
                 onGoodMonth = onGoodMonth, onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
         }
     }
+    if (!bringInShown) bringInLeftover(state, keepBringIn, bringInHeading, expanded, onStartRound, careActions)
     state.worthALook?.let {
         val placement: (@Composable () -> Unit)? = if (state.stillToPlace > 0 && onPlaceAfterMove != null)
             ({ app.stikling.rooms.WaitingRoomButton(state.stillToPlace, onPlaceAfterMove) }) else null
@@ -378,6 +408,21 @@ private fun LazyListScope.ready(
             }
         }
     }
+}
+
+/**
+ * The plants to bring in section stays while its list has something to say after the refresh has taken the
+ * rows off: moves that can still be undone, plants waiting for the quarantine question, or a line about what
+ * happened. So does the web's BringIn component. It is left out where the list has no place, as on an away
+ * day and on an easy day. The day back does have the list. [keep] is whether the person's moves hold something to say.
+ */
+private fun LazyListScope.bringInLeftover(
+    state: TodayUi.Ready, keep: Boolean, heading: String, expanded: MutableMap<String, Boolean>,
+    onStartRound: ((RoundRequest) -> Unit)?, careActions: TodayCareActions?,
+) {
+    if (!keep || state.todo.any { it.key == "bringIn" }) return
+    if (state.away != null || state.easyEnd != null) return
+    section(SectionUi("bringIn", heading), onStartRound, expanded, careActions)
 }
 
 /** What was written down in the last 30 days. The empty text stands when there is nothing, as on the web. */
@@ -666,6 +711,11 @@ private fun LazyListScope.section(
             }
             if (section.key == "outerPot") EmptyAllButton()
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
+            if (section.key == "bringIn") BringInControls(section.rows, section.key)
+            if (section.key == "putOut" || section.key == "winterLight") SeasonNotThisYear(section.key)
+            if (section.key == "lookAgain") LocalTodayMoves.current?.let { moves ->
+                if (section.rows.isNotEmpty()) SeasonMessage(moves.state, MoveMessageWhere.Trend)
+            }
             val water = app.stikling.watering.LocalWaterStart.current
             section.action?.let { action ->
                 if (action.round == RoundRequest.Due && water != null) RoundButton(action, { water() }, Modifier.padding(top = 10.dp))
@@ -716,6 +766,8 @@ private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: 
     itemsIndexed(rows, key = { _, r -> "$prefix:${r.key}" }, contentType = { _, _ -> "row" }) { index, row ->
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap), onStocktake)
         BoardRowButtons(prefix, row, rows.getOrNull(index + 1)?.let { "$prefix:${it.key}" }, index)
+        // How a problem looks, rated right on the row that asks to look again
+        if (prefix == "lookAgain") TrendButtons(row)
         val open = LocalOpenProblem.current
         row.recordCross?.let { route ->
             if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().padding(bottom = RowGap).heightIn(min = 48.dp)) {

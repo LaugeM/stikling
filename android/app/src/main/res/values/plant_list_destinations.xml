@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_list_see_help">More about plants in Help</string>
+    <string name="plant_list_begin_wishlist">Start a wishlist</string>
+    <string name="plant_list_flowering">Flowering</string>
+    <string name="plant_form_instead_rooting">Start a propagation instead</string>
+    <string name="plant_list_intro">Add the first one to start your collection. A name is enough, and the rest can wait.</string>
+    <string name="plant_list_start_import">Import it from a spreadsheet</string>
+    <string name="plant_list_first_add">Add a plant</string>
+    <string name="plant_form_import_sheet">Import a spreadsheet</string>
+</resources>

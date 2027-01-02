@@ -23,6 +23,7 @@ import app.stikling.core.crosses.InvalidBreedingFields
 import app.stikling.core.crosses.SeedRecordKind
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.edits.AskFirst
+import app.stikling.core.edits.EditsDontFit
 import app.stikling.edits.FormQuestion
 import app.stikling.problems.Page
 import app.stikling.problems.Title
@@ -121,7 +122,7 @@ private fun BreedingContent(
         try {
             val result=withContext(Dispatchers.IO){
                 val s=BreedingSession(app.records.open(),active,lang,{app.sync.state.value.active==active},{app.sync.localWrite(active)})
-                val read=s.load(withCovers = route.name == "cross")
+                val read=s.load(withCovers = route.name in setOf("cross", "lot"))
                 Triple(s,read,if(route.name in setOf("compare","pair")) s.compare(route.name=="compare") else null)
             }
             ensureActive()
@@ -129,6 +130,10 @@ private fun BreedingContent(
                 data=result.first to result.second; comp=result.third; failed=false
             }
         } catch(e: CancellationException){ throw e } catch(_: Exception){ failed=true }
+    }
+    fun fieldError(key: String) = when (key) {
+        "flowersPollinated", "podsSet" -> w.t("TypeCount", w.t(fieldLabel(SeedRecordKind.Cross, key)))
+        else -> w.t(errorKey(key))
     }
     val run: (suspend ()->Unit,()->Unit)->Unit = { action,done ->
         if(!job.busy) {
@@ -141,8 +146,9 @@ private fun BreedingContent(
                 catch(e: InvalidBreedingFields){
                     val amount = e.keys.firstOrNull { it == "amount" || it == "amount_grouped" }
                     if (amount != null) job.amountError = w.t(errorKey(amount))
-                    job.error = e.keys.filterNot { it == amount }.joinToString("\n") { w.t(errorKey(it)) }.ifEmpty { null }
+                    job.error = e.keys.filterNot { it == amount }.joinToString("\n", transform = ::fieldError).ifEmpty { null }
                 }
+                catch(e: EditsDontFit) { job.error = e.reasons.joinToString("\n") { fieldError(it.toString()) } }
                 catch(e: BreedingDeleteFailed) {
                     job.nextDelete = (e.cause as? DeleteChanged)?.latest
                     job.error = when (e.kind) {
@@ -181,7 +187,7 @@ private fun BreedingContent(
         }
         val ui=BreedingUi(app,read.first,route,read.second,comp,w,open,onBack,job,run,onRemoved)
         if(!route.name.endsWith("Edit") && route.name!="lot") ui.PageBack(!job.busy)
-        job.error?.let { JobError(it,job.errors) }
+        job.error?.let { JobError(it,job.errors, focus = job.amountError == null) }
         when(route.name){
             "crosses","lots","pollen" -> BreedingLists(ui)
             "cross" -> CrossDetails(ui)
@@ -193,9 +199,9 @@ private fun BreedingContent(
 }
 
 /** Stands at the top of the page, while the button that was pressed is often at the bottom of a long form. */
-@Composable private fun JobError(text: String, count: Int) {
+@Composable private fun JobError(text: String, count: Int, focus: Boolean) {
     val show = remember { BringIntoViewRequester() }
-    LaunchedEffect(count) { show.bringIntoView() }
+    LaunchedEffect(count, focus) { if (focus) show.bringIntoView() }
     Text(text, Modifier.bringIntoViewRequester(show).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
 }
 

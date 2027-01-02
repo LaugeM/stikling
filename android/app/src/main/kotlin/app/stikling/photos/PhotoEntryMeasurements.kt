@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
-import app.stikling.LeaveDialog
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.measurements.MeasureDraft
@@ -73,8 +72,9 @@ internal suspend fun savedOnSubject(
         val store = app.records.open()
         val photos = ids.mapNotNull { store.find(RecordKey(target.space, RecordKinds.photos.name, it)) }
         val measurements = if (draft.hasInput) store.list(target.space, RecordKinds.measurements.name) else emptyList()
-        val entry = (measurements.firstOrNull { it.key.id == receipt }?.data?.webField("entryId") as? JsonPrimitive)?.content
-            ?.let { store.find(RecordKey(target.space, RecordKinds.timeline.name, it)) }
+        val entryId = if (!draft.hasInput) receipt else
+            (measurements.firstOrNull { it.key.id == receipt }?.data?.webField("entryId") as? JsonPrimitive)?.content
+        val entry = entryId?.let { store.find(RecordKey(target.space, RecordKinds.timeline.name, it)) }
         photoEntrySaved(target.space, target.type, target.id, ids, draft, receipt, photos,
             listOfNotNull(entry), measurements, TimeZone.currentSystemDefault())
     } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
@@ -108,7 +108,7 @@ internal fun subjectPhotoEntry(
         val boxes = rememberMeasureBoxes(own.forDraft(choices.measures), emptyList(), choices.measures) { choices.measures = it }
         val waiting = state.waiting.orEmpty().filter { it.draft == token && it.draftType == target.type }
         val busy = form in state.busy
-        var confirmCancel by rememberSaveable { mutableStateOf(false) }
+        val question = rememberSaveable { mutableStateOf(false) }
         val deferred = form in state.later
         val hasPhotos = waiting.isNotEmpty() || deferred
         val canSave = waiting.isNotEmpty() && canMeasure && !state.readFailed && !deferred
@@ -146,7 +146,8 @@ internal fun subjectPhotoEntry(
                         choices.submitPhotos(ids, target, receipt)
                 }
             },
-            changed = needsConfirmation, holds = true,
+            changed = needsConfirmation, holds = true, question = question,
+            photos = state.waiting == null || state.readFailed || hasPhotos,
         ) {
             val cache = rememberPhotoCache()
             if (waiting.size > 3) Text(pluralStringResource(R.plurals.photos_waiting, waiting.size, waiting.size))
@@ -178,13 +179,11 @@ internal fun subjectPhotoEntry(
             if (trouble != null && trouble.added == 0) PhotoResultLines(trouble, null, null, waitingHere = true)
             if (waiting.isEmpty() && choices.measures.hasInput && !busy && state.waiting != null && !state.readFailed)
                 Text(stringResource(R.string.photos_not_saved), color = MaterialTheme.colorScheme.error)
-            TextButton({ if (needsConfirmation) confirmCancel = true
+            TextButton({ if (needsConfirmation) question.value = true
                 else { app.photos.drop(form); draftId = null } }, enabled = !busy) {
                 Text(stringResource(R.string.cancel))
             }
         }
-        if (confirmCancel && !busy) LeaveDialog(photos = state.waiting == null || state.readFailed || hasPhotos, stay = { confirmCancel = false },
-            leave = { confirmCancel = false; app.photos.drop(form); draftId = null })
     }
     return button
 }

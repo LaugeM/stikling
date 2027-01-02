@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.calendar.CalendarApi
+import app.stikling.core.calendar.CalendarMutation
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.bearerAuth
@@ -51,6 +53,9 @@ class HttpSyncServer(
     private val accessToken: suspend () -> String?,
 ) : SyncServer, MediaServer {
     private val base = baseUrl.trimEnd('/')
+    val calendar = CalendarApi(base) { method, path, body, mutation ->
+        send(method, path, body, ContentType.Application.Json, mutation = mutation).successText()
+    }
     val people = PeopleApi { method, path, body -> checkNotNull(request(method, path, body)) }
 
     /** This run lost the connection, even if the engine continued with another collection. */
@@ -228,19 +233,28 @@ class HttpSyncServer(
         return wait.coerceAtMost(TOO_MANY_MAX_WAIT) + jitter()
     }
 
-    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean = false): HttpResponse = try {
-        authenticated(verb, path, body, type, first)
+    private suspend fun send(
+        verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean = false,
+        mutation: CalendarMutation? = null,
+    ): HttpResponse = try {
+        authenticated(verb, path, body, type, first, mutation)
     } catch (e: IOException) {
         unreachable = true
         throw e
     }
 
-    private suspend fun authenticated(verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean): HttpResponse {
+    private suspend fun authenticated(
+        verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean, mutation: CalendarMutation?,
+    ): HttpResponse {
+        suspend fun attempt(token: String): HttpResponse {
+            mutation?.beforeSend() // authentication finished; persist before handing the mutation to HTTP
+            return sendWith(token, verb, path, body, type, first).also { mutation?.received(it.status.value) }
+        }
         val token = accessToken() ?: throw SyncHttpException(401)
-        val response = sendWith(token, verb, path, body, type, first)
+        val response = attempt(token)
         if (response.status != HttpStatusCode.Unauthorized || unauthorized == null) return response
         val fresh = unauthorized(token, false) ?: return response
-        val second = sendWith(fresh, verb, path, body, type, first)
+        val second = attempt(fresh)
         if (second.status == HttpStatusCode.Unauthorized) {
             val _ = unauthorized(fresh, true)
         }

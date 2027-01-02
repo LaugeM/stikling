@@ -49,6 +49,7 @@ import app.stikling.settings.WeekdayChips
 import app.stikling.settings.shortName
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,6 +74,10 @@ internal class NotificationSettingsViewModel(application: Application, active: A
     val state: StateFlow<NotificationSettingsUi?> = mutableState.asStateFlow()
 
     private val changes = Mutex()
+
+    /** True while a change is still on its way to the screen. */
+    internal val hasPendingWork: Boolean
+        get() = viewModelScope.coroutineContext[Job]?.children?.any { it.isActive } == true
 
     init {
         refresh()

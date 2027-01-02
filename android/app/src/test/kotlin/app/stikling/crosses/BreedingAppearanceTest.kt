@@ -54,7 +54,12 @@ class BreedingAppearanceTest {
             ui.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
                 .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layout)
             assertTrue(layout.single().lineCount > 1)
-            assertFalse(layout.single().hasVisualOverflow)
+            val result = layout.single()
+            assertFalse(result.didOverflowHeight)
+            for (i in 0 until result.lineCount) {
+                assertFalse(result.isLineEllipsized(i))
+                assertTrue(result.getLineRight(i) - result.getLineLeft(i) <= result.size.width + 1)
+            }
             assertEquals(line.length, layout.single().getLineEnd(layout.single().lineCount - 1))
             ui.onNodeWithText(line).performClick()
         }

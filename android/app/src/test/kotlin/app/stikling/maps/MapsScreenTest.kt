@@ -265,6 +265,37 @@ class MapsScreenTest {
         assertEquals(mid(3), runBlocking { s.book() }.items.single().at)
     }
 
+    @Test fun quarantineSaysNothingWasSavedWhenThePlantWentBackOutside() {
+        val s = session()
+        showRoom(s, sampleRoom(s))
+        tap("Flat")
+        tap("Balcony")
+        tap("Fern")
+        tap("Move")
+        val drawing = app.onNodeWithContentDescription("Map of Hall").performScrollTo()
+        drawing.performTouchInput {
+            val k = minOf(width * .93f / 4f, height * .9f / 3f)
+            click(androidx.compose.ui.geometry.Offset(width / 2f + 1.5f * k, height / 2f - k))
+        }
+        waitFor(text(R.string.map_came_in, "Fern"))
+        // Another device put the plant back outside before the person answered the question
+        val key = RecordKey(s.active.space, "plants", mid(9))
+        val outside = runBlocking {
+            val row = store.find(key)!!
+            store.saveLocal(listOf(RawRecord.read(row.key.space, row.key.kind,
+                JsonObject(row.data + ("placeId" to JsonPrimitive(mid(3)))).toString())))
+            store.find(key)!!.json
+        }
+        tap(text(R.string.map_quarantine))
+        waitFor(text(R.string.map_inspect_nothing_saved))
+        app.onNodeWithText(text(R.string.map_inspect_nothing_saved)).performScrollTo().assertIsDisplayed()
+        // Nothing was written, and the question is gone
+        assertEquals(outside, runBlocking { store.find(key)!!.json })
+        assertTrue(runBlocking { store.list(s.active.space, "pestTreatments") }.isEmpty())
+        app.onNode(button(text(R.string.map_quarantine))).assertDoesNotExist()
+        assertEquals(mid(3), runBlocking { s.book() }.items.single().at)
+    }
+
     @Test fun legendOnlyShowsTheSwatchesInUseAndExplainsThemInWords() {
         val s = session()
         val book = sampleRoom(s)

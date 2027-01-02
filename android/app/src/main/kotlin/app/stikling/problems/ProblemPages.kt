@@ -13,6 +13,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,12 +39,15 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.earlierProblems
 import app.stikling.core.problems.LeadUpItem
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.problems.ProblemLogLine
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.today.CloseOutcome
 import app.stikling.core.today.ProblemUpdateWrites
 import app.stikling.core.today.UpdateTrend
 import app.stikling.core.today.lookAgainChoices
+import app.stikling.edits.NewerVersion
 import app.stikling.plants.DiaryText
+import app.stikling.plants.LeavingWords
 import app.stikling.settings.LocalUnits
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -96,37 +102,48 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
         1 -> words.text(R.string.problems_problem_day_yesterday)
         else -> words.date(on)
     }
-    Panel {
-        Label(words.joined(day(problem.startedOn), words.text(R.string.problems_problem_log_started)))
-        Body(words.signs(problem.knownSigns))
-        row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-        nav.photos?.OnLine(row.openedPhotoIds, name)
-    }
-    for (update in row.updates.reversed()) key(update.id) {
+    for (line in row.journal) key(line.key) {
         Panel {
-            Label(words.joined(day(update.occurredOn), words.text(R.string.problems_problem_log_how_it_looked)))
-            words.trend(update.trend)?.let { Body(it) }
-            words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
-            update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
-            nav.photos?.OnLine(update.photoIds, name)
-            if (nav.canEdit && plant.inCollection) {
+            when (line) {
+                is ProblemLogLine.Opened -> {
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_started)))
+                    Body(words.signs(problem.knownSigns))
+                    row.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                }
+                is ProblemLogLine.Observation -> {
+                    val update = line.update
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_how_it_looked)))
+                    words.trend(update.trend)?.let { Body(it) }
+                    words.actions(update.did).takeIf { it.isNotEmpty() }?.let { Body(it) }
+                    update.note?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                }
+                is ProblemLogLine.Change -> {
+                    val resources = LocalResources.current
+                    val language = words.text(R.string.today_language)
+                    val inches = LocalUnits.current.inches
+                    val text = remember(resources, language, inches) { DiaryText(resources, language, inches) }
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
+                        Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_updated)))
+                        text.lines(line.entry.text, line.lines, line.entry.kind, line.entry.event)
+                            ?.takeIf { it.isNotBlank() }?.let { Body(it) }
+                    }
+                }
+                is ProblemLogLine.Closed -> {
+                    Label(words.joined(day(line.day), words.text(R.string.problems_problem_log_over)))
+                    CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
+                }
+            }
+            if (line.photoIds.isNotEmpty()) nav.photos?.OnLine(line.photoIds, name, row.journalPhotos)
+            if (line is ProblemLogLine.Observation && nav.canEdit && plant.inCollection) {
                 val change = words.text(R.string.problems_update_change)
-                // Every update has the same button, so a screen reader hears which day it is for
                 QuietButton(
-                    change, nav.enabled, { nav.open(Pages.editUpdate(update.id)) },
-                    modifier = Modifier.semantics { contentDescription = "$change, ${words.date(update.occurredOn)}" },
+                    change, nav.enabled, { nav.open(Pages.editUpdate(line.update.id)) },
+                    modifier = Modifier.semantics { contentDescription = "$change, ${words.date(line.day)}" },
                 )
             }
         }
     }
-    if (closed != null) {
-        Panel {
-            Label(words.joined(day(closed), words.text(R.string.problems_problem_log_over)))
-            CloseOutcome.entries.firstOrNull { it.name == row.outcome }?.let { Body(words.outcome(it)) }
-            nav.photos?.OnLine(row.closedPhotoIds, name)
-        }
-    }
-    row.leadUp?.let { LeadUp(nav, it, ::day) }
+    row.leadUp?.let { LeadUp(nav, plant.id, it, ::day) }
     val past = remember(book, row) { book.earlierProblems(row) }
     if (past.isNotEmpty()) {
         Heading(words.text(R.string.problems_before, words.sign(past.first().shared.first()).lowercase()))
@@ -145,7 +162,7 @@ internal fun ProblemPage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
 
 /** What the history and the care log show from before the problem started. It says nothing about the cause. */
 @Composable
-private fun LeadUp(nav: ProblemNav, items: List<LeadUpItem>, day: (LocalDate) -> String) {
+private fun LeadUp(nav: ProblemNav, plantId: String, items: List<LeadUpItem>, day: (LocalDate) -> String) {
     val words = nav.words
     val resources = LocalResources.current
     val language = words.text(R.string.today_language)
@@ -167,13 +184,20 @@ private fun LeadUp(nav: ProblemNav, items: List<LeadUpItem>, day: (LocalDate) ->
                     words.text(R.string.problems_lead_up_reading, item.placeName, item.values.labels(units).joinToString(" · "))
             }
             val case = (item as? LeadUpItem.PestNearby)?.caseId
+            // An entry from the plant's own history opens that exact entry on the plant's page
+            val entryOpen = nav.openPlantEntry
+            val history = item as? LeadUpItem.History
+            val open: (() -> Unit)? = when {
+                case != null -> ({ nav.open(Pages.case(case)) })
+                history != null && entryOpen != null -> ({ entryOpen(plantId, history.id) })
+                else -> null
+            }
             Column(
-                if (case == null) Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
-                else Modifier.fillMaxWidth().clickable(enabled = nav.enabled, role = Role.Button) { nav.open(Pages.case(case)) }
-                    .heightIn(min = 48.dp),
+                if (open == null) Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+                else Modifier.fillMaxWidth().clickable(enabled = nav.enabled, role = Role.Button, onClick = open).heightIn(min = 48.dp),
             ) {
                 Label(day(item.day))
-                if (case == null) Body(said.orEmpty())
+                if (open == null) Body(said.orEmpty())
                 else Text(
                     said.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary,
                     textDecoration = TextDecoration.Underline,
@@ -319,6 +343,11 @@ internal fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
 internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     val words = nav.words
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    // The plant as it was when this form opened. A reload while it is open leaves it as it was for the question that
+    // follows a close with Died, which starts from it. The form can also be built again when the records couldn't be
+    // read for a while, and then it goes on with the one the screen kept.
+    val rowStored = rememberSaveable { nav.openedPlant ?: row.plantStored?.toString().orEmpty() }
+    SideEffect { nav.keepOpenedPlant(rowStored) }
     WatchForm(nav, day)
     val on = LocalDate.parse(day)
 
@@ -330,11 +359,48 @@ internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     )
     for (outcome in CloseOutcome.entries) {
         SecondaryButton(words.outcome(outcome), nav.enabled, {
-            nav.save { close(row.id, on, outcome) }
+            nav.save(afterClose(row, outcome)) { close(row.id, on, outcome) }
         }, Modifier.fillMaxWidth())
         Muted(words.outcomeHint(outcome))
     }
     QuietButton(words.text(R.string.cancel), nav.enabled, nav.back)
+}
+
+/** After it ended with the plant dying, the person is asked whether to mark the plant as died. */
+private fun afterClose(row: ProblemRead, outcome: CloseOutcome) =
+    if (outcome == CloseOutcome.Died && row.plant != null && row.plantStored != null) After.Open(Pages.died(row.id)) else After.Back
+
+/**
+ * The question after a problem ended with the plant dying: it is only marked as died when the person says so. The plant
+ * is marked with the same change the sheet on its page makes for It died.
+ */
+@Composable
+internal fun DiedPage(nav: ProblemNav, row: ProblemRead) {
+    val words = nav.words
+    val resources = LocalResources.current
+    val plant = row.plant
+    val stored = row.plantStored
+    if (plant == null || stored == null) {
+        Muted(words.text(R.string.problems_problem_gone))
+        return
+    }
+    val opened = rememberSaveable { nav.openedPlant ?: stored.toString() }
+    var cause by rememberSaveable { mutableStateOf(words.signs(row.problem.knownSigns)) }
+    val leaving = remember(resources, words) { LeavingWords(resources, words.text(R.string.today_language) == "da") }
+    WatchForm(nav, cause)
+    LaunchedEffect(nav.page) { nav.question.opened(problemFormId(nav.page)) }
+
+    Title(words.text(R.string.problems_outcome_died))
+    Muted(words.joined(words.name(plant).text, words.signs(row.problem.knownSigns)))
+    Body(words.text(R.string.problems_problem_mark_died_question))
+    Field(words.text(R.string.plant_form_optional, words.text(R.string.problems_problem_what_happened)), cause, { cause = it })
+    val save: () -> Unit = save@{
+        val answers = nav.question.answers
+        nav.save { markDied(plant.id, opened, cause, answers) }
+    }
+    NewerVersion(nav.question, leaving, nav.enabled, onBringBack = save, onLeave = nav.drop)
+    PrimaryButton(words.text(R.string.problems_problem_mark_died), nav.enabled, save, Modifier.fillMaxWidth())
+    QuietButton(words.text(R.string.problems_case_not_now), nav.enabled, nav.drop)
 }
 
 /** What can be seen on a plant, under four small headings. */

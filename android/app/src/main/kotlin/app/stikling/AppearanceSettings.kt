@@ -92,6 +92,7 @@ internal fun AppearanceSettings(
     personal: PersonalSettings? = null,
     about: @Composable () -> Unit = {},
     notifications: @Composable () -> Unit = {},
+    calendar: @Composable () -> Unit = {},
 ) {
     val checked = available && systemColours
     SettingsPage {
@@ -111,6 +112,7 @@ internal fun AppearanceSettings(
             PlantSettings(personal, page)
         } else if (personal?.ui?.unreadable == true) UnreadableSettings()
         notifications()
+        calendar()
         if (personal != null && page != null) PestSettings(personal, page)
         about()
     }

@@ -33,4 +33,8 @@
     <string name="guides_help_open_page">Åbn %1$s</string>
     <string name="guides_help_failed">Teksten kunne ikke læses. Luk Stikling, og åbn den igen.</string>
     <string name="guides_help_gone">Siden findes ikke i denne version af Stikling.</string>
+    <string name="guides_track_heading">Følg flytningen</string>
+    <string name="guides_track_start">Følg flytningen for %1$s</string>
+    <string name="guides_track_moving">Flytningen af %1$s har stået på siden %2$s.</string>
+    <string name="guides_track_moving_link">Se hvordan det går</string>
 </resources>

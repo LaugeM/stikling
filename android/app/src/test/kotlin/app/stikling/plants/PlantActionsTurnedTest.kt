@@ -32,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.rules.TemporaryFolder
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -60,12 +61,6 @@ class PlantActionsTurnedTest {
 
     @Test
     fun aDeletedPlantLeavesTheDraftAvailableToCopy() = reopenDraft(true)
-
-    @Test
-    fun aDraftReferenceMustBelongToItsSheet() {
-        val copy = SheetCopy(app.noBackupFilesDir)
-        assertEquals(null, copy.readText("departure", "@other:digest"))
-    }
 
     @Test
     fun aViewerCanStillCopyTheirPlantDraft() = reopenDraft(false, loseAccess = true)
@@ -300,5 +295,16 @@ class PlantActionsTurnedTest {
         await(hasText("Ivy"))
         ui.waitUntil(15_000) { ui.onAllNodesWithText("Fern").fetchSemanticsNodes().isEmpty() }
         assertEquals(1, rows("plants").count { it.json.contains("deletedAt") && !it.json.contains("\"deletedAt\":null") })
+    }
+}
+
+/** A saved sheet's file reference, with no Android around it. */
+class SheetCopyReferenceTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test
+    fun aDraftReferenceMustBelongToItsSheet() {
+        val copy = SheetCopy(temp.root)
+        assertEquals(null, copy.readText("departure", "@other:digest"))
     }
 }

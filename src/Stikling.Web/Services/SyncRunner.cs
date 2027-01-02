@@ -423,6 +423,14 @@ public sealed class SyncRunner(
         return fetch;
     }
 
+    // A safety copy must not change the same media it is about to compare.
+    internal async Task<byte[]?> ReadBackupMediaAsync(IndexedDb.RestoreSnapshot snapshot, Guid id, PhotoSize? size)
+    {
+        if (!signedIn || await snapshot.MediaSourceAsync() is not { } source)
+            return null;
+        return await api.ReadBackupMediaAsync(source.CollectionId, id, size, source.Subject, stopping.Token);
+    }
+
     private async Task<bool> FetchFileCoreAsync(Guid fileId)
     {
         try

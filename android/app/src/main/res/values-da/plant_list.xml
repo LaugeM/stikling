@@ -103,4 +103,6 @@
     <string name="list_left_lost_track">Mistet sporet af den</string>
     <string name="list_left_culled">Kasseret</string>
     <string name="list_left_pests">Smidt ud pga. skadedyr</string>
+    <string name="list_on_wishlist">På din ønskeliste</string>
+    <string name="list_go_round">Gå runden</string>
 </resources>
