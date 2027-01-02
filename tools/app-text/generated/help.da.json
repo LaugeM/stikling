@@ -281,7 +281,7 @@
               "id": "passkey",
               "question": "Kan jeg logge ind med en adgangsnøgle?",
               "answer": [
-                "Ja. Du tilføjer den på stikling.app, hvor din konto er. Når du er logget ind, åbner du <b>Mere</b> og trykker på <b>Åbn din kontoside</b>, og derefter på <b>Tilføj en adgangsnøgle</b> på den side der åbner. Næste gang du logger ind, vælger du adgangsnøglen og bruger fingeraftryk, ansigt eller skærmlås.",
+                "Ja. Du tilføjer den på stikling.app, hvor din konto er. Når du er logget ind, åbner du <b>Mere</b> og trykker på <b>Åbn kontosiden i browseren</b>. Log ind på siden, hvis den beder om det, og tryk så på <b>Tilføj en adgangsnøgle</b>. Er knappen der ikke, kan din browser ikke lave adgangsnøgler, og så må du prøve en anden. Næste gang du logger ind, vælger du adgangsnøglen og bruger fingeraftryk, ansigt eller skærmlås.",
                 "Hver enhed eller adgangskodeadministrator skal have sin egen adgangsnøgle, medmindre den deler adgangsnøgler med dine andre enheder. Tilføj en på hver enhed du vil bruge den på."
               ],
               "related": [
