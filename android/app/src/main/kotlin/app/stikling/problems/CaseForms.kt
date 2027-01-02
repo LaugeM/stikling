@@ -35,6 +35,8 @@ import app.stikling.core.today.CaseWrites
 import app.stikling.core.today.usualIntervalDays
 import app.stikling.edits.EditWords
 import app.stikling.edits.NewerVersion
+import app.stikling.mentions.MentionField
+import app.stikling.plantform.SwitchRow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -45,6 +47,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.uuid.Uuid
@@ -102,11 +105,17 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     var next by rememberSaveable { mutableStateOf("") }
     var eating by rememberSaveable { mutableStateOf(startDays?.toString().orEmpty()) }
     var note by rememberSaveable { mutableStateOf("") }
+    // The mentions the picker kept, as JSON so they survive a recreation
+    var pickedNotesJson by rememberSaveable { mutableStateOf("[]") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Ticking off the plants one by one only makes sense for a treatment on more than one plant, where the checklist
+    // of its plants can be opened
+    val canTick = !check && nav.hasTreatmentPages && view.plants.size > 1
+    var tickOff by rememberSaveable { mutableStateOf(false) }
 
     val target = nav.photos?.target(nav.page)
     val hasPhotos = target != null && nav.photos.waitFor(target)
-    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note, photos = hasPhotos)
+    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note, pickedNotesJson, tickOff, photos = hasPhotos)
 
     val occurred = LocalDate.parse(day)
     val onPlan = step != null && !offPlan
@@ -186,12 +195,18 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     if (!check && !release && book.recipes.isEmpty() && nav.hasRecipePage) {
         SecondaryButton(words.text(R.string.feeds_treat_recipes_link), nav.enabled, { nav.open("treatment-recipes") })
     }
-    Field(
-        words.text(R.string.problems_case_edit_notes), note, { note = it }, lines = 2,
-        placeholder = words.text(
-            if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
-        ),
-    )
+    val pickedNotes = remember(pickedNotesJson) {
+        runCatching { Json.parseToJsonElement(pickedNotesJson).jsonArray.filterIsInstance<JsonObject>() }.getOrDefault(emptyList())
+    }
+    MentionField(
+        note, pickedNotes, R.string.problems_case_edit_notes,
+        hint = if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
+        enabled = nav.enabled,
+    ) { typedWords, list ->
+        note = typedWords
+        pickedNotesJson = JsonArray(list).toString()
+    }
+    if (canTick) SwitchRow(words.text(R.string.problems_treat_tick_switch), tickOff) { tickOff = it }
     // Photos that wait keep the choice, also when the plants were moved out of the case meanwhile
     val photoPlants = view.plants.ifEmpty { if (hasPhotos) book.plants.filter { it.inCollection } else emptyList() }
     val photoPlant = if (target == null) null else {
@@ -210,6 +225,7 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
             else -> null
         }
         if (error == null) {
+            val ticking = canTick && tickOff
             val input = TreatInput(
                 kind = if (check) PestTreatmentKind.Checked else PestTreatmentKind.Treated,
                 day = occurred,
@@ -221,8 +237,12 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
                 release = release,
                 stepId = step?.id.takeIf { onPlan },
                 round = if (onPlan) openedRound ?: return@FormButtons else 0,
+                picked = pickedNotes,
+                ticking = ticking,
             )
-            nav.save { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
+            // The checklist for ticking off the plants as they are treated follows the treatment
+            val after = if (ticking) After.Open("ticks:${case.id}:") else After.Back
+            nav.save(after) { treat(case.id, input, target.takeIf { photoPlant != null || hasPhotos }, photoPlant) }
         }
     }
 }

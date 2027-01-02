@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme

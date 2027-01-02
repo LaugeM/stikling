@@ -1,6 +1,7 @@
 package app.stikling.orders
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -24,9 +25,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -88,6 +91,8 @@ internal val OrderProblem.message get() = when (this) {
 @Composable
 internal fun OrderForm(
     model: OrdersViewModel, orderId: String?, formId: String, backLabel: Int, leave: () -> Unit, saved: (String) -> Unit, deleted: () -> Unit,
+    /** Opens the page of a plant that is already on the order. The form keeps what is typed while that page is on top. */
+    open: (String) -> Unit = {},
     seller: String? = null, wish: String? = null,
 ) {
     val data = model.data
@@ -173,7 +178,7 @@ internal fun OrderForm(
                     if (tries > 0 && problems.isNotEmpty()) Notice(stringResource(R.string.plant_form_errors), Modifier.focusRequester(top).focusable(),
                         problems.map { stringResource(it.problem.message) }.distinct())
                     TheOrder(model, data, form!!, errorIn, update)
-                    Items(model, data, draft, errorIn, update)
+                    Items(model, data, draft, errorIn, update, open)
                     if (!draft.isNew && model.question.question != EditQuestion.Deleted) DeleteOrder(model, formId, draft.id, job)
                     NewerVersion(model.question, orderWords(draft, model.today), !busy, onBringBack = save, onLeave = leave)
                 }
@@ -224,6 +229,7 @@ private fun TheOrder(
 @Composable
 private fun Items(
     model: OrdersViewModel, data: OrderPageData, draft: OrderDraft, errorIn: @Composable (String) -> String?, update: ((OrderDraft) -> OrderDraft) -> Unit,
+    open: (String) -> Unit,
 ) {
     var added by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -232,7 +238,8 @@ private fun Items(
     val covers by produceState(emptyMap<String, String>(), data, plants) { value = model.covers(plants) }
     Group(R.string.orders_form_items) {
         for (line in draft.lines) key(line.id) {
-            Item(line, data, model, line.plantId?.let(covers::get), line.id == added, errorIn(line.id), { change -> update { it.line(line.id, change) } }) { update { it.remove(line.id) } }
+            Item(line, data, model, line.plantId?.let(covers::get), line.id == added, data.plantName(line.plantId) != null,
+                errorIn(line.id), { change -> update { it.line(line.id, change) } }, open) { update { it.remove(line.id) } }
             HorizontalDivider()
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,8 +262,8 @@ private fun Items(
 
 @Composable
 private fun Item(
-    line: OrderLineDraft, data: OrderPageData, model: OrdersViewModel, cover: String?, focused: Boolean, error: String?,
-    change: ((OrderLineDraft) -> OrderLineDraft) -> Unit, remove: () -> Unit,
+    line: OrderLineDraft, data: OrderPageData, model: OrdersViewModel, cover: String?, focused: Boolean, linked: Boolean, error: String?,
+    change: ((OrderLineDraft) -> OrderLineDraft) -> Unit, open: (String) -> Unit, remove: () -> Unit,
 ) {
     val name = data.plantName(line.plantId) ?: line.shown.trim().ifEmpty { stringResource(R.string.orders_order_item_unnamed) }
     val label = stringResource(R.string.orders_form_remove_item, name)
@@ -268,7 +275,8 @@ private fun Item(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (line.state == OrderLineIs.Waiting) ItemName(line, model.names, focused, change)
             else Column(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, fontStyle = if (line.botanical == name) FontStyle.Italic else null)
+                if (linked) PlantItemName(name, line.botanical == name) { open("plant:${line.plantId}") }
+                else Text(name, style = MaterialTheme.typography.bodyLarge, fontStyle = if (line.botanical == name) FontStyle.Italic else null)
                 Hint(stringResource(when (line.state) {
                     OrderLineIs.Cutting -> R.string.orders_form_became_cutting
                     OrderLineIs.MissingPlant -> R.string.orders_state_became_plant_gone
@@ -288,6 +296,19 @@ private fun Item(
             Icon(painterResource(R.drawable.ic_close), label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** The name of a plant already on the order, which opens its page. The form keeps what is typed while that page is on top. */
+@Composable
+private fun PlantItemName(name: String, italic: Boolean, open: () -> Unit) {
+    Text(
+        name,
+        Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.orders_form_open_plant, name)) { open() }.heightIn(min = 48.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        fontStyle = if (italic) FontStyle.Italic else null,
+        color = MaterialTheme.colorScheme.primary,
+        textDecoration = TextDecoration.Underline,
+    )
 }
 
 /** One line for the whole name. A picked suggestion fills in genus, species and cultivar, and typing again goes back to what is typed. */

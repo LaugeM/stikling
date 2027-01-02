@@ -24,6 +24,7 @@ import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.trapCatches
 import app.stikling.core.today.caughtOnTrap
+import app.stikling.mentions.LinkedNote
 import kotlinx.datetime.daysUntil
 
 /** PestCaseDetail.razor: how the case stands, its plan, its history and the plants it covers. */
@@ -318,7 +319,10 @@ private fun History(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
             Column {
                 Body(words.done(case, row))
                 Muted(words.date(row.treatment.occurredOn))
-                row.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+                row.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    // The names the note chose are links to their records, when those still exist
+                    if (row.mentions.isEmpty()) Muted(notes) else LinkedNote(notes, row.mentions)
+                }
                 // The recipe as it was that day, not as it is now
                 if (row.ingredients.isNotEmpty()) Muted(row.ingredients.joinToString(" · ") { words.ingredient(it) })
                 nav.photos?.OfCase(nav, case.photos.filter { it.treatmentId == row.treatment.id.lowercase() }, case.photos)
