@@ -35,6 +35,8 @@ import app.stikling.core.settings.SettingsReader
 import app.stikling.core.sync.latestSettings
 import app.stikling.problems.BackButton
 import app.stikling.problems.ButtonShape
+import app.stikling.problems.Muted
+import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
 import java.time.Month
 import java.time.format.TextStyle
@@ -44,7 +46,7 @@ import kotlinx.datetime.TimeZone
 /** Plant/cutting pages or their Select actions pass comma-delimited ids, not labels or records. */
 @Composable
 internal fun LabelsPage(plants: String?, cuttings: String?, fromPlants: MutableState<List<String>?>? = null,
-                        onNavigate: (String) -> Unit) {
+                        backLabel: Int = R.string.back, onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -156,7 +158,7 @@ internal fun LabelsPage(plants: String?, cuttings: String?, fromPlants: MutableS
             val loaded = content
             val back = loaded?.items?.filter(selection::includes)
             BackButton(
-                stringResource(R.string.back),
+                stringResource(backLabel),
                 {
                     onNavigate(
                         if (
@@ -178,7 +180,14 @@ internal fun LabelsPage(plants: String?, cuttings: String?, fromPlants: MutableS
             }
             val items = back.orEmpty()
             if (items.isEmpty()) {
-                Text(stringResource(R.string.labels_empty))
+                Muted(stringResource(R.string.labels_empty))
+                val lists = LocalLabelLists.current
+                fun open(plantsList: Boolean) {
+                    val close = { onNavigate(if (plantsList) "plants" else "propagations") }
+                    if (lists == null) close() else lists(plantsList, close)
+                }
+                PrimaryButton(stringResource(R.string.labels_go_plants), true, { open(true) })
+                OutlineButton(stringResource(R.string.labels_go_propagations), { open(false) })
                 return@Column
             }
             Text(

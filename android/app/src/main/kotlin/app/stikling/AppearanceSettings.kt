@@ -1,5 +1,6 @@
 package app.stikling
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -54,14 +55,18 @@ internal fun MorePage(
     photos: @Composable () -> Unit = {},
     pests: @Composable () -> Unit = {},
     removal: RemoveFromPhone? = null,
+    onePlant: (() -> Unit)? = null,
+    goRound: (() -> Unit)? = null,
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
         Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.people_title, { onOpen(MoreDestination.People) })
-        HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) })
-        val groups = moreEntries.filter { it.isFor(sync.active) }.groupBy { it.group }
+        HelpRow(R.string.settings, { onOpen(MoreDestination.Settings) },
+            R.string.settings_sync_problem.takeIf { sync.signedIn && (sync.failed || sync.tooOld || sync.refusedMedia > 0) })
+        HelpRow(R.string.guides_help_help, { onOpen(HelpPage) })
+        val groups = moreEntries.filter { it.title != R.string.guides_help_help && it.isFor(sync.active) }.groupBy { it.group }
         for (group in MoreGroup.entries) {
             val rows = groups[group].orEmpty()
             if (rows.isEmpty()) continue
@@ -74,6 +79,8 @@ internal fun MorePage(
             for (row in rows) when (row.title) {
                 R.string.problems_pests_title -> pests()
                 R.string.photos_title -> photos()
+                R.string.round_one -> onePlant?.let { HelpRow(row.title, it) }
+                R.string.round_going_round -> goRound?.let { HelpRow(row.title, it) }
                 else -> HelpRow(row.title, { onOpen(checkNotNull(row.page)()) })
             }
         }
@@ -92,27 +99,39 @@ internal fun AppearanceSettings(
     personal: PersonalSettings? = null,
     about: @Composable () -> Unit = {},
     notifications: @Composable () -> Unit = {},
+    todayLinks: @Composable () -> Unit = {},
+    plantLinks: @Composable () -> Unit = {},
 ) {
+    val anchors = remember { SettingsPart.entries.associateWith { BringIntoViewRequester() } }
     val checked = available && systemColours
     SettingsPage {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         SettingsTitle(R.string.settings)
-        collections()
-        SettingsHeading(R.string.appearance)
-        SettingSwitch(
-            R.string.system_colours, if (available) R.string.system_colours_detail else R.string.system_colours_unavailable,
-            checked, enabled = available, change = onSystemColoursChanged,
-        )
         val page = personal?.ui?.page
+        val hasPersonal = personal != null && page != null
+        SectionJump(SettingsPart.entries.filter { hasPersonal || it in listOf(SettingsPart.Look,
+            SettingsPart.Data, SettingsPart.Notifications, SettingsPart.About) }, anchors)
+        SettingsAnchor(SettingsPart.Data, anchors) { collections() }
+        SettingsAnchor(SettingsPart.Look, anchors) {
+            SettingsHeading(R.string.appearance)
+            SettingSwitch(
+                R.string.system_colours, if (available) R.string.system_colours_detail else R.string.system_colours_unavailable,
+                checked, enabled = available, change = onSystemColoursChanged,
+            )
+            if (personal != null && page != null) UnitSettings(personal, page)
+            else if (personal?.ui?.unreadable == true) UnreadableSettings()
+        }
         if (personal != null && page != null) {
-            UnitSettings(personal, page)
-            TodaySettings(personal, page)
-            WhereSettings(personal, page)
-            PlantSettings(personal, page)
-        } else if (personal?.ui?.unreadable == true) UnreadableSettings()
-        notifications()
-        if (personal != null && page != null) PestSettings(personal, page)
-        about()
+            SettingsAnchor(SettingsPart.Today, anchors) { TodaySettings(personal, page); todayLinks() }
+            SettingsAnchor(SettingsPart.Where, anchors) { WhereSettings(personal, page) }
+            SettingsAnchor(SettingsPart.Plants, anchors) { PlantSettings(personal, page); plantLinks() }
+        }
+        SettingsAnchor(SettingsPart.Notifications, anchors) { notifications() }
+        if (personal != null && page != null) SettingsAnchor(SettingsPart.Pests, anchors) { PestSettings(personal, page) }
+        SettingsAnchor(SettingsPart.About, anchors) {
+            SettingsHeading(R.string.settings_part_about)
+            about()
+        }
     }
 }
 

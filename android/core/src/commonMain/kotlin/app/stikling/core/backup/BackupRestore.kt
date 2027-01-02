@@ -9,6 +9,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.select
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.string
@@ -116,8 +117,8 @@ object BackupRestore {
         val data = record.data
         return RecordStamp(
             record.key.id,
-            timestamp(data["updatedAt"].string, zone) ?: EARLIEST,
-            timestamp(data["deletedAt"].string, zone),
+            timestamp(data.webField("updatedAt").string, zone) ?: EARLIEST,
+            timestamp(data.webField("deletedAt").string, zone),
         )
     }
 

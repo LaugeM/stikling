@@ -30,6 +30,7 @@ internal class ReadingContext(
 ) {
     val backLabel @StringRes get() = when (previous) {
         null -> rootBackLabel
+        MoreDestination.Settings -> R.string.settings
         GuidesPage -> R.string.guides_help_guides
         HelpPage, is HelpQueryPage -> R.string.guides_help_help
         WhatsNewPage -> R.string.guides_help_whats_new
@@ -45,6 +46,7 @@ internal class ReadingContext(
         guides = { open(GuidesPage) },
         report = { open(MoreDestination.Report) },
         page = ::page,
+        hub = { open(HelpPage) },
     )
 }
 

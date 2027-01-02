@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_storage">Lager</string>
+    <string name="archive_using">Stikling bruger %1$s på denne enhed.</string>
+    <string name="archive_removed_photos">Billeder du har fjernet, bliver gemt her i 30 dage, så du kan sætte dem tilbage fra \"Fjernet for nylig\" under Ryd op. De kommer ikke med i en sikkerhedskopi.</string>
+    <string name="archive_no_estimate">Denne enhed oplyser ikke hvor meget plads der er brugt.</string>
+    <string name="archive_unreadable_photos">Stikling kan ikke læse en af dine gemte oplysninger og kan derfor ikke vise eller hente billederne. De ligger stadig på enheden. Se om der er en opdatering.</string>
+    <string name="archive_empty_photos">Ingen billeder endnu.</string>
+    <string name="archive_gathering">Samler billeder (%1$d af %2$d)</string>
+    <string name="archive_no_files">Ingen billeder at tage med.</string>
+    <string name="archive_check_choices">Ingen billeder at tage med. Sæt flueben ovenfor for at tage flere med.</string>
+    <string name="archive_photos_intro">Alle billeder, med en mappe til hver plante, stikling, potte og plads med hyldebilleder og navngivet efter hvornår de blev taget. Til at gemme eller kigge i uden for appen. Vil du flytte din samling til en anden enhed, så brug en sikkerhedskopi.</string>
+    <string name="settings_part_nav">Afsnit i indstillinger</string>
+    <string name="settings_part_look">Udseende</string>
+    <string name="settings_part_today">I dag</string>
+    <string name="settings_part_where">Hvor du bor</string>
+    <string name="settings_part_plants">Planter</string>
+    <string name="settings_part_notifications">Notifikationer</string>
+    <string name="settings_part_pests">Skadedyr</string>
+    <string name="settings_part_data">Dine data</string>
+    <string name="settings_part_about">Om</string>
+    <string name="labels_go_plants">Planter</string>
+    <string name="labels_go_propagations">Stiklinger</string>
+    <string name="help_write_button">Skriv til mig</string>
+    <string name="help_write_link">Fik du ikke svar? Skriv til mig</string>
+    <string name="help_topics_nav">Emner</string>
+    <string name="help_all_topics">Alle emner</string>
+    <string name="settings_count_room_one">%1$d rum</string>
+    <string name="settings_count_room_other">%1$d rum</string>
+    <string name="settings_count_tag_one">%1$d tag</string>
+    <string name="settings_count_tag_other">%1$d tags</string>
+    <string name="settings_count_care">%1$d du selv har tilføjet</string>
+    <string name="settings_count_care_none">Tilføj dine egne, fx sprayet eller vandet nedefra</string>
+    <string name="settings_count_measure">%1$d du selv har tilføjet</string>
+    <string name="settings_count_measure_none">Tilføj dine egne, fx knuder eller luftrødder</string>
+    <string name="settings_count_interval_one">%1$d interval</string>
+    <string name="settings_count_interval_other">%1$d intervaller</string>
+    <string name="settings_count_interval_none">Gødning, ompotning og lignende der kommer igen på "I dag"</string>
+    <string name="settings_count_field_one">%1$d felt</string>
+    <string name="settings_count_field_other">%1$d felter</string>
+    <string name="settings_count_field_none">Ingen endnu</string>
+    <string name="settings_count_removed_detail">Det du har slettet, gemmes i %1$d dage</string>
+    <string name="help_weak_one">Også nævnt i %1$d andet svar</string>
+    <string name="help_weak_other">Også nævnt i %1$d andre svar</string>
+    <string name="help_browse_topics">Se alle emner</string>
+    <string name="settings_sync_problem">Indstillinger, problem med synkronisering</string>
+</resources>

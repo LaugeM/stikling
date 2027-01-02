@@ -2,6 +2,7 @@ package app.stikling.core.backup
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
@@ -11,6 +12,7 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -335,6 +337,28 @@ class PhotoFoldersTest {
         ), zone, includeGone = true, includeReferences = true)
 
         assertEquals(listOf(ph2), plan.map { it.first })
+    }
+
+    @Test
+    fun photoZipPlanUsesTheExactSyncTombstoneButDoesNotRewriteABackup() {
+        val removed = JsonObject(photo(ph1, "Plant", p1, at(1, 0), deleted = true) +
+            ("DeletedAt" to JsonNull))
+        val live = photo(ph2, "Plant", p1, at(2, 0))
+        val incomplete = JsonObject(removed - "updatedAt" + ("id" to kotlinx.serialization.json.JsonPrimitive(ph3)))
+        val file = file(plants = listOf(plant(p1, "Fern")), photos = listOf(removed, live, incomplete))
+        val plan = PhotoFolders.plan(file, zone, true, true)
+        assertEquals(setOf(ph2, ph3), plan.map { it.first }.toSet())
+        assertEquals(listOf(removed, live, incomplete), file.records(BackupLists.photos))
+    }
+
+    @Test
+    fun photoZipPlanRefusesQuotedDimensionsInsteadOfReturningAPartialList() {
+        val first = photo(ph1, "Plant", p1, at(1, 0))
+        val bad = JsonObject(photo(ph2, "Plant", p1, at(2, 0)) +
+            ("width" to kotlinx.serialization.json.JsonPrimitive("12")))
+        val file = file(plants = listOf(plant(p1, "Fern")), photos = listOf(first, bad))
+        assertFailsWith<ArchivePhotosUnreadable> { PhotoFolders.plan(file, zone, true, true) }
+        assertEquals(listOf(first, bad), file.records(BackupLists.photos))
     }
 
     @Test

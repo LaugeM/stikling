@@ -257,6 +257,7 @@ private fun FrostSetting(label: String, date: FrostDate?, choose: (SettingsWrite
 @Composable
 internal fun PlantSettings(settings: PersonalSettings, page: SyncedSettingsPage) {
     SettingsHeading(R.string.plants)
+    PlantDisplaySettings(settings, page)
     settings.Control(PersonalSetting.PotWarning) {
         Text(stringResource(R.string.synced_settings_pot_up_warn), style = MaterialTheme.typography.labelLarge)
         val unit = if (page.lengths == LengthUnit.Inches) stringResource(R.string.plant_form_unit_inch) else "cm"

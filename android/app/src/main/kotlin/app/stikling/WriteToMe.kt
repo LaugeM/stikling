@@ -25,11 +25,21 @@ private const val NewIssue = "$Repository/issues/new"
 private const val TranslatingGuide = "$Repository/blob/main/docs/dev/translating.md"
 
 /** The same GitHub form the web app's Write to me sheet opens, with the same line of versions in it and nothing from the collection. */
-private fun bugForm(versions: String) =
-    "$NewIssue?template=bug_report.yml&what=&device=${Uri.encode(versions)}"
+internal class FeedbackQuestion(question: String?) {
+    val subject = question?.trim()?.takeIf { it.isNotEmpty() }
+    private val title = subject?.let { "&title=${Uri.encode(it)}" }.orEmpty()
+    private val about = subject?.let { "About \"$it\": " }.orEmpty()
+    fun bug(versions: String) = "$NewIssue?template=bug_report.yml$title&what=${Uri.encode(about)}&device=${Uri.encode(versions)}"
+    fun idea(versions: String) = "$NewIssue?template=feature_request.yml$title&what=${Uri.encode(about + "\n\n" + versions)}"
+}
 
-private fun ideaForm(versions: String) =
-    "$NewIssue?template=feature_request.yml&what=${Uri.encode("\n\n$versions")}"
+/** Only a question already printed in Help goes into a draft, never any collection text. */
+@Composable
+internal fun HelpFeedback(@StringRes label: Int, question: String? = null) {
+    var open by rememberSaveable(question) { mutableStateOf(false) }
+    OutlineButton(stringResource(label), { open = true })
+    if (open) WriteToMeSheet(question) { open = false }
+}
 
 /** The Write to me, source code and translation rows at the end of the help rows on More, like the web app's About part of Settings. */
 @Composable
@@ -43,10 +53,11 @@ internal fun WriteToMeRows() {
 
 /** Like the web app's sheet: the app sends nothing by itself, each choice opens a page or a mail draft the person reads first. */
 @Composable
-private fun WriteToMeSheet(close: () -> Unit) {
+private fun WriteToMeSheet(question: String? = null, close: () -> Unit) {
     val context = LocalContext.current
     val versions = context.versions()
-    val subject = stringResource(R.string.app_name)
+    val draft = FeedbackQuestion(question)
+    val subject = draft.subject ?: stringResource(R.string.app_name)
     var noEmail by rememberSaveable { mutableStateOf(false) }
     FormSheet(close) {
         Column(
@@ -54,8 +65,8 @@ private fun WriteToMeSheet(close: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Heading(stringResource(R.string.write_to_me))
-            SheetWebRow(R.string.write_to_me_broken, R.string.write_to_me_broken_detail, bugForm(versions))
-            SheetWebRow(R.string.write_to_me_idea, R.string.write_to_me_idea_detail, ideaForm(versions))
+            SheetWebRow(R.string.write_to_me_broken, R.string.write_to_me_broken_detail, draft.bug(versions))
+            SheetWebRow(R.string.write_to_me_idea, R.string.write_to_me_idea_detail, draft.idea(versions))
             HelpRow(R.string.write_to_me_email, {
                 noEmail = !context.tryToOpen(reportDraft(subject, "", versions))
             }, R.string.write_to_me_email_detail)

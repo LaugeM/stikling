@@ -79,7 +79,7 @@ internal fun BackupOutcome.notChecked() =
 
 internal sealed interface BackupState {
     data class Idle(val outcome: BackupOutcome? = null) : BackupState
-    data class Busy(val message: Int) : BackupState
+    data class Busy(val message: Int, val done: Int = 0, val total: Int = 0) : BackupState
     class Destination(val names: List<String>, val fallback: Boolean = false) : BackupState {
         val picked = CompletableDeferred<Uri?>()
         var launched = false
@@ -161,7 +161,9 @@ internal class BackupViewModel(
 
     fun export(type: Export, gone: Boolean = true, references: Boolean = true) =
         run(R.string.backup_export_busy, R.string.backup_export_failed) { folder ->
-            val (names, result) = app.prepareExport(active, folder, type, gone, references)
+            val (names, result) = app.prepareExport(active, folder, type, gone, references) { done, total ->
+                mutable.value = BackupState.Busy(R.string.archive_gathering, done, total)
+            }
             if (names.isEmpty() || save(folder, names, restorable = false)) result else BackupOutcome(R.string.backup_export_unchecked)
         }
 

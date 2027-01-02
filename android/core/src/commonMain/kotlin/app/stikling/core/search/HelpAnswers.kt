@@ -19,7 +19,8 @@ data class FoundAnswer internal constructor(
     fun snippet(): Snippet = TextSnippet.around(row.answer, answerWords)
 }
 
-data class HelpAnswers(val topic: HelpAnswer?, val hits: List<FoundAnswer>) {
+data class HelpAnswers(val topic: HelpAnswer?, val hits: List<FoundAnswer>,
+    val matchingTopics: List<HelpAnswer> = listOfNotNull(topic), val strongCount: Int = hits.size) {
     val isEmpty: Boolean get() = topic == null && hits.isEmpty()
     val preview: List<FoundAnswer> get() = hits.take(3)
 
@@ -47,10 +48,10 @@ class HelpAnswerIndex(rows: List<HelpAnswer>) {
         val wanted = all.filterNot { it in StopWords }.ifEmpty { all }
         if (wanted.isEmpty()) return HelpAnswers.Empty
         val terms = wanted.mapIndexed { i, w -> Term(w, i == wanted.lastIndex) }
-        val topic = topics.mapNotNull { item ->
+        val matchingTopics = topics.mapNotNull { item ->
             val scores = terms.map { term -> term.best(item.topic) }
             if (scores.any { it == 0.0 }) null else item.row to scores.sum()
-        }.maxByOrNull { it.second }?.first
+        }.sortedByDescending { it.second }.map { it.first }
         val hits = entries.mapNotNull { item ->
             var score = 0.0
             var direct = true
@@ -77,7 +78,7 @@ class HelpAnswerIndex(rows: List<HelpAnswer>) {
             if (item.row.essential) score += .1
             Match(direct, score, FoundAnswer(item.row, qMarks.toList(), aMarks.toList()))
         }.sortedWith(compareByDescending<Match> { it.direct }.thenByDescending { it.score })
-        return HelpAnswers(topic, hits.map { it.hit })
+        return HelpAnswers(matchingTopics.firstOrNull(), hits.map { it.hit }, matchingTopics, hits.count { it.direct })
     }
 }
 
