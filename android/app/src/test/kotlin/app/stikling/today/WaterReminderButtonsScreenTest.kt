@@ -7,7 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -158,6 +161,12 @@ class WaterReminderButtonsScreenTest {
         val before = fourDayData(count)
         val board = mutableStateOf(before.ready())
         val commands = mutableListOf<BoardAction>()
+        // Material buttons take keyboard focus in keyboard mode. A Robolectric activity starts in touch mode,
+        // even before our first Enter, so use the same keyboard environment as RoundScreenTest.
+        val keys = object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+            override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+        }
         restart.show {
             val saved = rememberWaterReplies(active)
             val actions = remember { object : TodayButtonActions {
@@ -192,7 +201,9 @@ class WaterReminderButtonsScreenTest {
                     finished(true)
                 }
             } }
-            CompositionLocalProvider(LocalTodayButtons provides actions) { TodayScreen(board.value, null, canEdit = true, collection = active.space.id) }
+            CompositionLocalProvider(LocalInputModeManager provides keys, LocalTodayButtons provides actions) {
+                TodayScreen(board.value, null, canEdit = true, collection = active.space.id)
+            }
         }
         fun keyPress(label: Int, takeFocus: Boolean) {
             val wanted = hasContentDescription("Fern: " + text(label))
@@ -214,7 +225,11 @@ class WaterReminderButtonsScreenTest {
         assertEquals(plant.id, (commands[1] as BoardAction.UndoAnswer).ticket.plant)
     }
 
-    @Test fun keyboardRestoresFocusToTheSamePlantWithTwoWateringRows() = keyboardAnswerAndUndo(2)
-    @Test fun keyboardRestoresFocusToTheSamePlantWithOnlyOneWateringRow() = keyboardAnswerAndUndo(1)
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h907dp-keysexposed-qwerty")
+    fun keyboardRestoresFocusToTheSamePlantWithTwoWateringRows() = keyboardAnswerAndUndo(2)
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h907dp-keysexposed-qwerty")
+    fun keyboardRestoresFocusToTheSamePlantWithOnlyOneWateringRow() = keyboardAnswerAndUndo(1)
 
 }

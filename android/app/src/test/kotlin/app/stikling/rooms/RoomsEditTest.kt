@@ -488,22 +488,25 @@ class RoomsEditTest {
         openMenu("Office")
         app.onNodeWithText("Order for going round").performClick()
 
-        waitFor("The order you walk through Office when you go round it. Use the arrows.")
+        waitFor("The order you walk through Office when you go round it. Drag a handle, or use the arrows.")
         app.onNodeWithText("Save").assertIsNotEnabled()
-        app.onNodeWithText("Back").assertExists()
+        app.onNodeWithText("Cancel").assertIsEnabled()
         app.onNodeWithContentDescription("Move Basil up").performClick()
         app.onNodeWithText("Cancel").assertExists()
         app.onNodeWithText("Save").assertIsEnabled()
         app.onNodeWithText("Save").performClick()
 
         waitFor("The order is saved.")
-        app.onNodeWithText("Back").assertExists()
+        app.onNodeWithText("Cancel").assertIsEnabled()
         assertEquals("""["${id(12)}","${id(11)}"]""", named("Office")["roundOrder"].toString())
 
         waitFor("Use the usual order")
         app.onNodeWithText("Use the usual order").performClick()
         waitFor("Back to the usual order.")
         assertEquals(JsonNull, named("Office")["roundOrder"])
+        app.onNodeWithText("Cancel").performClick()
+        waitFor("Office")
+        app.onNodeWithText("Order for going round").assertDoesNotExist()
     }
 
     private fun backAsksAndKeepsThenLeaves(gone: String) {

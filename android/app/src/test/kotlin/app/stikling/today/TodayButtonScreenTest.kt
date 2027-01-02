@@ -76,6 +76,40 @@ class TodayButtonScreenTest {
         ui.onAllNodesWithText(text(R.string.td_button_today_row_put_off)).assertCountEquals(0)
     }
 
+    private fun checkCompletedPlanSpacing(stacked: Boolean) {
+        val plan = PestCase(id(60), pest = Pest.Thrips, startedOn = day(-30), planStartedOn = day(-30),
+            planSteps = listOf(PlanStep(id(61)), PlanStep(id(62), 4)))
+        val firstStep = PestTreatment(id(63), caseId = plan.id, occurredOn = day(-5), planStepId = id(61))
+        val actions = show(TodayData(plants = listOf(paper), pestCases = listOf(plan),
+            pestTreatments = listOf(firstStep, firstStep.copy(id = id(64), planStepId = id(62), skipped = true))))
+        val watch = text(R.string.today_answer_watch)
+        val treat = text(R.string.today_answer_keep_treating)
+        bring(treat)
+        val first = ui.onNodeWithText(watch).assertIsEnabled().getUnclippedBoundsInRoot()
+        val second = ui.onNodeWithText(treat).assertIsEnabled().getUnclippedBoundsInRoot()
+        // Check the button edges rather than the labels: text padding is not space between touch targets.
+        if (stacked) {
+            assertEquals(first.left.value, second.left.value, 1f)
+            assertEquals(8f, (second.top - first.bottom).value, 1f)
+        } else {
+            assertEquals(first.top.value, second.top.value, 1f)
+            assertEquals(8f, (second.left - first.right).value, 1f)
+        }
+        tap(watch)
+        tap(treat)
+        val choices = actions.commands.map { (it as BoardAction.Complete).item }
+        assertEquals(listOf(ReminderChoice.Watch, ReminderChoice.KeepTreating), choices.map { it.choice })
+        assertTrue(choices.all { it.id == plan.id })
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w240dp-h907dp")
+    fun aCompletedPlansButtonsHaveSpaceBetweenRowsOnANarrowScreen() = checkCompletedPlanSpacing(stacked = true)
+
+    @Test
+    @Config(qualifiers = "da-rDK-w600dp-h907dp")
+    fun aCompletedPlansButtonsHaveSpaceOnTheSameLineOnAWideScreen() = checkCompletedPlanSpacing(stacked = false)
+
     @Test fun viewerCanReadThePhotoListButHasNoWriteButtons() {
         val a = show(family, CollectionRole.Viewer)
         tap(text(R.string.td_button_water_start))

@@ -132,12 +132,22 @@ internal fun ReminderButton(section: String, row: RowUi, next: String? = null, p
 internal fun BoardRowButtons(section: String, row: RowUi, next: String?, index: Int) {
     val actions = LocalTodayButtons.current ?: return
     val targets = LocalButtonBoard.current?.targets ?: return
-    if (actions.owner.canEdit) targets.completions["$section:${row.key}"].orEmpty().forEach { item ->
-        // Type the attention target as well as the id: a plant and a cutting may share an id.
-        if (item.choice == ReminderChoice.ClearCutting && row.open != "propagation:${item.id}") return@forEach
-        if (item.choice == ReminderChoice.ClearPlant && row.open != "plant:${item.id}") return@forEach
-        NamedButton(reminderLabel(item.choice), row.name, !actions.busy, false) {
-            actions.perform(targets.day, BoardAction.Complete(item), row.name, next)
+    if (actions.owner.canEdit) {
+        val choices = targets.completions["$section:${row.key}"].orEmpty().filter { item ->
+            // Type the attention target as well as the id: a plant and a cutting may share an id.
+            when (item.choice) {
+                ReminderChoice.ClearCutting -> row.open == "propagation:${item.id}"
+                ReminderChoice.ClearPlant -> row.open == "plant:${item.id}"
+                else -> true
+            }
+        }
+        if (choices.isNotEmpty()) FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (item in choices) NamedButton(reminderLabel(item.choice), row.name, !actions.busy, false) {
+                actions.perform(targets.day, BoardAction.Complete(item), row.name, next)
+            }
         }
     }
     val pot = targets.pots[row.key]

@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.FocusManager
@@ -697,7 +698,14 @@ class ProblemsScreenTest {
     @Test
     fun anUpdateDeletedMeanwhileKeepsItsFormAndCanComeBack() {
         putUpdate()
-        val model = model()
+        val holdRefresh = CompletableDeferred<Unit>()
+        val releaseRefresh = CompletableDeferred<Unit>()
+        val model = model(object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (kind == "problems" && holdRefresh.isCompleted) releaseRefresh.await()
+                return store.list(space, kind)
+            }
+        })
         show(model, "editUpdate:${id(810)}")
         waitFor("Delete update")
         app.onNodeWithText("Spreading").performScrollTo().performTextReplacement("Only one leaf")
@@ -708,13 +716,26 @@ class ProblemsScreenTest {
             }
         }
         model.load()
+        app.waitUntil(10_000) { app.onAllNodesWithText("Delete update").fetchSemanticsNodes().isEmpty() }
+        app.onNode(hasSetTextAction() and hasText("Only one leaf")).assertExists()
 
-        tap("Save")
-
-        waitFor("This was deleted somewhere else")
-        app.onNodeWithText("The problem was deleted too.", substring = true).assertExists()
+        val confirm = hasText("Undo the deletion and save")
+        // The first save publishes its question before it finishes reloading. The button can already be
+        // visible then, but cannot take the second click yet. Exercise this ordering without a timing guess.
+        holdRefresh.complete(Unit)
+        try {
+            tap("Save")
+            waitFor("This was deleted somewhere else")
+            app.onNodeWithText("The problem was deleted too.", substring = true).assertExists()
+            app.onNode(confirm).assertIsNotEnabled()
+            assertEquals("Spreading", all("problemUpdates").single()["note"]!!.jsonPrimitive.content)
+        } finally {
+            releaseRefresh.complete(Unit)
+        }
+        app.waitUntil(10_000) { app.onAllNodes(confirm and isEnabled()).fetchSemanticsNodes().size == 1 }
         tap("Undo the deletion and save")
-        app.waitUntil(10_000) { all("problemUpdates").single()["note"]!!.jsonPrimitive.content == "Only one leaf" }
+        waitForClose()
+        assertEquals("Only one leaf", all("problemUpdates").single()["note"]!!.jsonPrimitive.content)
         assertEquals("null", all("problemUpdates").single()["deletedAt"].toString())
         assertEquals("null", all("problems").single()["deletedAt"].toString())
     }
