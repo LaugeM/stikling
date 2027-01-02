@@ -175,7 +175,7 @@ class PhotoEntryMeasurementsScreenTest {
     @Test fun backAndCancelShareOneQuestion() {
         pick(SubjectType.Plant)
         ui.pressBackInSheet()
-        ui.onNodeWithText("Leave").assertExists()
+        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
         // The dialog covers Cancel for a finger, but not for a tap that was already on its way.
         ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         ui.onAllNodesWithText("Leave").assertCountEquals(1)
