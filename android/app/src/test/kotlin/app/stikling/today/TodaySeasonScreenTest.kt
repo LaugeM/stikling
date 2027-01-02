@@ -30,6 +30,7 @@ import app.stikling.SyncStatus
 import app.stikling.account.Login
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.SubjectType
+import app.stikling.core.model.Attention
 import app.stikling.core.model.LightLevel
 import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
@@ -375,7 +376,10 @@ class TodaySeasonScreenTest {
         val moves = Moves(editor())
         moves.value = SeasonMoveState(message = "Moved 1 plant to Kitchen.", cameIn = listOf(id(1)), receipts = listOf(roomMove(id(1))))
         val board = TodayData(
-            plants = listOf(Plant(id(1), nickname = "Lemon", placeId = kitchen.id)),
+            // The panel of the day back needs a plant to look at
+            plants = listOf(
+                Plant(id(1), nickname = "Lemon", placeId = kitchen.id, attention = Attention("Brown tips", day(-5))),
+            ),
             places = Places(listOf(patio, kitchen)),
             stretches = listOf(AwayStretch("trip", day(-7), day(0))),
         ).ready()
