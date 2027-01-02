@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,7 +67,8 @@ class PlantFormOwnFieldTest {
         await(label(R.string.plant_form_more))
         ui.onNode(hasText(label(R.string.plant_form_fields)) and SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
             .performScrollTo().performClick()
-        await(label(R.string.plant_form_add_own_field))
+        // The link waits until the fields there are have been read
+        await(hasText(label(R.string.plant_form_add_own_field)) and isEnabled())
     }
 
     @Test
