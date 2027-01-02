@@ -1,5 +1,6 @@
 package app.stikling.round
 
+import android.view.InputDevice
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -42,10 +43,14 @@ internal object RoundKeys {
      * has nothing to answer never reacts, a key held with Ctrl, Alt or Meta is left to the system, and a
      * repeat from a key held down answers nothing, so one press is one answer.
      */
-    fun answer(event: KeyEvent, showReadings: Boolean, busy: Boolean, canGoBack: Boolean): RoundKeyAnswer? {
+    fun answer(event: KeyEvent, showReadings: Boolean, busy: Boolean, canGoBack: Boolean, arrows: Boolean = true): RoundKeyAnswer? {
         if (busy || event.type != KeyEventType.KeyDown) return null
         if (event.nativeKeyEvent.repeatCount > 0) return null
         if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return null
+        // Arrow presses on a child control and directional pads navigate focus.
+        if (event.key == Key.DirectionLeft || event.key == Key.DirectionRight) {
+            if (!arrows || event.nativeKeyEvent.isFromSource(InputDevice.SOURCE_DPAD)) return null
+        }
         return answerOf(event.key, showReadings, canGoBack)
     }
 

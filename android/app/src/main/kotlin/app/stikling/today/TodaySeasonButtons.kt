@@ -115,8 +115,13 @@ internal fun SeasonNotThisYear(section: String) {
         SkipKind.Winter -> R.string.today_not_this_winter
         else -> R.string.td_button_today_not_this_year
     })
+    val name = stringResource(when (section) {
+        "bringIn" -> R.string.today_bring_in
+        "putOut" -> R.string.today_put_out
+        else -> R.string.today_winter_light_name
+    })
     TextButton(
-        onClick = { actions.perform(board.targets.day, BoardAction.Delay(item, target, null), "") },
+        onClick = { actions.perform(board.targets.day, BoardAction.Delay(item, target, null), name) },
         enabled = !actions.busy,
         modifier = Modifier.heightIn(min = 48.dp),
     ) { Text(label) }

@@ -80,6 +80,24 @@ class NativeMapActionsTest {
         val(second,_)=act.move(store.book().items.single(),id(4),null);store.apply(second)
         assertFalse(act.undo(receipt!!).second);assertEquals(id(4),store.book().items.single().at)
     }}
+    @Test fun returningToTheSameRoomDoesNotReviveAnOldUndo(){runTest{
+        for (subject in listOf(plant(), cut())) {
+            val store = Store(room(), spot(), room(3), room(4), subject)
+            val moves = RoomMapMoves(store, ctx, CollectionRole.Editor)
+            suspend fun moveTo(n: Int): RoomMoveReceipt {
+                val (writes, receipt) = moves.move(store.book().items.single(), id(n), null)
+                store.apply(writes)
+                return requireNotNull(receipt)
+            }
+            val first = moveTo(3)
+            moveTo(4)
+            val latest = moveTo(3)
+            val (writes, ok) = moves.undo(first)
+            assertFalse(ok)
+            assertTrue(writes.isEmpty())
+            assertTrue(moves.undo(latest).second)
+        }
+    }}
     @Test fun typedDeepSpotUsesOnlyFirstSeparatorAndUndoKeepsExistingSpot(){runTest{
         val existing=record("places",3,""""name":"Reol / Øverst","roomId":"${id(1)}" """)
         val store=Store(room(),spot(),existing,plant())

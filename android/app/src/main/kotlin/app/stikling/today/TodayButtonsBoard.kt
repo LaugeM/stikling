@@ -14,7 +14,7 @@ data class TodayButtonsBoard(
     val photos: List<PhotoButtonRow>,
     val lost: LostScopeUi?,
     val heldWater: Map<String, RowUi> = emptyMap(),
-    /** The rooms the plants to bring in can move to: indoors, or indoors and frost free. */
+    /** The rooms the plants to bring in can move to: indoors or frost free. */
     val bringInRooms: List<Room> = emptyList(),
 )
 data class PhotoButtonRow(val row: RowUi, val type: SubjectType) {
@@ -72,6 +72,8 @@ internal fun todayButtonsBoard(
     // frost free one outside still counts as indoors
     val rooms = if (s.away || s.bringInNow.isEmpty()) emptyList() else Room.list(
         data.places, data.plants, emptyList(), resources.getString(R.string.today_language),
-    ).filter { !data.places.isOutdoors(it.id) || data.places.isFrostFree(it.id) }
+    ).filter { data.places.canBringInTo(it.id) }.map { room ->
+        room.copy(spots = room.spots.filter { data.places.canBringInTo(it.id) })
+    }
     return TodayButtonsBoard(TodayButtonTargets.of(data, s), photos, lost, heldRows, rooms)
 }

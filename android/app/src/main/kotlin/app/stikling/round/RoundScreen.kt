@@ -48,12 +48,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.foundation.focusable
@@ -139,6 +141,7 @@ internal fun RoundScreen(
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     val keys = remember { FocusRequester() }
     val keyboard = hasKeyboard()
+    val cardFocused = remember { mutableStateOf(false) }
     // The keys wait until the slide of the card has settled, as a tap does
     val settled = remember { SettledCard() }
 
@@ -152,10 +155,11 @@ internal fun RoundScreen(
     Box(
         modifier.fillMaxSize().onKeyEvent { event ->
             if (going == null || !settled.isSettled(going.card.key to going.step)) return@onKeyEvent false
-            val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack) ?: return@onKeyEvent false
+            val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack,
+                arrows = keyboard && cardFocused.value) ?: return@onKeyEvent false
             RoundKeys.send(actions, answer, event.key)
             true
-        }.focusRequester(keys).focusable(),
+        }.focusRequester(keys).onFocusChanged { cardFocused.value = it.isFocused }.focusable(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(

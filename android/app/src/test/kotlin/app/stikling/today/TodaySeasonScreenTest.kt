@@ -47,6 +47,7 @@ import app.stikling.rooms.PlaceEntry
 import app.stikling.testStatus
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -89,10 +90,12 @@ class TodaySeasonScreenTest {
         override val busy = false
         override val notice: BoardNotice? = null
         val commands = mutableListOf<BoardAction>()
+        val names = mutableListOf<String>()
         override fun dismiss() {}
         override fun camera(type: SubjectType, id: String, name: String) {}
         override fun perform(day: LocalDate, action: BoardAction, name: String, next: String?, place: WaterPlace?, finished: (Boolean) -> Unit) {
             commands += action
+            names += name
             finished(true)
         }
     }
@@ -198,12 +201,14 @@ class TodaySeasonScreenTest {
         assertEquals("bring-in:2026", bring.target.key)
         assertEquals(LocalDate.parse("2027-01-04"), bring.target.skip?.until)
         assertNull(bring.days)
+        assertEquals(text(R.string.today_bring_in), buttons.names.single())
 
         list().performScrollToNode(hasText(text(R.string.today_not_this_winter)))
         ui.onNodeWithText(text(R.string.today_not_this_winter)).assertHeightIsAtLeast(48.dp).performClick()
         val winter = buttons.commands.last() as BoardAction.Delay
         assertEquals("winterLight:${TodayButtonTargets.SeasonRow}", winter.row)
         assertEquals("winter-light:2026", winter.target.key)
+        assertEquals(text(R.string.today_winter_light_name), buttons.names.last())
         assertEquals(LocalDate.parse("2027-03-01"), winter.target.skip?.until)
     }
 
@@ -267,6 +272,13 @@ class TodaySeasonScreenTest {
         ui.onAllNodesWithText(text(R.string.away_title)).assertCountEquals(0)
     }
 
+    @Test fun thePickerLeavesOutExposedSpotsInAnIndoorRoom() {
+        val window = Place(id(6), name = "Window", roomId = kitchen.id)
+        val ledge = Place(id(7), name = "Outside", roomId = kitchen.id, outdoors = true)
+        val board = data().copy(places = Places(listOf(patio, kitchen, window, ledge))).ready()
+        assertEquals(listOf(window.id), board.buttons!!.bringInRooms.single().spots.map { it.id })
+    }
+
     @Test fun withOnlyOutdoorRoomsTheRoomPickerStillStandsSoANewOneCanBeTyped() {
         val moves = Moves(editor())
         // Only the patio, which is outdoors: it is not a room to bring plants into
@@ -325,9 +337,77 @@ class TodaySeasonScreenTest {
         plant, cutting = false, from = patio.id, to = kitchen.id, entry = id(60), cameIn = true,
     )
 
-    @Test fun theMovesOfOneCollectionStandThroughATurnAndNeverShowInAnother() {
+    private fun withCollection(test: (StiklingApplication, ActiveRecords) -> Unit) {
         val app = ui.activity.application as StiklingApplication
         val first = editor()
+        val status = app.testStatus()
+        val before = status.value
+        try {
+            runBlocking {
+                fun record(kind: String, json: String) = TodayRecords.record(kind, json, first.space)
+                app.records.open().saveLocal(listOf(
+                    record("places", """{"id":"${patio.id}","name":"Patio","outdoors":true}"""),
+                    record("places", """{"id":"${kitchen.id}","name":"Kitchen"}"""),
+                    record("plants", """{"id":"${id(1)}","nickname":"Lemon","placeId":"${patio.id}"}"""),
+                    record("plants", """{"id":"${id(2)}","nickname":"Olive","placeId":"${patio.id}"}"""),
+                    record("problems", """{"id":"${id(80)}","subjectId":"${id(1)}","startedOn":"${day(-12)}","lookAgainOn":"${day(-2)}","signs":["YellowLeaves"]}"""),
+                ))
+            }
+            ui.runOnIdle { status.value = SyncStatus(signedIn = true, localLoaded = true, active = first) }
+            test(app, first)
+        } finally {
+            ui.runOnIdle { status.value = before }
+        }
+    }
+
+    private fun write(model: TodayMoveActions, action: TodayMoveActions.() -> Unit) {
+        ui.runOnIdle { model.action() }
+        ui.waitUntil(10_000) { ui.runOnIdle { !model.state.busy } }
+    }
+
+    @Test fun aRescheduledLookAgainDoesNotSayTheProblemIsGone() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        write(model) { trend(id(80), day(-5), UpdateTrend.Better) }
+        assertEquals(text(R.string.today_look_again_changed), model.state.message)
+    }
+
+    @Test fun undoOnlyTakesBackTheLatestBatchAndKeepsEarlierPlantsWaiting() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        val lemon = BringInPlant(id(1), patio.id)
+        val olive = BringInPlant(id(2), patio.id)
+        write(model) { pick(PlaceEntry("Kitchen")); move(listOf(lemon)) }
+        // The list still shows Lemon on the patio. Only Olive moves on this tap.
+        write(model) { move(listOf(lemon, olive)) }
+        assertEquals(listOf(olive.id), model.state.receipts.map { it.id })
+        assertEquals(listOf(lemon.id, olive.id), model.state.cameIn)
+        write(model) { undoMove() }
+        assertEquals(listOf(lemon.id), model.state.cameIn)
+        assertTrue(model.state.receipts.isEmpty())
+        assertEquals(text(R.string.today_list_moved_back, "1 plant"), model.state.message)
+    }
+
+    @Test fun aRefusedDestinationDoesNotOfferUndoForThePreviousMove() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        write(model) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(1), patio.id))) }
+        assertEquals(1, model.state.receipts.size)
+        write(model) { pick(PlaceEntry("Patio")); move(listOf(BringInPlant(id(2), patio.id))) }
+        assertEquals(text(R.string.today_bring_in_frost), model.state.message)
+        assertTrue(model.state.receipts.isEmpty())
+        assertEquals(listOf(id(1)), model.state.cameIn)
+    }
+
+    @Test fun aNewerMoveIsLeftAloneAndUndoExplainsWhy() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        write(model) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(1), patio.id))) }
+        val other = TodayMoveActionsModel(app, first)
+        write(other) { pick(PlaceEntry("Hall")); move(listOf(BringInPlant(id(1), kitchen.id))) }
+        assertEquals(1, other.state.receipts.size)
+        write(model) { undoMove() }
+        assertTrue(model.state.error)
+        assertEquals(text(R.string.today_undo_changed), model.state.message)
+    }
+
+    @Test fun theMovesOfOneCollectionStandThroughATurnAndNeverShowInAnother() = withCollection { app, first ->
         val second = first.copy(collectionId = id(7))
         var active by mutableStateOf(first)
         var shown: TodayMoveActions? = null
@@ -342,11 +422,14 @@ class TodaySeasonScreenTest {
                 TodayScreen(board, null, canEdit = true, collection = active.space.id)
             }
         }
-        ui.waitUntil(10_000) { shown != null }
+        ui.waitForIdle()
         val firstModel = requireNotNull(shown)
         assertNull(firstModel.state.entry.place)
         ui.runOnIdle { firstModel.pick(PlaceEntry("Kitchen")) }
-        assertEquals(PlaceEntry("Kitchen"), firstModel.state.entry)
+        write(firstModel) { move(listOf(BringInPlant(id(1), patio.id))) }
+        val receipt = firstModel.state.receipts.single()
+        assertEquals(kitchen.id, receipt.to)
+        assertNotNull(receipt.entry)
 
         // The phone is turned: the screen is made again, so the moves have to wait in the model
         val before = made
@@ -355,10 +438,14 @@ class TodaySeasonScreenTest {
         ui.waitForIdle()
         assertTrue(made > before)
         assertSame(firstModel, shown)
+        assertEquals(receipt, shown!!.state.receipts.single())
         assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
 
         // The other collection gets a model of its own, with nothing of the first one's choices
-        ui.runOnIdle { active = second }
+        ui.runOnIdle {
+            active = second
+            app.testStatus().value = app.testStatus().value.copy(active = second)
+        }
         ui.waitForIdle()
         val secondModel = requireNotNull(shown)
         assertNotSame(firstModel, secondModel)
@@ -366,10 +453,17 @@ class TodaySeasonScreenTest {
         assertTrue(secondModel.state.receipts.isEmpty())
 
         // Coming back to the first collection, its own choice and its Undo are still there
-        ui.runOnIdle { active = first }
+        ui.runOnIdle {
+            active = first
+            app.testStatus().value = app.testStatus().value.copy(active = first)
+        }
         ui.waitForIdle()
         assertSame(firstModel, shown)
+        assertEquals(receipt, shown!!.state.receipts.single())
         assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
+        write(firstModel) { undoMove() }
+        assertTrue(firstModel.state.receipts.isEmpty())
+        assertEquals(text(R.string.today_list_moved_back, "1 plant"), firstModel.state.message)
     }
 
     @Test fun theDayBackKeepsUndoWhenTheLastPlantIsMovedIn() {
