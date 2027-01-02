@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -51,6 +53,12 @@ class RoomToolsPagesTest {
     @After
     fun close() {
         runBlocking { application.records.close() }
+    }
+
+    /** The overview intentionally redirects when there is only one room. These journeys start on the list. */
+    private fun keepRoomList() = runBlocking {
+        application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "places",
+            """{"id":"abcdef00-1234-4567-89ab-000000000099","name":"Reading room"}""")))
     }
 
     private fun openPage(page: String, label: Int) {
@@ -99,15 +107,18 @@ class RoomToolsPagesTest {
     /** The way back from a room's readings says the room's name, and has to land on that room's page. */
     @Test
     fun fromTheRoomsInMoreTheWayBackFromReadingsIsTheRoomsPage() {
+        keepRoomList()
         var left = 0
         app.activityRule.scenario.onActivity {
             it.setContent { StiklingTheme { RoomsWithPages(CollectionView()) { left++ } } }
         }
-        shown("Living room")
+        shown("Add a room")
         app.onNodeWithText("Add a room").assertExists()
-        app.onNodeWithText("Living room").performClick()
-        shown("About the room")
+        app.reachItem("room:$room", 20_000)
+        tap("Living room")
+        app.reachItem("about",20_000)
         app.onNodeWithText("About the room").performClick()
+        app.reachItem("about-content",20_000)
         shown(app.activity.getString(R.string.room_readings_readings_hint, "Living room"))
         shown("Readings")
         app.onNodeWithText("Readings").performScrollTo().performClick()
@@ -116,7 +127,9 @@ class RoomToolsPagesTest {
         app.onNode(hasText("Living room") and hasClickAction()).performScrollTo().performClick()
 
         // The room's page as it was left, with the section about it still open, and not the list of rooms
+        app.reachItem("about",20_000)
         shown("About the room")
+        app.reachItem("about-content",20_000)
         shown("Grow lights")
         app.onNodeWithText("Add a room").assertDoesNotExist()
         assertEquals(0, left)
@@ -124,6 +137,7 @@ class RoomToolsPagesTest {
 
     @Test
     fun roomInMoreOpensThePlantAndCuttingSeparatelyAndRemembersShowAllOnBackAndRestart() {
+        keepRoomList()
         fun id(n: Int) = "c0000000-0000-4000-8000-" + n.toString().padStart(12, '0')
         runBlocking {
             val six = (1..6).map { n -> RawRecord.read(MainSpaces.collection, "plants",
@@ -139,7 +153,9 @@ class RoomToolsPagesTest {
         fun back() = app.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         val restart = Restart(app)
         restart.show { RoomsWithPages(CollectionView()) {} }
+        app.reachItem("room:$room", 20_000)
         tap("Living room")
+        app.reachItem("$room:plant:"+id(1),20_000)
         shown("Plant 1")
         tapCard("Plant 1")
         shown("About this plant")
@@ -230,13 +246,18 @@ class RoomToolsPagesTest {
 
     @Test
     fun roomMapEditorReturnsToMapThenToTheExpandedRoomWithItsOtherTools() {
+        keepRoomList()
         var left = 0
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent { StiklingTheme { RoomsWithPages(CollectionView()) { left++ } } }
         }
+        app.reachItem("room:$room", 20_000)
         tap("Living room")
+        app.reachItem("about", 20_000)
         tap("About the room")
+        app.reachItem("about-content",20_000)
         shown("Grow lights")
+        app.reachItem("room-map",20_000)
         tap("Map of the room")
         shown("Map of Living room")
         tap("Arrange")
@@ -244,12 +265,41 @@ class RoomToolsPagesTest {
         tap("Map of Living room")
         shown("Colours")
         tap("Living room")
+        app.reachItem("about",20_000)
         shown("About the room")
+        app.reachItem("about-content",20_000)
         shown("Readings")
         shown("Grow lights")
         shown("Shelf photos")
         app.onNodeWithText("Add a room").assertDoesNotExist()
         assertEquals(0, left)
+    }
+
+    @Test
+    fun addingASecondRoomFromTheAutoOpenedFirstReturnsToTheOverview() {
+        var exited=0
+        val restart=Restart(app)
+        restart.show { RoomsWithPages(CollectionView()) { exited++ } }
+        val firstMenu=hasContentDescription("More about Living room")
+        app.awaitNode(firstMenu)
+        app.onNode(firstMenu).performClick()
+        tap("Add a room")
+        val input=hasSetTextAction() and hasText("New room")
+        app.awaitNode(input)
+        app.onNode(input).performTextInput("Nursery")
+        tap("Save")
+        val newMenu=hasContentDescription("More about Nursery")
+        app.awaitNode(newMenu)
+        restart.now()
+        app.awaitNode(newMenu)
+        tap("Rooms")
+        app.awaitNode(hasText("Add a room") and hasClickAction())
+        app.reachItem("room:$room",20_000)
+        app.awaitNode(hasText("Living room") and hasClickAction())
+        val added=runBlocking { application.records.open().list(MainSpaces.collection,"places").single { it.key.id != room }.key.id }
+        app.reachItem("room:$added",20_000)
+        app.awaitNode(hasText("Nursery") and hasClickAction())
+        assertEquals(0,exited)
     }
 
     @Test

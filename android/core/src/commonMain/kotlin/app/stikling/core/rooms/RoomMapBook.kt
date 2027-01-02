@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
 @Serializable
-data class RoomMapItem(val id:String,val name:String,val at:String?,val cutting:Boolean,val shape:String)
+data class RoomMapItem(val id:String,val name:String,val at:String?,val cutting:Boolean,val shape:String,
+    val botanical:String?=null,val stage:PropagationStage?=null,val seed:Boolean=false)
 @Serializable
 data class MapPlace(val id:String,val name:String,val outdoors:Boolean,val parent:String?,val left:Boolean,val stored:JsonObject)
 @Serializable
@@ -51,7 +52,9 @@ class RoomMapReader(private val store:RecordStore,private val space:RecordSpace,
         }
         val items=buildList {
             store.list(space,"plants").forEach{rawPlant->
-                rr.decode<Plant>(rawPlant.data)?.takeIf{it.inCollection}?.let{add(RoomMapItem(it.id,it.displayName(language),places.find(it.placeId)?.id,false,"Plant"))}
+                rr.decode<Plant>(rawPlant.data)?.takeIf{it.inCollection}?.let{add(RoomMapItem(it.id,it.displayName(language),places.find(it.placeId)?.id,false,"Plant",
+                    botanical = if (!it.nickname.isNullOrBlank() && listOf(it.genus,it.species,it.cultivar,it.nameNote).any { word -> !word.isNullOrBlank() })
+                        it.copy(nickname=null).displayName(language) else null))}
             }
             store.list(space,"propagations").forEach { rawCut->
                 rr.decode<Propagation>(rawCut.data)?.takeIf{it.isActive}?.let { p->
@@ -62,7 +65,7 @@ class RoomMapReader(private val store:RecordStore,private val space:RecordSpace,
                         listOf("box","boxes","boks","kasse","dome","kuppel","tray","bakke","terrarium","greenhouse","drivhus","cloche","bag","pose","tub","bøtte","propagator").any{m.value.endsWith(it)}->"Box"
                         listOf("glass","glas","jar","jars","vase","bottle","flaske","tube","beaker").any{m.value.endsWith(it)}->"Glass"
                         else->null}}.lastOrNull()?:when{pot?.data?.word("material")?.let{it.equals("Glass",true)||it=="3"}==true->"Glass";p.medium.name=="Water"->"Glass";p.medium.name=="CormRiser"||dome->"Box";else->"Pot"}
-                    add(RoomMapItem(p.id,p.displayName(language),places.find(p.placeId)?.id,true,shape))
+                    add(RoomMapItem(p.id,p.displayName(language),places.find(p.placeId)?.id,true,shape,stage=p.stage,seed=p.type==PropagationType.Seed))
                 }
             }
         }.sortedWith(compareBy<RoomMapItem>({it.cutting},{it.name.sortName(language)},{it.id}))
@@ -88,6 +91,24 @@ data class MapForm(val roomId:String?,val opened:Map<String,JsonObject>,val draw
      * new place's real baseline, retain existing unsaved values and their original
      * baselines, and never manufacture an edit of a disappeared place. */
     fun withBook(book:MapBook):MapForm {
+        // A previously installed version cached the drawing's guessed enums in both copies.
+        // Restore only such untouched choices; an actual typed replacement remains in the draft.
+        if (roomId!=null) {
+            val baseline=drawn.toMutableMap(); val pending=draft.toMutableMap()
+            var repaired=false
+            for ((id,raw) in opened) {
+                if (id==roomId) continue
+                for ((field,unknown) in listOf("kind" to MapGeometry.unknownKind(raw),"wall" to MapGeometry.unknownWall(raw))) {
+                    val shown=baseline[id] ?: continue; val mine=pending[id] ?: continue
+                    val original=raw.webField(field) ?: continue
+                    if (!unknown || shown[field]==original) continue
+                    baseline[id]=JsonObject(shown+(field to original))
+                    if (mine[field]==shown[field]) pending[id]=JsonObject(mine+(field to original))
+                    repaired=true
+                }
+            }
+            if (repaired) return copy(drawn=baseline,draft=pending).withBook(book)
+        }
         val fresh=if(roomId==null)home(book)else room(book,book.rooms.find{it.id==roomId&&!it.left}?:return this)
         val new=fresh.drawn.keys-drawn.keys
         if(new.isEmpty())return this
@@ -112,7 +133,11 @@ data class MapForm(val roomId:String?,val opened:Map<String,JsonObject>,val draw
                 put(room.id,buildJsonObject{put("width",scene.w);put("depth",scene.d);put("height",scene.h)})
                 for(s in scene.spots)put(s.id,buildJsonObject {
                     val sideways=s.side==MapSide.Left||s.side==MapSide.Right
-                    put("kind",s.kind.name);put("wall",s.side.name);put("x",s.sx);put("y",s.sy)
+                    val raw = book.place(s.id)!!.stored
+                    // The scene may guess a future choice for drawing, but that is not the user choosing it.
+                    put("kind",if (MapGeometry.unknownKind(raw)) raw.webField("kind")!! else JsonPrimitive(s.kind.name))
+                    put("wall",if (MapGeometry.unknownWall(raw)) raw.webField("wall")!! else JsonPrimitive(s.side.name))
+                    put("x",s.sx);put("y",s.sy)
                     put("width",if(sideways)s.box.depth else s.box.width);put("depth",if(sideways)s.box.width else s.box.depth)
                     put("height",if(s.kind in setOf(Furniture.Floor,Furniture.Hanging)) JsonNull else JsonPrimitive(s.h))
                     put("raised",if(s.kind in setOf(Furniture.Windowsill,Furniture.WallShelf,Furniture.Hanging)) JsonPrimitive(s.z) else JsonNull)

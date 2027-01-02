@@ -8,6 +8,7 @@ import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.placeForList
 import app.stikling.core.model.placeFields
 import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.plantform.formPlace
@@ -61,7 +62,7 @@ class PlaceWrites(
     private var unreadable = false
     private val models = records.mapNotNull { raw ->
         try {
-            RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true)
+            RecordReader(ctx.zone).placeForList(raw.data)
         } catch (e: IllegalArgumentException) {
             unreadable = true
             null
@@ -106,7 +107,7 @@ class PlaceWrites(
         return EditShape().merge(part(opened), part(typed), part(stored), answers)[field].string
     }
 
-    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true))
+    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).placeForList(raw.data))
 
     /** `RoomService.AddPlaceAsync`: a room, or a spot in the room with [roomId]. */
     fun add(name: String?, roomId: String?): PlaceAdded {
@@ -336,11 +337,18 @@ class PlaceWrites(
             else -> kept.notes + "\n\n" + other.notes
         }
         if (notes != kept.notes) changes += "notes" to (notes?.let(::JsonPrimitive) ?: JsonNull)
-        if (kept.windows.isEmpty() && other.windows.isNotEmpty()) changes += "windows" to names(other.windows)
-        if (!kept.answered && other.answered) {
-            changes += "sunHours" to name(other.sunHours)
-            changes += "fromWindow" to name(other.fromWindow)
-            changes += "inTheWay" to name(other.inTheWay)
+        // The labels we can show are not the complete stored answers. A merge must not
+        // erase a destination's newer values or discard them while copying a source.
+        val own = working.getValue(into.id).data
+        val theirs = working.getValue(from.id).data
+        val windows = own.webField("windows")
+        val incoming = theirs.webField("windows") as? JsonArray
+        if ((windows == null || windows == JsonNull || windows is JsonArray && windows.all { it == JsonNull })
+            && incoming != null && incoming.any { it != JsonNull }) changes += "windows" to incoming
+        val ownLight = lightCheckFields(own)
+        val theirLight = lightCheckFields(theirs)
+        if (ownLight.values.all { it == JsonNull } && theirLight.values.any { it != JsonNull }) {
+            changes += theirLight.toList()
         }
         PlaceMaps.merged(
             placeFields(working.getValue(into.id).data)["map"] as? JsonObject, into.roomId != null,

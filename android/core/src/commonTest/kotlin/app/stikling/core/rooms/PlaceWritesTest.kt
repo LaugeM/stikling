@@ -47,6 +47,18 @@ class PlaceWritesTest {
         PlaceWrites(places, role, context())
 
     @Test
+    fun renamingAnOldRoomReadsNullNameAndRoundOrderEntriesWithoutRewritingTheRest() {
+        val legacy = record("places", """{"id":"${id(1)}","Name":null,"roundOrder":[null,"${id(8)}"],"future":{"flag":7}}""")
+        val second = place(2,"Other")
+        val writer = writes(listOf(legacy,second))
+        assertEquals("", writer.nameOver(legacy,"",EditAnswers()))
+        val saved = writer.rename(id(1),writer.nameOver(legacy,"Fern room",EditAnswers())).single()
+        assertEquals(legacy.key,saved.key)
+        assertEquals(JsonPrimitive("Fern room"),saved.data.webField("name"))
+        for (key in listOf("roundOrder","future")) assertEquals(legacy.data[key],saved.data[key])
+    }
+
+    @Test
     fun thePlantLightSheetDoesNotFollowAStaleIdWhenSavingAfterAPull() {
         val kitchen = place(1, "Kitchen")
         val hall = place(2, "Hall", ""","future":"keep" """)

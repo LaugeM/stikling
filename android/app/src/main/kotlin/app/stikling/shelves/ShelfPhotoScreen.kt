@@ -59,7 +59,8 @@ import kotlin.math.roundToInt
 /** From a tile, room or plant; the caller handles the resolved web backlink and subject route. */
 @Composable
 internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(ShelfBack)->Unit,
-    openSubject:(ShelfSubject)->Unit,markSubject:String?=null,fromRoom:Boolean=false,marking:Boolean=false,markType:SubjectType?=null){
+    openSubject:(ShelfSubject)->Unit,markSubject:String?=null,fromRoom:Boolean=false,marking:Boolean=false,markType:SubjectType?=null,
+    openList: ()->Unit = { onBack(ShelfBack.List) }){
     var back by remember(collection.space,photoId,markSubject,markType,fromRoom){mutableStateOf<ShelfBack>(ShelfBack.List)}
     val parent = when (val destination = back) {
         ShelfBack.List -> stringResource(R.string.shelf_photos_list_title)
@@ -67,16 +68,24 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
         is ShelfBack.Subject -> destination.item.name
     }
     RoomsHost(collection,"shelf-photo:"+photoId+":"+markSubject+":"+markType+":"+fromRoom,{onBack(back)},parent){s,a,lang->
+        var unavailable by rememberSaveable(photoId) { mutableStateOf(false) }
         // Also when the phone was turned while the photo was being deleted
         LaunchedEffect(a.finished) {
             val done=a.finished ?: return@LaunchedEffect
             a.taken()
-            if(done.form=="delete|"+photoId) onBack(back)
+            if(done.form=="delete|"+photoId) openList()
+            if(done.form=="unavailable|"+photoId) unavailable=true
         }
+        if(unavailable) Text(stringResource(R.string.shelf_choice_changed), Modifier.live())
         Snapshot(s,collection.revision,a.refresh,lang,{s.shelfView(lang)}){pages->
             val (model,dates)=pages ?: return@Snapshot
             val page=model.detail(photoId,markSubject,fromRoom,marking,markType)
-            if(page==null){Text(stringResource(R.string.shelf_photos_gone)); return@Snapshot}
+            if(page==null){
+                SideEffect { back=ShelfBack.List }
+                Text(stringResource(R.string.shelf_photos_gone))
+                PrimaryButton(stringResource(R.string.shelf_return_to_list),true,openList)
+                return@Snapshot
+            }
             SideEffect {back=page.back}
             val title=page.placeName ?: stringResource(R.string.shelf_photos_place_removed)
             Title(title);Muted(dates.day(page.photo.day))
@@ -91,115 +100,143 @@ internal fun ShelfPhotoScreen(collection:CollectionView,photoId:String,onBack:(S
                 if(picking && page.dots.any {it.id==markId}) {selected=markId;picking=false}
             }
             // Back closes the list of plants before it leaves the photo
-            RoomBackWhile(picking && markMode && page.mayEdit) { picking=false }
-            fun pick(p:ShelfPoint){if(!page.mayEdit||!markMode||a.busy)return;x=p.x;y=p.y;picking=true;search="";markId=UUID.randomUUID().toString()}
+            fun goBack() {
+                when { picking -> picking=false; selected!=null -> selected=null; else -> markingRequested=false }
+            }
+            RoomBackWhile(picking && markMode && page.mayEdit) { if (!a.busy) picking=false }
+            LaunchedEffect(unavailable) { if (unavailable) { picking=false; selected=null } }
+            fun pick(p:ShelfPoint){if(!page.mayEdit||!markMode||a.busy)return;x=p.x;y=p.y;unavailable=false;picking=true;search="";markId=UUID.randomUUID().toString()}
             val label=stringResource(R.string.shelf_photos_photo_alt,title)
             val accessible=stringResource(R.string.shelf_photos_mark_keys_label)
             // A panoramic image can be shallower than a wrapped name at 200% text.
             // Keep its marker on the photo; show the whole name immediately underneath instead.
             val belowPhoto = remember(photoId) { mutableStateMapOf<String, Boolean>() }
-            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(page.photo.aspect.toFloat()).clipToBounds()
-                .pointerInput(markMode,page.mayEdit){detectTapGestures{pt->if(!markMode)selected=null else ShelfPoint.fromTap(pt.x.toDouble(),pt.y.toDouble(),
-                    0.0,0.0,size.width.toDouble(),size.height.toDouble())?.let(::pick)}}
-                .onPreviewKeyEvent { e->
-                    if(a.busy || !markMode||e.type!=KeyEventType.KeyDown)false else {
-                        val arrow=when(e.key){Key.DirectionLeft->ShelfArrow.Left;Key.DirectionRight->ShelfArrow.Right;Key.DirectionUp->ShelfArrow.Up;Key.DirectionDown->ShelfArrow.Down;else->null}
-                        when {arrow!=null->{val p=ShelfPoint(x,y).moved(arrow,e.isShiftPressed);x=p.x;y=p.y;true}
-                            e.key==Key.Enter->{pick(ShelfPoint(x,y));true};else->false}
+            // The whole detail handles Escape, including the picker text field and its choices.
+            Column(Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                if (!a.busy && e.type==KeyEventType.KeyDown && e.key==Key.Escape && (picking || selected!=null || markMode)) {
+                    goBack(); true
+                } else false
+            }, verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(page.photo.aspect.toFloat()).clipToBounds()
+                    .pointerInput(markMode,page.mayEdit){detectTapGestures{pt->if(!markMode)selected=null else ShelfPoint.fromTap(pt.x.toDouble(),pt.y.toDouble(),
+                        0.0,0.0,size.width.toDouble(),size.height.toDouble())?.let(::pick)}}) {
+                    ShelfImage(s,page.photo,label,PhotoSize.Full,collection.revision)
+                    // This focus target has no descendants. Dot buttons are siblings, so Enter/Space
+                    // on a focused dot reaches that button, not the crosshair.
+                    if (markMode && !picking) Box(Modifier.matchParentSize().onKeyEvent { e ->
+                        if (a.busy || e.type!=KeyEventType.KeyDown) false else {
+                            val arrow=when(e.key){Key.DirectionLeft->ShelfArrow.Left;Key.DirectionRight->ShelfArrow.Right;Key.DirectionUp->ShelfArrow.Up;Key.DirectionDown->ShelfArrow.Down;else->null}
+                            when {arrow!=null->{val p=ShelfPoint(x,y).moved(arrow,e.isShiftPressed);x=p.x;y=p.y;true}
+                                e.key==Key.Enter || e.key==Key.Spacebar->{pick(ShelfPoint(x,y));true}
+                                else->false}
+                        }
+                    }.focusable().semantics {contentDescription=accessible})
+                    val w=constraints.maxWidth;val h=constraints.maxHeight
+                    Canvas(Modifier.matchParentSize()){
+                        for(dot in page.dots) {
+                            val at=Offset((size.width*dot.point.x).toFloat(),(size.height*dot.point.y).toFloat())
+                            val opacity=if(dot.faded) .6f else 1f
+                            drawCircle(Color.Black.copy(alpha=opacity),8.dp.toPx(),at)
+                            drawCircle(Color.White.copy(alpha=opacity),5.dp.toPx(),at)
+                        }
                     }
-                }.focusable(enabled=markMode).semantics {if(markMode)contentDescription=accessible}) {
-                ShelfImage(s,page.photo,label,PhotoSize.Full,collection.revision)
-                val w=constraints.maxWidth;val h=constraints.maxHeight
-                Canvas(Modifier.matchParentSize()){
-                    for(dot in page.dots) {
-                        val at=Offset((size.width*dot.point.x).toFloat(),(size.height*dot.point.y).toFloat())
-                        val opacity=if(dot.faded) .6f else 1f
-                        drawCircle(Color.Black.copy(alpha=opacity),8.dp.toPx(),at)
-                        drawCircle(Color.White.copy(alpha=opacity),5.dp.toPx(),at)
+                    for(dot in page.dots){
+                        val nm=dot.subject.name
+                        val showName = names || selected == dot.id
+                        val toggleDot = { selected=if(selected==dot.id)null else dot.id }
+                        RoomTextButton(onClick=toggleDot, enabled=!a.busy,
+                            modifier=Modifier.align(PhotoLabelAt(dot.point)).widthIn(min=48.dp)
+                                .onPreviewKeyEvent { event ->
+                                    if (!a.busy && (event.key==Key.Enter || event.key==Key.Spacebar)) {
+                                        if (event.type==KeyEventType.KeyUp) toggleDot()
+                                        true
+                                    } else false
+                                }.semantics{contentDescription=nm}){
+                            // A name needs a ground of its own to be read over any picture
+                            val pill = if(showName) Modifier.background(MaterialTheme.colorScheme.surface,RoundedCornerShape(12.dp))
+                                .padding(horizontal=8.dp,vertical=4.dp) else Modifier
+                            Text(
+                                if(showName) nm else "", style=MaterialTheme.typography.labelLarge,
+                                color=MaterialTheme.colorScheme.onSurface,
+                                modifier=Modifier.drawWithContent { if(belowPhoto[dot.id] != true) drawContent() }.then(pill),
+                                onTextLayout={ layout ->
+                                    val clipped = layout.didOverflowHeight || (0 until layout.lineCount).any { line ->
+                                        layout.isLineEllipsized(line) || layout.getLineRight(line)-layout.getLineLeft(line)>layout.size.width+1
+                                    }
+                                    if (showName && clipped) belowPhoto[dot.id] = true
+                                    else belowPhoto.remove(dot.id)
+                                },
+                            )
+                        }
                     }
+                    if(markMode)Text("+",Modifier.offset {IntOffset((w*x).roundToInt().coerceIn(0,w),(h*y).roundToInt().coerceIn(0,h))})
                 }
-                for(dot in page.dots){
-                    val nm=dot.subject.name
-                    val showName = names || selected == dot.id
-                    RoomTextButton(onClick={selected=if(selected==dot.id)null else dot.id},
-                        modifier=Modifier.align(PhotoLabelAt(dot.point)).widthIn(min=48.dp)
-                            .semantics{contentDescription=nm}){
-                        // A name needs a ground of its own to be read over any picture
-                        val pill = if(showName) Modifier.background(MaterialTheme.colorScheme.surface,RoundedCornerShape(12.dp))
-                            .padding(horizontal=8.dp,vertical=4.dp) else Modifier
-                        Text(
-                            if(showName) nm else "", style=MaterialTheme.typography.labelLarge,
-                            color=MaterialTheme.colorScheme.onSurface,
-                            modifier=Modifier.drawWithContent { if(belowPhoto[dot.id] != true) drawContent() }.then(pill),
-                            onTextLayout={ layout ->
-                                if (showName && layout.hasVisualOverflow) belowPhoto[dot.id] = true
-                                else belowPhoto.remove(dot.id)
-                            },
-                        )
-                    }
-                }
-                if(markMode)Text("+",Modifier.offset {IntOffset((w*x).roundToInt().coerceIn(0,w),(h*y).roundToInt().coerceIn(0,h))})
-            }
-            page.dots.forEach { dot ->
-                if ((names || selected == dot.id) && belowPhoto[dot.id] == true) {
-                    // The marker still announces the name; don't make TalkBack read the same name twice.
-                    Body(dot.subject.name, Modifier.clearAndSetSemantics { })
-                }
-            }
-            val namesLabel = stringResource(R.string.shelf_photos_show_names)
-            val namesState = Modifier.semantics{toggleableState=androidx.compose.ui.state.ToggleableState(names)}
-            if (page.mayEdit) RoomTextButton(onClick={names=!names}, modifier=namesState){ Text(namesLabel) }
-            else PrimaryButton(namesLabel, true, {names=!names}, namesState)
-            val d=page.dots.firstOrNull{it.id==selected}
-            if(d!=null){Text(d.subject.name)
-                if(markMode&&page.mayEdit)RoomTextButton(enabled=!a.busy,onClick={a.run(done={selected=null}){s.unmark(photoId,d.id)}}){Text(stringResource(R.string.r7_labelremove))}
-                else RoomTextButton(onClick={openSubject(d.subject)}){Text(stringResource(R.string.r7_labelopen))}
-            }
-            if(page.mayMark){
-                val markLabel = stringResource(R.string.shelf_photos_mark_plants)
-                val toggle = Modifier.semantics{toggleableState=androidx.compose.ui.state.ToggleableState(markMode)}
-                val toggleMark = { markingRequested=!markMode; picking=false }
-                if (!markMode) PrimaryButton(markLabel, !a.busy, toggleMark, toggle)
-                else RoomTextButton(onClick=toggleMark, enabled=!a.busy, modifier=toggle){ Text(markLabel) }
-                if(markMode){
-                    Muted(stringResource(R.string.shelf_photos_mark_hint))
-                    if(!picking){ // Native adjustable controls are usable without pointing at an image.
-                        Text("X: "+(x*100).roundToInt()+" %");Slider(x.toFloat(),{if(!a.busy)x=it.toDouble()},enabled=!a.busy,modifier=Modifier.semantics{contentDescription="X"})
-                        Text("Y: "+(y*100).roundToInt()+" %");Slider(y.toFloat(),{if(!a.busy)y=it.toDouble()},enabled=!a.busy,modifier=Modifier.semantics{contentDescription="Y"})
-                        PrimaryButton(stringResource(R.string.shelf_photos_pick_title), !a.busy, {pick(ShelfPoint(x,y))})
-                    } else {
-                        Heading(stringResource(R.string.shelf_photos_pick_title))
-                        OutlinedTextField(search,{if(!a.busy)search=it},enabled=!a.busy,label={Text(stringResource(R.string.shelf_photos_pick_search))},modifier=Modifier.fillMaxWidth())
-                        val choices=model.picks(photoId,search)
-                        if(choices.items.isEmpty())Text(stringResource(R.string.shelf_photos_pick_none))
-                        choices.items.forEach {subject->RoomTextButton(enabled=!a.busy,onClick={
-                            val reserve=markId;val point=ShelfPoint(x,y)
-                            a.run(done={selected=reserve;picking=false}){s.mark(reserve,photoId,subject,point)}
-                        }){Text(subject.name)}}
-                        if(choices.hasMore)Text(stringResource(R.string.shelf_photos_pick_more,choices.items.size))
-                        RoomTextButton(onClick={picking=false},enabled=!a.busy){Text(stringResource(R.string.r7_cancel))}
+                page.dots.forEach { dot ->
+                    if ((names || selected == dot.id) && belowPhoto[dot.id] == true) {
+                        // The marker still announces the name; don't make TalkBack read the same name twice.
+                        Body(dot.subject.name, Modifier.clearAndSetSemantics { })
                     }
                 }
-            }
-            Heading(stringResource(R.string.shelf_photos_marked_heading))
-            if(page.listed.isEmpty()) Panel {
-                Body(stringResource(R.string.shelf_photos_none_marked))
-                Muted(stringResource(R.string.shelf_photos_none_marked_hint))
-            }
-            page.listed.forEach {dot->
-                Panel {
-                    RoomTextButton(onClick={selected=dot.id;openSubject(dot.subject)}){Column {
-                        Body(dot.subject.name)
-                        if(dot.faded) Muted(fadedLabel(dot.subject))
-                    }}
+                val namesLabel = stringResource(R.string.shelf_photos_show_names)
+                val namesState = Modifier.semantics{toggleableState=androidx.compose.ui.state.ToggleableState(names)}
+                if (page.mayEdit) RoomTextButton(onClick={names=!names}, modifier=namesState){ Text(namesLabel) }
+                else PrimaryButton(namesLabel, true, {names=!names}, namesState)
+                val d=page.dots.firstOrNull{it.id==selected}
+                if(d!=null){Text(d.subject.name)
+                    if(markMode&&page.mayEdit)RoomTextButton(enabled=!a.busy,onClick={a.run(done={selected=null}){s.unmark(photoId,d.id)}}){Text(stringResource(R.string.r7_labelremove))}
+                    else RoomTextButton(onClick={openSubject(d.subject)}){Text(stringResource(R.string.r7_labelopen))}
                 }
+                if(page.mayMark){
+                    val markLabel = stringResource(R.string.shelf_photos_mark_plants)
+                    val toggle = Modifier.semantics{toggleableState=androidx.compose.ui.state.ToggleableState(markMode)}
+                    val toggleMark = { markingRequested=!markMode; picking=false; selected=null }
+                    if (!markMode) PrimaryButton(markLabel, !a.busy, toggleMark, toggle)
+                    else RoomTextButton(onClick=toggleMark, enabled=!a.busy, modifier=toggle){ Text(stringResource(R.string.shelf_mark_done)) }
+                    if(markMode){
+                        Muted(stringResource(R.string.shelf_photos_mark_hint))
+                        if(!picking){ // Native adjustable controls are usable without pointing at an image.
+                            Text("X: "+(x*100).roundToInt()+" %");Slider(x.toFloat(),{if(!a.busy)x=it.toDouble()},enabled=!a.busy,modifier=Modifier.semantics{contentDescription="X"})
+                            Text("Y: "+(y*100).roundToInt()+" %");Slider(y.toFloat(),{if(!a.busy)y=it.toDouble()},enabled=!a.busy,modifier=Modifier.semantics{contentDescription="Y"})
+                            PrimaryButton(stringResource(R.string.shelf_photos_pick_title), !a.busy, {pick(ShelfPoint(x,y))})
+                        } else {
+                            Heading(stringResource(R.string.shelf_photos_pick_title))
+                            OutlinedTextField(search,{if(!a.busy)search=it},enabled=!a.busy,label={Text(stringResource(R.string.shelf_photos_pick_search))},modifier=Modifier.fillMaxWidth())
+                            val choices=model.picks(photoId,search)
+                            if(choices.items.isEmpty())Text(stringResource(R.string.shelf_photos_pick_none))
+                            choices.items.forEach {subject->RoomTextButton(enabled=!a.busy,onClick={
+                                val reserve=markId;val point=ShelfPoint(x,y)
+                                var stale=false
+                                a.run(done={if (!stale) selected=reserve; picking=false},
+                                    result={if (stale) RoomDone("unavailable|"+photoId) else null}){
+                                    try { s.mark(reserve,photoId,subject,point) }
+                                    catch (_: ShelfChoiceChanged) { stale=true }
+                                }
+                            }){Text(subject.name)}}
+                            if(choices.hasMore)Text(stringResource(R.string.shelf_photos_pick_more,choices.items.size))
+                            RoomTextButton(onClick={picking=false},enabled=!a.busy){Text(stringResource(R.string.r7_cancel))}
+                        }
+                    }
+                }
+                Heading(stringResource(R.string.shelf_photos_marked_heading))
+                if(page.listed.isEmpty()) Panel {
+                    Body(stringResource(R.string.shelf_photos_none_marked))
+                    Muted(stringResource(R.string.shelf_photos_none_marked_hint))
+                }
+                page.listed.forEach {dot->
+                    Panel {
+                        RoomTextButton(onClick={selected=dot.id;openSubject(dot.subject)}){Column {
+                            Body(dot.subject.name)
+                            if(dot.faded) Muted(fadedLabel(dot.subject))
+                        }}
+                    }
+                }
+                if(page.mayEdit)RoomTextButton(onClick={deletion=true},enabled=!a.busy){Text(stringResource(R.string.shelf_photos_delete_photo))}
+                if(deletion)AlertDialog(onDismissRequest={deletion=false},text={Text(stringResource(R.string.shelf_photos_delete_confirm))},
+                    confirmButton={RoomTextButton(enabled=!a.busy,onClick={
+                        a.run(done={deletion=false},result={RoomDone("delete|"+photoId)}){s.removePicture(photoId)}
+                    }){Text(stringResource(R.string.r7_remove))}},
+                    dismissButton={RoomTextButton(onClick={deletion=false}){Text(stringResource(R.string.r7_cancel))}})
             }
-            if(page.mayEdit)RoomTextButton(onClick={deletion=true},enabled=!a.busy){Text(stringResource(R.string.shelf_photos_delete_photo))}
-            if(deletion)AlertDialog(onDismissRequest={deletion=false},text={Text(stringResource(R.string.shelf_photos_delete_confirm))},
-                confirmButton={RoomTextButton(enabled=!a.busy,onClick={
-                    a.run(done={deletion=false},result={RoomDone("delete|"+photoId)}){s.removePicture(photoId)}
-                }){Text(stringResource(R.string.r7_remove))}},
-                dismissButton={RoomTextButton(onClick={deletion=false}){Text(stringResource(R.string.r7_cancel))}})
         }
     }
 }

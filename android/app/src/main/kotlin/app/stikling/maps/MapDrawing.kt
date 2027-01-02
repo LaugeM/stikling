@@ -25,12 +25,14 @@ import app.stikling.core.rooms.MapPest
 import kotlin.math.*
 
 internal typealias DrawingView = app.stikling.core.maps.MapView
+
+internal val MapDrawingHeight = 238.dp
 /** The drawing can be tapped, but every room, spot and individual plant also has a separately focusable control below. */
 @Composable
 internal fun MapDrawing(w:Double,d:Double,h:Double,tiles:List<MapTile>,view:DrawingView,turn:Int,selected:MapHit?,label:String,floorPaint:MapPaint=MapPaint.Plants,floorLight:Int?=null,onPick:(MapHit)->Unit){
     val palette=MaterialTheme.colorScheme;val onPickNow by rememberUpdatedState(onPick)
     val pixelsPerDp=LocalDensity.current.density
-    Canvas(Modifier.fillMaxWidth().height(238.dp).semantics{contentDescription=label}
+    Canvas(Modifier.fillMaxWidth().height(MapDrawingHeight).semantics{contentDescription=label}
         .pointerInput(w,d,h,tiles,view,turn,pixelsPerDp){detectTapGestures{q->
             projectMap(tiles,w,d,h,view,turn,size.width.toFloat(),size.height.toFloat(),density=pixelsPerDp).hitAt(q.x,q.y)?.let(onPickNow)
         }}){

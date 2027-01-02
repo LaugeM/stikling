@@ -18,6 +18,9 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.serialization.json.*
 
+/** The picker was valid when opened, but its subject or picture can no longer take this dot. */
+class ShelfChoiceChanged : IllegalArgumentException()
+
 data class ShelfPoint(val x: Double, val y: Double) {
     val labelToLeft get() = x > .55
     val labelEdge get() = when { y < .1 -> ShelfEdge.Top; y > .9 -> ShelfEdge.Bottom; else -> null }
@@ -131,7 +134,9 @@ object ShelfPhotoRules {
         }
         // A tap can wait behind a sync. Earlier dots stay visible for a subject that has left,
         // but the picker no longer offers a new one, nor a second dot for the same subject.
-        require(subject != null && subject.isLiveForLinks() && ShelfPhotoPageLoader.mayPick(subject,choice.kind))
+        if (photo == null || !photo.isLiveForLinks() || photo.data.subjectType() != SubjectType.Place ||
+            subject == null || !subject.isLiveForLinks() || !ShelfPhotoPageLoader.mayPick(subject,choice.kind))
+            throw ShelfChoiceChanged()
         // The picker excludes a visible *id*. An old mark for a missing counterpart is hidden,
         // but one for a counterpart that is still here (even faded) is visible and blocks both.
         val shownTypes = buildSet {
@@ -143,10 +148,10 @@ object ShelfPhotoRules {
             }
         }
         val target = id(photoId)
-        require(marksForSubject.scoped(ctx,"photoMarks").none { row ->
+        if (marksForSubject.scoped(ctx,"photoMarks").any { row ->
             row.live(ctx) && row.data.idAt("photoId") == target &&
                 row.data.idAt("subjectId") == choice.id && row.data.subjectType() in shownTypes
-        })
+        }) throw ShelfChoiceChanged()
         return listOf(mark(photo,subject,choice,photoId,point,role,ctx.copy(newId = { reserved })))
     }
 
