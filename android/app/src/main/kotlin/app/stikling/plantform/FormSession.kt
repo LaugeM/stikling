@@ -49,6 +49,7 @@ internal data class PlantFormSubject(
     val inbox: List<String> = emptyList(),
     /** A new plant that starts with its photos, as the web's plants/new?from=photos does. */
     val startsFromPhotos: Boolean = false,
+    val wishId: String? = null,
 )
 
 internal data class FormState<D>(
@@ -111,7 +112,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
     /** [kept] is the record as a form that came back opened it, which is what it goes by when the record is deleted since. */
     protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<D>
     /** Throws AskFirst when the record was changed or deleted somewhere else and [answers] don't settle it. */
-    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers): PlantFormOutcome
+    protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers, offeredWishId: String?): PlantFormOutcome
 
     private val write: FormWrite = write ?: { plan ->
         store.withPullLock {
@@ -171,7 +172,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
      * Saves [draft] as the records are now, under the lock the pulls take. While that runs, and once it went through,
      * another tap does nothing.
      */
-    suspend fun save(draft: D, answers: EditAnswers = EditAnswers()) {
+    suspend fun save(draft: D, answers: EditAnswers = EditAnswers(), offeredWishId: String? = null) {
         require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
@@ -186,7 +187,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
             else withContext(Dispatchers.Default) {
                 write { _, photos ->
                     val context = WriteContext(active.space, clock.now(), zone, active.personId, newId)
-                    plan(draft, read(saves), photos, context, answers)
+                    plan(draft, read(saves), photos, context, answers, offeredWishId)
                         .also { outcome = it }.let { (it as? PlantFormOutcome.Save)?.records.orEmpty() }
                 }
                 if (outcome is PlantFormOutcome.Save) saved()

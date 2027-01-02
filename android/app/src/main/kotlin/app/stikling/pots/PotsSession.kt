@@ -74,7 +74,7 @@ internal class PotsSession(
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
             // A photo can have moved to another subject since the form was opened.
             val removing = removedPhotos.mapNotNull { id ->
-                store.find(RecordKey(space, RecordKinds.photos.name, id))?.takeIf { PotWrites.belongsToPot(it, potId) }
+                store.find(RecordKey(space, RecordKinds.photos.name, id))?.takeIf { PotWrites.mayRemovePhoto(it, potId) }
             }
             val deletion = PotWrites.delete(potId, null, removing, ctx, role)
             val save = PotsLibraryForm.save(potId, pot, original, latest, deletion.photoIds.toSet(), ctx, role,
@@ -107,9 +107,17 @@ internal class PotsSession(
         return removed
     }
 
-    suspend fun removePhoto(id: String, photoId: String): List<String> = write {
+    suspend fun pictureFields(id: String, photoId: String, opened: kotlinx.serialization.json.JsonObject,
+                              typed: kotlinx.serialization.json.JsonObject, answers: EditAnswers) = write {
         val photo = store.find(RecordKey(space, RecordKinds.photos.name, photoId))
-            ?.takeIf { PotWrites.belongsToPot(it, id) } ?: throw PotGoneException()
+        app.stikling.core.pots.PotPictureEdits.plan(getPot(id), photo, id, photoId, opened, typed, answers, context(), role) to Unit
+    }
+
+    suspend fun removePhoto(id: String, photoId: String): List<String> = write {
+        if (getPot(id) == null) throw PotGoneException()
+        val photo = store.find(RecordKey(space, RecordKinds.photos.name, photoId))
+            ?.takeIf { PotWrites.mayRemovePhoto(it, id) }
+            ?: throw PotGoneException()
         val deletion = PotWrites.delete(id, null, listOf(photo), context(), role)
         deletion.writes to deletion.photoIds
     }.second

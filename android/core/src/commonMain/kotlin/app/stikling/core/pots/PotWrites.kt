@@ -7,6 +7,7 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.model.PropagationStage
+import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
@@ -184,6 +185,10 @@ object PotWrites {
         photo.data.option<SubjectType>("subjectType") == SubjectType.Pot &&
             photo.data.id("subjectId") == potId
 
+    /** Individual removals in the viewer/form cannot detach a photo kept by received history. */
+    fun mayRemovePhoto(photo: RawRecord, potId: String) =
+        !photo.isDeleted() && belongsToPot(photo, potId) && photo.data.id("receivedHistoryId") == null
+
     /** Set the cover selected by the caller. The service does not check the photo's subject. */
     fun setCover(pot: RawRecord, photo: RawRecord, context: WriteContext, role: CollectionRole): RecordWrite.Edit {
         access(context, role)
@@ -206,7 +211,7 @@ object PotWrites {
         return RecordWrite.Edit(pot.key, edits)
     }
 
-    /** Delete the subject's photos in storage order for equal timestamps, even if the pot is gone. */
+    /** Delete only pot photos in storage order for equal timestamps, even if the pot is gone. */
     fun delete(potId: String, pot: RawRecord?, photos: List<RawRecord>,
                context: WriteContext, role: CollectionRole): PotDeletion {
         access(context, role)
@@ -218,7 +223,7 @@ object PotWrites {
         scoped(photos, RecordKinds.photos.name, context)
         val own = photos.mapNotNull { row ->
             val data = row.data
-            if (data.date("deletedAt", context) != null || data.id("subjectId") != id) null
+            if (data.date("deletedAt", context) != null || !belongsToPot(row, id)) null
             else row to (data.date("takenAt", context) ?: MIN_INSTANT)
         }.sortedByDescending { it.second }.map { it.first }
         val rows = if (pot != null && pot.data.date("deletedAt", context) == null) own + pot else own

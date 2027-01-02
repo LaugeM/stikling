@@ -1,6 +1,7 @@
 package app.stikling.core.wishes
 
 import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -282,9 +283,18 @@ object WishWrites {
     }
 
     // The wish's live photos, newest first, as IPhotoRepository.GetForAsync lists them.
+    /** Subject ids alone are not unique across record kinds (for example after an import). */
+    fun belongsToWish(photo: RawRecord, wishId: String): Boolean = photo.key.kind == RecordKinds.photos.name &&
+        guid(photo.data.text("subjectId")) == wishId && isWishPhoto(photo.data)
+
+    internal fun isWishPhoto(data: JsonObject): Boolean {
+        val raw = data.webField("subjectType") as? JsonPrimitive ?: return false
+        return DotNetEnum.parse(raw.content, SubjectType.entries, true) == SubjectType.Wish
+    }
+
     private fun livePhotos(wish: RawRecord, photos: List<RawRecord>, zone: TimeZone): List<RawRecord> =
         photos.filter { photo ->
-            guid(photo.data.text("subjectId")) == wish.key.id && !photo.data.has("deletedAt")
+            photo.key.space == wish.key.space && belongsToWish(photo, wish.key.id) && !photo.data.has("deletedAt")
         }.sortedByDescending { photo ->
             val raw = photo.data.text("takenAt")
             requireNotNull(raw?.let { timestamp(it, zone) }) { "A photo's takenAt cannot be read." }

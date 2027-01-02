@@ -78,6 +78,8 @@ internal class FormView<D : FormDraft<D>>(
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when photos aren't added here. */
     val addPhoto: (@Composable () -> Unit)?,
+    /** The wish offered by this rendering, not a later sync or dictionary result. */
+    val offeredWishId: String? = null,
 ) {
     val discardPhotos get() = photos.any { it.draft != null } || photosBusy || photoLater
     val hasPhotos get() = photos.isNotEmpty() || photosBusy || photoLater
@@ -88,7 +90,7 @@ internal class FormView<D : FormDraft<D>>(
 @Composable
 internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
-    leave: () -> Unit, saved: () -> Unit, screen: @Composable (FormView<D>) -> Unit,
+    leave: () -> Unit, saved: () -> Unit, wish: (D, FormState<D>) -> String?, screen: @Composable (FormView<D>) -> Unit,
 ) {
     var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
@@ -129,14 +131,16 @@ internal fun <D : FormDraft<D>> FormRoute(
     }
     val activity = LocalActivity.current as? MainActivity
     val photosUnread = photos.waiting == null && guard?.hasPhotos(formId) == true
+    val shown = draft
+    val offeredWishId = remember(shown, state.batch, state.records, state.dictionary) { shown?.let { wish(it, state) } }
     val form = FormView(
-        state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
+        state, model.question, shown, active.canEdit, offeredWishId = offeredWishId, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = { model.refresh(draft?.openedRow) }, save = {
-            draft?.let {
-                sent = it
-                model.save(it, incoming)
+            if (shown != null && draft == shown) {
+                sent = shown
+                model.save(shown, incoming, offeredWishId)
             }
         },
         leave = {
@@ -358,13 +362,13 @@ internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emp
 
 /** The chrome of a photo tile in a form: the picture's space and a button that removes it. */
 @Composable
-internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
+internal fun PhotoTile(enabled: Boolean, remove: (() -> Unit)?, picture: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(104.dp)) {
         Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer)) {
             picture()
         }
-        IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
+        if (remove != null) IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.plant_form_photo_remove),
                 Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(5.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
         }
