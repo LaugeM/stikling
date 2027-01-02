@@ -14,12 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.LocalMenuLabel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.CatalogueDestination
@@ -45,6 +49,7 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.problems.ProblemBook
+import app.stikling.core.today.CloseOutcome
 import app.stikling.core.problems.ProblemRead
 import app.stikling.core.care.SubjectType
 import kotlin.uuid.Uuid
@@ -188,7 +193,7 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
         var pages by rememberSaveable(route) { mutableStateOf(listOf(route)) }
         OpenPages(app, collection, pages, R.string.back) { if (it.isEmpty()) close() else pages = it }
     }
-    ProblemsScreen(target, model, onClose, space = active.space.id,
+    ProblemsScreen(target, model, onClose, space = active.space.id, listBackLabel = LocalMenuLabel.current,
         recipePage = { close -> CatalogueDestination.Recipes.Open(collection, R.string.problems_case_log_treatment, null, close) },
         treatmentPage = { path, close -> TreatmentRoute(active, collection.revision, path, close) },
         photos = remember(app, collection) { ProblemPhotos(app, collection) },
@@ -203,6 +208,7 @@ internal fun ProblemsScreen(
     target: String, model: ProblemsViewModel, onClose: () -> Unit, modifier: Modifier = Modifier,
     /** The collection's space, for the guard of the forms. */
     space: String = "",
+    listBackLabel: Int = R.string.back,
     treatmentPage: (@Composable (page: String, close: () -> Unit) -> Unit)? = null,
     recipePage: (@Composable (close: () -> Unit) -> Unit)? = null,
     photos: ProblemPhotos? = null,
@@ -223,6 +229,11 @@ internal fun ProblemsScreen(
     // starts from it, and the problem it is for keeps it from ever belonging to another one.
     var closeOpened by rememberSaveable { mutableStateOf("") }
     var closeProblem by rememberSaveable { mutableStateOf("") }
+    var caseNotice by rememberSaveable(space, target) { mutableStateOf(0) }
+    var noticeFor by rememberSaveable(space, target) { mutableStateOf("") }
+    var noticeDetail by rememberSaveable(space, target) { mutableStateOf("") }
+    var keptProblem by rememberSaveable(space, target) { mutableStateOf("") }
+    var keptOutcome by rememberSaveable(space, target) { mutableStateOf("") }
     val page = path.substringAfterLast('\n')
     // It is kept as long as the close form or its question is open, and the next time the form opens it starts anew
     LaunchedEffect(page) {
@@ -244,13 +255,22 @@ internal fun ProblemsScreen(
     }
 
     fun back(saved: Boolean = false) {
+        caseNotice = 0
+        keptProblem = ""
         model.clearFailure()
         model.question.clear()
         asking = false
         forget(listOf(page), saved)
-        if ('\n' in path) path = path.substringBeforeLast('\n') else onClose()
+        val under = path.split('\n').dropLast(1)
+        // Making a plan from the chooser starts it immediately. Only then is the chooser finished as well.
+        val fromChooser = saved && page.startsWith("makePlan:") && under.lastOrNull() == "follow:${Pages.id(page)}"
+        if (fromChooser) forget(under.takeLast(1), saved = true)
+        val remaining = if (fromChooser) under.dropLast(1) else under
+        if (remaining.isNotEmpty()) path = remaining.joinToString("\n") else onClose()
     }
     fun open(next: String) {
+        caseNotice = 0
+        keptProblem = ""
         model.clearFailure()
         path = "$path\n$next"
     }
@@ -259,6 +279,19 @@ internal fun ProblemsScreen(
         val (from, after) = ui.after ?: return@LaunchedEffect
         if (from == page) {
             when (after) {
+                is After.CaseNotice -> {
+                    if (after.leave) back(saved = true)
+                    noticeFor = Pages.id(from)
+                    noticeDetail = if (after.text == R.string.case_notice_following)
+                        ui.book?.cases?.firstOrNull { it.id == noticeFor }?.view?.case?.planName.orEmpty()
+                    else after.detail.orEmpty()
+                    caseNotice = after.text
+                }
+                is After.KeptEnding -> {
+                    back(saved = true)
+                    keptProblem = Pages.id(from)
+                    keptOutcome = after.result.outcome?.name.orEmpty()
+                }
                 After.Stay -> Unit
                 is After.NeighbourNotice -> Toast.makeText(context, resources.getString(after.text, after.plant), Toast.LENGTH_LONG).show()
                 After.Back -> {
@@ -324,7 +357,14 @@ internal fun ProblemsScreen(
             } else Page(modifier, ready = ui.book != null) {
                 val book = ui.book
                 // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
-                BackButton(stringResource(R.string.back), nav.back)
+                BackButton(stringResource(if (page == Pages.LIST) listBackLabel else R.string.back), nav.back)
+                val announced = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                if (caseNotice != 0 && page == Pages.case(noticeFor)) Muted(words.text(caseNotice, noticeDetail), announced)
+                if (page == Pages.problem(keptProblem)) {
+                    CloseOutcome.entries.firstOrNull { it.name == keptOutcome }?.let {
+                        Muted(words.text(R.string.case_problem_closed_elsewhere, words.outcome(it)), announced)
+                    }
+                }
                 when {
                     book != null -> Content(nav, book)
                     ui.loadFailed -> {

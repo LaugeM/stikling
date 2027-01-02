@@ -83,7 +83,12 @@ class ExternalFormRestartTest {
             ui.onNode(tile).assertIsOff()
             ui.onNodeWithText(link).assertDoesNotExist()
             ui.runOnIdle { activity.get().onBackPressedDispatcher.onBackPressed() }
+            // Only the restored inbox selection is being left now. The covered note stays open.
+            await(hasText(app.getString(R.string.plant_form_leave_text)) and hasAnyAncestor(isDialog()))
+            ui.onAllNodes(isDialog()).assertCountEquals(1)
+            ui.onNodeWithText(app.getString(R.string.plant_form_leave_yes)).performClick()
             await(hasText("Tre rødder"))
+            ui.onNodeWithText(link).assertDoesNotExist()
             send(Intent().putExtra(ReminderNotification.EXTRA_OPEN_TODAY, true))
             await(hasText("Forlad uden at gemme?"))
             ui.onNodeWithText("Forlad").performClick()

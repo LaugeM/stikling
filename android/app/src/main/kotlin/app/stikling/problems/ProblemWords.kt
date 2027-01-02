@@ -222,7 +222,7 @@ internal class ProblemWords(private val resources: Resources) {
             )
             else -> "${number(amount)} ml"
         }
-        val per = ingredient.per.toBigDecimalOrNull() ?: java.math.BigDecimal.ONE
+        val per = ingredient.per.toBigDecimalOrNull() ?: return ingredient.name.trim()
         val litres = ingredient.perUnit != "Millilitres"
         val rate = if (litres && per.compareTo(java.math.BigDecimal.ONE) == 0) "$measured/L"
         else text(R.string.problems_dose_rate, measured, number(per), if (litres) "L" else "ml")

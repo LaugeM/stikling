@@ -45,7 +45,9 @@ import kotlinx.serialization.json.*
         }
     }
     if(page.feeds.isEmpty()) {
-        CatalogueEmpty(R.string.feeds_feeds_empty_title, R.string.feeds_feeds_empty_hint)
+        CatalogueEmpty(R.string.feeds_feeds_empty_title, R.string.feeds_feeds_empty_hint) {
+            if (ui.editor && page.products.isEmpty()) Action(R.string.feeds_feeds_add_products_first, click = toProducts)
+        }
     }
     page.feeds.forEach { card -> key(card.feed.txt("id")) {
         val row=card.feed
@@ -71,6 +73,7 @@ import kotlinx.serialization.json.*
                 if (!ui.editor && card === page.feeds.first())
                     CataloguePrimary(R.string.feeds_feeds_mix_batch, true, measure)
                 else Action(R.string.feeds_feeds_mix_batch, click = measure)
+                if (ui.editor) Action(R.string.feeds_can_mixed, click = measure)
                 EditDelete(ui,row,warning,card.doses)
             }
         }

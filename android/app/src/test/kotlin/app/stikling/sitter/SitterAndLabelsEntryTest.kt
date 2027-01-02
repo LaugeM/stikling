@@ -54,10 +54,10 @@ class SitterAndLabelsEntryTest {
                 emptyList(),
                 false,
             )
-        val html = sitterHtml(page, words, emptyMap())
-        org.junit.Assert.assertTrue(html.contains("&lt;img"))
-        org.junit.Assert.assertFalse(html.contains("<img"))
-        org.junit.Assert.assertTrue(html.contains("default-src 'none'; img-src data:"))
+        val ink = sitterPdfRows(page, words).flatten()
+        // Markup is only a text run on the PDF canvas. The image pipeline takes a supplied bitmap, never a URL.
+        org.junit.Assert.assertTrue(ink.any { it.text == "<img src='https://invalid.example/'>" })
+        org.junit.Assert.assertTrue(ink.all { it.photo == null })
     }
 
     @Test
@@ -74,14 +74,13 @@ class SitterAndLabelsEntryTest {
                 choices, null, "Title", "Header", null, SitterBox(emptyList(), emptyList(), null), emptyList(),
                 emptyList(), listOf(SitterGroup("Hall", listOf(card, card))), emptyList(), emptyList(), false,
             )
-        val photos = mapOf("photo1" to "QUJD")
-        val html = sitterHtml(page(SitterChoices()), words, photos)
-        val cards = html.substringAfter("<div class=\"cards\">").substringBefore("</div>")
-        assertEquals(2, Regex("<article>").findAll(cards).count())
-        assertEquals(2, Regex("src=\"data:image/jpeg;base64,QUJD\"").findAll(cards).count())
-        org.junit.Assert.assertTrue(cards.contains("Hoya &lt;1&gt;"))
-        org.junit.Assert.assertTrue(cards.contains("A".repeat(200)))
-        org.junit.Assert.assertFalse(sitterHtml(page(SitterChoices(hidePhotos = true)), words, photos).contains("<img"))
+        val photo = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
+        val photos = mapOf("photo1" to photo)
+        val cards = sitterPdfRows(page(SitterChoices()), words, photos).single { it.size == 2 }
+        assertEquals(2, cards.size)
+        org.junit.Assert.assertTrue(cards.all { it.photo === photo && it.text.startsWith("Hoya <1>") })
+        org.junit.Assert.assertTrue(cards.all { it.text.contains("A".repeat(200)) })
+        org.junit.Assert.assertTrue(sitterPdfRows(page(SitterChoices(hidePhotos = true)), words, photos).flatten().all { it.photo == null })
     }
 
     @Test

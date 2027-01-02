@@ -426,7 +426,7 @@ internal fun PlacePicker(ui: FormUi) {
 }
 
 @Composable
-internal fun OriginGroup(ui: FormUi) {
+internal fun OriginGroup(ui: FormUi, parentActions: @Composable () -> Unit = {}) {
     val draft = ui.draft
     Group(R.string.plant_form_from) {
         val settings = ui.choices.settings
@@ -437,7 +437,10 @@ internal fun OriginGroup(ui: FormUi) {
         if (draft.asksHowRaised) ChoiceBox(ui, "raisedAs", R.string.plant_form_how_raised, PlantFormDraft.raised, R.string.plant_form_not_said,
             R.string.plant_form_raised_help)
         AcquiredOn(ui)
-        if (draft.asksParent) ParentPicker(ui)
+        if (draft.asksParent) {
+            ParentPicker(ui)
+            parentActions()
+        }
         if (!draft.isNew) {
             Tick(stringResource(R.string.plant_form_elsewhere), draft.flag("livesElsewhere")) { on -> ui.update { it.set("livesElsewhere", on) } }
             if (draft.flag("livesElsewhere")) PlainBox(ui, "livesWith", R.string.plant_form_whose, R.string.plant_form_whose_example,

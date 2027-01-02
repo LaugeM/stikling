@@ -33,7 +33,7 @@ class SitterPaperPrivacyTest {
                 val choices = SitterChoices(layout = layout, visits = VisitPattern.EveryDay, hidePlaces = hidden)
                 val page = SitterPageRules.build(SitterData(choices, null, data, emptyMap(), emptySet()),
                     today, TimeZone.UTC, words)
-                return sitterHtml(page, words, emptyMap())
+                return sitterPdfText(page, words)
             }
             val shown = paper(false)
             assertTrue(shown.contains(room.name))

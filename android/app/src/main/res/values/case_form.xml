@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="case_form_clear_search">Clear search</string>
+    <string name="case_form_seen_here_on">Seen here on %1$s</string>
+    <string name="case_form_seen_hint">The plants you found them on. The rest are still treated.</string>
+    <string name="case_form_remove_seen">Remove %1$s</string>
+    <string name="case_form_without_plan">Starts on the day you found it. Without one, the case is treated at the interval below.</string>
+    <string name="case_form_starts_on_found_day">Starts on the day you found it.</string>
+    <string name="case_form_interval_after_plan">Used once the plan is done.</string>
+    <string name="case_form_interval_following">Following %1$s. The interval is used if you stop the plan.</string>
+    <string name="case_form_not_found">That case doesn\'t exist.</string>
+    <string name="case_problem_closed_elsewhere">This problem was already closed somewhere else, with the ending \"%1$s\". That one is kept.</string>
+    <string name="case_form_new_plan">New plan</string>
+    <string name="case_notice_check">Check logged.</string>
+    <string name="case_notice_treated">Treatment logged.</string>
+    <string name="case_notice_following">Following %1$s.</string>
+    <string name="case_notice_skipped">Step skipped.</string>
+    <string name="case_notice_moved">Step moved to %1$s.</string>
+    <string name="case_notice_stop">Plan stopped.</string>
+    <string name="case_notice_seen">Marked %1$s as seen</string>
+    <string name="case_notice_resolved">Case resolved.</string>
+    <string name="problems_problem_log_updated">Updated</string>
+</resources>

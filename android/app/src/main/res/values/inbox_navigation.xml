@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_go_today">Go to Today</string>
+    <string name="inbox_note_unavailable">Your saved note could not be opened. Enter it again before adding the photos.</string>
+</resources>

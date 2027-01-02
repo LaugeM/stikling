@@ -36,8 +36,4 @@ internal class TreatmentWords(private val words: ProblemWords) : EditWords {
     override fun reason(reason: Any) = words.text(R.string.problems_app_save_failed)
 }
 
-internal fun JsonObject.asIngredient(): IngredientRead {
-    fun value(key: String) = (field(key) as? JsonPrimitive)?.contentOrNull
-    return IngredientRead(value("name").orEmpty(), value("amount"), value("unit") ?: "Millilitres",
-        value("per") ?: "1", value("perUnit") ?: "Litres")
-}
+internal fun JsonObject.asIngredient(): IngredientRead = app.stikling.core.problems.readIngredient(this)

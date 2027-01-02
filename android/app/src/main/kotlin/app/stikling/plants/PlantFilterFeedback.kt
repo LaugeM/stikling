@@ -13,6 +13,7 @@ import app.stikling.FirstRunCard
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.SyncStatus
+import app.stikling.problems.PrimaryButton
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.PlantGroup
 import app.stikling.core.plants.PlantQuery
@@ -45,11 +46,19 @@ internal fun EmptyPlantResults(query: PlantQuery, clear: (() -> Unit)?) {
 }
 
 @Composable
-internal fun EmptyPlantCollection(sync: SyncStatus, space: RecordSpace) {
+internal fun EmptyPlantCollection(sync: SyncStatus, space: RecordSpace, open: ((String) -> Unit)? = null) {
     val active = sync.active?.takeIf { it.space == space }
     when {
         active == null -> Loading()
-        active.canEdit -> FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))
+        active.canEdit -> FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plant_list_intro)) {
+            if (open != null) {
+                PrimaryButton(stringResource(R.string.plant_list_first_add), true, { open(newPlantPage()) })
+                for ((label, route) in listOf(R.string.plant_list_start_import to "plant-import:",
+                    R.string.plant_list_begin_wishlist to "wishlist:", R.string.plant_list_see_help to "help:plants/")) {
+                    TextButton({ open(route) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
+                }
+            }
+        }
         else -> {
             val owner = sync.memberships.firstOrNull { it.id == active.collectionId && !it.gone }?.ownerName
             Announced { Meta(if (owner.isNullOrBlank()) stringResource(R.string.plant_filter_empty_shared)

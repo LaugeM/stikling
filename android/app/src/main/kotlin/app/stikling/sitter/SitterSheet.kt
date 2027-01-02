@@ -31,6 +31,7 @@ import app.stikling.R
 import app.stikling.core.care.*
 import app.stikling.core.edits.*
 import app.stikling.core.model.*
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.PhotoSize
 import app.stikling.edits.*
 import app.stikling.labels.Options
@@ -91,6 +92,28 @@ internal fun SitterSheet(
         val zone = remember { TimeZone.currentSystemDefault() }
         var session by remember { mutableStateOf<SitterSession?>(null) }
         var data by remember { mutableStateOf<SitterData?>(null) }
+        val visit = rememberSaveable(active.space.id) { java.util.UUID.randomUUID().toString() }
+        val page = remember { Any() }
+        val model = androidx.lifecycle.viewmodel.compose.viewModel<SitterChoiceModel>(
+            key = "sitter-choices|${active.space.id}|${active.role}|${System.identityHashCode(active.login)}",
+        ) {
+            SitterChoiceModel(SitterNotes.folder(app.noBackupFilesDir, active.space)) {
+                app.sync.state.value.active == active
+            }
+        }
+        val picks = model.choices
+        val visitCopy = remember(visit, active.space.id, active.sheetOwner) {
+            SitterVisitCopy(app.noBackupFilesDir, active, visit)
+        }
+        // Keep only the immutable opening's private reference in Android's activity state.
+        // On a fresh visit there is no reference, even if an earlier visit left a pending pick.
+        val openingReference = rememberSaveable(visit, saver = Saver<String, String>(
+            save = { prior ->
+                try { picks.keepOpening(visit, prior) } catch (_: Exception) { BAD_DRAFT }
+            },
+            restore = { it },
+        )) { "" }
+        DisposableEffect(picks, page) { onDispose { picks.left(page) } }
         var today by remember { mutableStateOf(Clock.System.now().toLocalDateTime(zone).date) }
         LaunchedEffect(zone) {
             while (true) {
@@ -101,10 +124,13 @@ internal fun SitterSheet(
         var loadFailed by remember { mutableStateOf(false) }
         var seq by remember { mutableIntStateOf(0) }
         var readForOutput by remember { mutableStateOf<PrintRead?>(null) }
+        var readAtChoiceWrite by remember { mutableLongStateOf(-1L) }
         val requested = PrintRead(view.revision, seq)
-        LaunchedEffect(active, view, seq) {
+        val choiceWrites = picks.writes
+        LaunchedEffect(active, view, seq, choiceWrites) {
             loadFailed = false
             try {
+                picks.restore()
                 val store = app.records.open()
                 if (app.sync.state.value.active != active) return@LaunchedEffect
                 val s =
@@ -117,17 +143,18 @@ internal fun SitterSheet(
                         zone,
                     )
                 val d = s.load()
-                if (app.sync.state.value.active == active) {
+                if (app.sync.state.value.active == active && picks.loaded(page, choiceWrites, d, visit, visitCopy, openingReference)) {
                     session = s
                     data = d
                     readForOutput = requested
+                    readAtChoiceWrite = choiceWrites
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 loadFailed = true
-                session = null
-                data = null
+                // Keep the last paper and its warning; a failed refresh may not hand it to Android.
+                readForOutput = null
             }
         }
         // Keep the opened row and edited control pinned even if a pull replaces the page meanwhile.
@@ -148,7 +175,6 @@ internal fun SitterSheet(
             rememberSaveable(stateSaver = safe("before")) { mutableStateOf<String?>(null) }
         var before by rememberSaveable(stateSaver = safe("shown")) { mutableStateOf<String?>(null) }
         var draft by rememberSaveable(stateSaver = safe("draft")) { mutableStateOf<String?>(null) }
-        var editingText by rememberSaveable { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         var saveFailed by remember { mutableStateOf(false) }
         var printFailed by remember { mutableStateOf(false) }
@@ -169,7 +195,6 @@ internal fun SitterSheet(
             opened = null
             before = null
             draft = null
-            editingText = false
             saveFailed = false
             q.clear()
         }
@@ -205,16 +230,14 @@ internal fun SitterSheet(
         }
         val scroll = rememberScrollState()
         var place by rememberSaveable { mutableIntStateOf(0) }
-        fun begin(k: String, row: String?, old: String?, v: String?, text: Boolean = false) {
+        fun beginText(k: String, row: String?, old: String?) {
             if (busy || field != null || session == null) return
             q.opened(token)
             place = scroll.value
             field = k
             opened = row
             before = old
-            draft = v
-            editingText = text
-            if (!text) save()
+            draft = old
         }
         var asking by rememberSaveable { mutableStateOf(false) }
         var listOpen by rememberSaveable { mutableStateOf(false) }
@@ -240,7 +263,7 @@ internal fun SitterSheet(
         )
 
         // A form takes the place of all the choices, so the page goes to it, and back to where it was opened from
-        val inForm = field != null && (editingText || !busy || q.question != null)
+        val inForm = field != null
         var wasInForm by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(inForm, data == null) {
             // Until the choices are read again there is nothing to scroll
@@ -265,12 +288,14 @@ internal fun SitterSheet(
                 Text(stringResource(R.string.ci_load_failed))
                 Button(onClick = { seq++ }) { Text(stringResource(R.string.plants_retry)) }
             }
-            val d =
+            val stored =
                 data
                     ?: run {
                         if (!loadFailed) Text(stringResource(R.string.loading))
                         return@Column
                     }
+            val shownGeneration = picks.generation
+            val d = remember(stored, shownGeneration) { picks.paper(stored) }
             val p = remember(d, today, words) { SitterPageRules.build(d, today, zone, words) }
             val prepared = readForOutput
             val shownDay = today
@@ -279,7 +304,8 @@ internal fun SitterSheet(
                 return prepared.canHandOff(
                     PrintRead(now.revision, seq),
                     app.sync.state.value.active == active && now.space == active.space,
-                    field == null && !busy && data === d && today == shownDay,
+                    field == null && !busy && !picks.receiptFailed && data === stored && today == shownDay && !loadFailed &&
+                        readForOutput == prepared && picks.generation == shownGeneration && picks.writes == readAtChoiceWrite,
                 )
             }
             val choices = p.choices
@@ -294,17 +320,16 @@ internal fun SitterSheet(
             if (inForm) {
                 val typing = remember { FocusRequester() }
                 // A question already there keeps the focus when the phone is turned
-                if (editingText) LaunchedEffect(Unit) { if (q.question == null) typing.requestFocus() }
+                LaunchedEffect(Unit) { if (q.question == null) typing.requestFocus() }
                 ShownWhole { Panel {
                     Column(Modifier.padding(12.dp)) {
-                        if (editingText)
-                            OutlinedTextField(
-                                draft.orEmpty(),
-                                { draft = it },
-                                label = { Text(stringResource(editHeading)) },
-                                enabled = !busy,
-                                modifier = Modifier.fillMaxWidth().focusRequester(typing),
-                            )
+                        OutlinedTextField(
+                            draft.orEmpty(),
+                            { draft = it },
+                            label = { Text(stringResource(editHeading)) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().focusRequester(typing),
+                        )
                         NewerVersion(
                             q,
                             object : EditWords {
@@ -312,10 +337,7 @@ internal fun SitterSheet(
                                     resources.getString(editHeading)
 
                                 override fun value(unit: EditUnit, values: JsonObject) =
-                                    values["value"]?.jsonPrimitive?.contentOrNull?.let {
-                                        if (editingText) it
-                                        else choiceText(it)?.let(resources::getString) ?: it
-                                    }
+                                    values["value"]?.jsonPrimitive?.contentOrNull
 
                                 override fun reason(reason: Any) =
                                     resources.getString(R.string.ci_save_failed)
@@ -333,10 +355,12 @@ internal fun SitterSheet(
                     }
                 } }
             } else {
-                fun change(k: String, v: String?) =
-                    begin(k, d.sheetRecord?.json, choices.field(k), v)
-                fun edit(k: String) =
-                    begin(k, d.sheetRecord?.json, choices.field(k), choices.field(k), true)
+                fun change(k: String, v: String?) {
+                    session?.let { picks.choose(k, v, stored, it::saveChoice) }
+                }
+                // A second fast checkbox tap may precede recomposition. Toggle the current projection.
+                fun toggle(k: String) = change(k, (picks.paper(stored).choices.field(k) != "true").toString())
+                fun edit(k: String) = beginText(k, stored.sheetRecord?.json, choices.field(k))
                 val from = p.from
                 val until = p.until
                 if (from != null && until != null) {
@@ -411,7 +435,7 @@ internal fun SitterSheet(
                         )
                     }
                 Tick(R.string.sitter_sheet_has_meter, choices.hasMeter) {
-                    change("hasMeter", it.toString())
+                    toggle("hasMeter")
                 }
                 if (p.showMeterLocationInput)
                     TextButton(onClick = { edit("meterWhere") }) {
@@ -431,7 +455,39 @@ internal fun SitterSheet(
                         R.string.sitter_sheet_show_how to "how",
                         R.string.plant_form_feed_often to "pace",
                         R.string.search_group_notes to "notes",
-                    )) Tick(id, choices.field(k) == "true") { change(k, it.toString()) }
+                    )) Tick(id, choices.field(k) == "true") { toggle(k) }
+                val writer = session
+                if (picks.failed && writer != null) {
+                    val ask = picks.question
+                    Text(stringResource(if (picks.receiptFailed) R.string.sitter_choice_receipt_failed else R.string.sitter_choices_not_saved),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    if (ask != null) {
+                        val subject = ask.pick.plantId ?: ask.pick.field.takeIf { it.startsWith("include:") }?.substringAfter(':')
+                        val openedName = remember(ask.pick) {
+                            if (ask.pick.plantId == null) null else ask.pick.before.row?.let {
+                                val plant = Json.parseToJsonElement(it).jsonObject
+                                plant.webField("nickname")?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
+                                    ?: listOf("genus", "species").mapNotNull { key -> plant.webField(key)?.jsonPrimitive?.contentOrNull }
+                                        .joinToString(" ").takeIf(String::isNotBlank)
+                            }
+                        }
+                        val name = p.candidates.firstOrNull { it.id == subject }?.name ?: openedName ?: subject
+                        val heading = when {
+                            ask.pick.plantId != null -> stringResource(R.string.sitter_sheet_watered_how, name.orEmpty())
+                            name != null -> name
+                            else -> stringResource(choiceHeading(ask.pick.field))
+                        }
+                        // A deletion question must identify this record, even if it is gone from the current list.
+                        Text(heading, style = MaterialTheme.typography.titleMedium)
+                        NewerVersion(ask.form, object : EditWords {
+                            override fun heading(unit: EditUnit) = heading
+                            override fun value(unit: EditUnit, values: JsonObject): String? =
+                                values["value"]?.jsonPrimitive?.contentOrNull?.let { choiceText(it)?.let(resources::getString) ?: it }
+                            override fun reason(reason: Any) = resources.getString(R.string.ci_save_failed)
+                        }, !picks.saving, { picks.retry(writer::saveChoice, ask) }, { picks.leaveDeleted(ask, writer::saveChoice) })
+                    }
+                    PrimaryButton(stringResource(R.string.plant_form_save), !picks.saving, { picks.retry(writer::saveChoice, ask) })
+                }
                 TextButton(onClick = { edit("generalNote") }) {
                     Text(
                         listOfNotNull(
@@ -456,7 +512,7 @@ internal fun SitterSheet(
                         if (p.candidates.isEmpty()) Text(stringResource(R.string.sitter_sheet_list_empty))
                         p.candidates.forEach { c ->
                             TickText(listOfNotNull(c.name, c.place).joinToString(" · "), c.onSheet) {
-                                change("include:" + c.id, it.toString())
+                                toggle("include:" + c.id)
                             }
                             if (c.isPlant && c.topWatered) {
                                 val raw = d.extra[SitterSubjectId(SubjectType.Plant, c.id)]
@@ -467,18 +523,7 @@ internal fun SitterSheet(
                                         c.waterBy?.name ?: if (c.waterByNumber == null) "none" else null,
                                         { methodLabel(it) },
                                     ) { m ->
-                                        val original =
-                                            raw.entries
-                                                .lastOrNull { it.key.equals("waterBy", true) }
-                                                ?.value
-                                                ?.jsonPrimitive
-                                                ?.contentOrNull
-                                        begin(
-                                            "water:" + c.id,
-                                            raw.toString(),
-                                            original,
-                                            if (m == "none") null else m,
-                                        )
+                                        change("water:" + c.id, m.takeUnless { it == "none" })
                                     }
                                 }
                             }
@@ -504,7 +549,7 @@ internal fun SitterSheet(
                         previewChanged = false
                         scope.launch {
                             try {
-                                val images = mutableMapOf<String, String>()
+                                val images = mutableMapOf<String, android.graphics.Bitmap>()
                                 if (p.showPhotos)
                                     p.groups
                                         .flatMap { it.cards }
@@ -526,19 +571,10 @@ internal fun SitterSheet(
                                                         PhotoSize.Full,
                                                         300,
                                                     )
-                                            bmp?.let { b ->
-                                                    withContext(Dispatchers.Default) {
-                                                        imageData(b.asAndroidBitmap())
-                                                    }
-                                                }
-                                                ?.let { images[id] = it }
+                                            bmp?.let { images[id] = it.asAndroidBitmap() }
                                         }
-                                val html =
-                                    withContext(Dispatchers.Default) {
-                                        sitterHtml(p, words, images)
-                                    }
                                 previewChanged = !currentOutput() ||
-                                    !printSitter(context, p.title, html, ::currentOutput)
+                                    !printSitter(context, p, words, images, picks.prints, ::currentOutput)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {
@@ -575,6 +611,9 @@ internal fun SitterSheet(
             if (previewChanged) Text(stringResource(R.string.print_preview_changed),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             else if (printFailed) Text(stringResource(R.string.sitter_sheet_share_failed))
+            // On a receipt failure the previous durable choices remain selected, but could
+            // show something the person just tried to hide. Pause the public paper as well.
+            if (picks.receiptFailed) return@Column
             Text(p.title, style = MaterialTheme.typography.headlineSmall)
             Text(p.header)
             val visibleSheet = remember(p, words) { p.forSitter(words) }
@@ -712,3 +751,16 @@ private fun choiceText(value: String): Int? =
     }
 
 private const val BAD_DRAFT = "\u0000SITTER_UNREADABLE\u0000"
+
+private fun choiceHeading(field: String) = when (field) {
+    "layout" -> R.string.sitter_sheet_layout
+    "visits" -> R.string.sitter_sheet_visits
+    "method" -> R.string.sitter_sheet_usual_way_label
+    "hasMeter" -> R.string.sitter_sheet_has_meter
+    "photos" -> R.string.plant_form_photos
+    "places" -> R.string.sitter_sheet_show_places
+    "how" -> R.string.sitter_sheet_show_how
+    "pace" -> R.string.plant_form_feed_often
+    "notes" -> R.string.search_group_notes
+    else -> R.string.sitter_sheet_options_label
+}

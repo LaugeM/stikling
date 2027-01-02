@@ -92,7 +92,7 @@ internal class FormView<D : FormDraft<D>>(
 internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
     leave: () -> Unit, saved: () -> Unit, wish: (D, FormState<D>) -> String?, withoutWish: (D) -> D,
-    screen: @Composable (FormView<D>) -> Unit,
+    afterSave: ((FormState<D>) -> Unit)? = null, screen: @Composable (FormView<D>) -> Unit,
 ) {
     var draft by rememberSaveable(formId, active.space.id, stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
@@ -111,7 +111,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     LaunchedEffect(state.saved) {
         if (state.saved) {
             guard?.forget(formId)
-            saved()
+            if (afterSave != null) afterSave(state) else saved()
         }
     }
 

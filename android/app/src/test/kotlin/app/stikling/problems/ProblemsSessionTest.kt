@@ -236,7 +236,7 @@ class ProblemsSessionTest {
         assertEquals("true", skipped.text("skipped"))
         assertEquals(first, skipped.text("planStepId"))
 
-        session.stopPlan(ProblemRecords.thrips)
+        session.stopPlan(ProblemRecords.thrips, requireNotNull(CaseWrites.planToStop(data("pestCases", ProblemRecords.thrips))))
         assertEquals(day(0).toString(), data("pestCases", ProblemRecords.thrips).text("planStoppedOn"))
     }
 
@@ -278,7 +278,7 @@ class ProblemsSessionTest {
         assertTrue("The identity includes the round", runCatching { phone.moveStep(caseId, first, 1, day(9)) }.isFailure)
         phone.moveStep(caseId, first, 2, day(7)) // A newly opened Move for round two still works.
         val before = all("putOffs")
-        other.stopPlan(caseId)
+        other.stopPlan(caseId, requireNotNull(CaseWrites.planToStop(data("pestCases", caseId))))
         assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(11)) }.isFailure)
         other.deleteCase(caseId)
         assertTrue(runCatching { phone.moveStep(caseId, first, 2, day(12)) }.isFailure)

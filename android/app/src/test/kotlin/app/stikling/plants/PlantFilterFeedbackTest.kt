@@ -156,14 +156,21 @@ class PlantFilterFeedbackTest {
             activity.setContent { StiklingTheme { PlantsScreen(application, CollectionView(viewer.space)) } }
         }
         state.value = state.value.copy(active = viewer, memberships = listOf(membership))
+        fun noEditorOffer() {
+            for (res in listOf(R.string.plants_text, R.string.plant_form_add,
+                R.string.plant_list_intro, R.string.plant_list_first_add)) {
+                ui.onNodeWithText(label(res)).assertDoesNotExist()
+            }
+        }
         await(application.getString(R.string.plant_filter_empty_owner, "Sam"))
-        ui.onNodeWithText(label(R.string.plant_form_add)).assertDoesNotExist()
+        noEditorOffer()
         state.value = state.value.copy(active = viewer.copy(role = CollectionRole.Helper), memberships = emptyList())
         await(label(R.string.plant_filter_empty_shared))
-        ui.onNodeWithText(label(R.string.plants_text)).assertDoesNotExist()
-        ui.onNodeWithText(label(R.string.plant_form_add)).assertDoesNotExist()
+        noEditorOffer()
         state.value = state.value.copy(active = viewer.copy(role = CollectionRole.Editor))
-        await(label(R.string.plants_text))
+        await(label(R.string.plant_form_add))
         find(R.string.plant_form_add).assertHasClickAction()
+        find(R.string.plant_list_intro).assertIsDisplayed()
+        find(R.string.plant_list_first_add).assertHasClickAction()
     }
 }
