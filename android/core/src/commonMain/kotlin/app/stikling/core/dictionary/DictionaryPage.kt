@@ -26,7 +26,7 @@ sealed interface DictionaryPage {
         fun of(id: String): DictionaryPage {
             val parts = id.split('/').map(::decode)
             return when {
-                parts.size == 2 && parts[0] == "group" -> DictionaryGroup.entries.firstOrNull { it.name == parts[1] }?.let(::Group)
+                parts.size == 2 && parts[0] == "group" -> DictionaryGroup.entries.firstOrNull { it.name.equals(parts[1], ignoreCase = true) }?.let(::Group)
                 parts.size == 2 && parts[0] == "family" -> Family(parts[1])
                 parts.size == 2 && parts[0] == "genus" -> Genus(parts[1])
                 parts.size == 3 && parts[0] == "species" -> Species(parts[1], parts[2])
@@ -37,8 +37,8 @@ sealed interface DictionaryPage {
 
         // A name can have any sign in it, and these two have a meaning in the id of a page
         private fun join(vararg parts: String) =
-            parts.joinToString("/") { it.replace("%", "%25").replace("/", "%2F").replace("|", "%7C") }
+            parts.joinToString("/") { it.replace("%", "%25").replace("/", "%2F").replace("|", "%7C").replace("?", "%3F") }
 
-        private fun decode(part: String) = part.replace("%7C", "|").replace("%2F", "/").replace("%25", "%")
+        private fun decode(part: String) = part.replace("%3F", "?").replace("%7C", "|").replace("%2F", "/").replace("%25", "%")
     }
 }

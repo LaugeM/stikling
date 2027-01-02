@@ -14,6 +14,8 @@ import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.NoteCorrections
 import app.stikling.core.today.NoteShown
@@ -42,6 +44,10 @@ internal class EntryGoneException : Exception()
 /** The propagation isn't as it was when the person chose what to do. */
 internal class BatchChangedException : Exception()
 
+/** Actual values from the guarded read, not from an asynchronous UI refresh after it. No draft is submitted again automatically. */
+internal class CuttingDateChanged(val field: PropagationDate, val found: SeenCuttingDate, val removing: Boolean) : Exception()
+internal class CuttingCountChanged(val found: Int) : Exception()
+
 /** The first root, leaf or seedling a change noted, as days after the start. */
 internal data class Stored(val firstRootDay: Int? = null, val firstLeafDay: Int? = null, val firstSeedlingDay: Int? = null)
 
@@ -66,6 +72,7 @@ internal class PropagationSession(
     private val space = active.space
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val loader = PropagationSheetLoader(store, space, active.person, zone)
+    private val potSession = app.stikling.pots.PotsSession(store, active, clock, zone, isCurrent, saved, newId)
     private val endLoader = BatchEndSheetLoader(store, space, active.person, zone)
 
     private fun today() = clock.now().toLocalDateTime(zone).date
@@ -75,14 +82,23 @@ internal class PropagationSession(
     suspend fun load(batchId: String): PropagationSheetData =
         loader.load(batchId, role, active.personId, language) ?: throw BatchGoneException()
 
+    /** The inline picker saves the pot separately, only on Add. The library's write and retry rules still apply. */
+    suspend fun createPot(batchId: String, id: String, pot: app.stikling.core.pots.LibraryPot): PotChoice {
+        require(active.canEdit && isCurrent())
+        load(batchId) // The propagation might have left while the name was being typed.
+        potSession.save(id, pot, null, emptySet())
+        return potChoice(id, checkNotNull(potSession.getPot(id)).data)
+    }
+
     suspend fun loadEnd(batchId: String): BatchEndSheetData =
         endLoader.load(batchId, role, today()) ?: throw BatchGoneException()
 
     /** The batch is read again inside the lock, so a stale form cannot write over a newer count. */
-    suspend fun end(batchId: String, change: BatchEndChange) {
+    suspend fun end(batchId: String, change: BatchEndChange, remaining: Int? = null) {
         write {
             val latest = batch(batchId)
             val data = loadEnd(batchId)
+            if (remaining != null && remaining != data.batch.remainingCount) throw CuttingCountChanged(data.batch.remainingCount)
             data.writes(change, latest, PropagationOutcomes(context(), role)) to Unit
         }
     }
@@ -106,9 +122,19 @@ internal class PropagationSession(
             (record.data.hasNo("firstRootOn"))
     }.let { (writes, hadNoRoot) -> stored(batchId, writes, hadNoRoot) }
 
+    private fun checkPickedDay(row: RawRecord, field: PropagationDate, opened: SeenCuttingDate?, picked: LocalDate?) {
+        if (opened == null) return
+        val raw = row.data.webField(field.field)
+        val stored = if (raw == null || raw == kotlinx.serialization.json.JsonNull) null
+            else LocalDate.parse(requireNotNull((raw as? JsonPrimitive)?.contentOrNull))
+        // PickedDay.MayReplace: no conflict when the same day (or no day) was picked at both ends.
+        if (stored != opened.day && stored != picked) throw CuttingDateChanged(field, SeenCuttingDate(stored), picked == null)
+    }
+
     /** The web records a first root or leaf as a milestone, and a first seedling as the date alone. */
-    suspend fun saveDate(batchId: String, date: PropagationDate, day: LocalDate): Stored = write {
+    suspend fun saveDate(batchId: String, date: PropagationDate, day: LocalDate, expected: SeenCuttingDate? = null): Stored = write {
         val record = batch(batchId)
+        checkPickedDay(record, date, expected, day)
         val had = !record.data.hasNo(date.field)
         val writes = when (date) {
             PropagationDate.FirstGerminated -> PropagationWrites.saveDate(record, date, day, role, context())
@@ -120,9 +146,19 @@ internal class PropagationSession(
         writes to !had
     }.let { (writes, first) -> stored(batchId, writes, first) }
 
-    suspend fun removeDate(batchId: String, date: PropagationDate) {
-        write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
+    suspend fun removeDate(batchId: String, date: PropagationDate, expected: SeenCuttingDate? = null) {
+        write {
+            val record = batch(batchId)
+            checkPickedDay(record, date, expected, null)
+            PropagationWrites.saveDate(record, date, null, role, context()) to Unit
+        }
     }
+
+    /** A locality or code from its parent line, written into its own name note, but only when it has none. False when it had one. */
+    suspend fun setNameNote(batchId: String, note: String): Boolean = write {
+        val writes = PropagationWrites.setNameNote(batch(batchId), note, role, context())
+        writes to writes.isNotEmpty()
+    }.second
 
     /**
      * A note with the measurements typed beside it, or an entry of measurements when there is no text. [id] is the
@@ -255,15 +291,23 @@ internal class PropagationSession(
     private suspend fun timeline(id: String) = store.find(RecordKey(space, RecordKinds.timeline.name, id))
 
     /** [place] is what the sheet's room picker holds. A room or spot that isn't there yet is made with the plants. */
-    suspend fun potUp(batchId: String, request: PotUpRequest, place: String?): PottedUp = write {
+    suspend fun potUp(batchId: String, request: PotUpRequest, place: String?, remaining: Int? = null): PottedUp = write {
         val record = batch(batchId)
         val before = loader.batch(record)
+        if (remaining != null && before.remainingCount != remaining) throw CuttingCountChanged(before.remainingCount)
+        // In-with-another uses only that live plant's pot, medium, mix and place. Even a stale ID
+        // in a restored inactive branch must neither block a valid host nor leak into the initial child write.
+        val activeRequest = if (request.intoPlantId == null) request else request.copy(
+            potId = null, soilMixId = null, soilBatchId = null, medium = app.stikling.core.model.GrowingMedium.Soil, placeId = null)
+        val pickedPot = activeRequest.potId
+        if (pickedPot != null && store.find(RecordKey(space, RecordKinds.pots.name, pickedPot))?.isLiveForLinks() != true)
+            throw BatchChangedException()
         val context = context()
         // Potting in with a plant takes its room, so nothing is made for a room that was picked before
         val resolved = if (request.intoPlantId != null) null
             else PlaceFormWrites.placeId(place, null, loader.places(), role, context)
         val writes = PotUpWrites(context, role).potUp(
-            record, request.copy(placeId = resolved?.id),
+            record, activeRequest.copy(placeId = resolved?.id),
             list(RecordKinds.plants.name), list(RecordKinds.photos.name),
             list(RecordKinds.propagationCareLogs.name), emptyList(),
         )

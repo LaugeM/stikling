@@ -80,13 +80,17 @@ internal fun PlantsScreen(
     initialPlace: String? = null,
     backToPlace: (() -> Unit)? = null,
     initialCode: String? = null,
+    /** null: all genera; empty: the plants with no genus, as on the collection bar. */
+    initialGenus: String? = null,
+    collectionBack: Boolean = false,
     load: suspend (StiklingApplication, CollectionView, String, Boolean) -> ListSnapshot = ::loadList,
 ) {
     val initial = InitialGoodMonth.current
     var linkedCode by rememberSaveable(view.space.id, initialCode) { mutableStateOf(initialCode) }
-    var query by rememberSaveable(view.space.id, initialPlace, initialCode, stateSaver = querySaver) {
+    var query by rememberSaveable(view.space.id, initialPlace, initialCode, initialGenus, stateSaver = querySaver) {
         mutableStateOf(if (initialCode != null) PlantQuery(status = PlantGroup.All)
-            else PlantQuery(goodFor = initial.takeIf { initialPlace == null }))
+            else PlantQuery(goodFor = initial.takeIf { initialPlace == null && !collectionBack },
+                genus = initialGenus?.ifEmpty { null }, noGenus = initialGenus == ""))
     }
     // A view the user opens, or a different room or spot they choose, replaces the link's explicit filter.
     var linkedPlace by rememberSaveable(view.space.id, initialPlace) { mutableStateOf(initialPlace) }
@@ -269,7 +273,8 @@ internal fun PlantsScreen(
                             val place = list.places.nameOf(initialPlace)
                             Box {
                                 BackButton(
-                                    if (place != null) stringResource(R.string.round_back_to, place) else stringResource(R.string.back),
+                                    if (collectionBack) stringResource(R.string.back)
+                                    else if (place != null) stringResource(R.string.round_back_to, place) else stringResource(R.string.back),
                                     backToPlace,
                                 )
                             }
@@ -291,6 +296,10 @@ internal fun PlantsScreen(
                                     }
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                    if (!selecting) TextButton(onClick = { pages = listOf("collection:") },
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.collection_open))
+                                    }
                                     if (canEdit && !selecting) TextButton(
                                         onClick = { pages = listOf("stocktake") },
                                         modifier = Modifier.heightIn(min = 48.dp),
@@ -718,7 +727,7 @@ internal fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modif
 }
 
 @Composable
-private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, flowering: FloweringStage? = null,
+internal fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, flowering: FloweringStage? = null,
                      showDeathDetails: Boolean = false) {
     val name = names.plant(row.plant)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {

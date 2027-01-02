@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pot_photo_edit_description">Ret beskrivelse</string>
+    <string name="pot_photo_description">Hvad billedet viser</string>
+    <string name="pot_photo_example">For eksempel: nyt blad til venstre, brun spids</string>
+    <string name="pots_access_title">Ikke tilgængelig her</string>
+    <string name="pots_draft_held">Din kladde og eventuelle nye fotos bliver her. Du kan fortsætte, hvis du får skriveret igen.</string>
+</resources>

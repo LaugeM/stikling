@@ -270,6 +270,44 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    val pictureQuestion = FormQuestion()
+    var savedPicture by mutableStateOf<String?>(null)
+        private set
+
+    fun openPicture(key: String) {
+        savedPicture = null
+        pictureQuestion.opened(key)
+        pictureQuestion.clear()
+        clearError()
+    }
+
+    fun savePicture(view: CollectionView, language: String, id: String, photoId: String, key: String,
+                    opened: kotlinx.serialization.json.JsonObject, typed: kotlinx.serialization.json.JsonObject,
+                    generatedName: (LibraryPot) -> String) {
+        if (busy) return
+        busy = true
+        clearError(view.space)
+        val answers = pictureQuestion.answers
+        viewModelScope.launch {
+            try {
+                val current = checkNotNull(openedSession())
+                withContext(Dispatchers.IO) { current.pictureFields(id, photoId, opened, typed, answers) }
+                savedPicture = key
+                load(view, language, generatedName)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AskFirst) {
+                pictureQuestion.ask(e.question)
+            } catch (_: PotGoneException) {
+                reportGone(view.space)
+                load(view, language, generatedName)
+            } catch (e: Exception) {
+                log(e)
+                fail(view.space)
+            } finally { busy = false }
+        }
+    }
+
     fun changePhoto(view: CollectionView, language: String, id: String, photoId: String,
                     generatedName: (LibraryPot) -> String, remove: Boolean) {
         val session = session ?: return

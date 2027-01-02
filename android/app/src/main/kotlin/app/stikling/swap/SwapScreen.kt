@@ -98,7 +98,7 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
             TButton(words.get("Retry")) { attempt++ }
             return@TransferHost
         }
-        val shown = list ?: return@TransferHost
+        val shown = list ?: run { Notice(words.get("Shared.Loading")); return@TransferHost }
         LaunchedEffect(shown) { if (shown.rows.isEmpty()) sharing = false }
         if (sharing && shown.rows.isNotEmpty()) {
             ShareOptions(view, shown, session)
@@ -108,7 +108,7 @@ internal fun SwapScreen(view: CollectionView, parent: Int, back: () -> Unit, ope
         TButton(stringResource(R.string.r7_transfer_compare_entrylink)) { open("compare:") }
         if (shown.rows.isEmpty()) Panel {
             Body(stringResource(R.string.offer_swapemptynothing))
-            if (session.active.canEdit) Muted(stringResource(R.string.offer_swapemptyhow))
+            Muted(stringResource(R.string.offer_swapemptyhow))
             if (plants != null) TButton(stringResource(R.string.offer_swapgotoplants)) { plants() }
         }
         val batchWords = remember(words.res) { PropagationText(words.res) }

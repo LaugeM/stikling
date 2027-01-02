@@ -4,8 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,7 +48,7 @@ import kotlinx.datetime.LocalDate
             Panel {
                 Command(c.name){open(c.href)}
                 Text(w.day(c.pollinated.toString()).orEmpty())
-                c.outcome?.let{ Fact(t("Outcome"),t("Outcome"+it)) }
+                Fact(t("Outcome"), c.outcome?.let { t("Outcome" + it) } ?: t("OutcomeNotKnown"))
                 c.pods?.let{Text(w.get("PairPods",it,listOf(it.toString())))}
                 if (c.unreadablePods) Fact(t("PodsSet"), t("ErrCount"))
                 c.amount?.let{Text(t("PairSeed",it.show(w,w.language=="da")))}
@@ -56,29 +58,39 @@ import kotlinx.datetime.LocalDate
     }else{
         val selection=model.seedlings(id,route.ids,now)
         val cross=selection.cross
-        if(cross==null){Text(t("NotFound"));return@with}
-        Title(t("CompareTitle"));Muted(cross.fullName)
+        Title(t("CompareTitle")); cross?.let { Muted(it.name) }
         if(selection.needTwo){Text(t("CompareNeedTwo"));MainAction(t("CompareBack")){open("crosses/"+id)};return@with}
         val inches=LocalUnits.current.inches
-        for(c in selection.columns){
-            Panel {
-                Heading(c.name)
-                val photo = c.photoId
-                if (photo == null) Text(t("CompareNoPhoto")) else {
-                    val label = stringResource(R.string.plants_photo, c.name)
-                    LocalPhoto(app.media, p.space, PlantPicture(photo, null, null), c.name,
-                        Modifier.fillMaxWidth().height(192.dp).clickable(role = Role.Button) { open(c.href) }
-                            .semantics { contentDescription = label }, large = true, inRow = true)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val width = if (LocalDensity.current.fontScale >= 1.5f) maxWidth else
+                if (maxWidth < 500.dp) maxWidth * 0.84f else (maxWidth - 12.dp) / 2
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (c in selection.columns) Column(Modifier.width(width)) {
+                    CompareCard(ui, c, selection.hasVerdictRow, inches)
                 }
-                Command(c.name){open(c.href)}
-                Text(t(if(c.propagation)"CompareKindSeedling" else "CompareKindPlant"))
-                Fact(t("TraitsHeading"),c.traits.joinToString(" · ").ifBlank{t("NoTraits")})
-                Fact(t("CompareAge"),c.age.show(w));Fact(t("CompareStatus"),c.status.show(w))
-                Fact(t("CompareLeaf"),c.leaf?.show(w){w.day(it.toString()).orEmpty()} ?: t("CompareNothing"))
-                if(selection.hasVerdictRow) Fact(t("CompareVerdict"),c.verdict?.show(w) ?: t("CompareNothing"))
-                Fact(t("CompareMeasure"),c.measurements.joinToString(" · "){it.show(w,inches,w.language=="da",if(inches) "in" else "cm")}.ifBlank{t("CompareNothing")})
             }
         }
+    }
+}
+
+@Composable
+private fun CompareCard(ui: BreedingUi, c: SeedlingColumn, hasVerdict: Boolean, inches: Boolean) = with(ui) {
+    Panel {
+        Heading(c.name)
+        val photo = c.photoId
+        if (photo == null) Text(t("CompareNoPhoto")) else {
+            val label = stringResource(R.string.plants_photo, c.name)
+            LocalPhoto(app.media, p.space, PlantPicture(photo, null, null), c.name,
+                Modifier.fillMaxWidth().height(192.dp).clickable(role = Role.Button) { open(c.href) }
+                    .semantics { contentDescription = label }, large = true, inRow = true, fetchFull = { app.sync.fetchFullPhoto(p.space, it) })
+        }
+        Command(c.name){open(c.href)}
+        Text(t(if(c.propagation)"CompareKindSeedling" else "CompareKindPlant"))
+        Fact(t("TraitsHeading"),c.traits.joinToString(" · ").ifBlank{t("NoTraits")})
+        Fact(t("CompareAge"),c.age.show(w));Fact(t("CompareStatus"),c.status.show(w))
+        Fact(t("CompareLeaf"),c.leaf?.show(w){w.day(it.toString()).orEmpty()} ?: t("CompareNothing"))
+        if(hasVerdict) Fact(t("CompareVerdict"),c.verdict?.show(w) ?: t("CompareNothing"))
+        Fact(t("CompareMeasure"),c.measurements.joinToString(" · "){it.show(w,inches,w.language=="da",if(inches) "in" else "cm")}.ifBlank{t("CompareNothing")})
     }
 }
 
@@ -92,9 +104,9 @@ import kotlinx.datetime.LocalDate
     var note by rememberSaveable{mutableStateOf("")}
     var discard by rememberSaveable{mutableStateOf(false)}
     var conflictFor by rememberSaveable { mutableStateOf<String?>(null) }
-    val close = { opening=null; discard=false; conflictFor=null; Unit }
+    val close = { opening=null; discard=false; conflictFor=null; job.error=null; Unit }
     val start = {
-        originalDay=now.toString(); day=originalDay; sown=""; up=""; note=""
+        job.error=null; originalDay=now.toString(); day=originalDay; sown=""; up=""; note=""
         opening=Uuid.random().toString(); Unit
     }
     val dirty=opening!=null && (sown.isNotEmpty() || up.isNotEmpty() || note.isNotEmpty() || day!=originalDay)

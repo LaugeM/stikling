@@ -14,6 +14,8 @@ import app.stikling.core.plantform.madeFrom
 import app.stikling.core.plantform.mergeWords
 import app.stikling.core.plantform.withKnownPlace
 import app.stikling.core.plantform.withRoomAsNow
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.today.Places
 import kotlinx.datetime.LocalDate
@@ -71,7 +73,7 @@ data class BatchFormDraft(
     override val id get() = form.id
     override val isNew get() = form.isNew
     override val openedRow get() = row
-    override val changed get() = form.changed || container != openedContainer || dryWrong || otherParent != null
+    override val changed get() = form.changed || container != openedContainer || dryWrong || otherParent != null || (isNew && !markWishGot)
 
     private val dryTime get() = dryAmount.trim().toIntOrNull()?.takeIf { it in 1..999 }
     /** It dried first, but for how long can't be read. */
@@ -117,8 +119,9 @@ data class BatchFormDraft(
         JsonObject(form.values + ("container" to JsonPrimitive(container))), data.propagations, data.zone)?.data
 
     /** The wish it is for, which is got once it is saved. */
-    fun wish(data: BatchFormData, currentName: (String?, String?) -> Pair<String?, String?>): JsonObject? =
-        if (isNew) BatchFormChoices.wishHere(form.values, data.wish, data.wishes, data.zone, currentName)?.data else null
+    fun wish(data: BatchFormData, currentName: (String?, String?) -> Pair<String?, String?>): RawRecord? =
+        if (!isNew) null else if (wishId != null) data.wish?.takeIf { it.key.id == guid(wishId) }
+        else BatchFormChoices.wishHere(form.values, null, data.wishes, data.zone, currentName)
 
     /** `PropagationForm.ParentChanged`: suggests the parent's next number, and fills in an empty name and place. */
     fun pickParent(id: String?, data: BatchFormData, places: Places): BatchFormDraft {

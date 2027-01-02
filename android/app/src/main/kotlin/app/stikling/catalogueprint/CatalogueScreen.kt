@@ -267,9 +267,9 @@ internal fun CatalogueScreen(
                         Label(stringResource(R.string.catalogueprint_options_label))
                         Label(stringResource(R.string.catalogueprint_which_plants))
                         val scope = loaded.places.roomOf(choices.roomId)
-                        val rooms = remember(loaded.places, scope) {
-                            (loaded.places.currentRooms + listOfNotNull(scope)).distinctBy { it.id }
-                                .sortedWith(compareBy(displayNameOrder(language)) { it.name })
+                        val rooms = remember(loaded.places, scope, language) {
+                            val current = loaded.places.currentRooms.sortedWith(compareBy(displayNameOrder(language)) { it.name })
+                            current + listOfNotNull(scope?.takeIf { old -> current.none { it.id == old.id } })
                         }
                         Chips(
                             options = listOf(null to stringResource(R.string.catalogueprint_whole_collection)) +
@@ -301,7 +301,7 @@ internal fun CatalogueScreen(
                         if (view != null && view.goneLeftOut > 0) {
                             Muted(stringResource(R.string.catalogueprint_empty_only_gone))
                             Muted(pluralStringResource(R.plurals.catalogueprint_gone_left_out, view.goneLeftOut, view.goneLeftOut))
-                        } else if (choices.roomId == null) {
+                        } else if (loaded.places.roomOf(choices.roomId) == null) {
                             Muted(stringResource(R.string.catalogueprint_empty_all))
                             if (active.canEdit) {
                                 PrimaryButton(stringResource(R.string.catalogueprint_add_plant), enabled = true, onClick = addPlant)
@@ -346,23 +346,22 @@ internal fun CatalogueScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            if (choices.showPhoto && line.photoId != null) {
+                            if (choices.showPhoto) {
                                 LocalPhoto(
                                     app.media, space,
-                                    PlantPicture(line.photoId, null, line.photoAlt),
+                                    line.photoId?.let { PlantPicture(it, null, line.photoAlt) },
                                     line.photoAlt,
                                     Modifier.size(48.dp),
                                     inRow = true,
                                 )
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    line.number?.let {
-                                        Text(it, color = Color.Black, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Text(line.name, color = Color.Black,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold)
+                                Text(line.name, color = Color.Black,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold)
+                                line.number?.let {
+                                    Text(stringResource(R.string.collection_catalogue_number, it),
+                                        color = Color.Black, style = MaterialTheme.typography.bodySmall)
                                 }
                                 line.botanical?.let {
                                     Text(it, color = Color.Black,
@@ -441,7 +440,7 @@ internal fun paperLines(
                 place = if (choices.showRoom) row.place else null,
                 received = if (choices.showReceived) row.received?.let { dates.loose(it) } else null,
                 price = if (choices.showPrice) row.price?.let { showMoney(it, language) } else null,
-                left = left,
+                left = left, showPhoto = choices.showPhoto,
             ))
         }
         val groupTotal = group.priceTotal

@@ -61,7 +61,7 @@ private class Entry(
 ) {
     /** The name as it is read out. */
     val full get() = when {
-        cultivar != null -> "$genus '$cultivar'"
+        cultivar != null -> listOfNotNull("'$cultivar'", genus, species).joinToString(" ")
         species != null -> "$genus $species"
         else -> genus
     }
@@ -146,6 +146,7 @@ private fun NamePage(
     val noteName = remember(names, entry) { names?.let { NoteName.of(it, entry.level, entry.genus, entry.species, entry.cultivar) } }
     LaunchedEffect(noteName, active, view.revision) { if (noteName != null) model.loadNote(active, noteName) }
     val yours = worked(own, entry) { own?.yours(entry.genus, entry.species, entry.cultivar) }
+    val cards = dictionaryCards(view, active, yours)
     val regions = model.regions
     val areas = worked(regions, entry.genus) { regions?.genus(entry.genus) }
     var filter by rememberSaveable(active.space.id) { mutableStateOf("") }
@@ -228,7 +229,7 @@ private fun NamePage(
                 app.stikling.speciesfacts.SpeciesFactsLink(active.space.id, entry.genus, entry.species, entry.cultivar)
             }
         }
-        yours(note, noteFailed, yours, ownFailed, yoursLinks)
+        yours(note, noteFailed, yours, ownFailed, yoursLinks, view, cards)
 
         if (all.isNotEmpty()) {
             item(key = "species") {
