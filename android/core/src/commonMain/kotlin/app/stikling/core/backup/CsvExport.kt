@@ -149,7 +149,9 @@ object CsvExport {
      * file back takes the ' off again.
      */
     fun neutralised(field: String): String =
-        if (field.isNotEmpty() && field[0] in formulaStarts && !plainNumber.matches(field)) "'$field" else field
+        // The `$` of Core's pattern also matches before one last line break
+        if (field.isNotEmpty() && field[0] in formulaStarts && !plainNumber.matches(field.removeSuffix("\n"))) "'$field"
+        else field
 
     /** The own fields that aren't deleted, each a column after Added, by name as the web lists them. */
     private fun ownFields(file: BackupFile, language: String): List<Pair<String, String>> =

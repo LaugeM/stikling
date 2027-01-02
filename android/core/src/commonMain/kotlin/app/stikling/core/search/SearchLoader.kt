@@ -667,9 +667,9 @@ private fun subtitle(nickname: String?, botanical: String?): String? =
     if (!nickname.isNullOrBlank() && botanical != null) botanical else null
 
 private fun botanicalName(subject: Subject): String? {
-    val g = subject.genus?.trim()?.lowercase()?.replaceFirstChar { it.uppercaseChar() }?.ifEmpty { null }
-    val s = subject.species?.trim()?.lowercase()?.takeUnless {
-        it.isEmpty() || subject.nameQualifier == NameQualifier.Sp || subject.nameQualifier == NameQualifier.Unknown
+    val g = DotNetText.genus(subject.genus)
+    val s = DotNetText.species(subject.species)?.takeUnless {
+        subject.nameQualifier == NameQualifier.Sp || subject.nameQualifier == NameQualifier.Unknown
     }
     val qualifier = when {
         subject.nameQualifier == NameQualifier.Cf && s != null -> "cf."
