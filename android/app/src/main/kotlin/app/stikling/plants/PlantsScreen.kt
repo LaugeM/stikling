@@ -291,6 +291,9 @@ internal fun PlantsScreen(
                                     }
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                    if (list.rows.isNotEmpty())
+                                        PlantListDestinations(canLog, open = { pages = listOf(it) }, coldNight = { cold = true }, canEdit = canEdit,
+                                            select = if (selecting) null else ({ selecting = true }))
                                     if (canEdit && !selecting) TextButton(
                                         onClick = { pages = listOf("stocktake") },
                                         modifier = Modifier.heightIn(min = 48.dp),
@@ -354,7 +357,7 @@ internal fun PlantsScreen(
                         if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
                         if (list.rows.isEmpty() && query.tags.isEmpty() && !hasSavedAwayView) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                EmptyPlantCollection(sync.value, view.space)
+                                EmptyPlantCollection(sync.value, view.space, open = { pages = listOf(it) })
                             }
                         } else {
                             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -408,7 +411,7 @@ internal fun PlantsScreen(
                                 }
                             }
                             if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space)
+                                if (list.rows.isEmpty() && clearFilters == null) EmptyPlantCollection(sync.value, view.space, open = { pages = listOf(it) })
                                 else EmptyPlantResults(query, clearFilters)
                             }
                             if (table && visible.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {

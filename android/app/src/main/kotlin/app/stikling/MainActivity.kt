@@ -324,7 +324,10 @@ class MainActivity : StiklingActivity() {
                 fun uncover() {
                     round = null
                     onePlant = null
-                    if (addPhotos) unsaved.photoForms(view.space.id).forEach { unsaved.close(it.id) }
+                    if (addPhotos) {
+                        app.photos.pageClosed()
+                        unsaved.photoForms(view.space.id).forEach { unsaved.close(it.id) }
+                    }
                     addPhotos = false
                 }
                 fun tapped() {
@@ -361,7 +364,10 @@ class MainActivity : StiklingActivity() {
                 val startOnePlant = { beforeCover(); onePlant = "$scope|${System.nanoTime()}" }
                 if (addPhotos) {
                     CompositionLocalProvider(LocalUnsavedForms provides unsaved, LocalFormPlace provides FormPlace.PhotoInbox) {
-                        AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }) { addPhotos = false }
+                        AddPhotosRoute(app, sync, view, photoLaunchers, { photosChosen = it }, onToday = {
+                            // Use the ordinary Today route, including its guard for any forms under the inbox.
+                            tapped()
+                        }) { addPhotos = false }
                     }
                 } else if (open != null) {
                     RoundRoute(checkNotNull(visit), open, checkNotNull(active), onOnePlant = {
@@ -902,6 +908,7 @@ internal fun StiklingApp(
                 LocalOpenProblem provides { page -> openProblems(page) },
                 app.stikling.today.LocalTodayButtons provides todayButtons,
                 app.stikling.today.LocalTodayMoves provides todayMoves,
+                app.stikling.plants.LocalInboxFromPlants provides onAddPhotos,
                 LocalRowPhotos provides rowPhotos(sync.active?.space, collection.revision),
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

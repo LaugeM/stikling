@@ -216,7 +216,7 @@ internal fun OpenPages(
             }
             "swap" -> SwapScreen(view, label, back, open, lists?.plants)
             "quick-add" -> QuickAddScreen(view,
-                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, quickAdded ?: back)
+                if (previousKind == "new") R.string.plant_form_add else R.string.plants, back, if (id == "keep-form") back else quickAdded ?: back)
             "room-list" -> RoomsScreen(view, onBack = back, backLabel = label, openPage = open)
             "supplies" -> SuppliesScreen(view, back, initialPage = id, rootBackLabel = label)
             "stocktake" -> {
@@ -292,7 +292,10 @@ internal fun OpenPages(
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
-                    quickAdd = if (isNew && about.isEmpty() && !subject.startsFromPhotos && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    startCutting = { parent -> form("newbatch", parent) },
+                    quickAdd = if (page.startsWith("new:") && about.isEmpty() && !subject.startsFromPhotos)
+                        ({ keep -> open(if (keep) "quick-add:keep-form" else "quick-add:") }) else null,
+                    importPlants = if (page.startsWith("new:") && about.isEmpty() && !subject.startsFromPhotos) ({ open("plant-import:") }) else null,
                     leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)

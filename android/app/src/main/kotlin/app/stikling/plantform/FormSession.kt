@@ -70,6 +70,7 @@ internal data class FormState<D>(
     /** Counts the tries that ended in errors, so the same ones are read out again. */
     val tries: Int = 0,
     val saved: Boolean = false,
+    val likesOffer: app.stikling.core.plantform.SpeciesLikesOffer? = null,
     /** What the person has to answer before it can be saved. */
     val question: EditQuestion? = null,
 )
@@ -206,7 +207,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
         val went = trouble == null && question == null && errors.isEmpty()
         update {
             it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble, question = question,
-                tries = it.tries + if (went) 0 else 1, saved = went)
+                tries = it.tries + if (went) 0 else 1, saved = went, likesOffer = (outcome as? PlantFormOutcome.Save)?.offer)
         }
     }
 }

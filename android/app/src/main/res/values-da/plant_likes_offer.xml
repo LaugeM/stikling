@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_offer_title">Også til dine andre %1$s?</string>
+    <string name="plant_offer_one">Skal %1$s også gælde %2$d anden plante af samme art?</string>
+    <string name="plant_offer_many">Skal %1$s også gælde %2$d andre planter af samme art?</string>
+    <string name="plant_set_for_all">Angiv for alle %1$d</string>
+    <string name="plant_only_this">Kun denne</string>
+    <string name="plant_no_likes_light">intet lys den kan lide</string>
+    <string name="plant_no_likes_water">intet vandbehov</string>
+    <string name="plant_no_likes_humidity">intet behov for luftfugtighed</string>
+    <string name="plant_no_likes_season">ingen vækstsæson</string>
+    <string name="plant_no_likes_rest">ingen måde at hvile på</string>
+    <string name="plant_no_likes_temperature">ingen laveste temperatur</string>
+    <string name="plant_offer_changed">Planterne er ændret. Se listen igen, før du vælger.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_offer_title">Also for your other %1$s?</string>
+    <string name="plant_offer_one">Set %1$s for %2$d other plant of the same species too?</string>
+    <string name="plant_offer_many">Set %1$s for %2$d other plants of the same species too?</string>
+    <string name="plant_set_for_all">Set for all %1$d</string>
+    <string name="plant_only_this">Only this one</string>
+    <string name="plant_no_likes_light">no light it likes</string>
+    <string name="plant_no_likes_water">no water need</string>
+    <string name="plant_no_likes_humidity">no humidity need</string>
+    <string name="plant_no_likes_season">no growing season</string>
+    <string name="plant_no_likes_rest">no way of resting</string>
+    <string name="plant_no_likes_temperature">no lowest temperature</string>
+    <string name="plant_offer_changed">The plants have changed. Check the list again before choosing.</string>
+</resources>

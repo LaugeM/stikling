@@ -72,8 +72,9 @@ internal suspend fun savedOnSubject(
         val store = app.records.open()
         val photos = ids.mapNotNull { store.find(RecordKey(target.space, RecordKinds.photos.name, it)) }
         val measurements = if (draft.hasInput) store.list(target.space, RecordKinds.measurements.name) else emptyList()
-        val entry = (measurements.firstOrNull { it.key.id == receipt }?.data?.webField("entryId") as? JsonPrimitive)?.content
-            ?.let { store.find(RecordKey(target.space, RecordKinds.timeline.name, it)) }
+        val entryId = if (!draft.hasInput) receipt else
+            (measurements.firstOrNull { it.key.id == receipt }?.data?.webField("entryId") as? JsonPrimitive)?.content
+        val entry = entryId?.let { store.find(RecordKey(target.space, RecordKinds.timeline.name, it)) }
         photoEntrySaved(target.space, target.type, target.id, ids, draft, receipt, photos,
             listOfNotNull(entry), measurements, TimeZone.currentSystemDefault())
     } catch (e: CancellationException) { throw e } catch (_: Exception) { false }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_go_today">Gå til I dag</string>
+    <string name="inbox_note_unavailable">Din gemte note kunne ikke åbnes. Skriv den igen, før du tilføjer billederne.</string>
+</resources>

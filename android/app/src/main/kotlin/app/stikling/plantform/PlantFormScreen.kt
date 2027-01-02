@@ -2,7 +2,12 @@ package app.stikling.plantform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -13,12 +18,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.plantform.SpeciesLikesOffer
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.plants.DiaryText
 import app.stikling.problems.QuietButton
 import app.stikling.today.SubjectNames
 
 private val drafts = draftSaver<PlantFormDraft>()
+private val offers = draftSaver<SpeciesLikesOffer>()
 
 private val words = FormWords(R.string.plant_form_add, R.string.plant_form_edit, R.string.plants_missing, R.string.plant_form_not_allowed,
     R.string.plant_form_gone, R.string.plant_form_photo_of_new)
@@ -27,16 +34,21 @@ private val words = FormWords(R.string.plant_form_add, R.string.plant_form_edit,
 @Composable
 internal fun PlantFormRoute(
     app: StiklingApplication, subject: PlantFormSubject, formId: String, active: ActiveRecords, revision: Long, backLabel: Int,
-    openFeeds: (() -> Unit)? = null, quickAdd: (() -> Unit)? = null, leave: () -> Unit, saved: () -> Unit,
+    openFeeds: (() -> Unit)? = null, quickAdd: ((Boolean) -> Unit)? = null, importPlants: (() -> Unit)? = null, startCutting: ((String) -> Unit)? = null, leave: () -> Unit, saved: () -> Unit,
 ) {
     val language = stringResource(R.string.today_language)
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: PlantFormViewModel = viewModel(key = "plant-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, formId, active, language) } })
-    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
+    val parentState = rememberSaveableStateHolder()
+    var offer by rememberSaveable(formId, active.space.id, stateSaver = offers) { mutableStateOf<SpeciesLikesOffer?>(null) }
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved, afterSave = { state ->
+        if (state.likesOffer != null) offer = state.likesOffer else saved()
+    }) { form ->
         val ui = plantForm(form, language, openFeeds)
+        if (ui != null) offer?.let { shown -> SpeciesLikesSheet(app, active, shown, ui.text) { offer = null; saved() } }
         FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier ->
-            Form(ui, form, save, modifier, quickAdd, app, active, startsFromPhotos = model.startsFromPhotos)
+            Form(ui, form, save, modifier, quickAdd, importPlants, app, active, startCutting, parentState, startsFromPhotos = model.startsFromPhotos)
         }))
     }
 }
@@ -56,8 +68,8 @@ private fun plantForm(form: FormView<PlantFormDraft>, language: String, openFeed
 }
 
 @Composable
-private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier, quickAdd: (() -> Unit)?,
-    app: StiklingApplication, active: ActiveRecords, startsFromPhotos: Boolean = false) {
+private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?, modifier: Modifier, quickAdd: ((Boolean) -> Unit)?, importPlants: (() -> Unit)?,
+    app: StiklingApplication, active: ActiveRecords, startCutting: ((String) -> Unit)?, parentState: SaveableStateHolder, startsFromPhotos: Boolean = false) {
     val draft = ui.draft
     // Decided when the form opens, so nothing moves while it is filled in
     val numberOnTop = rememberSaveable { ui.choices.numbersInUse || draft.text("collectionNumber").isNotBlank() }
@@ -68,13 +80,17 @@ private fun Form(ui: FormUi, form: FormView<PlantFormDraft>, save: (() -> Unit)?
             fold.fields.any { it in wrong } || fold == Fold.Fields && ui.choices.fields.any { it.id in wrong }
         }
     }, edits = PlantFormWords(ui.text, ui), first = {
-        if (quickAdd != null && form.canEdit && !form.state.busy && !form.unsaved)
-            QuietButton(stringResource(R.string.quick_title), true, quickAdd)
+        if (form.canEdit && !form.state.saved) {
+            quickAdd?.let { open -> QuietButton(stringResource(R.string.quick_title), !form.state.busy, { open(form.unsaved) }) }
+            importPlants?.let { open -> QuietButton(stringResource(R.string.plant_form_import_sheet), !form.state.busy, open) }
+        }
         // Starting from old photos puts them first, so the plant's history begins on the first day
         if (startsFromPhotos) PhotosGroup(form, words, hint = R.string.plant_from_photos_hint)
         NameGroup(ui, numberOnTop, openSure)
         PlaceGroup(ui)
-        OriginGroup(ui)
+        OriginGroup(ui) {
+            parentState.SaveableStateProvider("parent:" + active.space.id + ":" + draft.id) { PlantParentActions(app, active, ui, form, startCutting) }
+        }
         if (!startsFromPhotos) PhotosGroup(form, words)
         if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
     }) {

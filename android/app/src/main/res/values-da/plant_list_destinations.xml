@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_list_see_help">Mere om planter i Hjælp</string>
+    <string name="plant_list_begin_wishlist">Start en ønskeliste</string>
+    <string name="plant_list_flowering">Blomstring</string>
+    <string name="plant_form_instead_rooting">Start en stikling i stedet</string>
+    <string name="plant_list_intro">Tilføj den første, så er samlingen i gang. Et navn er nok, resten kan vente.</string>
+    <string name="plant_list_start_import">Importér den fra et regneark</string>
+    <string name="plant_list_first_add">Tilføj en plante</string>
+    <string name="plant_form_import_sheet">Importér et regneark</string>
+</resources>

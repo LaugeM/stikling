@@ -99,6 +99,8 @@ internal data class PhotoResult(
     /** Which open editor requested this result, never persisted or synced. */
     val sourceDraft: String? = null,
     val measureReceipt: String? = null,
+    /** On an unmeasured inbox submit the first ordinary history line identifies this particular save. */
+    val inboxEntryId: String? = null,
 )
 
 internal data class PhotosState(
@@ -371,12 +373,14 @@ internal class Photos(
      * [from] is a private draft on a subject page; null means the ordinary Add photos page. */
     fun placeEntry(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, measures: MeasureDraft, from: PhotoTarget? = null, measureReceipt: String? = null,
-        angleUser: ActiveRecords? = null,
+        angleUser: ActiveRecords? = null, inboxEntryId: String? = null,
     ): Job? {
         require(!target.draft && target.type in setOf(SubjectType.Plant, SubjectType.Propagation))
         require(from == null || from.draft && from.space == target.space && from.type == target.type)
+        require(inboxEntryId == null || from == null && !measures.hasInput)
         if (ids.isEmpty() || !beginPage(from)) return null
-        val result = PhotoResult(target, sourceDraft = from?.id, measureReceipt = measureReceipt.takeIf { measures.hasInput })
+        val result = PhotoResult(target, sourceDraft = from?.id, measureReceipt = measureReceipt.takeIf { measures.hasInput },
+            inboxEntryId = inboxEntryId)
         return running(from, fallback = result) { place(ids, target, note, day, result, measures, angleUser) }
     }
 
@@ -790,14 +794,14 @@ internal class Photos(
             (result.sourceDraft == null || it.draft == result.sourceDraft && it.draftType == target.type) }
         val lost = ids.size - photos.size
         // Never attach the readings to some other day just because a selected image is missing.
-        if (lost != 0 && (measures.hasInput || result.sourceDraft != null)) return result.copy(failure = PhotoFailure.NotSaved)
+        if (lost != 0 && (measures.hasInput || result.sourceDraft != null || result.inboxEntryId != null)) return result.copy(failure = PhotoFailure.NotSaved)
         try {
             val store = openStore()
             recover()
             // A restore moves the collection's photos behind this lock, and no answer from the server may come between
             // the check of the plant and the save. The locks are always taken in this order.
             val undated = media().withSpaceLock(target.space) {
-                save(photos, target, note, day, who, store, measures, result.measureReceipt)
+                save(photos, target, note, day, who, store, measures, result.measureReceipt, result.inboxEntryId)
             } ?: return result.copy(failure = PhotoFailure.SubjectGone)
             unlist(photos)
             saved(who)
@@ -837,7 +841,7 @@ internal class Photos(
     /** Adds the photos. Gives the number of guessed days, or null with no plant to add to. */
     private suspend fun save(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
-        measures: MeasureDraft, measureReceipt: String?,
+        measures: MeasureDraft, measureReceipt: String?, inboxEntryId: String?,
     ): Int? {
         var fresh = emptyList<WaitingPhoto>()
         return store.saveWrites(
@@ -864,7 +868,12 @@ internal class Photos(
                     if(who.canEdit) CollectionRole.Editor else who.role ?: CollectionRole.Viewer,context)
             } else {
                 val role = who.role ?: CollectionRole.Editor
-                val plan = PhotoWrites(context, role).add(subject, fresh.map { it.photo }, note, day, became)
+                if (inboxEntryId != null) {
+                    // A replay, a tombstone or a photo placed elsewhere cannot acknowledge someone else's note.
+                    require(fresh.isNotEmpty() && fresh.size == photos.size)
+                    require(store.find(RecordKey(who.space, RecordKinds.timeline.name, inboxEntryId)) == null)
+                }
+                val plan = PhotoWrites(context, role).add(subject, fresh.map { it.photo }, note, day, became, inboxEntryId)
                 if (measures.hasInput) {
                     require(fresh.size == photos.size)
                     if (measureReceipt != null) require(store.find(RecordKey(who.space, RecordKinds.measurements.name, measureReceipt)) == null)
