@@ -127,6 +127,8 @@ class Batch internal constructor(
 
 private fun normalize(text: String) = text.trim().removePrefix("#").trim().lowercase().ifEmpty { null }
 
+data class CuttingPace(val usualDays: Int, val compared: Int, val slow: Boolean)
+
 class PropagationList internal constructor(batches: List<Batch>, language: String) {
     internal val all = batches.sortedWith(compareBy<Batch> { !it.propagation.isActive }
         .thenBy { if (it.propagation.isActive) it.started else null }
@@ -139,15 +141,22 @@ class PropagationList internal constructor(batches: List<Batch>, language: Strin
     private val active = all.filter { it.propagation.isActive }.sortedBy { it.stage?.ordinal ?: Int.MAX_VALUE }
     private val finished = all.filterNot { it.propagation.isActive }
     val isEmpty get() = all.isEmpty()
+    val size get() = all.size
 
     // RootingPace.For compares the whole collection, not the current group, search, or tab.
-    private val usualRootingDays = all.filter { it.daysToRoot != null }
+    private val usualRootingDays = all.filter { it.knownRootGroup && it.daysToRoot != null }
         .groupBy { it.propagation.type to it.propagation.medium }.filterValues { it.size >= 3 }
-        .mapValues { (_, rows) -> kotlin.math.floor(rows.sumOf { it.daysToRoot!!.toLong() }.toDouble() / rows.size + 0.5).toInt() }
+        .mapValues { (_, rows) ->
+            kotlin.math.floor(rows.sumOf { it.daysToRoot!!.toLong() }.toDouble() / rows.size + 0.5).toInt() to rows.size
+        }
 
-    fun slowerThanUsual(row: Batch): Boolean = row.rooted == null && row.propagation.dormantSince == null &&
-        (row.stage == PropagationStage.Started || row.stage == PropagationStage.Rooting) &&
-        usualRootingDays[row.propagation.type to row.propagation.medium]?.let { usual -> (row.days ?: 0) > usual } == true
+    fun pace(row: Batch): CuttingPace? {
+        if (!row.knownRootGroup || row.rooted != null || row.propagation.dormantSince != null ||
+            row.stage !in setOf(PropagationStage.Started, PropagationStage.Rooting)) return null
+        val (usual, count) = usualRootingDays[row.propagation.type to row.propagation.medium] ?: return null
+        return CuttingPace(usual, count, (row.days ?: 0) > usual)
+    }
+    fun slowerThanUsual(row: Batch): Boolean = pace(row)?.slow == true
 
     fun filter(progress: Progress, search: String = ""): List<Batch> {
         val rows = when (progress) {

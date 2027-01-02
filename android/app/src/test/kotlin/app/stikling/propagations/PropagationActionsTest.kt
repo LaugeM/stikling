@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.ActiveRecords
+import app.stikling.awaitNode
 import app.stikling.assertKept
 import app.stikling.scrollFar
 import app.stikling.Restart
@@ -37,6 +38,10 @@ import app.stikling.core.edits.EditQuestion
 import app.stikling.edits.deletedElsewhere
 import kotlin.time.Instant
 import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.pots.LibraryColour
+import app.stikling.core.propagations.BatchUnitAction
+import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.PotUpStart
 import app.stikling.core.propagations.entry
@@ -756,6 +761,173 @@ class PropagationActionsTest {
         waitFor("Care")
         ui.onNodeWithText("Discard me").assertDoesNotExist()
         assertEquals("Roots showing", text(list("timeline").single()["text"]))
+    }
+
+    @Test
+    fun reviewMilestoneKeepsTheTypedDayAndComparesEveryRetryWithTheValueItActuallyFound() {
+        fun row(day: String) = batch(""","firstLeafOn":"$day"""")
+        openProfile(row("2026-03-05"))
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("How far along")
+        fun edit() = ui.onNode(hasContentDescription("First leaf: ", substring = true)).performScrollTo().performClick()
+        edit()
+        val target = LocalDate(2026, 3, 9)
+        ui.runOnIdle { actions().sheet!!.stage.pick(target) }
+        fun changed(day: LocalDate, remove: Boolean = false) = app.getString(
+            if (remove) R.string.cutting_remove_changed else R.string.cutting_date_changed, PropagationText(app.resources).date(day))
+        save(row("2026-03-06")); press("Save"); waitFor(changed(LocalDate(2026, 3, 6)))
+        save(row("2026-03-07")); press("Save"); waitFor(changed(LocalDate(2026, 3, 7)))
+        assertEquals(target, ui.runOnIdle { actions().sheet!!.stage.draft })
+        // A conscious third tap may now replace March 7; not while it was March 6.
+        press("Save")
+        ui.waitUntil(10_000) { text(list("propagations").single()["firstLeafOn"]) == target.toString() }
+        waitFor("How far along")
+        ui.waitUntil(10_000) { !actions().busy && actions().sheet?.data?.firstLeafOn == target }
+        edit()
+        save(row("2026-03-08")); press("Remove"); waitFor(changed(LocalDate(2026, 3, 8), true))
+        save(batch()); press("Remove") // Already removed elsewhere: succeeds, no second conflict.
+        ui.waitUntil(10_000) { !actions().busy && actions().sheet?.stage?.editing == null }
+        assertNull(text(list("propagations").single()["firstLeafOn"]))
+    }
+
+    @Test
+    fun reviewRemainderRequiresAConsciousRetryAndLetsAnOversizedPotUpCountBeCorrected() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick(); waitFor("How far along"); press("Pot up"); waitFor("How they are potted")
+        val nick = hasSetTextAction() and hasText("Nickname")
+        ui.onNode(nick).performScrollTo().performTextReplacement("Fictional survivor")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        save(batch(""","failedCount":2""")); press("Pot up 2"); waitFor(app.getString(R.string.cutting_count_changed, 1))
+        val amount = hasSetTextAction() and hasText("How many (1 left)")
+        ui.awaitNode(amount); ui.onNode(amount).assertTextContains("2")
+        ui.onNode(hasText("Pot up") and hasClickAction()).assertIsNotEnabled()
+        ui.onNode(nick).assertTextContains("Fictional survivor")
+        assertTrue(list("plants").isEmpty())
+        ui.onNode(amount).performScrollTo().performTextReplacement("1"); press("Pot up")
+        ui.waitUntil(10_000) { list("plants").size == 1 }
+        assertEquals("Fictional survivor", text(list("plants").single()["nickname"]))
+        assertEquals("2", text(list("propagations").single()["failedCount"]))
+    }
+
+    @Test
+    fun reviewLossKeepsNoteAndReasonUntilRetryAfterAChangedRemainder() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick(); waitFor("Mark failed"); press("Mark failed"); waitFor("It stays in the history")
+        ui.onNodeWithText("Rotted").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction() and hasText("Note", substring = true)).performScrollTo().performTextReplacement("Fictional brown leaf")
+        val label = app.resources.getQuantityString(R.plurals.batch_end_mark_failed, 1, 1)
+        save(batch(""","failedCount":1""")); press(label); waitFor(app.getString(R.string.cutting_count_changed, 2))
+        ui.onNode(hasSetTextAction() and hasText("Fictional brown leaf")).assertExists()
+        ui.onNode(hasText("Rotted") and isSelected()).assertExists()
+        press(label); ui.waitUntil(10_000) { text(list("propagations").single()["failedCount"]) == "2" }
+        assertEquals(1, list("timeline").size)
+    }
+
+    @Test
+    fun reviewReadOnlyCopySpellsOutThePotsColourAndTheCuttingsFailureReason() {
+        val day = LocalDate(2026, 3, 4)
+        val pot = PotUpInput(PotUpStart(null, GrowingMedium.Soil, null, null, null, false), day).apply {
+            newPot = CuttingPotDraft(id, "Fictional red pot", "7,5", LibraryColour.Pink)
+        }
+        val d = CuttingActionDraft(SheetKind.Stage, pot = pot.saveDraft())
+        val copied = d.lines(app.resources)
+        assertTrue(copied.any { it.contains("Pink") }); assertTrue(copied.any { it.contains("7,5") })
+        assertTrue(copied.any { it.contains("Fictional red pot") })
+        val loss = CuttingEndDraft(BatchUnitAction.Failed, id, "2",
+            OutcomeFailure.Rotted, "Fictional loss", "", false, "",
+            PropagationStage.Started, day, 3)
+        val endLines = d.copy(pot = null, end = loss).lines(app.resources)
+        assertTrue(endLines.any { it.contains("Rotted") }); assertTrue(endLines.any { it.contains("Fictional loss") })
+    }
+
+    @Test
+    fun reviewASelectedFeedRemainsReadableOnlyForTheSamePersonWithoutAnyWriteControls() {
+        val application = app
+        val status = application.testStatus()
+        val helper = ActiveRecords(Login(id), id, null, CollectionRole.Helper)
+        save(RawRecord.read(main, "feeds", """{"id":"fa240000-0000-4000-8000-000000000034","name":"Fictional leaf feed"}"""))
+        ui.runOnIdle { status.value = SyncStatus(active = helper) }
+        openProfile()
+        ui.onNodeWithText("Care").performClick(); waitFor("Fictional leaf feed")
+        ui.onNode(hasText("Fictional leaf feed") and hasClickAction()).performScrollTo().performClick()
+        ui.runOnIdle { status.value = SyncStatus(active = helper.copy(role = CollectionRole.Viewer)) }
+        waitFor("Feed: Fictional leaf feed")
+        assertTrue(ui.runOnIdle { actions().sheet?.readOnly == true && actions().sheet?.session == null })
+        ui.onAllNodes(hasText("Fictional leaf feed") and hasClickAction()).assertCountEquals(0)
+        assertTrue(list("propagationCareLogs").isEmpty())
+        ui.runOnIdle { status.value = SyncStatus(active = helper.copy(personId = entryId, login = Login(entryId))) }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Feed: Fictional leaf feed").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun newPotDraftSurvivesAColdStartAndOnlyExplicitAddSavesIt() {
+        val application = app
+        save(batch())
+        save(RawRecord.read(main, "plants", """{"id":"fa240000-0000-4000-8000-000000000033","nickname":"Fictional host"}"""))
+        var handle = SavedStateHandle()
+        val restart = Restart(ui)
+        val prepare: (ViewModelStoreOwner) -> Unit = { owner ->
+            val factory = viewModelFactory { initializer { PropagationActionsViewModel(application, handle) } }
+            ViewModelProvider(owner, factory)[propagationActionsViewModelKey(main), PropagationActionsViewModel::class.java]
+        }
+        restart.show(prepare) {
+            StiklingApp(application.account, TodayUi.Loading, SyncStatus(active = ActiveRecords()), refresh = {},
+                collection = CollectionView(), plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                systemColoursAvailable = false, onSystemColoursChanged = {})
+        }
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Rooting?")
+        press("Rooting?")
+        waitFor("How far along")
+        press("Pot up")
+        waitFor("How they are potted")
+        press("In with a plant you have")
+        val picker = hasContentDescription("Which plant's pot:", substring = true) and hasClickAction()
+        ui.onNode(picker).performScrollTo().performClick()
+        ui.onNode(hasText("Fictional host") and hasClickAction()).performClick()
+        ui.onNode(picker).performScrollTo().performClick()
+        ui.onNode(hasText("Pick a plant") and hasClickAction()).performClick()
+        ui.onNode(hasText("Pot up") and hasClickAction()).assertIsNotEnabled()
+        press("Each in its own pot")
+        press("+ New pot")
+        val name = hasSetTextAction() and hasText("Pot name")
+        val size = hasSetTextAction() and hasText("Across the top, outside (cm)")
+        ui.onNode(name).performScrollTo().performTextReplacement("Fictional clay cup")
+        ui.onNode(size).performScrollTo().performTextReplacement("invalid")
+        press("In with a plant you have")
+        waitFor(app.getString(R.string.cutting_discard_pot))
+        press("Keep editing")
+        ui.onNode(name).assertTextContains("Fictional clay cup")
+        ui.onNode(hasText("Add pot") and hasClickAction()).assertIsNotEnabled()
+        val saved = ui.runOnIdle { handle.savedStateProvider().saveState() }
+        restart.stop()
+        handle = SavedStateHandle.createHandle(saved, null)
+        restart.start(prepare)
+        waitFor("Fictional clay cup")
+        ui.onNode(size).performScrollTo().assertTextContains("invalid").performTextReplacement("7,5")
+        assertTrue(list("pots").isEmpty())
+        press("Add pot")
+        waitFor("Fictional clay cup, 7.5 cm")
+        val pot = list("pots").single()
+        assertEquals("Fictional clay cup", text(pot["name"]))
+        assertEquals("7.5", text(pot["topCm"]))
+        assertEquals("Fictional host", text(list("plants").single()["nickname"]))
+        assertEquals("Started", text(list("propagations").single()["stage"]))
+        press("+ New pot"); ui.onNode(name).performScrollTo().performTextReplacement("Do not create this")
+        press("In with a plant you have"); waitFor(app.getString(R.string.cutting_discard_pot))
+        press(app.getString(R.string.cutting_discard))
+        ui.onNode(picker).performScrollTo().performClick()
+        ui.onNode(hasText("Fictional host") and hasClickAction()).performClick()
+        // A was picked in the own-pot branch; B must still be a valid host when sync removes A.
+        save(RawRecord.read(main, "pots", JsonObject(pot + ("deletedAt" to JsonPrimitive("2026-12-31T00:00:00Z"))).toString()))
+        press("Pot up")
+        ui.waitUntil(10_000) { list("plants").size == 2 }
+        val child = list("plants").single { text(it["fromPropagationId"]) == id }
+        assertEquals("fa240000-0000-4000-8000-000000000033", text(child["pottedWithPlantId"]))
+        assertNull(text(child["innerPotId"]))
+        assertEquals(1, list("pots").size)
     }
 
     @Test

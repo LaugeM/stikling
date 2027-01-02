@@ -25,6 +25,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
+import app.stikling.FormSheet
+import app.stikling.labels.labelsPage
+import androidx.compose.ui.semantics.stateDescription
 import app.stikling.R
 import app.stikling.guides.CuttingGuideLink
 import app.stikling.core.shelves.ShelfHistoryRow
@@ -33,6 +36,7 @@ import app.stikling.shelves.HistoryShelfRow
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PromiseOf
+import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.TimelineEvent
@@ -72,6 +76,8 @@ internal class ProfileActions(
     val openShelf: (String) -> Unit = {},
     val openPage: (String) -> Unit = {},
     val editWater: (() -> Unit)? = null,
+    val editMilestone: ((CuttingProfileField) -> Unit)? = null,
+    val dismissMade: (() -> Unit)? = null,
 )
 
 @Composable
@@ -92,6 +98,18 @@ internal fun BatchProfile(
         is ShelfHistoryRow.Shelf -> "shelf:" + row.shot.id
     }
     val details = remember(batch, text) { text.details(batch) }
+    var detailsOpen by rememberSaveable(batch.id) { mutableStateOf(true) }
+    var childrenOpen by rememberSaveable(batch.id) { mutableStateOf(false) }
+    if (childrenOpen && batch.propagation.isActive && history.children.isNotEmpty()) {
+        FormSheet({ childrenOpen = false }) {
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                item { Section(R.string.batch_plants) }
+                items(history.children, key = { it.id }) { child ->
+                    BatchChildLink(child, false) { id -> childrenOpen = false; actions.openPlant(id) }
+                }
+            }
+        }
+    }
     // The curve keeps its place while it is read again, so a saved scroll position still points at the same day
     var hadGrowth by rememberSaveable(batch.id) { mutableStateOf(false) }
     LaunchedEffect(growth != null) { if (growth != null) hadGrowth = true }
@@ -150,12 +168,36 @@ internal fun BatchProfile(
     }
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        actions.dismissMade?.let { dismiss ->
+            item(key = "created-receipt") {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.cutting_made_saved), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        LinkButton(stringResource(R.string.cutting_made_label)) { actions.openPage(labelsPage(cuttings = batch.id)) }
+                        TextButton(dismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cutting_made_close)) }
+                    }
+                }
+            }
+        }
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
         if (batch.cover != null) item { Gallery(batch, photos, text) { viewer = it } }
         item {
             Column {
                 Identity(batch, text, Modifier.fillMaxWidth(), compact = false)
                 BatchOutcome(batch, history.profile, actions)
+                if (batch.propagation.isActive && history.children.isNotEmpty()) {
+                    val n = history.children.size
+                    LinkButton(stringResource(if (n == 1) R.string.cutting_children_one else R.string.cutting_children_many, n)) {
+                        childrenOpen = true
+                    }
+                }
+                if (batch.propagation.isActive) {
+                    val water = history.care.firstOrNull { it.kind == PropagationCareKind.Watered }
+                    val change = history.care.firstOrNull { it.kind == PropagationCareKind.ChangedWater }
+                    val last = if (water != null && (change == null || water.day >= change.day)) water else change
+                    last?.let { Text(stringResource(if (it.kind == PropagationCareKind.Watered)
+                        R.string.cutting_last_water else R.string.cutting_last_change, text.diary.ago(it.day, batch.today))) }
+                }
                 ProfileGenerationLine(history.generation)
                 app.stikling.plants.CollectorFact(history.origin)
                 identify?.invoke()
@@ -201,44 +243,56 @@ internal fun BatchProfile(
                 Text(stringResource(R.string.prop_pair, text.date(log.day), text.care(log)))
             }
         }
-        item { Section(R.string.prop_det_details) }
-        item(key = "water-details") {
-            val p = batch.propagation
-            BatchWaterDetails(batchWaterFacts(history.care, p.medium, p.waterChangeDays, p.isActive, actions.canEdit),
-                text::date, actions.editWater.takeIf { actions.canEdit })
-        }
-        if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.batch_plants) }
-        items(history.children, key = { "child:" + it.id }) { child ->
-            BatchChildLink(child, !batch.propagation.isActive, actions.openPlant)
-        }
-        if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
-        item(key = "breeding") { actions.breeding() }
-        item(key = "profile-links") { BatchLinks(batch, history.profile, text, actions) }
-        val placeId = batch.standingId
-        if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
-            item(key = "room-map") {
-                OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
+        item(key = "about-toggle") {
+            val state = stringResource(if (detailsOpen) R.string.cutting_details_expanded else R.string.cutting_details_collapsed)
+            TextButton(onClick = { detailsOpen = !detailsOpen }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .semantics { stateDescription = state }) {
+                Text(stringResource(R.string.cutting_detail_about), style = MaterialTheme.typography.titleLarge)
             }
         }
-        item(key = "medium") {
-            Column {
-                Text(stringResource(R.string.act_potup_grows_in), style = MaterialTheme.typography.labelLarge)
-                Text(text.medium(batch.propagation.medium))
-                CuttingGuideLink(batch.propagation, batch.displayName)
+        if (detailsOpen) {
+            item { Section(R.string.prop_det_details) }
+            item(key = "water-details") {
+                val p = batch.propagation
+                BatchWaterDetails(batchWaterFacts(history.care, p.medium, p.waterChangeDays, p.isActive, actions.canEdit),
+                    text::date, actions.editWater.takeIf { actions.canEdit })
             }
-        }
-        items(details) { (label, value) ->
-            Column {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(value)
+            if (history.children.isNotEmpty()) item(key = "children-heading") { Section(R.string.batch_plants) }
+            items(history.children, key = { "child:" + it.id }) { child ->
+                BatchChildLink(child, !batch.propagation.isActive, actions.openPlant)
             }
+            if (history.generation != null) item(key = "generation") { ProfileGenerationLine(history.generation, actions.openPlant) }
+            item(key = "breeding") { actions.breeding() }
+            item(key = "profile-links") { BatchLinks(batch, history.profile, text, actions) }
+            val placeId = batch.standingId
+            if (batch.propagation.isActive && batch.place != null && placeId != null && actions.onMap != null) {
+                item(key = "room-map") {
+                    OutlineButton(stringResource(R.string.map_show_on_map), { actions.onMap.invoke(placeId) })
+                }
+            }
+            item(key = "medium") {
+                Column {
+                    Text(stringResource(R.string.act_potup_grows_in), style = MaterialTheme.typography.labelLarge)
+                    Text(text.medium(batch.propagation.medium))
+                    CuttingGuideLink(batch.propagation, batch.displayName)
+                }
+            }
+            item(key = "milestones") {
+                BatchMilestones(batch, text, actions.editMilestone.takeIf { actions.canEdit })
+            }
+            items(details) { (label, value) ->
+                Column {
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(value)
+                }
+            }
+            if (!batch.propagation.genus.isNullOrBlank()) item(key = "species-care") {
+                app.stikling.plantcare.ProfilePetCare(batch.propagation)
+            }
+            if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
+            item(key = "promises") { PromisesCard(promises) }
+            if (files != null) item(key = "profile-files") { files.card() }
         }
-        if (!batch.propagation.genus.isNullOrBlank()) item(key = "species-care") {
-            app.stikling.plantcare.ProfilePetCare(batch.propagation)
-        }
-        if (growing.read?.leaves?.isNotEmpty() == true) item(key = "leaves") { LeafCard(growing) }
-        item(key = "promises") { PromisesCard(promises) }
-        if (files != null) item(key = "profile-files") { files.card() }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)
@@ -315,6 +369,9 @@ private fun NoticeCard(notice: Notice, actions: ProfileActions) {
                         else stringResource(R.string.act_potted_up_many, count),
                     )
                     for ((id, plant) in made.plants) LinkButton(plant) { actions.openPlant(id) }
+                    LinkButton(stringResource(if (count == 1) R.string.cutting_outcome_label else R.string.cutting_outcome_labels)) {
+                        actions.openPage(labelsPage(plants = made.plants.joinToString(",") { it.first }))
+                    }
                 }
             }
             notice.action?.let { action ->

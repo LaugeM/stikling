@@ -59,7 +59,7 @@ internal enum class SheetKind { Stage, Note, Care, Correct, Delete }
 
 internal enum class PotMode { Each, OnePot, Into }
 
-internal enum class ActionError { Save, Refused, NeedName, Gone, EntryGone }
+internal enum class ActionError { Save, Refused, Changed, NeedName, Gone, EntryGone }
 
 internal enum class MomentKind { Root, Leaf, Seedling }
 
@@ -144,6 +144,7 @@ private data class SavedInput(
     val bringBack: BringBackChoice? = null,
     val shown: NoteShown = NoteShown(), val picked: List<JsonObject>? = null,
     val copyToken: String? = null, val owner: String? = null, val copyOnly: Boolean = false,
+    val action: CuttingActionDraft? = null,
 )
 
 internal class StageInput {
@@ -151,11 +152,23 @@ internal class StageInput {
     var editing by mutableStateOf<PropagationDate?>(null)
     var draft by mutableStateOf<LocalDate?>(null)
         private set
-    private var begun: LocalDate? = null
+    var begun: LocalDate? = null
+        private set
+    var observed: SeenCuttingDate? = null
+        private set
 
-    val isChanged get() = editing != null && draft != begun
+    var changedElsewhere by mutableStateOf(false)
+        private set
 
-    fun edit(date: PropagationDate, day: LocalDate) {
+    val isChanged get() = editing != null && (draft != begun || changedElsewhere)
+
+    fun conflict(field: PropagationDate, found: SeenCuttingDate) {
+        if (editing == field) { observed = found; changedElsewhere = true }
+    }
+
+    fun edit(date: PropagationDate, day: LocalDate, stored: LocalDate? = day) {
+        changedElsewhere = false
+        observed = SeenCuttingDate(stored)
         begun = day
         draft = day
         editing = date
@@ -172,7 +185,7 @@ internal class CareInput {
     var day by mutableStateOf<LocalDate?>(null)
 }
 
-internal class PotUpInput(start: PotUpStart, today: LocalDate) {
+internal class PotUpInput(start: PotUpStart, today: LocalDate, var remaining: Int? = null) {
     var mode by mutableStateOf(PotMode.Each)
     var count by mutableStateOf("1")
     var nickname by mutableStateOf(start.nickname.orEmpty())
@@ -188,11 +201,12 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
 
     var room by mutableStateOf(PlaceEntry(start.place))
     val place get() = room.place
+    var newPot by mutableStateOf<CuttingPotDraft?>(null)
     var intoPlantId by mutableStateOf<String?>(null)
     private val opened = filled()
 
     /** True when something was typed or picked that closing the sheet would lose. */
-    val isChanged get() = filled() != opened || room.draft.isNotBlank()
+    val isChanged get() = filled() != opened || room.draft.isNotBlank() || newPot != null
 
     private fun filled() = listOf(mode, count, nickname, medium, soilMixId, soilBatchId, potId, date, place, intoPlantId)
 
@@ -202,11 +216,21 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
     }
 
     fun pickPot(pot: PotChoice?) {
+        newPot = null
         potId = pot?.id
         medium = PotUpSheetRules.mediumAfterPicking(pot?.selfWatering == true, medium, mediumChosen)
     }
 
     /** One left can't go in one pot together, so it is a pot of its own. */
+    fun saveDraft() = CuttingUpDraft(mode, count, nickname, changeMedium, medium, mediumChosen, soilMixId, soilBatchId,
+        potId, date, room, intoPlantId, remaining, newPot)
+
+    fun restore(d: CuttingUpDraft) {
+        mode = d.mode; count = d.count; nickname = d.nickname; changeMedium = d.changeMedium; medium = d.medium
+        mediumChosen = d.mediumChosen; soilMixId = d.soilMixId; soilBatchId = d.soilBatchId; potId = d.potId
+        date = d.date; room = d.room; intoPlantId = d.intoPlantId; remaining = d.remaining; newPot = d.newPot
+    }
+
     fun effectiveMode(remaining: Int) = if (mode == PotMode.OnePot && remaining < 2) PotMode.Each else mode
 
     fun countIn(remaining: Int) = count.trim().toIntOrNull()?.takeIf { it in 1..remaining }
@@ -236,6 +260,18 @@ internal class EndInput(
 
     private fun filled() = listOf(count, reason, note, recipient, sold, price, stage, day)
 
+    var remaining = data.batch.remainingCount
+        private set
+
+    fun countFound(stored: Int) { remaining = stored }
+
+    fun saveDraft() = CuttingEndDraft(action, newId, count, reason, note, recipient, sold, price, stage, day, remaining)
+
+    fun restore(d: CuttingEndDraft) {
+        count = d.count; reason = d.reason; note = d.note; recipient = d.recipient; sold = d.sold; price = d.price
+        stage = d.stage; day = d.day; remaining = d.remaining
+    }
+
     fun countOrNull() = count.trim().toIntOrNull()
 
     /** The price as the rules read it. Empty means no price. */
@@ -243,16 +279,20 @@ internal class EndInput(
 }
 
 /** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
-internal class SheetState(val kind: SheetKind, val batchId: String, owner: ActiveRecords, val entryId: String? = null) {
+internal class SheetState(val kind: SheetKind, val batchId: String, owner: ActiveRecords, private val resources: android.content.res.Resources, val entryId: String? = null) {
     var owner by mutableStateOf(owner)
         private set
     var readOnly by mutableStateOf(false)
         private set
 
     fun refuse(active: ActiveRecords = owner) {
+        if (isChanged) pending = actionDraft()
         owner = active
         readOnly = true
         session = null
+        if (kind == SheetKind.Care || kind == SheetKind.Stage) {
+            data = null; endData = null; potUp = null; end = null
+        }
         entry = null
         openedEntry = null
         question.clear()
@@ -265,6 +305,8 @@ internal class SheetState(val kind: SheetKind, val batchId: String, owner: Activ
     var error by mutableStateOf<ActionError?>(null)
     val note = NoteInput()
     val submission = FormSubmission()
+    var foundDate by mutableStateOf<CuttingDateChanged?>(null)
+    var foundCount by mutableStateOf<Int?>(null)
     val stage = StageInput()
     val care = CareInput()
     val correct = CorrectInput()
@@ -293,8 +335,22 @@ internal class SheetState(val kind: SheetKind, val batchId: String, owner: Activ
     /** Set when the ending choices could not be read, while the rest of the sheet was. */
     var endFailed by mutableStateOf(false)
 
+    /** Kept through a second stop, even if the collection has not finished being read again yet. */
+    var pending by mutableStateOf<CuttingActionDraft?>(null)
+
+    private var lastNames: Map<String, String> = emptyMap()
+    private var lastInches = false
+    fun rememberDraftLabels(snapshot: CuttingActionDraft? = actionDraft()) {
+        if (snapshot != null) { lastNames = snapshot.names; lastInches = snapshot.inches }
+    }
+
+    fun actionDraft(): CuttingActionDraft? = pending ?: if (kind == SheetKind.Stage || kind == SheetKind.Care)
+        CuttingActionDraft(kind, stage.editing, stage.begun, stage.observed, stage.draft, care.feedId, care.anotherDay, care.day,
+            potUp?.saveDraft(), end?.saveDraft(), changedDay = stage.changedElsewhere, names = lastNames, inches = lastInches,
+            removalConflict = foundDate?.removing == true, countConflict = foundCount).withNames(data, resources) else null
+
     /** True when something was typed or picked that closing the sheet would lose. */
-    val isChanged get() = note.text.isNotBlank() || note.day != null || note.measure.hasInput || care.feedId != null || care.day != null ||
+    val isChanged get() = pending != null || note.text.isNotBlank() || note.day != null || note.measure.hasInput || care.feedId != null || care.day != null ||
         correct.isChanged || stage.isChanged || end?.isChanged == true || potUp?.isChanged == true
 }
 
@@ -358,7 +414,9 @@ internal class PropagationActionsViewModel(
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
                 measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack, shown = it.correct.shown, picked = it.correct.picked,
                 copyToken = it.copy?.token, owner = it.owner.sheetOwner, copyOnly = it.readOnly)
-            else -> null
+            SheetKind.Stage, SheetKind.Care -> SavedInput(it.batchId, space, person, action = it.actionDraft(),
+                copyToken = it.copy?.token, owner = it.owner.sheetOwner, copyOnly = it.readOnly)
+            SheetKind.Delete -> null
         }
     }
 
@@ -403,6 +461,10 @@ internal class PropagationActionsViewModel(
             combine(app.sync.state, app.collectionView) { status, view -> status.active to view.space }.collect { (active, space) ->
                 val saved = restoring ?: return@collect
                 if (active == null || active.space != space || space.id != saved.space || active.personId != saved.person) return@collect
+                saved.action?.let {
+                    if (it.kind == SheetKind.Stage || it.kind == SheetKind.Care) begin(it.kind, saved.batchId, space, null, null, saved)
+                    return@collect
+                }
                 if (saved.entryId != null) {
                     begin(SheetKind.Correct, saved.batchId, space, saved.entryId, null, saved)
                     return@collect
@@ -432,7 +494,7 @@ internal class PropagationActionsViewModel(
                 if (open.owner != active) {
                     if (open.owner.space == active.space && open.owner.personId == active.personId &&
                         open.owner.login != null && active.login != null && open.isChanged &&
-                        (open.kind == SheetKind.Correct || open.kind == SheetKind.Note)) {
+                        (open.kind != SheetKind.Delete)) {
                         open.refuse(active)
                         return@collect
                     }
@@ -457,7 +519,12 @@ internal class PropagationActionsViewModel(
         restoring = null
         notice = null
         createdBatch = null
-        val opened = SheetState(kind, batchId, owner, entryId)
+        val opened = SheetState(kind, batchId, owner, app.resources, entryId)
+        if (kind == SheetKind.Stage || kind == SheetKind.Care) {
+            opened.pending = saved?.action
+            opened.rememberDraftLabels(saved?.action)
+            opened.copy = SheetCopy(SheetCopy.folder(app.noBackupFilesDir, owner.person), saved?.copyToken ?: Uuid.random().toString())
+        }
         if (kind != SheetKind.Correct) opened.entry = entry
         if (kind == SheetKind.Correct) {
             val folder = SheetCopy.folder(app.noBackupFilesDir, owner.person)
@@ -473,7 +540,7 @@ internal class PropagationActionsViewModel(
             }
         }
         sheet = opened
-        if (saved != null && (saved.copyOnly || !owner.canLog || !owner.canEdit && saved.measure.isChanged ||
+        if (saved != null && (saved.copyOnly || !owner.canLog || kind == SheetKind.Stage && !owner.canEdit || !owner.canEdit && saved.measure.isChanged ||
                 saved.owner != null && owner.sheetOwner != saved.owner)) opened.refuse()
         else load(opened)
     }
@@ -502,7 +569,28 @@ internal class PropagationActionsViewModel(
                         open.readingEntry.withLock { if (sheet === open) loadEntry(open, it, entryId) }
                     }
                     if (open.error == ActionError.Gone) open.error = null
+                    // Keep the old selected name even when a refresh just removed the library row.
+                    if (open.isChanged) open.rememberDraftLabels()
                     open.data = data
+                    val draft = open.pending
+                    if (draft != null) {
+                        if (draft.editing != null && draft.begun != null && draft.day != null) {
+                            open.stage.edit(draft.editing, draft.begun, draft.observed?.day)
+                            open.stage.pick(draft.day)
+                            if (draft.changedDay && draft.observed != null) {
+                                open.stage.conflict(draft.editing, draft.observed)
+                                open.foundDate = CuttingDateChanged(draft.editing, draft.observed, draft.removalConflict)
+                                open.error = ActionError.Changed
+                            }
+                        }
+                        if (draft.countConflict != null) {
+                            open.foundCount = draft.countConflict
+                            open.error = ActionError.Changed
+                        }
+                        open.care.feedId = draft.feedId; open.care.anotherDay = draft.earlier; open.care.day = draft.careDay
+                        draft.pot?.let { pot -> open.potUp = PotUpInput(data.start, today(), pot.remaining).apply { restore(pot) } }
+                        if (draft.end == null) open.pending = null
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -518,13 +606,20 @@ internal class PropagationActionsViewModel(
             open.loadFailed = false
             if (open.kind != SheetKind.Stage) return@launch
             try {
-                open.endData = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
+                val latestEnd = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
+                if (sheet !== open || open.readOnly) return@launch
+                open.endData = latestEnd
+                open.pending?.end?.let { d ->
+                    open.end = EndInput(d.action, checkNotNull(open.endData), today(), d.newId,
+                        app.getString(R.string.today_language) == "da").apply { restore(d) }
+                    open.pending = null
+                }
                 open.endFailed = false
                 // A form whose action is no longer offered closes, as the web does. A save under way closes it itself,
                 // and has to find it open to say what it did.
                 val end = open.end
                 if (!busy && end != null && end.action !in open.endData!!.unitActions && sheet === open) {
-                    sheet = null
+                    if (end.isChanged) { open.refuse(); open.error = ActionError.Changed } else sheet = null
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -576,6 +671,7 @@ internal class PropagationActionsViewModel(
 
     /** The batch is gone: clear every form so only the message is shown, and keep it. */
     private fun gone(open: SheetState) {
+        if (open.isChanged) open.pending = open.actionDraft()
         open.entry = null
         open.data = null
         open.endData = null
@@ -604,7 +700,8 @@ internal class PropagationActionsViewModel(
 
     fun saveDate(date: PropagationDate) {
         val day = sheet?.stage?.draft ?: return
-        act({ saveDate(it, date, day) }) { open, stored ->
+        val expected = sheet?.stage?.observed
+        act({ saveDate(it, date, day, expected) }) { open, stored ->
             open.stage.editing = null
             val moment = when (date) {
                 PropagationDate.FirstRoot -> stored.firstRootDay?.let { Moment(MomentKind.Root, it) }
@@ -616,10 +713,13 @@ internal class PropagationActionsViewModel(
         }
     }
 
-    fun removeDate(date: PropagationDate) = act({ removeDate(it, date) }) { open, _ ->
-        open.stage.editing = null
-        notice = null
-        load(open)
+    fun removeDate(date: PropagationDate) {
+        val expected = sheet?.stage?.observed
+        act({ removeDate(it, date, expected) }) { open, _ ->
+            open.stage.editing = null
+            notice = null
+            load(open)
+        }
     }
 
     fun addNote() {
@@ -675,7 +775,7 @@ internal class PropagationActionsViewModel(
         val data = open.data ?: return
         if (busy) return
         open.error = null
-        open.potUp = PotUpInput(data.start, today())
+        open.potUp = PotUpInput(data.start, today(), data.batch.remainingCount)
     }
 
     fun backFromPotUp() {
@@ -686,12 +786,25 @@ internal class PropagationActionsViewModel(
         }
     }
 
+    fun createPot(input: PotUpInput, draft: CuttingPotDraft, pot: app.stikling.core.pots.LibraryPot) {
+        if (sheet?.potUp !== input || input.newPot != draft || input.mode == PotMode.Into) return
+        act({ createPot(it, draft.id, pot) }) { open, saved ->
+            val data = open.data
+            if (data != null && open.potUp === input) {
+                open.data = data.copy(pots = (data.pots.filterNot { it.id == saved.id } + saved))
+                input.pickPot(saved)
+            }
+        }
+    }
+
     fun potUp() {
         val open = sheet ?: return
         val input = open.potUp ?: return
         val batch = open.data?.batch ?: return
         val mode = input.effectiveMode(batch.remainingCount)
         val count = input.countIn(batch.remainingCount) ?: return
+        // A hidden unfinished pot must be explicitly discarded; neither this button nor a retry silently saves it.
+        if (input.newPot != null) return
         val into = input.intoPlantId.takeIf { mode == PotMode.Into }
         if (mode == PotMode.Into && into == null) return
         // The web asks for a name also when they go in with a plant
@@ -701,14 +814,17 @@ internal class PropagationActionsViewModel(
             open.error = ActionError.NeedName
             return
         }
-        val soil = input.medium == GrowingMedium.Soil
+        val ownPot = mode != PotMode.Into
+        val soil = ownPot && input.medium == GrowingMedium.Soil
         val request = PotUpRequest(
-            count = count, date = input.date, nickname = input.nickname, medium = input.medium, potId = input.potId,
+            count = count, date = input.date, nickname = input.nickname, medium = input.medium.takeIf { ownPot } ?: GrowingMedium.Soil,
+            potId = input.potId.takeIf { ownPot },
             soilMixId = input.soilMixId.takeIf { soil }, onePot = mode == PotMode.OnePot, intoPlantId = into,
             soilBatchId = input.soilBatchId.takeIf { soil },
         )
-        val place = input.place
-        act({ potUp(it, request, place) }) { opened, made ->
+        val place = input.place.takeIf { ownPot }
+        val expected = input.remaining
+        act({ potUp(it, request, place, expected) }) { opened, made ->
             sheet = null
             notice = Notice(opened.batchId, potted = made)
         }
@@ -745,7 +861,8 @@ internal class PropagationActionsViewModel(
             BatchUnitAction.Split -> BatchEndChange.Split(count, input.stage, input.day, input.newId,
                 app.getString(R.string.today_language))
         }
-        act({ end(it, change) }) { open, _ ->
+        val expected = input.remaining
+        act({ end(it, change, expected) }) { open, _ ->
             sheet = null
             when (input.action) {
                 // A split opens the propagation it made; the others show a line on the profile
@@ -763,6 +880,8 @@ internal class PropagationActionsViewModel(
         busy = true
         val submission = open.submission
         submission.phase = FormSubmission.Phase.Writing
+        open.foundDate = null
+        open.foundCount = null
         open.error = null
         saveScope.launch {
             try {
@@ -778,6 +897,24 @@ internal class PropagationActionsViewModel(
                 gone(open)
             } catch (_: EntryGoneException) {
                 entryGone(open)
+            } catch (changed: CuttingDateChanged) {
+                if (sheet === open && !open.readOnly) {
+                    open.stage.conflict(changed.field, changed.found)
+                    open.foundDate = changed
+                    open.error = ActionError.Changed
+                    load(open)
+                }
+            } catch (changed: CuttingCountChanged) {
+                if (sheet === open && !open.readOnly) {
+                    open.potUp?.remaining = changed.found
+                    open.end?.countFound(changed.found)
+                    open.foundCount = changed.found
+                    open.error = ActionError.Changed
+                    load(open)
+                }
+            } catch (_: BatchChangedException) {
+                open.error = ActionError.Changed
+                load(open)
             } catch (asked: AskFirst) {
                 open.question.ask(asked.question)
             } catch (_: EditsDontFit) {

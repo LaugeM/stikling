@@ -150,8 +150,8 @@ internal fun AboutBox(ui: FormUi, label: Int = R.string.plant_form_about, help: 
     PlainBox(ui, "notes", label, help = help, lines = 3)
 
 @Composable
-internal fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?) {
-    WordPicker(ui.draft.names(key), suggestions, PlantFormDraft::sameWord) { words -> ui.update { it.list(key, words) } }
+internal fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?, keepTyping: Boolean = false) {
+    WordPicker(ui.draft.names(key), suggestions, PlantFormDraft::sameWord, keepTyping = keepTyping) { words -> ui.update { it.list(key, words) } }
     if (hint != null) Hint(stringResource(hint))
 }
 
