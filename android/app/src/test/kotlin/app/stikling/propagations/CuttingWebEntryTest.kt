@@ -39,7 +39,10 @@ class CuttingWebEntryTest {
         ui.reachItem(child, 15_000)
     }
     private fun listControl(matcher: SemanticsMatcher): SemanticsNodeInteraction {
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
+        // The list is filtered in the background, so what is looked for can come a moment after typing.
+        ui.waitUntil("The list has ${matcher.description}", 15_000) {
+            runCatching { ui.onNode(hasScrollToIndexAction()).performScrollToNode(matcher) }.isSuccess
+        }
         return ui.onNode(matcher).performScrollTo()
     }
     private fun command(id: Int) = hasText(app.getString(id)) and hasClickAction()
