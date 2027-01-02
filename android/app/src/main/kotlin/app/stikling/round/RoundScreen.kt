@@ -1,6 +1,7 @@
 package app.stikling.round
 
 import app.stikling.KeepScreenOn
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
@@ -58,6 +59,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -123,11 +125,13 @@ internal fun RoundScreen(
     // Nothing is drawn while loading, so a restored scroll waits here or it would be set back to the top.
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     val keys = remember { FocusRequester() }
+    val keyboard = hasKeyboard()
     // The wrapper holds the keyboard: keys reach it from the card or a button inside it, and a text field
     // in place of the card keeps its own letters since it takes them before they could bubble out here.
     val going = state as? RoundUi.Going
-    LaunchedEffect(going?.card?.key, going?.step) {
-        if (going != null) runCatching { keys.requestFocus() }
+    // Without a keyboard nothing takes the focus, so a screen reader stays where it was.
+    LaunchedEffect(going?.card?.key, going?.step, keyboard) {
+        if (going != null && keyboard) runCatching { keys.requestFocus() }
     }
     Box(
         modifier.fillMaxSize().onKeyEvent { event ->
@@ -259,7 +263,7 @@ private fun Going(
         }
         Card(shown, actions.onlyWhen(settled), moved, photo) { card, enabled -> camera(card, enabled && settled()) }
     }
-    Text(
+    if (hasKeyboard()) Text(
         stringResource(R.string.round_keys),
         Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
         style = MaterialTheme.typography.bodySmall,
@@ -518,4 +522,10 @@ private fun Tile(tile: RoundTile, modifier: Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/** True while a keyboard is connected. The keys of a round are only told about then, as the web hides them on a phone. */
+@Composable
+private fun hasKeyboard() = LocalConfiguration.current.let {
+    it.keyboard == Configuration.KEYBOARD_QWERTY && it.hardKeyboardHidden != Configuration.HARDKEYBOARDHIDDEN_YES
 }
