@@ -204,7 +204,13 @@ internal class SitterChoiceQueue(
                         val written = write(pick, answers)
                         savedSinceOpening[pick.field] = written
                         written.row?.let { recoveryRows[pick.plantId] = it }
-                        visitCopy?.written(ownWrites())
+                        try {
+                            visitCopy?.written(ownWrites())
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // The choice itself is saved. Without this note a restored sheet asks once more at most.
+                        }
                         justWritten = justWritten + (pick.field to written.value)
                         writes++
                         if (!admit((refused ?: pending).saved(pick, written))) return@launch
