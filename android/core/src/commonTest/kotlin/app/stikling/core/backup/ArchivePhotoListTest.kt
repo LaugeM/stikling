@@ -29,10 +29,10 @@ class ArchivePhotoListTest {
     }
     @Test fun aValidExactSyncTombstoneWinsOverALaterNullSpellingOnlyForTheSameId() = runTest {
         val records = store(
-            """"updatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null"""",
+            """"updatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null""",
             """"updatedAt":"2026-01-03T00:00:00Z"""",
-            """"UpdatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null"""",
-            """"updatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null","Id":"a1000000-0000-4000-8000-000000000099"""",
+            """"UpdatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null""",
+            """"updatedAt":"2026-01-03T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z","DeletedAt":null,"Id":"a1000000-0000-4000-8000-000000000099"""",
         )
         assertEquals(3, photos.count(records, records.space))
         val mismatchedId = Json.parseToJsonElement(
@@ -42,13 +42,13 @@ class ArchivePhotoListTest {
     }
 
     @Test fun dimensionsMustBeNumbersNotNumericText() = runTest {
-        val good = store(""""width":12,"height":18,"frame":{"x":0.5,"y":0.5,"zoom":1}"""")
+        val good = store(""""width":12,"height":18,"frame":{"x":0.5,"y":0.5,"zoom":1}""")
         assertEquals(1, photos.count(good, good.space))
         for (bad in listOf(
             """"width":"12"""", """"height":"18"""",
-            """"frame":{"x":"0.5","y":0.5,"zoom":1}"""",
-            """"frame":{"x":0.5,"y":"0.5","zoom":1}"""",
-            """"frame":{"x":0.5,"y":0.5,"zoom":"1"}"""",
+            """"frame":{"x":"0.5","y":0.5,"zoom":1}""",
+            """"frame":{"x":0.5,"y":"0.5","zoom":1}""",
+            """"frame":{"x":0.5,"y":0.5,"zoom":"1"}""",
         )) {
             val data = store(""""description":"Other valid photo"""", bad)
             assertFails { photos.count(data, data.space) }
@@ -56,8 +56,10 @@ class ArchivePhotoListTest {
     }
 
     @Test fun knownAndFutureNumericSubjectsAreReadableButMalformedKnownFieldsBlockTheWholeList() = runTest {
-        val supported = store(""""subjectType":1""", """"subjectType":91""", """"subjectType":"plaNT"""")
-        assertEquals(3, photos.count(supported, supported.space))
+        // SubjectType uses JsonStringEnumConverter with its numeric form enabled;
+        // the enum value does not need a name to survive a photo list read.
+        val supported = store(""""subjectType":1""", """"subjectType":91""", """"subjectType":"91"""", """"subjectType":"plaNT"""")
+        assertEquals(4, photos.count(supported, supported.space))
         for (bad in listOf(""""subjectType":"not-a-subject"""", """"width":"oops"""",
             """"frame":{"zOoM":false}""", """"receivedHistoryId":"broken"""")) {
             val data = store(""""description":"First"""", bad)

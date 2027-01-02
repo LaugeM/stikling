@@ -100,6 +100,9 @@ object BackupRestore {
                     "sellers", "pots" -> { a, b -> SyncRules.replaces(a.json, b.json, zone) }
                     else -> null
                 },
+                // Only a resurrection must beat both clocks. Ordinary newer/older decisions
+                // still use the last field spelling read by the web's typed merger.
+                localSyncUpdate = { record -> RecordStamp.read(record.data, zone)?.updatedAt },
                 withUpdatedAt = { record, at -> withUpdatedAt(record, RecordStamp.text(at)) },
             )
             changes += merged.toSave
@@ -115,11 +118,11 @@ object BackupRestore {
     // Incoming dates were checked above. A broken local date must not stop a restore.
     private fun mergeStamp(record: RawRecord, zone: TimeZone): RecordStamp {
         val data = record.data
-        return RecordStamp(
-            record.key.id,
-            timestamp(data.webField("updatedAt").string, zone) ?: EARLIEST,
-            timestamp(data.webField("deletedAt").string, zone),
-        )
+        // The snapshot used by web restore reads the typed deletion, then also applies a
+        // valid exact sync tombstone. Its rowForMerge protects the physical record id.
+        val removed = timestamp(data.webField("deletedAt").string, zone)
+            ?: RecordStamp.read(data, zone)?.takeIf { it.id == record.key.id }?.deletedAt
+        return RecordStamp(record.key.id, timestamp(data.webField("updatedAt").string, zone) ?: EARLIEST, removed)
     }
 
     private fun withUpdatedAt(record: RawRecord, value: String): RawRecord = record.editToSave(

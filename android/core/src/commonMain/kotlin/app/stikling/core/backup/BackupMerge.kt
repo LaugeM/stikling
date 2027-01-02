@@ -29,6 +29,7 @@ object BackupMerge {
         now: Instant,
         stampOf: (T) -> RecordStamp,
         inferredWins: ((T, T) -> Boolean)? = null,
+        localSyncUpdate: ((T) -> Instant?)? = null,
         withUpdatedAt: (T, Instant) -> T,
     ): MergeResult<T> {
         val mine = mutableMapOf<String, Pair<RecordStamp, T>>()
@@ -63,7 +64,8 @@ object BackupMerge {
                 current == null -> added++
                 current.first.deletedAt != null && stamp.deletedAt == null -> {
                     restored.add(id)
-                    val at = broughtBackAt(now, current.first.updatedAt)
+                    val typed = current.first.updatedAt
+                    val at = broughtBackAt(now, maxOf(typed, localSyncUpdate?.invoke(current.second) ?: typed))
                     save.add(if (at > stamp.updatedAt) withUpdatedAt(item, at) else item)
                     continue
                 }
