@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.guides.CareGuide
 import app.stikling.core.model.GrowingMedium
+import app.stikling.displayFormats
 import app.stikling.problems.BackButton
 import app.stikling.problems.Body
 import app.stikling.problems.Chips
@@ -40,11 +43,13 @@ import app.stikling.problems.Label
 import app.stikling.problems.Muted
 import app.stikling.problems.Page
 import app.stikling.problems.Panel
+import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
 import app.stikling.rooms.LinkButton
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toJavaLocalDate
 
 /** Every guide, and pages on other sites for what the guides leave out. */
 @Composable
@@ -87,9 +92,9 @@ internal fun GuideScreen(id: String, backLabel: String, back: () -> Unit, open: 
     }
 }
 
-/** A guide from its title to its sources, for a page or a sheet. */
+/** A guide from its title to its sources, for a page or a sheet. [tracked] follows a plant, when the guide was opened from one. */
 @Composable
-internal fun GuideText(guide: Guide, shelf: GuideShelf, medium: GrowingMedium? = null, open: (String) -> Unit) = key(guide.id) {
+internal fun GuideText(guide: Guide, shelf: GuideShelf, medium: GrowingMedium? = null, tracked: TrackedPlant? = null, open: (String) -> Unit) = key(guide.id) {
     val context = LocalContext.current
     Title(guide.title)
     Body(guide.lead)
@@ -98,7 +103,7 @@ internal fun GuideText(guide: Guide, shelf: GuideShelf, medium: GrowingMedium? =
         Muted(it)
     }
     val startMethod = CareGuide.entries.find { it.id == guide.id }?.startMethod(medium)
-    Blocks(guide.blocks, shelf, startMethod, open)
+    Blocks(guide.blocks, shelf, startMethod, tracked, open)
     if (guide.sources.isNotEmpty()) {
         Heading(stringResource(R.string.guides_help_written_from))
         for (source in guide.sources) OutsideLink(source.title, null, source.publisher) { openInBrowser(context, source.url) }
@@ -106,12 +111,14 @@ internal fun GuideText(guide: Guide, shelf: GuideShelf, medium: GrowingMedium? =
 }
 
 @Composable
-private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, startMethod: String?, open: (String) -> Unit) {
+private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, startMethod: String?, tracked: TrackedPlant?, open: (String) -> Unit) {
+    val trackTitle = stringResource(R.string.guides_track_heading)
     for (block in blocks) when (block) {
         is GuideBlock.Paragraph -> Body(block.text)
-        is GuideBlock.Section -> {
+        is GuideBlock.Section -> if (block.title == trackTitle) TrackBlock(block, tracked, shelf, startMethod, open)
+        else {
             Heading(block.title)
-            Blocks(block.blocks, shelf, startMethod, open)
+            Blocks(block.blocks, shelf, startMethod, tracked, open)
         }
         is GuideBlock.Points -> Points(block)
         is GuideBlock.Field -> Named(block.label, block.text)
@@ -124,8 +131,33 @@ private fun Blocks(blocks: List<GuideBlock>, shelf: GuideShelf, startMethod: Str
             }
         }
         is GuideBlock.Photos -> for (photo in block.photos) Photo(photo)
-        is GuideBlock.Methods -> Methods(block, shelf, startMethod, open)
+        is GuideBlock.Methods -> Methods(block, shelf, startMethod, tracked, open)
     }
+}
+
+/**
+ * The end of the semi-hydro guide. Opened from a plant it follows that plant: it says when the move began, or starts
+ * tracking it. Without a plant, and for someone who can't start the move, it says where tracking is started.
+ */
+@Composable
+private fun TrackBlock(block: GuideBlock.Section, tracked: TrackedPlant?, shelf: GuideShelf, startMethod: String?, open: (String) -> Unit) {
+    if (tracked == null) {
+        Heading(block.title)
+        Blocks(block.blocks, shelf, startMethod, tracked, open)
+        return
+    }
+    if (tracked.settled) return
+    val since = tracked.since
+    val start = tracked.start
+    if (since == null && start == null) return
+    Heading(block.title)
+    if (since != null) {
+        val resources = LocalResources.current
+        val locale = resources.configuration.locales[0]
+        val day = remember(since, locale) { displayFormats.date(resources.getString(R.string.today_format_date), locale).format(since.toJavaLocalDate()) }
+        Body(stringResource(R.string.guides_track_moving, tracked.name, day))
+        tracked.page?.let { page -> LinkButton(stringResource(R.string.guides_track_moving_link), page) }
+    } else if (start != null) PrimaryButton(stringResource(R.string.guides_track_start, tracked.name), true, start)
 }
 
 @Composable
@@ -151,7 +183,7 @@ private fun Named(name: String, text: String) {
 
 /** A known medium picks the opening method; after that the person chooses. None is marked as best. */
 @Composable
-private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, startMethod: String?, open: (String) -> Unit) {
+private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, startMethod: String?, tracked: TrackedPlant?, open: (String) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(block.methods.find { it.id == startMethod }?.id ?: block.methods.first().id) }
     val method = block.methods.find { it.id == picked } ?: block.methods.first()
     Heading(block.label)
@@ -161,7 +193,7 @@ private fun Methods(block: GuideBlock.Methods, shelf: GuideShelf, startMethod: S
         Text(method.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface)
         method.detail?.let { Muted(it) }
-        Blocks(method.blocks, shelf, startMethod, open)
+        Blocks(method.blocks, shelf, startMethod, tracked, open)
     }
 }
 

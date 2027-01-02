@@ -30,19 +30,24 @@ import kotlin.uuid.Uuid
 
 @Composable
 internal fun InboxNewPages(app: StiklingApplication, view: CollectionView,
-                          inbox: @Composable ((SubjectType, List<String>) -> Unit) -> Unit) {
+                          /** The page of a plant or propagation a round of adding photos went to. Null when the caller has none. */
+                          subjectPage: ((SubjectType, String) -> String)? = null,
+                          inbox: @Composable ((SubjectType, List<String>) -> Unit, openSubject: (SubjectType, String) -> Unit) -> Unit) {
     var pages by rememberSaveable(view.space.id) { mutableStateOf(arrayListOf<String>()) }
     val kept = rememberSaveableStateHolder()
+    fun openSubject(type: SubjectType, id: String) {
+        if (pages.isEmpty()) subjectPage?.let { page -> pages = arrayListOf(page(type, id)) }
+    }
     if (pages.isNotEmpty()) Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         OpenPages(app, view, pages, R.string.photos_title, show = { pages = ArrayList(it) })
     }
     else kept.KeepPage("inbox:" + view.space.id) {
-        inbox { type, selected ->
+        inbox({ type, selected ->
             if (pages.isEmpty() && selected.isNotEmpty()) {
                 val kind = if (type == SubjectType.Plant) "inboxplant" else "inboxbatch"
                 pages = arrayListOf("$kind:" + selected.joinToString(",") + "|" + Uuid.random())
             }
-        }
+        }, ::openSubject)
     }
 }
 

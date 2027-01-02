@@ -157,6 +157,7 @@ internal fun TodayScreen(
     onAddPhotos: (() -> Unit)? = null,
     waitingPhotos: Int = 0,
     onFirstLink: ((FirstCollectionLink) -> Unit)? = null,
+    removeExample: (() -> Unit)? = null,
     tourStart: @Composable () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
@@ -242,7 +243,7 @@ internal fun TodayScreen(
                 is TodayUi.Ready -> ready(
                     state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions,
                     missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions,
-                    onGoodMonth = onGoodMonth, onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos,
+                    removeExample = removeExample, onGoodMonth = onGoodMonth, onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos,
                 )
             }
         }
@@ -276,6 +277,7 @@ private fun LazyListScope.ready(
     onGoodMonth: ((GoodMonthKind) -> Unit)?,
     onAddPhotos: (() -> Unit)?,
     waitingPhotos: Int,
+    removeExample: (() -> Unit)?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -299,7 +301,12 @@ private fun LazyListScope.ready(
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
     state.example?.takeIf { canEdit }?.let { line ->
-        item(key = "coleus-example") { Text(line, style = MaterialTheme.typography.bodyMedium) }
+        item(key = "coleus-example") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+                if (removeExample != null) TextButton(onClick = removeExample) { Text(stringResource(R.string.tour_remove)) }
+            }
+        }
     }
     state.unreadable?.let { line ->
         item(key = "unreadable") { Text(line, Modifier.padding(bottom = 20.dp), style = metaStyle()) }

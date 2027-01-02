@@ -339,7 +339,7 @@
     <string name="plant_form_feed_none">Save a feed on the Feed mixes page first, then it can be given with the water here.</string>
     <string name="plant_form_pots_none">No pots yet. To add one, open More and choose Pots.</string>
     <string name="plant_form_fields_empty">Add a field under Your fields in More</string>
-    <string name="plant_form_fields_help">To add, rename or remove fields, open More and choose Your fields.</string>
+    <string name="plant_form_fields_help">To rename or remove fields, open More and choose Your fields.</string>
     <string name="plant_form_optional">%1$s (optional)</string>
     <string name="plant_form_clear">Clear</string>
     <string name="plant_form_info">What is %1$s?</string>
@@ -353,4 +353,5 @@
         <item quantity="one">In quarantine for %1$s day</item>
         <item quantity="other">In quarantine for %1$s days</item>
     </plurals>
+    <string name="plant_form_add_own_field">Add a field of your own</string>
 </resources>

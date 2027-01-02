@@ -417,7 +417,7 @@ internal fun OpenPages(
                 }, marking = marking, markSubject = focus.substringAfter('=', "").takeIf { type != null }, markType = type)
             }
             // For someone who can't edit a wish, who gets the list in place of its form
-            "wishlist" -> WishlistScreen(view, back, backLabel = label)
+            "wishlist" -> WishlistScreen(view, back, backLabel = label, startSearch = id)
             "soil-mixes" -> CatalogueDestination.Soil.Open(view, label, id, back)
             "products" -> CatalogueDestination.Products.Open(view, label, id, back)
             "feeds" -> CatalogueDestination.Feeds.Open(view,

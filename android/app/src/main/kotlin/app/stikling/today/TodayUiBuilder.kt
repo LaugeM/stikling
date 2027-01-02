@@ -147,12 +147,13 @@ internal class TodayUiBuilder(
         )
         val away = sections.awayNow
         val reminders = away == null && !sections.isEasyDay
+        val hasExample = role == CollectionRole.Editor && (plants.any { it.id in ColeusFamily.plants } ||
+            propagations.any { it.id in ColeusFamily.propagations })
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
-            example = if (role == CollectionRole.Editor && !sections.isEasyDay &&
-                (plants.any { it.id == ColeusFamily.mother || it.id == ColeusFamily.young } ||
-                    propagations.any { it.id == ColeusFamily.current || it.id == ColeusFamily.first })) {
+            hasExample = hasExample,
+            example = if (hasExample && !sections.isEasyDay) {
                 val name = plants.firstOrNull { it.id == ColeusFamily.mother }?.nickname?.takeIf { it.isNotBlank() }
                 text(R.string.tour_example_is, name ?: text(R.string.tour_mother_nickname))
             } else null,

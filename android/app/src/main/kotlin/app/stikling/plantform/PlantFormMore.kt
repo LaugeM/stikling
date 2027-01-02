@@ -110,6 +110,7 @@ private fun ColumnScope.Inside(fold: Fold, ui: FormUi, careBook: SpeciesCareBook
         Fold.Quarantine -> Quarantine(ui)
         Fold.Fields -> {
             for (field in ui.choices.fields) key(field.id) { OwnFieldBox(ui, field) }
+            LocalOwnFieldOffer.current?.invoke()
             Hint(stringResource(R.string.plant_form_fields_help))
         }
         Fold.Number -> NumberOnPot(ui)

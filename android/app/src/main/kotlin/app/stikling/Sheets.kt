@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +38,13 @@ import androidx.compose.ui.res.stringResource
 internal fun FormSheet(
     close: () -> Unit, changed: Boolean = false, saving: Boolean = false,
     dragHandle: @Composable () -> Unit = { BottomSheetDefaults.DragHandle() },
+    /** Handed in by a sheet whose own button asks too, so there is only ever one question. */
+    question: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    /** The question says that photos go too. */
+    photos: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var asking by rememberSaveable { mutableStateOf(false) }
+    var asking by question
     // What was changed can be saved or taken away while it is asked
     LaunchedEffect(changed) { if (!changed) asking = false }
     val asks by rememberUpdatedState(changed && !saving)
@@ -64,7 +69,7 @@ internal fun FormSheet(
         BackHandler(enabled = typing || asks) { if (typing) keyboard?.hide() else asking = true }
         content()
     }
-    if (asking && changed) LeaveDialog(stay = { asking = false }) {
+    if (asking && changed) LeaveDialog(photos, stay = { asking = false }) {
         asking = false
         close()
     }
