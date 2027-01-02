@@ -34,7 +34,6 @@
     <string name="tour_show">Show me around</string>
     <string name="tour_collection_notice">If the tour adds example plants, everyone with access to this collection can see them.</string>
     <string name="tour_detail">A short tour, with an example plant</string>
-    <string name="tour_about">About</string>
     <string name="tour_done">Done</string>
     <string name="tour_loading">Loading the example…</string>
     <string name="tour_example_is">%1$s and its cuttings are an example.</string>

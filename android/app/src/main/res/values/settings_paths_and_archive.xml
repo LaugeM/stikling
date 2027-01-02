@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_storage">Storage</string>
+    <string name="archive_using">Stikling is using %1$s on this device.</string>
+    <string name="archive_removed_photos">Photos you removed keep their images here for 30 days, so they can be put back from Recently removed under Tidy up. They are not in a backup.</string>
+    <string name="archive_no_estimate">This device doesn\'t say how much space is in use.</string>
+    <string name="archive_unreadable_photos">Stikling can\'t read one of your saved records, so it can\'t list or download photos. They are still on this device. Check for an update.</string>
+    <string name="archive_empty_photos">No photos yet.</string>
+    <string name="archive_gathering">Gathering photos (%1$d of %2$d)</string>
+    <string name="archive_no_files">No photos to include.</string>
+    <string name="archive_check_choices">No photos to include. Tick the boxes above to include more.</string>
+    <string name="archive_photos_intro">Every photo, with a folder for each plant, propagation, pot and shelf photo place, named by when it was taken. For keeping or looking through outside the app. To move your collection to another device, use a backup.</string>
+    <string name="settings_part_nav">Settings sections</string>
+    <string name="settings_part_look">Look</string>
+    <string name="settings_part_today">Today</string>
+    <string name="settings_part_where">Where you live</string>
+    <string name="settings_part_plants">Plants</string>
+    <string name="settings_part_notifications">Notifications</string>
+    <string name="settings_part_pests">Pests</string>
+    <string name="settings_part_data">Your data</string>
+    <string name="settings_part_about">About</string>
+    <string name="labels_go_plants">Plants</string>
+    <string name="labels_go_propagations">Propagations</string>
+    <string name="help_write_button">Write to me</string>
+    <string name="help_write_link">Didn\'t answer it? Write to me</string>
+    <string name="help_topics_nav">Topics</string>
+    <string name="help_all_topics">All topics</string>
+    <string name="settings_count_room_one">%1$d room</string>
+    <string name="settings_count_room_other">%1$d rooms</string>
+    <string name="settings_count_tag_one">%1$d tag</string>
+    <string name="settings_count_tag_other">%1$d tags</string>
+    <string name="settings_count_care">%1$d of your own</string>
+    <string name="settings_count_care_none">Add your own, like misted or bottom watered</string>
+    <string name="settings_count_measure">%1$d of your own</string>
+    <string name="settings_count_measure_none">Add your own, like nodes or aerial roots</string>
+    <string name="settings_count_interval_one">%1$d interval</string>
+    <string name="settings_count_interval_other">%1$d intervals</string>
+    <string name="settings_count_interval_none">Feeding, repotting and the like, coming back on Today</string>
+    <string name="settings_count_field_one">%1$d field</string>
+    <string name="settings_count_field_other">%1$d fields</string>
+    <string name="settings_count_field_none">None yet</string>
+    <string name="settings_count_removed_detail">What you deleted, kept for %1$d days</string>
+    <string name="help_weak_one">Also mentioned in %1$d other answer</string>
+    <string name="help_weak_other">Also mentioned in %1$d other answers</string>
+    <string name="help_browse_topics">Browse the topics</string>
+    <string name="settings_sync_problem">Settings, sync problem</string>
+</resources>

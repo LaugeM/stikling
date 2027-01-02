@@ -3,11 +3,13 @@ package app.stikling.storage.backup
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.stikling.core.backup.protectRestore
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.isDeleted
 import app.stikling.storage.RestoreSourceChanged
 import app.stikling.storage.SqlRecordStore
 import app.stikling.storage.db.RecordDatabase
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -15,6 +17,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.put
 
 class BackupSafetyCopyTest : TempFolders() {
@@ -32,6 +35,84 @@ class BackupSafetyCopyTest : TempFolders() {
                 BackupZipReader.verify(listOf(zip), source.store, collection, person, zone)
             }
         }
+    }
+
+    @Test
+    fun safetyCopyRejectsALiveSyncAttachmentReadAsDeletedByTheBackup() = runTest {
+        val source = Device()
+        val id = uuid(1)
+        source.save("files", id) { put("DeletedAt", LATER) } // exact deletedAt is null
+        source.media.putFile(collection, id, pdf("keep"))
+        val before = source.store.list(collection, "files").single()
+        val out = folder()
+        val saved = export(source, out)
+        val zip = File(out, saved.fileNames.single())
+        // checkRestoreRows in db.js refuses this too: a restore reads the last
+        // spelling, and cannot guarantee to bring back the attachment as live.
+        assertFailsWith<IncompleteBackup> {
+            BackupZipReader.verify(listOf(zip), source.store, collection, person, zone)
+        }
+        assertEquals(before, source.store.list(collection, "files").single())
+        assertContentEquals(pdf("keep"), source.media.file(collection, id))
+    }
+
+    @Test
+    fun safetyCopyRejectsAnExactDeletionThatTheZipWouldReadAsLive() = runTest {
+        // With no media, a boolean comparison used to pass: false == false.
+        for (kind in listOf("plants", "files")) {
+            val source = Device()
+            val id = uuid(1)
+            source.save(kind, id, updatedAt = LATER, deletedAt = LATER) { put("DeletedAt", JsonNull) }
+            if (kind == "files") source.media.putFile(collection, id, pdf("keep"))
+            val before = source.store.list(collection, kind).single()
+            val out = folder()
+            val zip = File(out, export(source, out).fileNames.single())
+            assertFailsWith<IncompleteBackup> {
+                BackupZipReader.verify(listOf(zip), source.store, collection, person, zone)
+            }
+            assertEquals(before, source.store.list(collection, kind).single())
+            if (kind == "files") assertContentEquals(pdf("keep"), source.media.file(collection, id))
+            // The same ZIP is still readable when the user explicitly skips a safety copy.
+            val target = Device()
+            restore(zip, target)
+            assertFalse(target.store.list(collection, kind).single().isDeleted())
+        }
+    }
+
+    @Test
+    fun safetyCopyRejectsDifferentUpdateOrDeletionTimesEvenOneTickApart() = runTest {
+        for (field in listOf("UpdatedAt", "DeletedAt")) {
+            val source = Device()
+            val id = uuid(1)
+            val oneTickLater = "2026-11-05T12:00:00.0000001Z"
+            // The exact stamp is later than the last spelling in the row.
+            source.save("files", id, updatedAt = oneTickLater, deletedAt = oneTickLater.takeIf { field == "DeletedAt" }) {
+                put(field, LATER)
+            }
+            source.media.putFile(collection, id, pdf("keep"))
+            val before = source.store.list(collection, "files").single()
+            val out = folder()
+            val zip = File(out, export(source, out).fileNames.single())
+            assertFailsWith<IncompleteBackup> {
+                BackupZipReader.verify(listOf(zip), source.store, collection, person, zone)
+            }
+            assertEquals(before, source.store.list(collection, "files").single())
+            assertContentEquals(pdf("keep"), source.media.file(collection, id))
+        }
+    }
+
+    @Test
+    fun safetyCopyAllowsEquivalentStampsWithAnotherOffsetAndFractionSpelling() = runTest {
+        val source = Device()
+        val exact = "2026-11-05T12:00:00.1250040Z"
+        val same = "2026-11-05T13:00:00.125004+01:00"
+        source.save("plants", uuid(1), updatedAt = exact, deletedAt = exact) {
+            put("UpdatedAt", same)
+            put("DeletedAt", same)
+        }
+        val out = folder()
+        val zip = File(out, export(source, out).fileNames.single())
+        BackupZipReader.verify(listOf(zip), source.store, collection, person, zone)
     }
 
     @Test

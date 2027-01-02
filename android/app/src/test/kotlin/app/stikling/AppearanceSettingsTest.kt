@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,10 +24,10 @@ class AppearanceSettingsTest {
     fun startsOffAndKeepsBothChangesAfterActivityRecreation() {
         app.openSettings("More", "Settings")
         val setting = app.onNodeWithText("System colours (Material You)")
-        setting.assertIsOff().performClick()
+        setting.performScrollTo().assertIsOff().performClick()
         setting.assertIsOn()
         app.activityRule.scenario.recreate()
-        setting.assertIsOn().performClick()
+        setting.performScrollTo().assertIsOn().performClick()
         setting.assertIsOff()
         app.activityRule.scenario.recreate()
         setting.assertIsOff()

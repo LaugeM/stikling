@@ -1,5 +1,6 @@
 package app.stikling
 
+import app.stikling.core.backup.ArchivePhotosUnreadable
 import app.stikling.core.backup.BackupExport
 import app.stikling.core.backup.CsvExport
 import app.stikling.core.backup.PhotoFolders
@@ -19,6 +20,7 @@ internal enum class Export { Plants, Propagations, Photos }
 
 internal suspend fun StiklingApplication.prepareExport(
     active: ActiveRecords, folder: File, type: Export, gone: Boolean, references: Boolean,
+    progress: (Int, Int) -> Unit = { _, _ -> },
 ): Pair<List<String>, BackupOutcome> {
     val language = getString(R.string.today_language)
     val now = Clock.System.now()
@@ -31,7 +33,14 @@ internal suspend fun StiklingApplication.prepareExport(
         File(folder, name).writeBytes(if (type == Export.Plants) CsvExport.plants(file, zone, language) else CsvExport.propagations(file, language))
         return listOf(name) to BackupOutcome(R.string.backup_csv_saved)
     }
-    val parts = PhotoFolders.plan(file, zone, gone, references, language).chunked(500)
+    // Use the very snapshot that will be exported; a sync may have finished after the controls were shown.
+    val parts = try {
+        PhotoFolders.plan(file, zone, gone, references, language).chunked(500)
+    } catch (_: ArchivePhotosUnreadable) {
+        return emptyList<String>() to BackupOutcome(R.string.archive_unreadable_photos)
+    }
+    val total = parts.sumOf { it.size }
+    if (total > 0) progress(0, total)
     val names = mutableListOf<String>()
     var skipped = 0
     var added = 0
@@ -48,18 +57,24 @@ internal suspend fun StiklingApplication.prepareExport(
                 val format = bytes?.let(PhotoRules::formatOf)
                 if (bytes == null || format == null) {
                     skipped++
+                    progress(added + skipped, total)
                     continue
                 }
                 zip.putNextEntry(ZipEntry("$path.${format.extension}"))
                 zip.write(bytes)
                 zip.closeEntry()
                 added++
+                progress(added + skipped, total)
             }
         }
         names += name
     }
     if (added == 0) return emptyList<String>() to BackupOutcome(
-        if (skipped == 0) R.string.backup_no_photos else R.string.backup_no_local, skipped = skipped,
+        when {
+            skipped > 0 -> R.string.backup_no_local
+            gone && references -> R.string.archive_no_files
+            else -> R.string.archive_check_choices
+        }, skipped = skipped,
     )
     return names to BackupOutcome(R.string.backup_archive_saved, added = added, skipped = skipped)
 }

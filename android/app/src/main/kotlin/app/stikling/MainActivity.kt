@@ -127,6 +127,7 @@ import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.round.RoundVisit
 import app.stikling.search.SearchScreen
+import app.stikling.core.tidy.TidyUpRules
 import app.stikling.settings.CollectionNumberSetting
 import app.stikling.settings.LocalUnits
 import app.stikling.settings.PersonalSetting
@@ -925,6 +926,9 @@ internal fun StiklingApp(
                 LocalMapRound provides { request -> if (sync.active?.canLog == true) onStartRound(request) },
                 LocalTourMark provides marked,
                 LocalUnsavedForms provides unsaved,
+                LocalLabelLists provides { plantsList, close ->
+                    selectTab(if (plantsList) Tab.Plants else Tab.Propagate, leaveImport = close)
+                },
                 app.stikling.imports.LocalImportList provides { kind, leaveImport ->
                     selectTab(if (kind == app.stikling.core.imports.ImportKind.Plants) Tab.Plants else Tab.Propagate,
                         leaveImport = leaveImport)
@@ -1085,6 +1089,8 @@ internal fun StiklingApp(
                                     MorePage(
                                         account, signIn, sync, refresh,
                                         onOpen = ::openMore,
+                                        onePlant = onOnePlant,
+                                        goRound = { onStartRound(RoundRequest.Due) },
                                         removal = removal,
                                         photos = photos,
                                         pests = {
@@ -1098,6 +1104,7 @@ internal fun StiklingApp(
                                 MoreDestination.Report -> ReportProblemPage(::closeMore)
                                 MoreDestination.Backup -> backup(::closeMore) { openMore(BackupImportPlantsPage) }
                                 MoreDestination.Settings -> menu.SaveableStateProvider(settingsState) {
+                                    val counts = rememberSettingsCounts(collection, sync.active)
                                     AppearanceSettings(
                                         systemColours,
                                         systemColoursAvailable,
@@ -1107,19 +1114,18 @@ internal fun StiklingApp(
                                             collections { more.push(MoreDestination.Backup) }
                                             if (sync.active?.canEdit == true) {
                                                 SettingsHeading(R.string.tidy_screen_your_data)
+                                                SettingsDataLinks(counts, ::openMore)
                                                 HelpRow(R.string.tidy_up_title, { openMore(MoreDestination.Tidy) }, R.string.tidy_screen_settings_detail)
-                                                HelpRow(R.string.recently_removed_removed_title, { openMore(RecentlyRemovedPage) })
+                                                SettingsCountRow(R.string.recently_removed_removed_title, stringResource(R.string.settings_count_removed_detail, TidyUpRules.removedWindowDays)) { openMore(RecentlyRemovedPage) }
                                                 CollectionNumberSetting(sync.active)
                                             }
                                         },
                                         personal = personalSettings,
+                                        todayLinks = { if (sync.active?.canEdit == true) SettingsTodayLinks(counts, ::openMore) },
+                                        plantLinks = { if (sync.active?.canEdit == true) SettingsCountRow(R.string.plant_form_fields, countDetail(counts.fields, SettingCountLabel.Field)) { openMore(OwnFieldsDestination) } },
                                         about = {
-                                            if (sync.active != null && tour.load == null) SettingsHeading(R.string.tour_about)
                                             StartTour(tour, startTour, settings = true)
-                                            if (sync.active != null) {
-                                                HelpRow(R.string.dictionary_title, { openMore(PlantDictionaryPage) }, R.string.collection_dictionary_detail)
-                                                HelpRow(R.string.collection_plant_names, { openMore(PlantNamesPage) }, R.string.collection_plant_names_detail)
-                                            }
+                                            SettingsAboutLinks(::openMore)
                                         },
                                         notifications = notificationSettings,
                                         calendar = { app.stikling.calendar.CalendarSettings(sync, refresh) },
@@ -1141,6 +1147,7 @@ internal fun StiklingApp(
                                     // Keep drafts across role changes. The keys must also match after a process restart.
                                     val route = remember(destination) { Json.encodeToString(MoreDestination.serializer(), destination) }
                                     val menuLabel = when {
+                                        more.previous == MoreDestination.Settings -> R.string.settings
                                         more.previous is MoreDestination.ReadingPage -> R.string.back
                                         pageFromSearch && more.previous == null -> R.string.search_back
                                         !pageFromSearch && returnToToday && more.previous == null && destination == QuickAddPage -> R.string.today

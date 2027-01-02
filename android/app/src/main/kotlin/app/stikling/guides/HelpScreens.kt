@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.HelpFeedback
 import app.stikling.Announced
 import app.stikling.OutlineButton
 import app.stikling.R
@@ -58,6 +59,7 @@ internal class HelpActions(
     val report: () -> Unit,
     /** The name of the page with this address on the web and a way to it, or null when this person can't use it. */
     val page: (String) -> Pair<Int, () -> Unit>?,
+    val hub: (() -> Unit)? = null,
 )
 
 /** A search that covers most of the answers says little, so it starts with the best of them. */
@@ -78,23 +80,86 @@ internal fun HelpScreen(backLabel: String, back: () -> Unit, actions: HelpAction
             Field(stringResource(R.string.guides_help_search), query, { query = it; all = false })
             if (query.isBlank()) Topics(help, actions)
             else {
-                val hits = remember(help, query) { help.search(query) }
-                Announced {
-                    Muted(
-                        if (hits.isEmpty()) stringResource(R.string.guides_help_search_nothing, query.trim())
-                        else pluralStringResource(R.plurals.guides_help_search_found, hits.size, hits.size),
-                    )
-                }
-                if (hits.isNotEmpty()) Panel {
-                    for (hit in if (all) hits else hits.take(FirstHits)) {
-                        PageRow(hit.entry.question, hit.topic.title) { actions.topic(hit.topic.id, hit.entry.id) }
-                    }
-                }
-                if (!all && hits.size > FirstHits) OutlineButton(stringResource(R.string.guides_help_search_more), { all = true })
-                QuietButton(stringResource(R.string.guides_help_search_clear), true, { query = "" })
+                HelpTopicLinks(help, null, actions)
+                HelpHits(help, query, all, { all = true }, { query = "" }, actions)
             }
             Body(stringResource(R.string.guides_help_not_answered))
             OutlineButton(stringResource(R.string.more_report), actions.report)
+            if (query.isBlank()) HelpFeedback(R.string.help_write_button)
+        }
+    }
+}
+
+@Composable
+private fun HelpHits(help: HelpText, query: String, all: Boolean, showAll: () -> Unit,
+                     clear: () -> Unit, actions: HelpActions) {
+    val matches = remember(help, query) { help.answers.search(query) }
+    val show = @Composable { shelf: GuideShelf? ->
+        val guides = remember(shelf, query) {
+            app.stikling.core.search.matchGuides(query, shelf?.groups.orEmpty().flatMap { it.guides }.map {
+                app.stikling.core.search.GuideHit(it.id, it.title, it.row)
+            })
+        }
+        HelpResultList(matches, guides, query, all, showAll, clear, actions)
+    }
+    // A missing guide asset must not suppress working question results, Clear or contact.
+    WhenRead(AppText.Guides, waiting = { state -> show(null); state() }, content = { show(it) })
+}
+
+@Composable
+private fun HelpResultList(matches: app.stikling.core.search.HelpAnswers, guides: List<app.stikling.core.search.GuideHit>,
+    query: String, all: Boolean, showAll: () -> Unit, clear: () -> Unit, actions: HelpActions) {
+    val empty = matches.isEmpty && guides.isEmpty()
+    if (empty || matches.hits.isNotEmpty()) Announced {
+        Muted(if (empty) stringResource(R.string.guides_help_search_nothing, query.trim())
+            else pluralStringResource(R.plurals.guides_help_search_found, matches.hits.size, matches.hits.size))
+    }
+    if (matches.matchingTopics.isNotEmpty()) Panel {
+        for (topic in matches.matchingTopics) PageRow(topic.topicTitle, topic.topicLead) { actions.topic(topic.topicId, null) }
+    }
+    fun open(hit: app.stikling.core.search.FoundAnswer) = actions.topic(hit.row.topicId, hit.row.id)
+    val strong = matches.hits.take(matches.strongCount)
+    if (strong.isNotEmpty()) Panel {
+        for (hit in if (all) strong else strong.take(FirstHits)) {
+            PageRow(hit.row.question, listOf(hit.row.topicTitle, hit.row.group).joinToString(" · ")) { open(hit) }
+            val snip = hit.snippet()
+            if (snip.text.isNotBlank()) Muted(snip.text)
+        }
+    }
+    if (!all && strong.size > FirstHits) OutlineButton(stringResource(R.string.guides_help_search_more), showAll)
+    val weak = matches.hits.drop(matches.strongCount)
+    if (weak.isNotEmpty()) {
+        var unfolded by rememberSaveable(query) { mutableStateOf(strong.isEmpty()) }
+        val label = stringResource(if (weak.size == 1) R.string.help_weak_one else R.string.help_weak_other, weak.size)
+        OutlineButton(label, { unfolded = !unfolded })
+        if (unfolded) Panel { for (hit in weak) PageRow(hit.row.question, hit.row.topicTitle) { open(hit) } }
+    }
+    if (guides.isNotEmpty()) {
+        Heading(stringResource(R.string.guides_help_guides))
+        Panel { for (g in guides) PageRow(g.title, g.row) { actions.guide(g.id) } }
+    }
+    QuietButton(stringResource(R.string.guides_help_search_clear), true, clear)
+    if (empty) {
+        OutlineButton(stringResource(R.string.help_browse_topics), { clear(); actions.hub?.invoke() })
+        HelpFeedback(R.string.help_write_button)
+    }
+}
+
+/** One native topic picker replaces the desktop sidebar without using screen width. */
+@Composable
+private fun HelpTopicLinks(help: HelpText, current: String?, actions: HelpActions) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        OutlineButton(stringResource(R.string.help_topics_nav), { expanded = true })
+        androidx.compose.material3.DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            actions.hub?.let { openHub ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.help_all_topics)) },
+                    onClick = { expanded = false; openHub() })
+            }
+            for (topic in help.topics) androidx.compose.material3.DropdownMenuItem(
+                text = { Text(topic.title) }, enabled = topic.id != current,
+                onClick = { expanded = false; actions.topic(topic.id, null) },
+            )
         }
     }
 }
@@ -113,6 +178,11 @@ private fun Topics(help: HelpText, actions: HelpActions) {
         Panel { for (topic in topics) PageRow(topic.title, topic.lead) { actions.topic(topic.id, null) } }
     }
     Heading(stringResource(R.string.guides_help_guides))
+    WhenRead(AppText.Guides, waiting = { state -> state() }) { shelf ->
+        Panel { for (id in listOf("taking-a-cutting", "semi-hydro", "checking-for-pests", "mixing-soil")) {
+            shelf.guide(id)?.let { guide -> PageRow(guide.title, guide.row) { actions.guide(id) } }
+        } }
+    }
     Panel { PageRow(stringResource(R.string.guides_help_all_guides), stringResource(R.string.guides_help_guides_intro), actions.guides) }
 }
 
@@ -133,8 +203,18 @@ internal fun HelpTopicScreen(id: String, entry: String?, backLabel: String, back
             Muted(topic.lead)
             // A related question can be the one the page was opened at. Opening the same page again would do nothing.
             var again by remember { mutableIntStateOf(0) }
-            val here = HelpActions({ to, asked -> if (to == id && asked == entry) again++ else actions.topic(to, asked) },
-                actions.guide, actions.guides, actions.report, actions.page)
+            var query by rememberSaveable(id) { mutableStateOf("") }
+            var all by rememberSaveable(id) { mutableStateOf(false) }
+            val here = HelpActions({ to, asked ->
+                if (to == id && asked == entry) { query = ""; all = false; again++ }
+                else actions.topic(to, asked)
+            }, actions.guide, actions.guides, actions.report, actions.page, actions.hub)
+            Field(stringResource(R.string.guides_help_search), query, { query = it; all = false })
+            HelpTopicLinks(help, id.takeIf { query.isBlank() }, actions)
+            if (query.isNotBlank()) {
+                HelpHits(help, query, all, { all = true }, { query = "" }, here)
+                return@Page
+            }
             for (group in topic.groups) {
                 Heading(group.title)
                 Questions(group.entries, help, here, entry, again)
@@ -202,6 +282,7 @@ private fun Answer(entry: HelpEntry, help: HelpText, actions: HelpActions) {
             Muted(stringResource(R.string.guides_help_related))
             for ((topic, question) in related) LinkButton(question.question, { actions.topic(topic.id, question.id) })
         }
+        HelpFeedback(R.string.help_write_link, entry.question)
     }
 }
 

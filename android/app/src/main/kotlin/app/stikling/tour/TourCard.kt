@@ -86,7 +86,6 @@ internal fun Modifier.tourMark(at: TourStop): Modifier {
 @Composable
 internal fun StartTour(tour: TourControls, start: () -> Unit, settings: Boolean = false) {
     if (tour.load == null) return
-    if (settings) app.stikling.settings.SettingsHeading(R.string.tour_about)
     if (!settings && tour.showCollectionNotice) {
         Text(stringResource(R.string.tour_collection_notice), color = MaterialTheme.colorScheme.onPrimaryContainer)
     }

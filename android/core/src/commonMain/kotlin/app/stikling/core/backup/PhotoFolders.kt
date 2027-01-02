@@ -57,13 +57,13 @@ object PhotoFolders {
      */
     fun plan(file: BackupFile, zone: TimeZone, includeGone: Boolean, includeReferences: Boolean, language: String = "en"): List<Pair<String, String>> {
         val places = readPlaces(file, zone)
-        val photos = file.records(BackupLists.photos)
+        val photos = ArchivePhotoList(zone).rows(file)
 
         // Shelf photos go in a folder for each place, by the place's whole name, following a merged
         // place to where it went. Photos of a place that was removed share one folder.
         fun placeKey(photo: JsonObject): String = places.find(photo.idOf("subjectId"))?.id ?: emptyId
         val placeSubjects = photos
-            .filter { !it.deleted() && it.subjectType() == SubjectType.Place.name }
+            .filter { it.subjectType() == SubjectType.Place.name }
             .map(::placeKey)
             .distinct()
             .mapNotNull { id ->
@@ -91,7 +91,7 @@ object PhotoFolders {
 
         val ordered = photos
             .filter { photo ->
-                !photo.deleted() && keyOf(photo) in folders && (includeReferences || !photo.flag("isReference"))
+                keyOf(photo) in folders && (includeReferences || !photo.flag("isReference"))
             }
             .sortedWith(compareBy({ moment(it, "takenAt", zone) }, { moment(it, "createdAt", zone) }, { it.idOf("id") ?: "" }))
         for (photo in ordered) {

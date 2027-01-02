@@ -13,10 +13,12 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.select
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.timestamp
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.File
@@ -30,6 +32,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 class IncompleteBackup : Exception()
 
@@ -115,10 +120,14 @@ object BackupZipReader {
     ) {
         val file = read(parts, zone)
         for (list in BackupLists.all) {
-            // Export writes in store order. The reader folds case, so a second spelling
-            // of id or deletedAt can change the identity or hide a live record.
+            // The ZIP reader folds case; sync uses the exact names. Only a safety
+            // copy has to preserve both views (db.js checkRestoreRows).
             val stored = store.select(list.space(collection, person), list.kind.name) {
-                it.key.id to it.data.isDeletedToAll()
+                val row = it.data
+                if (!sameSafetyDate(row["updatedAt"], row.webField("updatedAt")) ||
+                    !sameSafetyDate(row["deletedAt"] ?: JsonNull, row.webField("deletedAt") ?: JsonNull)
+                ) throw IncompleteBackup()
+                it.key.id to row.isDeletedToAll()
             }
             if (file.records(list).map { it.mediaId to it.isDeleted } != stored) throw IncompleteBackup()
         }
@@ -140,6 +149,22 @@ object BackupZipReader {
         for (id in files) {
             if (fileFormats.none { fileEntry(id, it) in entries }) throw IncompleteBackup()
         }
+    }
+
+    private val dateWithOffset = Regex("""(.+?:[0-9]{2})(?:\.([0-9]+))?(Z|[+-][0-9]{2}:[0-9]{2})""")
+
+    // As in db.js moment: two different spellings must identify a zoned
+    // instant. Compare all seven .NET fractional digits, not milliseconds.
+    private fun sameSafetyDate(exact: JsonElement?, last: JsonElement?): Boolean {
+        if (exact === last || exact is JsonPrimitive && exact == last) return true
+        fun moment(value: JsonElement?): Instant? {
+            val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+            val (seconds, fraction, offset) = dateWithOffset.matchEntire(text)?.destructured ?: return null
+            val digits = if (fraction.isEmpty()) "" else "." + fraction.take(7)
+            return timestamp(seconds + digits + offset, TimeZone.UTC)
+        }
+        val at = moment(exact) ?: return false
+        return at == moment(last)
     }
 
     suspend fun restore(
