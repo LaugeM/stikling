@@ -185,8 +185,8 @@ class MapsScreenTest {
         } }
         headingOnScreen("Map of Hall")
         app.onNodeWithText(text(R.string.map_arrange)).assertDoesNotExist()
-        tap(text(R.string.map_go_round_from_here))
-        assertTrue(destination is MapLink.Round)
+        tap(text(R.string.rooms_go_round))
+        assertEquals(MapLink.Round(room.id, null), destination)
         tap(text(R.string.map_open_plant))
         assertEquals(MapLink.Subject(mid(9), false), destination)
     }

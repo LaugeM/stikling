@@ -34,7 +34,16 @@ object RoomMapSave {
                 if(newer==mine)continue
                 val untouched=drawn==mine
                 if(untouched && ((room==null && newer["homeRow"]!=JsonNull && newer["homeColumn"]!=JsonNull) || room!=null && before!=newer))continue
-                val newForm=JsonObject(mine.mapValues{(k,v)->if(newer[k]!=before[k]&&mine[k]==drawn[k]) before[k]?:JsonNull else v})
+                val opaqueSpot = room != null && id != room.id && (MapGeometry.unknownKind(old) || MapGeometry.unknownWall(old) ||
+                    MapGeometry.unknownKind(now) || MapGeometry.unknownWall(now))
+                // A fallback for an unknown selection is only a drawing. Do not materialise its guessed
+                // dimensions or replace its raw kind/wall, even from a draft saved by an older build.
+                if (opaqueSpot && untouched) continue
+                val newForm=JsonObject(mine.mapValues { (k,v) -> when {
+                    opaqueSpot && mine[k]==drawn[k] -> newer[k] ?: JsonNull
+                    newer[k]!=before[k] && mine[k]==drawn[k] -> before[k] ?: JsonNull
+                    else -> v
+                } })
                 val groups=if(room==null) listOf(listOf("homeRow","homeColumn","homeTurn"))
                     else if(id!=room.id) listOf(listOf("wall","x","y")) else emptyList()
                 val merged=try { EditShape(groups).merge(before,newForm,newer,answers[id]?:EditAnswers()) }

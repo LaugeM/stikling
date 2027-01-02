@@ -1,0 +1,16 @@
+<resources>
+    <string name="rooms_overview_empty_hint">Tilføj de rum dine planter står i, så vises de her på et kort over dit hjem.</string>
+    <string name="rooms_empty_subjects_hint">Vælg stedet på en plante eller stikling, så står den her.</string>
+    <string name="rooms_menu_catalogue">Print et katalog over dette rum</string>
+    <string name="rooms_menu_catalogue_hint">Print en liste over det der står her</string>
+    <string name="rooms_menu_add_room_hint">Et rum mere i hjemmet</string>
+    <string name="rooms_menu_photo">Tilføj et billede</string>
+    <string name="shelf_mark_done">Færdig</string>
+    <string name="shelf_choice_changed">Den kan ikke længere vælges. Der er ikke sat en ny prik.</string>
+    <string name="rooms_summary_light">Vækstlys</string>
+    <string name="rooms_summary_empty">Note, lys, vinduer, vækstlys, udendørs</string>
+    <string name="shelf_return_to_list">Hyldebilleder</string>
+    <string name="moving_review_changed">Disse rum eller deres planter og stiklinger har ændret sig. Gennemgå rummene nedenfor, før du går videre. Din dato og dine øvrige valg er bevaret.</string>
+    <string name="moving_review_missing">%1$s (ikke længere et aktuelt rum)</string>
+    <string name="moving_outside_rooms">Planter og stiklinger uden for de nuværende rum</string>
+</resources>

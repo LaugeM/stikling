@@ -28,7 +28,12 @@ private val MapScale.caption get()=when(this){MapScale.Small->R.string.map_size_
 internal fun RoomMapEdit(active:ActiveRecords,roomId:String,spotId:String?=null,back:()->Unit,open:(MapLink)->Unit)=
     OpenMaps(active,"arrange|$roomId|$spotId",0,true,back,stringResource(R.string.map_show_map)){session,book->
         val p=book.room(roomId)
-        if(p==null||p.left) MapPage{MapBack(p?.let { stringResource(R.string.map_title,it.name) } ?: stringResource(R.string.map_room_list),go=back);Notice(stringResource(R.string.map_no_access))}
+        if(p==null || p.left) MapPage {
+            MapBack(p?.let { stringResource(R.string.map_title,it.name) } ?: stringResource(R.string.map_room_list),go=back)
+            Notice(stringResource(if (p==null) R.string.rooms_gone else R.string.map_arrange_not_here))
+            if (p==null) Action(stringResource(R.string.map_room_list)){open(MapLink.Place(null))}
+            else Action(stringResource(R.string.map_title,p.name),go=back)
+        }
         else RoomArrangeView(session,book,p,spotId?:book.canonical(roomId)?.takeIf{it!=p.id},back,open)
     }
 
@@ -44,7 +49,10 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
             fun set(fields:Map<String,JsonElement>){if(enabled)edit(form.replace(target,fields))}
             fun number(field:String,n:Double)=set(mapOf(field to JsonPrimitive(n)))
             fun xy(x:Double,y:Double)=mapOf("x" to JsonPrimitive(round(x*1e6)/1e6),"y" to JsonPrimitive(round(y*1e6)/1e6))
-            fun place(side:MapSide,at:Double){val(x,y)=MapGeometry.shares(side,at);set(xy(x,y)+("wall" to JsonPrimitive(side.name)))}
+            fun place(side:MapSide,at:Double,chooseWall:Boolean=false){
+                val(x,y)=MapGeometry.shares(side,at)
+                set(if (chooseWall) xy(x,y)+("wall" to JsonPrimitive(side.name)) else xy(x,y))
+            }
             Title(stringResource(R.string.map_edit_title,p.name))
             Muted(stringResource(R.string.map_choose_place))
             val items=remember(book,p){book.items.filter { book.room(it.at)?.id==p.id }}
@@ -85,7 +93,7 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
                     val f=mutableMapOf<String,JsonElement>("width" to JsonPrimitive(v.width),"depth" to JsonPrimitive(v.depth),
                         "height" to if(k in listOf(Furniture.Floor,Furniture.Hanging)) JsonNull else JsonPrimitive(v.height))
                     if(kindChanged){f["kind"]=JsonPrimitive(k.name);f["levels"]=if(k==Furniture.StandingShelf) JsonPrimitive(v.levels) else JsonNull
-                        f["raised"]=if(k in listOf(Furniture.Windowsill,Furniture.WallShelf,Furniture.Hanging))JsonPrimitive(v.raised)else JsonNull}
+                        f["raised"]=if(k in listOf(Furniture.WallShelf,Furniture.Hanging))JsonPrimitive(v.raised)else JsonNull}
                     set(f)
                 }
                 Label(stringResource(R.string.map_kind))
@@ -94,11 +102,14 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
                     abs(spot.w-m.width)<.005 && abs(spot.d-m.depth)<.005 &&
                         (spot.kind in setOf(Furniture.Floor,Furniture.Hanging)||abs(spot.h-m.height)<.005)
                 }
-                Chips(Furniture.entries.map { it to stringResource(it.caption) }, { it==spot.kind },
-                    { if(it!=spot.kind)preset(it,currentSize?:MapScale.Medium,true) }, enabled)
+                val raw = form.draft.getValue(spot.id)
+                val unknownKind = MapGeometry.unknownKind(raw)
+                val unknownWall = MapGeometry.unknownWall(raw)
+                Chips(Furniture.entries.map { it to stringResource(it.caption) }, { !unknownKind && it==spot.kind },
+                    { if(unknownKind || it!=spot.kind)preset(it,currentSize?:MapScale.Medium,true) }, enabled)
                 Label(stringResource(R.string.map_where))
-                Chips(MapSide.entries.map { it to stringResource(it.caption) }, { it==spot.side }, { side ->
-                    if(side!=spot.side)place(side,if(side==MapSide.Middle||spot.side==MapSide.Middle).5 else MapGeometry.along(spot))
+                Chips(MapSide.entries.map { it to stringResource(it.caption) }, { !unknownWall && it==spot.side }, { side ->
+                    if(unknownWall || side!=spot.side)place(side,if(side==MapSide.Middle||spot.side==MapSide.Middle).5 else MapGeometry.along(spot),chooseWall=true)
                 }, enabled)
                 val along=MapGeometry.along(spot);val middle=spot.side==MapSide.Middle
                 val free=if(spot.side in listOf(MapSide.Left,MapSide.Right))scene.d-spot.box.depth else scene.w-spot.box.width

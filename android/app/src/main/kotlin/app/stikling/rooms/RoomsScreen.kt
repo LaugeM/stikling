@@ -113,7 +113,7 @@ private sealed interface PageState {
 }
 
 /** The sheets of this screen. */
-private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light, Lost }
+private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light, Lost, Photo }
 
 /** Immutable identity and the three raw values each answer was edited from. A later merge must not retarget an open sheet. */
 private data class LightTarget(val id: String, val name: String, val fields: String) : java.io.Serializable
@@ -197,11 +197,12 @@ internal fun RoomsScreen(
     val writer = viewModel<PlaceWriter>(key = "rooms:${space.owner}:${space.id}")
 
     // The open pages, the last one shown. Empty is the list of rooms.
-    var stack by rememberSaveable(initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
+    var redirected by rememberSaveable(space.id, initialPlaceId) { mutableStateOf(false) }
+    var stack by rememberSaveable(space.id, initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
     val popPage = {
-        if (initialPlaceId != null && stack.size <= 1) onBack()
+        if ((initialPlaceId != null || redirected) && stack.size <= 1) onBack()
         else stack = stack.dropLast(1)
     }
     // Where each page was scrolled to. A page that is opened starts at its top, and Back returns to the place.
@@ -255,6 +256,15 @@ internal fun RoomsScreen(
             throw e
         } catch (e: Exception) {
             ListState.Failed
+        }
+    }
+
+    // Do not redirect while the person is typing a new room, even if a pull leaves just one.
+    val sole = (listState as? ListState.Ready)?.index?.soleRoomId
+    LaunchedEffect(sole, open, sheet) {
+        if (openPage != null && initialPlaceId == null && !redirected && open == null && sheet == null && sole != null) {
+            redirected = true
+            openPlace(sole)
         }
     }
 
@@ -458,6 +468,7 @@ internal fun RoomsScreen(
                         moveHome = if (access != null && openPage != null) ({ openPage("move:") }) else null,
                         place = if (access != null && openPage != null) ({ openPage("place-after-move:") }) else null,
                         onOpen = openPlace,
+                        drawing = { RoomsOverviewMap(space, collection.revision, language, openStore, openPlace) },
                         onRetry = { retry++ },
                         onAdd = access?.let {
                             {
@@ -616,6 +627,8 @@ internal fun RoomsScreen(
                 stringResource(R.string.plant_story_room_page_history_detail), { show(null); onHistory(id) })
         }
         if (openPage != null) {
+            if (here.room == null) ActionRow(stringResource(R.string.rooms_menu_catalogue),
+                stringResource(R.string.rooms_menu_catalogue_hint), { show(null); openPage("catalogue:$id") })
             ActionRow(stringResource(R.string.rooms_show_in_plants), stringResource(R.string.rooms_show_in_plants_detail),
                 { show(null); openPage("plants-at:$id") })
         }
@@ -637,6 +650,10 @@ internal fun RoomsScreen(
                 hadSpots = here.spots.isNotEmpty()
                 writer.nameQuestion.clear()
                 show(Sheet.Rename)
+            })
+            ActionRow(stringResource(R.string.rooms_menu_photo), stringResource(R.string.room_photos_hint), { show(Sheet.Photo) })
+            if (!spot) ActionRow(stringResource(R.string.rooms_add_room), stringResource(R.string.rooms_menu_add_room_hint), {
+                draft=""; show(Sheet.AddRoom)
             })
             if (!spot && openPage != null) {
                 ActionRow(stringResource(R.string.r7_transfer_moving_rowtitle), stringResource(R.string.r7_transfer_moving_rowdetail), {
@@ -674,6 +691,10 @@ internal fun RoomsScreen(
                     { removeTarget = id; show(Sheet.Remove) },
                 )
             }
+        }
+        Sheet.Photo -> PlaceSheet(stringResource(R.string.rooms_menu_photo), onDismiss = { show(null) }) {
+            RoomPhotoAddButton(space,id,enabled=!busy)
+            LinkButton(stringResource(R.string.rooms_cancel), { show(Sheet.Menu) })
         }
         Sheet.Lost -> RoomLostWatering(here, space, person, openStore,
             onCancel = { show(Sheet.Menu) }, onDismiss = { show(null) })
@@ -773,9 +794,7 @@ internal fun refusalText(resources: android.content.res.Resources, refused: Plac
 
 @Composable
 private fun BackButton(label: Int, onBack: () -> Unit, mapBack: String? = null) {
-    TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-        Text(mapBack ?: stringResource(label))
-    }
+    app.stikling.problems.BackButton(mapBack ?: stringResource(label), onBack)
 }
 
 private fun LazyListScope.list(
@@ -786,17 +805,14 @@ private fun LazyListScope.list(
     openPage: ((String) -> Unit)?,
     onBack: () -> Unit, backLabel: Int, moveHome: (() -> Unit)?, place: (() -> Unit)?,
     onOpen: (String) -> Unit,
+    drawing: @Composable () -> Unit,
     onRetry: () -> Unit,
     onAdd: (() -> Unit)?,
 ) {
     item(key = "back") { BackButton(backLabel, onBack, mapBack) }
     item(key = "heading") {
-        Text(
-            stringResource(R.string.rooms_title),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        app.stikling.problems.Title(stringResource(R.string.rooms_title))
+        app.stikling.problems.Muted(stringResource(R.string.map_home_row_detail))
     }
     when (state) {
         ListState.Loading -> item(key = "loading") { LoadingLine() }
@@ -806,18 +822,17 @@ private fun LazyListScope.list(
             // Rooms left behind are kept below, so a home with none of its own still starts here
             if (state.index.rooms.isEmpty()) {
                 item(key = "empty") {
-                    Text(
-                        stringResource(R.string.rooms_empty),
-                        Modifier.padding(top = 16.dp, bottom = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(stringResource(R.string.rooms_empty))
+                    app.stikling.problems.Muted(
+                        stringResource(R.string.rooms_overview_empty_hint),
+                        Modifier.padding(top = 4.dp, bottom = 12.dp),
                     )
                 }
             }
             if (onAdd != null) {
                 item(key = "add") {
-                    OutlineButton(
-                        stringResource(R.string.rooms_add_room), onAdd,
+                    app.stikling.problems.PrimaryButton(
+                        stringResource(R.string.rooms_add_room), true, onAdd,
                         Modifier.padding(top = if (state.index.rooms.isEmpty()) 0.dp else 8.dp, bottom = 12.dp),
                     )
                 }
@@ -828,6 +843,7 @@ private fun LazyListScope.list(
                         openPage(MapPageRoute(MapPageKind.Home, MapParent(MapParent.Kind.Rooms)).page())
                     })
                 }
+                item(key = "overview-drawing") { drawing() }
                 if (onAdd != null && state.index.rooms.size > 1) {
                     item(key = "arrange-home") {
                         OutlineButton(stringResource(R.string.map_home_edit_title), {
@@ -909,6 +925,7 @@ private fun LazyListScope.page(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (openPage != null) LinkButton(stringResource(R.string.rooms_title), { openPage("room-list:") })
             }
         state is PageState.Ready && state.id == open ->
             pageReady(state.view!!, names, cuttings, space, revision, date, canAddPhotos, expanded, showAll, startRound, leftMessage,
@@ -957,6 +974,10 @@ private fun LazyListScope.pageReady(
             }
         }
     }
+    view.room?.let { parent ->
+        item(key = "parent-room") { LinkButton(parent.name, { onOpen(parent.id) }) }
+    }
+    if (leftMessage == null) item(key = "count") { Hint(held(view.plants.size, view.propagations.size)) }
     if (leftMessage != null) {
         item(key = "left") {
             Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -981,7 +1002,7 @@ private fun LazyListScope.pageReady(
             if (view.photos.isEmpty()) Hint(stringResource(R.string.room_photos_hint))
             RoomPhotoStrip(
                 view.photos, space, date, revision,
-                onOpenPhoto = openPage?.let { open -> { photoId -> open("shelfphoto:$photoId") } },
+                onOpenPhoto = openPage?.let { open -> { photoId -> open("shelfphoto:$photoId?from-room=${view.place.id}") } },
                 onAllPhotos = openPage?.let { open -> { open("shelf:${view.place.id}") } },
             )
             if (canAddPhotos) RoomPhotoAddButton(space, view.place.id, enabled = !busy)
@@ -1022,6 +1043,7 @@ private fun LazyListScope.pageReady(
         item(key = "nothing") {
             Column(Modifier.padding(top = 12.dp)) {
                 Hint(stringResource(R.string.rooms_nothing))
+                Hint(stringResource(R.string.rooms_empty_subjects_hint))
                 if (view.room == null && onAddSpot != null) {
                     OutlineButton(stringResource(R.string.rooms_add_spot), onAddSpot, Modifier.padding(top = 8.dp))
                 }

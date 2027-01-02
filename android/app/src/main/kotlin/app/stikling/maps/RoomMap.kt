@@ -53,7 +53,7 @@ internal fun RoomMap(active:ActiveRecords, revision:Long, roomId:String, subject
     var changes by rememberSaveable(active.space.id,roomId){mutableIntStateOf(0)}
     OpenMaps(active,"room|$roomId|$subject|$colour|$openedFor",revision+changes,false,back,stringResource(R.string.map_room_list)){session,b->
         val p=b.room(roomId)
-        if(p==null)MapPage{MapBack(stringResource(R.string.map_room_list),go=back);Notice(stringResource(R.string.map_no_access));Action(stringResource(R.string.map_room_list)){open(MapLink.Place(null))}}
+        if(p==null)MapPage{MapBack(stringResource(R.string.map_room_list),go=back);Notice(stringResource(R.string.rooms_gone));Action(stringResource(R.string.map_room_list)){open(MapLink.Place(null))}}
         else RoomView(session,b,p,roomId,subject,colour,back,open,changed={changes++},openedFor=openedFor)
     }
 }
@@ -141,6 +141,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         if(focus.moving!=null&&beingMoved==null) focus=focus.copy(moving=null)
     }
     val resources=androidx.compose.ui.platform.LocalContext.current.resources
+    val cuttingWords=remember(resources,s.language){app.stikling.propagations.PropagationText(resources)}
     val words=remember(resources,s.language){app.stikling.problems.ProblemWords(resources)}
     fun caseName(caseId:String)=overlay?.cases?.get(caseId)?.let{n->app.stikling.core.model.Pest.entries.find{it.name==n}?.let(words::pest)}.orEmpty()
     val loose=items.filter{it.at==room.id}
@@ -167,8 +168,8 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
                 else Action(arrange, go = go)
             }
             if (round) {
-                val label = stringResource(R.string.map_go_round_from_here)
-                val go = { open(MapLink.Round(room.id, selected)) }
+                val label = stringResource(R.string.rooms_go_round)
+                val go = { open(MapLink.Round(room.id, null)) }
                 if (picked == null && moving == null) PrimaryButton(label, true, go) else Action(label, go = go)
             }
         }
@@ -224,10 +225,13 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
             Action(stringResource(R.string.rooms_cancel),!busy){focus=focus.copy(moving=null)}
         }else if(picked!=null) Panel {
             MapHeading(picked.name)
+            picked.botanical?.let { Muted(it) }
+            picked.stage?.let { Muted(cuttingWords.stage(it,picked.seed)) }
+            Muted(if(picked.at==room.id) floorName else book.place(picked.at.orEmpty())?.name.orEmpty())
             if(paint!=Paint.Plants)Text(colourText(s,paint,overlay,picked))
             PrimaryButton(stringResource(if(picked.cutting)R.string.map_open_cutting else R.string.map_open_plant), true, {open(MapLink.Subject(picked.id,picked.cutting))})
             if(editor)Action(stringResource(R.string.map_move)){clearMoved();focus=focus.startMove();typed=""}
-            Action(if(picked.at==room.id)stringResource(R.string.map_all_elsewhere) else stringResource(R.string.map_all_on_spot,book.place(picked.at.orEmpty())?.name.orEmpty())){focus=focus.copy(subject=null,subjectIsCutting=null)}
+            if(items.count { it.at==picked.at }>1) Action(if(picked.at==room.id)stringResource(R.string.map_all_elsewhere) else stringResource(R.string.map_all_on_spot,book.place(picked.at.orEmpty())?.name.orEmpty())){focus=focus.copy(subject=null,subjectIsCutting=null)}
         }
         MapHeading(stringResource(R.string.map_list_heading))
         if(items.isEmpty()&&scene.spots.isEmpty()){Text(stringResource(R.string.map_empty,room.name));Text(stringResource(R.string.map_empty_hint))}
@@ -248,13 +252,17 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
                 if(selected==id){if(here.isEmpty())Text(stringResource(R.string.map_nothing_here))
                     for(item in here){
                         Action(item.name){pick(MapHit(id, item.subjectKey))}
+                        item.stage?.let { Muted(cuttingWords.stage(it,item.seed)) }
                         if(paint!=Paint.Plants&&!(paint==Paint.Pests&&overlay?.pests?.get(item.id)?.mark==MapPest.None))Text(colourText(s,paint,overlay,item))
                         if(paint==Paint.Pests){val pest=overlay?.pests?.get(item.id);pest?.cases?.forEach{c->Action(caseName(c)){open(MapLink.Case(c))}}
                             if(s.active.canEdit&&!room.left&&pest?.mark==MapPest.ToCheck)Action(stringResource(R.string.map_seen_no_signs),!busy){recordInspection(saysUnsaved=false) { s.checkNeighbour(room.id,item.id) }}}
                     }
+                    if(round && id!=room.id && here.isNotEmpty())
+                        Action(stringResource(R.string.map_go_round_from_here)){open(MapLink.Round(room.id,id))}
                 }
             }
         }
+        if(scene.spots.isEmpty() && items.isNotEmpty()) Muted(stringResource(R.string.map_no_spots))
         Action(stringResource(R.string.map_room_link)){open(MapLink.Place(room.id))}
     }
 }
