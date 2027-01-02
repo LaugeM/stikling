@@ -9,6 +9,7 @@ import app.stikling.account.AccountSession
 import app.stikling.account.FakeAuthServer
 import app.stikling.account.FakeTokenStore
 import app.stikling.account.StoredAccount
+import app.stikling.collectionSpace
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
@@ -31,6 +32,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp", application = OnlyAViewer::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SignedOutLeftTest {
+    private val syncWith = "Sync with “Work”"
+
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @After
@@ -46,9 +49,14 @@ class SignedOutLeftTest {
     @Test
     fun thePlantsTabSaysThatSignedOutPlantsAreStillHere() {
         ui.onNodeWithText("Plants").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(syncWith).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Some records saved before you signed in", substring = true).assertDoesNotExist()
+        // Offline, a yes opens the collection on the phone and the plant still waits
+        ui.onNodeWithText(syncWith).performScrollTo().performClick()
         ui.waitUntil(10_000) {
             ui.onAllNodesWithText("Some records saved before you signed in", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+        ui.onNodeWithText("Ivy", substring = true).assertExists()
         ui.onNodeWithText("Fern").assertDoesNotExist()
     }
 }
@@ -69,6 +77,7 @@ internal class OnlyAViewer : StiklingApplication() {
             val store = records.open()
             store.saveDirectory(CollectionDirectory(person, listOf(Membership(id(3), "Work", CollectionRole.Viewer))))
             store.saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern"}""")))
+            store.saveLocal(listOf(record("plants", """{"id":"${id(4)}","nickname":"Ivy"}""", collectionSpace(person, id(3)))))
         }
         super.onCreate()
     }

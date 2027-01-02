@@ -1140,10 +1140,12 @@ internal class AppSync(
         if (state.value.phoneCopy != copy || (copy.keptApart && !combine)) return@withLock
         try {
             session.savePhoneCopyAnswer(copy.login, PhoneCopyAnswer.forMember(copy.person, copy.destination, combine))
-            if (!combine) {
-                saveChoice(copy.person, copy.destination.id)
+            if (!combine) saveChoice(copy.person, copy.destination.id)
+            // A yes also opens what the phone already holds of the collection, since it may be offline. As after
+            // a restart, what should move into it is still signed out until a sync has checked the destination.
+            // A collection that isn't here yet would look empty, so that one opens after the sync.
+            if (!combine || collectionSpace(copy.person, copy.destination.id) in open().recordSpaces())
                 select(copy.login, copy.person, state.value.memberships, copy.destination.id)
-            }
             update(copy.login) { it.copy(
                 phoneCopy = if (combine) null else copy.copy(keptApart = true),
                 running = true, failed = false, signedOutLeft = false, phoneAnswerFailed = false,
