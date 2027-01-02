@@ -13,6 +13,7 @@ import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.plants.OpenPages
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
