@@ -6,7 +6,14 @@ import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.rooms.Room
-import app.stikling.core.settings.personalUnits
+import app.stikling.core.plantform.isMuchWider
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.care.SubjectType
+import app.stikling.core.plants.PlantPicture
+import app.stikling.core.pots.LibraryGroup
+import app.stikling.core.sync.timestamp
+import app.stikling.core.stock.storedDecimal
+import app.stikling.core.sync.latestSettings
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -25,13 +32,13 @@ data class PlantChoice(val id: String, val name: String, val sameGenus: Boolean)
 /** A pot the pot up sheet offers. The words of a pot with no name are made on the screen, in the app's language. */
 data class PotChoice(
     val id: String, val name: String?, val group: String?, val material: String?, val colour: String?,
-    val topCm: Double?, val selfWatering: Boolean,
+    val topCm: Double?, val selfWatering: Boolean, val exactTopCm: String? = null, val picture: PlantPicture? = null,
 )
 
 fun potChoice(id: String, data: JsonObject) = PotChoice(
     id, formText(data.webField("name").string), data.webField("group").string, data.webField("material").string,
     data.webField("colour").string, (data.webField("topCm") as? JsonPrimitive)?.doubleOrNull,
-    data.webField("selfWatering").let { it != null && it != JsonNull },
+    data.webField("selfWatering").let { it != null && it != JsonNull }, runCatching { storedDecimal(data.webField("topCm")) }.getOrNull(),
 )
 
 data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
@@ -62,7 +69,19 @@ data class PropagationSheetData(
     val feeds: List<FeedChoice>,
     val care: List<CareRow>,
     val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
-)
+    val previousPotWidth: String? = null, val warningCm: String = "5",
+) {
+    fun potNames(language: String) = pots.filter { it.group.isNullOrBlank() || it.group.equals("Inner", true) || it.group == "0" }
+        .mapNotNull { it.name?.let(DotNetText::trim)?.ifEmpty { null } }.distinctBy(DotNetText::ignoreCaseKey)
+        .sortedWith(displayNameOrder(language))
+
+    fun widthChange(id: String?): CuttingPotWidth? {
+        val from = previousPotWidth ?: return null
+        val to = pots.firstOrNull { it.id == id }?.exactTopCm ?: return null
+        return CuttingPotWidth(from, to, isMuchWider(from, to, warningCm))
+    }
+}
+data class CuttingPotWidth(val from: String, val to: String, val warn: Boolean)
 
 /**
  * Reads what the sheets of a batch need. A record that can't be read fails the load, so nothing is
@@ -97,17 +116,22 @@ class PropagationSheetLoader(
         val feeds = live(RecordKinds.feeds.name)
             .map { (id, data) -> FeedChoice(id, data.words("name").orEmpty()) }
             .sortedWith(compareBy { it.name.sortName(language) })
+        val pots = list(RecordKinds.pots.name).filter { it.isLiveForLinks() && it.data.batchId("id") == it.key.id }
+        val prior = batchContainer(batchContainers(pots, zone), fields)
+        val settings = SettingsReader(store.latestSettings(person, zone)?.data)
         return PropagationSheetData(
             batch, fields.words("firstRootOn")?.let(::day), fields.words("firstLeafOn")?.let(::day),
             fields.words("firstGerminatedOn")?.let(::day), fields.words("rootedOn")?.let(::day),
             PotUpSheetRules.start(batch, fields, places),
-            Room.list(places, plants, standing, language), choices, pots(),
-            store.personalUnits(person, zone).inches,
+            Room.list(places, plants, standing, language), choices, offeredPots(pots),
+            settings.units.inches,
             live(RecordKinds.soilMixes.name)
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data, language), data.batchPresent("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
             MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), isDanish(language)),
+            runCatching { storedDecimal(prior?.data?.webField("topCm")) }.getOrNull(),
+            runCatching { storedDecimal(JsonPrimitive(settings.potWarningCm)) }.getOrNull() ?: "5",
         )
     }
 
@@ -131,13 +155,24 @@ class PropagationSheetLoader(
     fun plantName(record: RawRecord, language: String): String =
         requireNotNull(reader.decode<Plant>(record.data)) { "The plant is deleted." }.displayName(language)
 
-    private suspend fun pots(): List<PotChoice> = live(RecordKinds.pots.name)
-        .filter { (_, data) ->
-            (data.webField("forPropagation") as? JsonPrimitive)?.booleanOrNull != true && data.webField("group").string != "Outer"
+    private suspend fun offeredPots(rows: List<RawRecord>): List<PotChoice> {
+        val offered = rows.filter { row ->
+            (row.data.webField("forPropagation") as? JsonPrimitive)?.booleanOrNull != true &&
+                row.data.value("group", LibraryGroup.Inner) in listOf(LibraryGroup.Inner, LibraryGroup.Standalone)
         }
-        .map { (id, data) ->
-            potChoice(id, data)
+        if (offered.isEmpty()) return emptyList()
+        val byPot = list(RecordKinds.photos.name).filter {
+            it.isLiveForLinks() && it.data.batchId("id") == it.key.id && it.data.value("subjectType", SubjectType.Plant) == SubjectType.Pot
+        }.groupBy { it.data.batchId("subjectId") }
+        return offered.map { row ->
+            val photos = byPot[row.key.id].orEmpty()
+            val wanted = row.data.batchId("coverPhotoId")
+            val picture = (photos.firstOrNull { it.key.id == wanted } ?: photos.maxByOrNull {
+                timestamp(it.data.words("takenAt"), zone) ?: MIN_INSTANT
+            })?.let { PlantPicture(it.key.id, timestamp(it.data.words("takenAt"), zone), it.data.words("description")) }
+            potChoice(row.key.id, row.data).copy(picture = picture)
         }
+    }
 
     private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
         live(RecordKinds.propagationCareLogs.name)
@@ -148,7 +183,7 @@ class PropagationSheetLoader(
                 data.webField("createdAt").string.orEmpty() to CareRow(
                     id, day, kind, (data.webField("moisture") as? JsonPrimitive)?.intOrNull, data.words("feedName"),
                     (data.webField("products") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.words("name") },
-                    PropagationCareWrites.mayRemove(data["createdBy"].string, role, personId),
+                    PropagationCareWrites.mayRemove(data.webField("createdBy").string, role, personId),
                 )
             }
             .sortedWith(compareByDescending<Pair<String, CareRow>> { it.second.day }.thenByDescending { it.first })

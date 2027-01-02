@@ -121,6 +121,18 @@ class BatchFormScreenTest {
         assertEquals("3", batch.text("initialCount"))
         assertEquals("12", batch.text("cormSizeMm"))
         assertEquals(rows("pots").single().text("id"), batch.text("containerPotId"))
+        val receipt = app.getString(R.string.cutting_made_label)
+        await(receipt); find(receipt).performClick()
+        val card = app.getString(R.string.labels_leave_out, "Alocasia")
+        await(card)
+        ui.onAllNodes(hasText(app.getString(R.string.labels_leave_out, ""), substring = true) and hasClickAction()).assertCountEquals(1)
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await(receipt); find(app.getString(R.string.cutting_made_close)).performClick()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithText(receipt).assertDoesNotExist()
+        ui.activityRule.scenario.recreate()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithText(receipt).assertDoesNotExist()
     }
 
     @Test

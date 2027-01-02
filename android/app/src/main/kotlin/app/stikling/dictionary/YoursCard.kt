@@ -159,6 +159,7 @@ internal class YoursLinks(
 internal fun LazyListScope.yours(
     /** Null while the note isn't read. */
     note: OpenedNote?, noteFailed: Boolean, yours: Yours?, failed: Boolean, links: YoursLinks,
+    view: app.stikling.CollectionView, cards: DictionaryCards?,
 ) {
     item(key = "yours") {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,9 +180,15 @@ internal fun LazyListScope.yours(
     if (yours == null) return
     if (yours.plants.isNotEmpty() || yours.propagations.isNotEmpty() || yours.wishes.isNotEmpty()) {
         item(key = "have") { SmallHeading(R.string.dictionary_you_have_heading) }
-        items(yours.plants, key = { "plant " + it.id }) { OpenRow(it.name, { links.plant(it.id) }, R.drawable.ic_plants, alertTile = false) {} }
-        items(yours.propagations, key = { "propagation " + it.id }) {
-            OpenRow(it.name, { links.propagation(it.id) }, R.drawable.ic_propagate, alertTile = false) {}
+        items(yours.plants, key = { "plant " + it.id }) { item ->
+            val card = cards?.plants?.get(item.id)
+            if (card != null) PlantNameCard(view, card, { links.plant(item.id) })
+            else OpenRow(item.name, { links.plant(item.id) }, R.drawable.ic_plants, alertTile = false) {}
+        }
+        items(yours.propagations, key = { "propagation " + it.id }) { item ->
+            val card = cards?.batches?.batch(item.id)
+            if (card != null) BatchNameCard(view, card) { links.propagation(item.id) }
+            else OpenRow(item.name, { links.propagation(item.id) }, R.drawable.ic_propagate, alertTile = false) {}
         }
         items(yours.wishes, key = { "wish " + it.id }) {
             OpenRow(it.name, { links.wish(it.id) }, R.drawable.ic_star, alertTile = false) { Muted(stringResource(R.string.dictionary_on_wishlist)) }
@@ -189,9 +196,15 @@ internal fun LazyListScope.yours(
     }
     if (yours.had.isNotEmpty() || yours.past.isNotEmpty()) {
         item(key = "had") { SmallHeading(R.string.name_note_had_heading) }
-        items(yours.had, key = { "plant " + it.id }) { OpenRow(it.name, { links.plant(it.id) }, R.drawable.ic_plants, alertTile = false) {} }
-        items(yours.past, key = { "propagation " + it.id }) {
-            OpenRow(it.name, { links.propagation(it.id) }, R.drawable.ic_propagate, alertTile = false) {}
+        items(yours.had, key = { "plant " + it.id }) { item ->
+            val card = cards?.plants?.get(item.id)
+            if (card != null) PlantNameCard(view, card, { links.plant(item.id) })
+            else OpenRow(item.name, { links.plant(item.id) }, R.drawable.ic_plants, alertTile = false) {}
+        }
+        items(yours.past, key = { "propagation " + it.id }) { item ->
+            val card = cards?.batches?.batch(item.id)
+            if (card != null) BatchNameCard(view, card) { links.propagation(item.id) }
+            else OpenRow(item.name, { links.propagation(item.id) }, R.drawable.ic_propagate, alertTile = false) {}
         }
     }
     if (yours.getAgain.any) item(key = "again") {

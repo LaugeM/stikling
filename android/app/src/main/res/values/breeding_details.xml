@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="breeding_edit_how" formatted="false">How it was done</string>
+    <string name="breeding_lot_where" formatted="false">Where it came from and how much</string>
+    <string name="breeding_self_short" formatted="false">self</string>
+    <string name="breeding_sown_heading" formatted="false">Sown ({0})</string>
+    <string name="breeding_plants_heading" formatted="false">Plants ({0})</string>
+    <string name="breeding_tabs_label" formatted="false">Crosses, seed lots and pollen</string>
+    <string name="breeding_type_count" formatted="false">{0}: enter a whole number.</string>
+    <string name="breeding_form_section_not_set" formatted="false">Not set</string>
+    <string name="breeding_field_error" formatted="false">{0}: enter a number.</string>
+</resources>

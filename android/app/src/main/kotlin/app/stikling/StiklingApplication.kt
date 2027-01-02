@@ -110,10 +110,12 @@ open class StiklingApplication : Application() {
             },
         )
     }
+    internal val comparisonDrafts by lazy { app.stikling.compare.CompareDrafts(noBackupFilesDir.resolve("compare-drafts")) }
     private val started = System.currentTimeMillis()
 
     /** The part of a removal that isn't in the database or the media folder. */
     internal fun forget(space: RecordSpace) {
+        comparisonDrafts.forget(space)
         readRecords.clear()
         photoCache.evictAll()
         backupDays.forget(space)

@@ -2,6 +2,8 @@ package app.stikling.wishes
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.R
@@ -44,13 +48,14 @@ internal fun WishShareSheet(
     language: String,
     names: WishNames,
     resources: android.content.res.Resources,
+    current: () -> Boolean = { true },
     onDismiss: () -> Unit,
 ) {
     var notes by rememberSaveable { mutableStateOf(false) }
     var price by rememberSaveable { mutableStateOf(false) }
     var priority by rememberSaveable { mutableStateOf(false) }
     var app by rememberSaveable { mutableStateOf(true) }
-    var failed by rememberSaveable { mutableStateOf(false) }
+    var status by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
 
     val labels = remember(resources) {
@@ -90,21 +95,24 @@ internal fun WishShareSheet(
                 Modifier.padding(top = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium)
             SurfacePreview(text)
-            if (failed) {
-                Text(stringResource(R.string.wishes_share_failed),
-                    color = MaterialTheme.colorScheme.error)
-            }
+            status?.let { Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (it == R.string.wishes_share_failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
             MainButton(stringResource(R.string.wishes_share_button), {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, text)
                 }
-                try {
+                status = try {
+                    check(current())
                     context.startActivity(Intent.createChooser(send, null))
-                    failed = false
+                    null
                 } catch (_: ActivityNotFoundException) {
-                    failed = true
-                }
+                    try {
+                        check(current())
+                        requireNotNull(context.getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText("", text))
+                        R.string.wishes_share_copied
+                    } catch (_: Exception) { R.string.wishes_share_failed }
+                } catch (_: Exception) { R.string.wishes_share_failed }
             })
         }
     }

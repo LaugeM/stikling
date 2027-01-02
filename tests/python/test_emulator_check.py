@@ -293,6 +293,56 @@ class EmulatorCheckTests(unittest.TestCase):
         dumps = [c for c in calls if "uiautomator" in c]
         self.assertEqual(2, len(dumps))
 
+    def scroll_page(self, at, rows):
+        """A phone whose page shows three rows of its list from [at] on, three rows of 520 px, and where a swipe
+        moves it by two rows. Each command takes a second, as on a slow emulator. The row at the top of the screen
+        keeps its top under the header, where scrolling down takes it away, so the band a find keeps clear of the
+        edges matters for it."""
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock, swipes = [0.0], []
+
+        def adb(*args, **more):
+            clock[0] += 1
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            if "input swipe" in args[-1]:
+                _, _, _, from_y, _, to_y, _ = args[-1].split()
+                swipes.append((int(from_y), int(to_y)))
+                at[0] = min(max(at[0] + (-2 if int(to_y) > int(from_y) else 2), 0), rows - 1)
+                return ""
+            shown = []
+            for offset in range(3):
+                row = at[0] + offset
+                if row < rows:
+                    top = 40 + offset * 600
+                    shown.append(f'<node text="Row {row}." content-desc="" class="a" package="{check.APP}" '
+                                 f'bounds="[40,{top}][1000,{top + 520}]" />')
+            return ("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">"
+                    f'<node text="" content-desc="" class="a" package="{check.APP}" bounds="[0,0][1080,2376]">'
+                    + "".join(shown) + "</node></hierarchy>")
+
+        phone.adb = adb
+        self.enterContext(unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]))
+        self.enterContext(unittest.mock.patch.object(check.time, "sleep", lambda seconds: None))
+        return phone, swipes
+
+    def test_a_text_at_the_top_edge_is_still_found_without_scrolling_past_it(self):
+        # On Plants the stocktake row sits under the header at the top of the page, outside the middle band a find
+        # keeps clear of the edges. Looking further down for it would only carry it out of view.
+        phone, swipes = self.scroll_page([0], 6)
+        self.assertEqual(40, phone.find("Row 0.")["top"])
+        self.assertTrue(swipes)
+        self.assertTrue(all(to > start for start, to in swipes), swipes)
+
+    def test_a_text_above_the_place_the_page_opened_at_is_found_by_looking_from_the_top(self):
+        # More opens where it was left, which can be below the row looked for. Swiping down first moves away from
+        # it. The page is looked over from its top once, rather than only downwards.
+        phone, swipes = self.scroll_page([5], 8)
+        self.assertEqual(1240, phone.find("Row 2.", whole=True)["top"])
+        # It went down first, and then up from the end of the page and down to the row again
+        self.assertTrue(swipes[0][1] < swipes[0][0], swipes[0])
+        self.assertTrue(any(to > start for start, to in swipes[1:]))
+
     def long_page(self, rows):
         """A phone where each scroll shows the next row and every command takes two seconds."""
         phone = check.Emulator("emulator-5554", pathlib.Path("shots"))

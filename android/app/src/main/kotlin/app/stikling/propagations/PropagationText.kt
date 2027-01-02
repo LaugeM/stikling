@@ -8,6 +8,7 @@ import app.stikling.core.model.*
 import app.stikling.core.propagations.*
 import app.stikling.plants.DiaryText
 import app.stikling.plants.historyLabels
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.json.*
@@ -121,7 +122,7 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
             outcome(this@with).takeIf { it.isNotEmpty() }?.let { add(it) }
             if (splitOffCount > 0) add(text(R.string.prop_det_count_split, splitOffCount))
             if (isActive && remainingCount != initialCount) add(text(R.string.prop_card_left, remainingCount))
-            if (type == PropagationType.Seed) batch.germinated?.let { add(text(R.string.prop_det_seeds_up, it, initialCount)) }
+
         }
         buildList {
             fun row(label: Int, value: String?) {
@@ -129,14 +130,36 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
             }
             row(R.string.prop_det_count, counts.joinToString(", "))
             row(R.string.prop_det_started, batch.started?.let(::date))
-            if (type == PropagationType.Seed) row(R.string.prop_det_first_seedling_up, batch.firstSeedling?.let(::date))
-            else row(R.string.prop_first_root, batch.firstRoot?.let(::date))
-            row(R.string.prop_first_leaf, batch.firstLeaf?.let(::date))
+            if (type == PropagationType.Seed) batch.germinated?.let { up ->
+                val count = if (initialCount <= 0) text(R.string.prop_det_seeds_up, up, initialCount)
+                    else text(R.string.cutting_setup_seeds_rate, up, initialCount,
+                        kotlin.math.round(up.toDouble() / initialCount * 100).toInt())
+                row(R.string.cutting_seed_count, count)
+                row(R.string.prop_det_first_seedling_up, batch.firstSeedling?.let(::date))
+            }
             row(R.string.prop_stage_rooted, batch.rooted?.let(::date))
             row(R.string.prop_finished, finishedOn?.let(::date))
-            row(R.string.prop_dormant, dormantSince?.let(::date))
-            row(R.string.prop_container, batch.container)
+            row(R.string.prop_dormant, dormantSince?.let { start ->
+                if (start == batch.today) text(R.string.cutting_dormant_since_today)
+                else text(R.string.cutting_dormant_since, date(start), diary.days(start.daysUntil(batch.today).coerceAtLeast(0)))
+            })
+            batch.cormSizeMm?.toBigDecimalOrNull()?.let { row(R.string.cutting_setup_corm_size, diary.cormSize(it)) }
+            batch.dryingHours?.let { hours ->
+                row(R.string.cutting_setup_dried, if (hours >= 24 && hours % 24 == 0) diary.days(hours / 24)
+                    else resources.getQuantityString(R.plurals.batch_form_hours, hours, hours.toString()))
+            }
         }
+    }
+
+    fun aids(names: List<String>) = names.mapNotNull { name ->
+        historyLabels["RootingAid.$name"]?.let { text(it) }
+    }.joinToString(", ")
+
+    fun poorArrival(setup: CuttingSetup): String? {
+        if (!setup.poorArrival) return null
+        val words = app.stikling.sellers.SellersText(resources, text(R.string.today_language))
+        return if (setup.arrivalProblems.isEmpty()) text(R.string.promises_sellers_arrived_poor)
+            else text(R.string.promises_sellers_arrived_poor_with, setup.arrivalProblems.joinToString(", ") { words.problem(it) })
     }
 
     fun care(log: BatchCare) = care(log.kind, log.feed, log.moisture)

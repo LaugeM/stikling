@@ -89,7 +89,7 @@ data class PlantLightOffer(val id: String, val name: String, val opened: JsonObj
  */
 class PlantFormRecords internal constructor(
     internal val space: RecordSpace,
-    private val zone: TimeZone,
+    internal val zone: TimeZone,
     internal val all: Map<String, List<RawRecord>>,
     private val settingsRecord: RawRecord?,
 ) {

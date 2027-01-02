@@ -4,6 +4,15 @@ import app.stikling.R
 
 /** Keys used by the web and local core share one DA/EN lookup. */
 internal val breedingTextIds = mapOf(
+    "EditHow" to R.string.breeding_edit_how,
+    "LotWhere" to R.string.breeding_lot_where,
+    "SelfShort" to R.string.breeding_self_short,
+    "SownHeading" to R.string.breeding_sown_heading,
+    "PlantsHeading" to R.string.breeding_plants_heading,
+    "BreedingTabsLabel" to R.string.breeding_tabs_label,
+    "TypeCount" to R.string.breeding_type_count,
+    "FormSectionNotSet" to R.string.breeding_form_section_not_set,
+    "FieldError" to R.string.breeding_field_error,
     "AddLot" to R.string.r7_cross_add_lot,
     "AddPollen" to R.string.r7_cross_add_pollen,
     "AgeDay" to R.string.r7_cross_age_day,

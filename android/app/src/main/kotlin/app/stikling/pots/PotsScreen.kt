@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -67,6 +68,11 @@ import app.stikling.FirstRunCard
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.OutlineButton
+import app.stikling.problems.BackButton
+import app.stikling.problems.Title
+import app.stikling.problems.Muted
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.Panel
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -88,6 +94,8 @@ import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
+import app.stikling.core.pots.PotPictureEdits
+import app.stikling.plants.PagePhotos
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.Chips
 import app.stikling.plantform.FoldCard
@@ -204,7 +212,7 @@ internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId:
     LaunchedEffect(collection, active, language) {
         model.load(collection, language, generatedName)
     }
-    var opened by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable(collection.space.id) { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!opened) model.clearError()
         opened = true
@@ -231,38 +239,42 @@ internal fun PotsScreen(
     val mayEdit = role == CollectionRole.Editor
     val data = model.data(collection.space)
     val saveFailed = model.saveError(collection.space)
-    var tabName by rememberSaveable { mutableStateOf<String?>(null) }
+    var tabName by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
     val shownTab = remember(data, tabName) {
         tabName?.let { runCatching { LibraryKind.valueOf(it) }.getOrNull() } ?: data?.tab ?: LibraryKind.Inner
     }
     // The form, when one is open. What is typed stays through a turn of the phone and a stop.
-    var draft by rememberSaveable(stateSaver = potSaver) { mutableStateOf<PotFormDraft?>(null) }
-    var originalJson by rememberSaveable { mutableStateOf<String?>(null) }
-    var detailsOpen by rememberSaveable { mutableStateOf(false) }
-    var materialPicked by rememberSaveable { mutableStateOf(false) }
-    var formErrors by rememberSaveable(stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
-    var removedPhotos by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var draft by rememberSaveable(collection.space.id, stateSaver = potSaver) { mutableStateOf<PotFormDraft?>(null) }
+    var originalJson by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
+    var detailsOpen by rememberSaveable(collection.space.id) { mutableStateOf(false) }
+    var materialPicked by rememberSaveable(collection.space.id) { mutableStateOf(false) }
+    var formErrors by rememberSaveable(collection.space.id, stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
+    var removedPhotos by rememberSaveable(collection.space.id) { mutableStateOf<List<String>>(emptyList()) }
     val photoState by app.photos.state.collectAsStateWithLifecycle()
-    val formId = rememberSaveable(draft?.id) { java.util.UUID.randomUUID().toString() }
+    val formId = rememberSaveable(collection.space.id, draft?.id) { java.util.UUID.randomUUID().toString() }
     val target = PhotoTarget(collection.space, SubjectType.Pot, formId, draft = true)
     LaunchedEffect(draft?.id) { if (draft != null) app.photos.load() }
     val waiting = photoState.waiting.orEmpty().filter { it.draft == formId }
     val hasPhotos = waiting.isNotEmpty() || target in photoState.busy || target in photoState.later ||
         (photoState.waiting == null && LocalUnsavedForms.current?.hasPhotos(formId) == true)
-    var viewerId by rememberSaveable { mutableStateOf<String?>(null) }
-    var fitOpen by rememberSaveable { mutableStateOf(false) }
-    var fitStart by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewerId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
+    // Kept by photo id (never page number), also while an editor replaces the viewer.
+    var viewerPhoto by rememberSaveable(collection.space.id, viewerId) { mutableStateOf<String?>(null) }
+    var pictureFormJson by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
+    val pictureForm = remember(pictureFormJson) { pictureFormJson?.let { Json.decodeFromString<PotPictureForm>(it) } }
+    var fitOpen by rememberSaveable(collection.space.id) { mutableStateOf(false) }
+    var fitStart by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
     fun rowFor(id: String?): LibraryRow? {
         if (id == null) return null
         return data?.families?.values?.firstNotNullOfOrNull { families ->
             families.firstNotNullOfOrNull { family -> family.rows.firstOrNull { it.potId == id } }
         }
     }
-    var hadPhotos by rememberSaveable { mutableStateOf(false) }
+    var hadPhotos by rememberSaveable(collection.space.id) { mutableStateOf(false) }
     // The row whose sheet is open, and whether delete is being confirmed
     var sheetId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
-    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var askingLeave by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable(collection.space.id) { mutableStateOf(false) }
+    var askingLeave by rememberSaveable(collection.space.id) { mutableStateOf(false) }
 
     val families = remember(data, shownTab) { data?.families?.get(shownTab).orEmpty() }
     val formNames = remember(data, draft?.kind) {
@@ -326,7 +338,10 @@ internal fun PotsScreen(
         when {
             draft == null -> onBack()
             formChanged() -> askingLeave = true
-            else -> closeForm()
+            else -> {
+                closeForm()
+                if (active != null && !mayEdit) onBack()
+            }
         }
     }
 
@@ -342,11 +357,12 @@ internal fun PotsScreen(
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
     LaunchedEffect(active) {
         if (active != null && !active.canEdit) {
-            closeForm()
+            // Losing a role is not a choice to discard the person's draft or camera import.
             sheetId = null
             confirmingDelete = false
-            askingLeave = false
-            onBack()
+            fitOpen = false
+            if (pictureForm == null) viewerId = null
+            if (draft == null && pictureForm == null) onBack()
         }
     }
     // The result of a save is kept in the view model, so a turn of the phone during the save
@@ -383,7 +399,7 @@ internal fun PotsScreen(
         val read = model.potRead ?: return@LaunchedEffect
         model.clearPotRead()
         // The collection can have been changed while the record was read
-        if (draft == null && read.space == collection.space) {
+        if (mayEdit && draft == null && read.space == collection.space) {
             val id = read.id
             val raw = read.record
             if (raw == null) {
@@ -430,7 +446,7 @@ internal fun PotsScreen(
     }
 
     // Saved, so a turn of the phone doesn't move the reader back to the pot
-    var found by rememberSaveable { mutableStateOf(false) }
+    var found by rememberSaveable(collection.space.id) { mutableStateOf(false) }
     LaunchedEffect(data, shownId) {
         if (found || shownId == null || data == null) return@LaunchedEffect
         val kind = data.families.entries
@@ -465,7 +481,16 @@ internal fun PotsScreen(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (draft != null) {
+        if (!mayEdit) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BackButton(stringResource(backLabel), ::tryBack)
+                if (active == null) Loading(Modifier.padding(16.dp))
+                else {
+                    Title(stringResource(R.string.pots_access_title))
+                    if (draft != null) Muted(stringResource(R.string.pots_draft_held))
+                }
+            }
+        } else if (draft != null) {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -485,8 +510,10 @@ internal fun PotsScreen(
                 busy = model.busy,
                 failure = formFailure,
                 photos = {
-                    PotFormPhotos(app, collection, target, rowFor(draft?.id)?.photos.orEmpty() - removedPhotos.toSet(),
-                        waiting, model.busy, remove = { removedPhotos = removedPhotos + it })
+                    val row = rowFor(draft?.id)
+                    val kept = row?.keptPhotos.orEmpty()
+                    PotFormPhotos(app, collection, target, row?.photos.orEmpty().filter { it in kept || it !in removedPhotos },
+                        kept, waiting, model.busy, remove = { removedPhotos = removedPhotos + it })
                 },
                 onDraft = { draft = it },
                 onDetailsOpen = { detailsOpen = it },
@@ -514,32 +541,23 @@ internal fun PotsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize(),
             ) {
+                item { BackButton(stringResource(backLabel), ::tryBack) }
+                item { Title(stringResource(R.string.pots_title)) }
                 item {
-                    FlowRow(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LinkButton(stringResource(backLabel), onClick = ::tryBack)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Muted(stringResource(R.string.pots_intro))
                         if (mayEdit) {
-                            val addText = when (shownTab) {
-                                LibraryKind.Inner -> stringResource(R.string.pots_add_nursery)
-                                LibraryKind.Outer -> stringResource(R.string.pots_add_outer)
-                                LibraryKind.Propagation -> stringResource(R.string.pots_add_propagation)
-                                LibraryKind.Standalone -> stringResource(R.string.pots_add_standalone)
+                            val add = when (shownTab) {
+                                LibraryKind.Inner -> R.string.pots_add_nursery
+                                LibraryKind.Outer -> R.string.pots_add_outer
+                                LibraryKind.Propagation -> R.string.pots_add_propagation
+                                LibraryKind.Standalone -> R.string.pots_add_standalone
                             }
-                            LinkButton(addText, onClick = ::startNew)
-                            if (data?.offersFit == true) {
-                                LinkButton(stringResource(R.string.pots_pot_fit_link), onClick = { fitStart = null; fitOpen = true })
-                            }
+                            PrimaryButton(stringResource(add), !model.busy, ::startNew)
+                            if (data?.offersFit == true) LinkButton(stringResource(R.string.pots_pot_fit_link),
+                                onClick = { fitStart = null; fitOpen = true })
                         }
                     }
-                }
-                item {
-                    Text(stringResource(R.string.pots_title), Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineLarge)
-                }
-                item {
-                    Text(stringResource(R.string.pots_intro),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 item {
                     val tabLabel = stringResource(R.string.pots_which_to_show)
@@ -607,19 +625,36 @@ internal fun PotsScreen(
         }
     }
 
-    if (fitOpen && data != null) PotFitSheet(data, fitStart) { fitOpen = false }
+    if (mayEdit && fitOpen && data != null) PotFitSheet(data, fitStart) { fitOpen = false }
     val viewing = rowFor(viewerId)
-    if (viewing != null && viewing.photos.isNotEmpty()) {
-        PotPhotoViewer(app, collection, viewing, model.busy, saveFailed,
+    if (pictureForm != null) {
+        val pages = remember(collection.space) { PagePhotos(app.media, collection.space) { app.sync.fetchFullPhoto(collection.space, it) } }
+        val picture = rowFor(pictureForm.pot)?.pictures?.get(pictureForm.photo)
+        LaunchedEffect(model.savedPicture, pictureForm.key) {
+            if (model.savedPicture == pictureForm.key) pictureFormJson = null
+        }
+        PotPictureEditor(pictureForm, picture, pages, canEdit = active?.canEdit,
+            gone = (data != null && picture == null) || model.goneError(collection.space),
+            failed = saveFailed, busy = model.busy, question = model.pictureQuestion, close = { pictureFormJson = null }) { typed ->
+            model.savePicture(collection, language, pictureForm.pot, pictureForm.photo, pictureForm.key, pictureForm.opened, typed, generatedName)
+        }
+    } else if (mayEdit && viewing != null && viewing.photos.isNotEmpty()) {
+        PotPhotoViewer(app, collection, viewing, model.busy, saveFailed, viewerPhoto, { viewerPhoto = it },
             cover = { model.changePhoto(collection, language, viewing.potId, it, generatedName, remove = false) },
             remove = { model.changePhoto(collection, language, viewing.potId, it, generatedName, remove = true) },
-            close = { viewerId = null; model.clearError() })
+            edit = { picture, frame ->
+                viewerPhoto = picture.id
+                val openedFields = if (frame) PotPictureEdits.frame(picture.crop) else PotPictureEdits.caption(picture.description)
+                val form = PotPictureForm(viewing.potId, picture.id, viewing.family, openedFields)
+                model.openPicture(form.key)
+                pictureFormJson = Json.encodeToString(form)
+            }, close = { viewerId = null; model.clearError() })
     } else if (viewerId != null && data != null) {
         LaunchedEffect(viewerId) { viewerId = null }
     }
 
     // The sheet for one row
-    if (sheetRow != null && sheetId != null) {
+    if (mayEdit && sheetRow != null && sheetId != null) {
         PotActionSheet(
             row = sheetRow,
             text = text,
@@ -662,6 +697,7 @@ internal fun PotsScreen(
     if (askingLeave) LeaveDialog(photos = hasPhotos, stay = { askingLeave = false }) {
         askingLeave = false
         closeForm()
+        if (active != null && !mayEdit) onBack()
     }
 }
 
@@ -678,26 +714,28 @@ private fun PotRow(
     onClick: () -> Unit,
 ) {
     val coverId = row.coverId
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.run { if (glow == null) surface else lerp(surface, primaryContainer, glow.value) },
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { if (glow != null) selected = true },
-    ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (coverId != null) {
-                LocalPhoto(app.media, collection.space, PlantPicture(coverId, null, null),
-                    row.family, Modifier.size(64.dp).clickable(
-                        onClickLabel = stringResource(R.string.pots_photos_of, text.displayName(row)), onClick = viewPhotos),
-                    revision = collection.revision)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text.sizeText(row.pot), style = MaterialTheme.typography.titleMedium)
-                Meta(text.about(row.pot))
-                Meta(text.useText(row))
+    val highlight = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+        .clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp)
+        .semantics { if (glow != null) selected = true }
+        .drawWithContent {
+            drawContent()
+            if (glow != null) drawRect(highlight.copy(alpha = .14f * glow.value))
+        }) {
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (coverId != null) {
+                    LocalPhoto(app.media, collection.space, row.pictures[coverId] ?: PlantPicture(coverId, null, null),
+                        row.family, Modifier.size(64.dp).clickable(
+                            onClickLabel = stringResource(R.string.pots_photos_of, text.displayName(row)), onClick = viewPhotos),
+                        revision = collection.revision)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(text.sizeText(row.pot), style = MaterialTheme.typography.titleMedium)
+                    Meta(text.about(row.pot))
+                    Meta(text.useText(row))
+                }
             }
         }
     }

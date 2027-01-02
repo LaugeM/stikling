@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plant_wish_mark_got">På din ønskeliste: markér den som fået</string>
+    <string name="wish_acquisition_closed">Ønsket står ikke længere åbent. Intet er gemt.</string>
+    <string name="wish_acquisition_question">Vil du tilføje planten eller stiklingen uden at ændre ønsket?</string>
+    <string name="wish_acquisition_independent">Tilføj uden ønsket</string>
+    <string name="wish_acquisition_failed">Ønsket kunne ikke opdateres. Intet er gemt. Du kan prøve igen.</string>
+</resources>

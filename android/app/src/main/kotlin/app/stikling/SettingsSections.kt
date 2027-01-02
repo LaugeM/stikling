@@ -71,11 +71,11 @@ internal fun SettingsTodayLinks(counts: SettingsListCounts, open: (MoreDestinati
 
 @Composable
 internal fun SettingsAboutLinks(open: (MoreDestination) -> Unit) {
-    HelpRow(R.string.dictionary_title, { open(PlantDictionaryPage) })
+    HelpRow(R.string.dictionary_title, { open(PlantDictionaryPage) }, R.string.collection_dictionary_detail)
     HelpRow(R.string.guides_help_help, { open(HelpPage) })
     BrowserRow(R.string.more_privacy, "https://stikling.app/privacy")
     HelpRow(R.string.guides_help_whats_new, { open(WhatsNewPage) })
-    HelpRow(R.string.plant_names_title, { open(PlantNamesPage) })
+    HelpRow(R.string.collection_plant_names, { open(PlantNamesPage) }, R.string.collection_plant_names_detail)
     WriteToMeRows()
 }
 

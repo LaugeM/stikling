@@ -236,7 +236,7 @@ internal class WishFormSession(
                             val photo = store.find(RecordKey(space, RecordKinds.photos.name, id))
                             // Another device may have moved the photo to a plant since the form opened, so only one
                             // that still belongs to this wish is deleted
-                            if (photo != null && !photo.isDeleted() && guid(photo.text("subjectId")) == subject.id) {
+                            if (photo != null && !photo.isDeleted() && WishWrites.belongsToWish(photo, subject.id)) {
                                 writes.add(WishWrites.removePhoto(photo, context, role))
                             }
                         }
@@ -283,7 +283,7 @@ internal class WishFormSession(
                     if (wish == null) return@saveWrites emptyList<RecordWrite>() to Unit
                     // Another device can have deleted the wish already. Its photos that are left are still deleted.
                     val photos = store.list(space, RecordKinds.photos.name)
-                        .filter { guid(it.text("subjectId")) == subject.id && !it.isDeleted() }
+                        .filter { WishWrites.belongsToWish(it, subject.id) && !it.isDeleted() }
                     WishScreenActions.delete(wish, photos, context(), role).writes to Unit
                 }
                 // The records are deleted; a failure to drop the waiting photos is only logged
