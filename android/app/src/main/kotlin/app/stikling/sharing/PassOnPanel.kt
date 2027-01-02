@@ -1,0 +1,249 @@
+package app.stikling.sharing
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.stikling.ActiveRecords
+import app.stikling.Announced
+import app.stikling.FormSheet
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.account.SignIn
+import app.stikling.plantform.SwitchRow
+import app.stikling.problems.Body
+import app.stikling.problems.Buttons
+import app.stikling.problems.ErrorLine
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.QuietButton
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
+internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
+
+/** The share link of one plant or propagation, through the app's own client. */
+internal interface PassOnLinks {
+    /** The link that is on for it, or null when sharing is off. */
+    suspend fun read(): ShareLink?
+
+    /** Makes the link, or answers the one that is on already. */
+    suspend fun create(showNotes: Boolean): ShareLink
+}
+
+/** The app's share link client, the one the Share sheet uses. */
+internal fun passOnLinks(api: SharingApi, subjectId: String, propagation: Boolean): PassOnLinks =
+    object : PassOnLinks {
+        override suspend fun read(): ShareLink? = api.link(subjectId, propagation)
+        override suspend fun create(showNotes: Boolean): ShareLink = api.createLink(subjectId, propagation, showNotes)
+    }
+
+/** The same for [active]. Null when there is no account to ask. */
+internal fun passOnLinks(app: StiklingApplication, active: ActiveRecords, subjectId: String, propagation: Boolean): PassOnLinks? {
+    val login = active.login ?: return null
+    val collection = active.collectionId ?: return null
+    val api = sharingApi(app.account, login, collection) {
+        app.sync.state.value.active == active && app.sync.isSignedIn(active)
+    }
+    return passOnLinks(api, subjectId, propagation)
+}
+
+/** What the plant page hands to the offer: whether there is an account, its link client, and how to sync. */
+internal class PassOnSetup(val signedIn: Boolean = false, val links: PassOnLinks? = null, val sync: suspend () -> Unit = {})
+
+/**
+ * Offered right after something was given away or sold: a link to its photos and story, to send to whoever
+ * got it. It makes the share link of the plant or propagation without opening the whole Share sheet: sync
+ * first, then ask the server for the link, then open Android's share menu with it. "Change what the page
+ * shows" hands over to that sheet. Callers only show this panel where accounts are available.
+ */
+@Composable
+internal fun PassOnPanel(
+    /** Whether there is an account, which a link on the server needs. */
+    signedIn: Boolean,
+    /** The locality or code it carries from its parent line, when it has none of its own. */
+    carriedNote: String?,
+    /** Its share link, through the app's own client. Null when there is no account to ask. */
+    links: PassOnLinks?,
+    /** Syncs the collection and the changes on this phone, before the server is asked for the link. */
+    sync: suspend () -> Unit,
+    /** Writes the carried note into its name, once the link has been made. */
+    addNote: suspend (String) -> Unit,
+    /** Not now, or after the share menu was opened. */
+    close: () -> Unit,
+    /** Opens the Share sheet on the link. */
+    onChangePage: () -> Unit,
+) {
+    val signIn = LocalPassOnSignIn.current
+    if (!signedIn) {
+        Body(stringResource(R.string.pass_on_needs_account))
+        Buttons {
+            if (signIn != null) PrimaryButton(stringResource(R.string.sign_in), !signIn.busy, {
+                close()
+                signIn.start()
+            })
+            QuietButton(stringResource(R.string.pass_on_not_now), true, close)
+        }
+        return
+    }
+
+    val context = LocalContext.current
+    val app = context.applicationContext as StiklingApplication
+    val scope = rememberCoroutineScope()
+    var showNotes by rememberSaveable { mutableStateOf(true) }
+    // Off until the person asks for it
+    var addToName by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf(0) }
+    var copied by rememberSaveable { mutableStateOf(false) }
+    var link by remember { mutableStateOf<ShareLink?>(null) }
+
+    LaunchedEffect(links) {
+        if (links == null || link != null) return@LaunchedEffect
+        link = try {
+            links.read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A link that is there already is used as soon as it can be read. Until then the switches stay.
+            null
+        }
+    }
+
+    // The share menu couldn't be opened, so the link goes on the clipboard instead, as on the web
+    fun copyLink(url: String) {
+        val copier = context.getSystemService(ClipboardManager::class.java)
+        val done = copier != null && try {
+            copier.setPrimaryClip(ClipData.newPlainText(null, url))
+            true
+        } catch (_: RuntimeException) {
+            false
+        }
+        if (done) {
+            copied = true
+            error = 0
+        } else {
+            error = R.string.pass_on_copy_failed
+        }
+    }
+
+    fun share(url: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        try {
+            context.startActivity(Intent.createChooser(send, null))
+            close()
+        } catch (_: ActivityNotFoundException) {
+            copyLink(url)
+        } catch (_: SecurityException) {
+            copyLink(url)
+        }
+    }
+
+    fun failed(e: Exception) {
+        if (e is SharingFailure && (e.status == 401 || e.status == 403)) app.sync.refresh()
+        error = when (e) {
+            is SharingFailure -> e.words() ?: R.string.publish_unknown
+            is IOException -> R.string.pass_on_offline
+            else -> R.string.publish_unknown
+        }
+    }
+
+    fun send() {
+        if (busy || links == null) return
+        error = 0
+        copied = false
+        val known = link
+        if (known != null) {
+            share(known.url)
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                // The page has to be on the server before it can be shown from there, so it is synced first
+                sync()
+                val made = links.create(showNotes)
+                link = made
+                // Only now, so a link that failed writes nothing. The page on the server needs the note too, so
+                // it is synced again. If that fails the link stands: the note goes up with the next sync.
+                if (addToName && carriedNote != null) {
+                    try {
+                        addNote(carriedNote)
+                        sync()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // The link is made and stays. The note is saved on the device and goes up with the next sync.
+                    }
+                }
+                share(made.url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed(e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Body(stringResource(R.string.pass_on_intro))
+        if (link == null) {
+            SwitchRow(stringResource(R.string.pass_on_show_notes), showNotes) { if (!busy) showNotes = it }
+            if (carriedNote != null) {
+                SwitchRow(stringResource(R.string.plant_actions_add_note, carriedNote), addToName) { if (!busy) addToName = it }
+            }
+        }
+        if (error != 0) ErrorLine(stringResource(error))
+        Buttons {
+            PrimaryButton(stringResource(if (busy) R.string.pass_on_making else R.string.pass_on_send), !busy && links != null) { send() }
+            if (link != null) QuietButton(stringResource(R.string.pass_on_change), true, onChangePage)
+            QuietButton(stringResource(R.string.pass_on_not_now), true, close)
+        }
+        if (copied) Announced {
+            Text(stringResource(R.string.pass_on_copied), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** The offer in a sheet of its own. Its title is the web's for it: "Send its history". */
+@Composable
+internal fun PassOnSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    FormSheet(close) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.batch_end_propagations_det_send_history),
+                Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            content()
+        }
+    }
+}

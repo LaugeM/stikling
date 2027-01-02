@@ -1,0 +1,12 @@
+<resources>
+    <string name="pass_on_needs_account">Du skal have en konto for at sende dens historik, så siden kan vises fra serveren. Den der får den, behøver ikke en.</string>
+    <string name="pass_on_intro">Send dem et link til dens billeder og historik indtil nu. De kan gemme en kopi i deres egen Stikling, uden en konto. Siden viser det samme som et delingslink: billederne, milepælene og dine noter, hvis du lader dem være med. Aldrig rummet, priser eller hvem der fik den.</string>
+    <string name="pass_on_show_notes">Vis mine noter</string>
+    <string name="pass_on_making">Laver linket…</string>
+    <string name="pass_on_send">Send dem dens historik</string>
+    <string name="pass_on_change">Ændr hvad siden viser</string>
+    <string name="pass_on_copied">Kopieret</string>
+    <string name="pass_on_copy_failed">Linket kunne ikke kopieres. Markér det og kopiér det selv.</string>
+    <string name="pass_on_offline">Opret forbindelse til internettet for at lave et link.</string>
+    <string name="pass_on_not_now">Ikke nu</string>
+</resources>

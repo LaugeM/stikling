@@ -1,7 +1,12 @@
 package app.stikling.plants
 import app.stikling.core.tour.TourStop
 import app.stikling.tour.tourMark
+import app.stikling.sharing.PassOnPanel
+import app.stikling.sharing.PassOnSetup
+import app.stikling.sharing.PassOnSheet
 import app.stikling.sharing.ShareSheet
+import app.stikling.rooms.LinkButton
+import app.stikling.sharing.passOnLinks
 import app.stikling.mentions.*
 
 import androidx.activity.compose.BackHandler
@@ -164,6 +169,9 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
+    val passOn = remember(active, plantId) {
+        PassOnSetup(active.login != null, passOnLinks(app, active, plantId, false)) { app.sync.pullNow(active) }
+    }
     val days = state.page?.diary
     val growth = if (days == null) null else {
         val entries = remember(days) { days.flatMap { day -> day.entries.map { it.id } + day.lines.map { it.id } }.toSet() }
@@ -179,7 +187,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
         CompositionLocalProvider(LocalProfileFiles provides files) {
             PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-                growth = growth, openPhoto = openPhoto, openEntry = openEntry, addPhoto = addPhoto)
+                growth = growth, openPhoto = openPhoto, openEntry = openEntry, addPhoto = addPhoto, passOn = passOn)
         }
     }
 }
@@ -196,6 +204,8 @@ internal fun PlantPageScreen(
     /** A diary entry to scroll to and mark once the page is read. Nothing happens if it isn't on this page. */
     openEntry: String? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
+    /** The offer to send whoever got it its history, with this phone's share link client. */
+    passOn: PassOnSetup? = null,
 ) {
     // A refresh can remove the plant or change our access. The draft belongs to this visit.
     val drafts = rememberDrafts((actions as? PlantPageViewModel)?.copy)
@@ -229,7 +239,7 @@ internal fun PlantPageScreen(
                 CopyDraft(drafts, sheet, SaveProblem.PlantGone, close)
             } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth, openPhoto, openEntry)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth, openPhoto, openEntry, passOn)
     }
 }
 
@@ -306,6 +316,7 @@ private fun Ready(
     growth: (@Composable ((String) -> Unit) -> Unit)?,
     openPhoto: String?,
     openEntry: String?,
+    passOn: PassOnSetup?,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -361,6 +372,9 @@ private fun Ready(
                 drafts.leaving(stored.to(PlantStatus.Died).pick("leftBecause", "Culled"))
                 sheet = "gone"
             }
+            // Giving it away or selling it offers to send its history right away, as on the web
+            if (state.saved == JustSaved.Status && state.departure?.status in listOf(PlantStatus.GivenAway, PlantStatus.Sold) &&
+                passOn != null) sheet = "passon"
             sent = null
             if (sheet == null) saved?.singleChild?.let(links.plant)
         }
@@ -668,6 +682,16 @@ private fun Ready(
             send { actions.delete(entry) }
         }
         which == "share" -> Unit
+        which == "passon" -> if (passOn == null) {
+            LaunchedEffect(which) { sheet = null }
+        } else {
+            LoadOffers(doing)
+            PassOnSheet(close) {
+                PassOnPanel(signedIn = passOn.signedIn, carriedNote = doing.offers?.carriedNote, links = passOn.links,
+                    sync = passOn.sync, addNote = { note -> actions.nameNote(note) }, close = close,
+                    onChangePage = { close(); open("share") })
+            }
+        }
         which == "describe" -> key(space?.id, page.row.plant.id) {
             PlantDescribeSheet(page, today, text, names, language, space?.id, actions::describe, { open("menu") }, close)
         }
@@ -998,6 +1022,9 @@ private fun LazyListScope.profile(
                 app.stikling.story.StoryLink(stringResource(R.string.story_family_tree_link), it)
             }
         }
+    }
+    if (row.status in listOf(PlantStatus.GivenAway, PlantStatus.Sold)) item(key = "passon-link") {
+        LinkButton(stringResource(R.string.pass_on_send), onClick = { doing.open("passon") })
     }
     if (row.plant.inCollection) item(key = "still-flowering") { StillFlowering(growing, Modifier.padding(bottom = 14.dp)) }
     if (checks != null) item(key = "name-check") {
