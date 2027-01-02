@@ -12,6 +12,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 import kotlin.test.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
@@ -88,6 +89,22 @@ class AccountDataExportTest {
             }).use { http ->
                 assertFails { AccountDataExport(http, server, issuer, 1, { "synthetic" }, { _, _ -> error("No retry") }).writeTo { _, _ -> } }
             }
+        }
+    }
+
+    @Test
+    fun signingOutWhileTheProfileIsReadAsksForNoArchive(): Unit = runBlocking {
+        var signedIn = true
+        HttpClient(MockEngine { req ->
+            check(req.url.host == "identity.example.test") { "Asked for the archive after signing out" }
+            signedIn = false
+            respond(info)
+        }).use { http ->
+            val stopped = assertFails {
+                AccountDataExport(http, server, issuer, 1, { if (signedIn) "synthetic" else throw CancellationException() },
+                    { _, _ -> error("No retry") }).writeTo { _, _ -> error("No bytes") }
+            }
+            assertTrue(stopped is CancellationException)
         }
     }
 

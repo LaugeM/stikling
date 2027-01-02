@@ -14,10 +14,15 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,7 +71,7 @@ class UnpackRoleDraftTest {
     }
 
     /** Like OpenPages, replaces the model when the active member or role changes. Restoration starts with no model. */
-    private inner class Host {
+    private inner class Host(private val store: RecordStore = records) {
         var active by mutableStateOf(editor)
         private var drawn by mutableStateOf(true)
         private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
@@ -79,7 +84,7 @@ class UnpackRoleDraftTest {
                     if (drawn) CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
                         val member = active
                         val model = remember(member) {
-                            OrdersViewModel(app, member, "en", open = { records }, currentRecords = { active })
+                            OrdersViewModel(app, member, "en", open = { store }, currentRecords = { active })
                         }
                         SideEffect { shown = model }
                         DisposableEffect(model) { onDispose { model.viewModelScope.cancel() } }
@@ -104,9 +109,9 @@ class UnpackRoleDraftTest {
         fun role(who: ActiveRecords) = ui.runOnIdle { active = who }
     }
 
-    private fun dirty(): Host {
+    private fun dirty(store: RecordStore = records): Host {
         seed(editor, "Example seller")
-        val host = Host()
+        val host = Host(store)
         tap("Unpack")
         tap("Cutting")
         tap("More about how it arrived")
@@ -162,6 +167,44 @@ class UnpackRoleDraftTest {
             ui.onNode(hasSetTextAction() and hasText(note)).assertDoesNotExist()
         }
     }
+
+    /** Real click and store path, then dispose the old model with its save callback still suspended. */
+    private fun restoreAtCommit(otherNote: String? = null) {
+        val persisted = CompletableDeferred<Unit>()
+        val backing = records
+        val gate = object : RecordStore by backing {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                // Both devices derive the same target ID. Only the arrival information distinguishes this copy.
+                val durable = records.map { row ->
+                    if (otherNote != null && row.key.kind == "propagations")
+                        RawRecord.read(editor.space, row.key.kind, JsonObject(row.data + ("arrivalNote" to JsonPrimitive(otherNote))).toString())
+                    else row
+                }
+                backing.saveLocal(durable)
+                persisted.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        val host = dirty(gate)
+        ui.onNode(submit).performClick()
+        ui.waitUntil(15_000) { persisted.isCompleted }
+        val before = snapshot()
+        host.restoreAs(editor, host.saved())
+        if (otherNote == null) {
+            await(hasText("Now a cutting"))
+            ui.waitUntil(15_000) { ui.onAllNodes(hasText("Unpack order from Example seller")).fetchSemanticsNodes().isEmpty() }
+            ui.onNode(hasText("already been changed", substring = true)).assertDoesNotExist()
+        } else {
+            await(hasText("1 item had already been changed", substring = true))
+            ui.onNode(hasSetTextAction() and hasText(note)).assertExists()
+            ui.onNode(hasText("Cutting") and isSelected()).assertExists()
+        }
+        assertEquals(1, before.count { it.key.kind == "propagations" })
+        assertEquals(before, snapshot())
+    }
+
+    @Test fun ownUnpackWithANoteClosesAfterTheCommitEvenWithoutItsCallback() = restoreAtCommit()
+    @Test fun anotherDevicesUnpackWithTheSameLinkButDifferentNoteLeavesTheDraftOpen() = restoreAtCommit("Other synthetic note")
 
     @After fun close() = runBlocking { app.records.close() }
 }

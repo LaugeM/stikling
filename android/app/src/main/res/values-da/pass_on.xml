@@ -6,7 +6,7 @@
     <string name="pass_on_send">Send dem dens historik</string>
     <string name="pass_on_change">Ændr hvad siden viser</string>
     <string name="pass_on_copied">Kopieret</string>
-    <string name="pass_on_copy_failed">Linket kunne ikke kopieres. Markér det og kopiér det selv.</string>
+    <string name="pass_on_copy_failed">Linket kunne ikke kopieres. Prøv at sende det igen.</string>
     <string name="pass_on_offline">Opret forbindelse til internettet for at lave et link.</string>
     <string name="pass_on_not_now">Ikke nu</string>
     <string name="pass_on_notes_are_on">Der var allerede et link, og siden viser dine noter. Ændr først, hvad siden viser, eller send den, som den er.</string>

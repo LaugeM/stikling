@@ -244,6 +244,41 @@ object OrderPageRules {
     fun canSave(choices: List<ParcelChoice>) = choices.any { it.ticked || it.missing }
 
     /**
+     * A lost callback is not a reason to run unpack again. Compare every selected row with its
+     * stored result; a deterministic link by itself is not a receipt (two devices use the same id).
+     * This only reads the already loaded parcel. Unselected rows can legitimately still be waiting.
+     */
+    fun matchesUnpackReceipt(parcel: Parcel, places: Places, choices: List<ParcelChoice>, day: LocalDate?, place: String?): Boolean {
+        val asked = choices.filter { it.ticked || it.missing }
+        val lines = parcel.lines.associateBy { it.id }
+        return asked.isNotEmpty() && asked.all { draft ->
+            val line = lines[draft.itemId] ?: return@all false
+            if (!draft.ticked) return@all line.state == ParcelState.DidNotCome
+            if (line.state != (if (draft.cutting) ParcelState.NowCutting else ParcelState.NowPlant)) return@all false
+            val target = line.arrival ?: return@all false
+            val targetDay = if (draft.cutting) "startedOn" else "acquiredOn"
+            fun token(key: String) = target[key]?.takeUnless { it == JsonNull }
+            fun same(key: String, text: String?) = token(key) == text?.let(::JsonPrimitive)
+            if (day != null && (line.arrivedOn != day || !same(targetDay, day.toString()))) return@all false
+            val placeToken = token("placeId")
+            val placeId = (placeToken as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val name = places.nameOf(placeId)
+            if (placeToken != null && name == null || !PlaceFormWrites.sameName(name, place)) return@all false
+            if (!same("arrivalNote", orderWords(draft.note)) || !same("arrivedIn", draft.rating)) return@all false
+            val problems = token("arrivalProblems")
+            if (problems != null && problems !is JsonArray) return@all false
+            val actualProblems = (problems as? JsonArray).orEmpty()
+            if (actualProblems.size != draft.problems.size || actualProblems.toSet() != draft.problems.map(::JsonPrimitive).toSet()) return@all false
+            // Tidying an item replaces all four name fields, just as the unpack write does.
+            val pick = draft.choice()
+            val names = mapOf("name" to pick.name, "genus" to pick.genus, "species" to pick.species, "cultivar" to pick.cultivar)
+            val renamed = names.values.any { orderWords(it) != null }
+            if (renamed) names.all { (key, value) -> line.form.text(key) == orderWords(value) }
+            else line.displayName == draft.name
+        }
+    }
+
+    /**
      * All of an unpacking as one set of writes: what didn't come, then a new room, then the plants and cuttings. An item that
      * isn't waiting any more is skipped. Null when the order is gone.
      */

@@ -6,6 +6,7 @@ import app.stikling.core.edits.AskFirst
 import app.stikling.core.edits.EditAnswers
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.orders.OrderPageRules
+import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -20,9 +21,11 @@ import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -210,6 +213,32 @@ class OrderSessionTest {
     }
 
     private suspend fun choices() = OrderPageRules.startingChoices(session().load().parcel(id(1))!!)
+
+    @Test
+    fun savedUnpackMatchesEachChosenOutcomeIncludingRoomDateAndDidNotCome() = runBlocking<Unit> {
+        parcel()
+        val starting = choices()
+        val first = starting.first { it.itemId == id(2) }.copy(note = "  Arrival note  ", rating = "Ok",
+            problems = listOf("Damaged"), genus = "Begonia", species = "rex")
+        val missing = starting.first { it.itemId == id(3) }.copy(ticked = false, missing = true)
+        val day = TodayRecords.today
+        val requests = listOf(first, missing)
+        assertEquals(0, session().unpack(id(1), requests, day, "Kitchen / Shelf"))
+        val loaded = session().load()
+        val order = checkNotNull(loaded.parcel(id(1)))
+        fun matches(probe: List<ParcelChoice> = requests, room: String? = "Kitchen / Shelf",
+                    arrived: LocalDate = day) = OrderPageRules.matchesUnpackReceipt(order, loaded.places, probe, arrived, room)
+        assertTrue(matches())
+        assertTrue(matches(listOf(missing))) // no arrival fields are written for a missing item
+        assertFalse(matches(room = "Other room"))
+        assertFalse(matches(arrived = LocalDate.parse("2001-01-02")))
+        assertFalse(matches(listOf(first.copy(note = "Different note"), missing)))
+        assertFalse(matches(listOf(first.copy(rating = "Poor"), missing)))
+        assertFalse(matches(listOf(first.copy(problems = emptyList()), missing)))
+        assertFalse(matches(listOf(first.copy(species = "other"), missing)))
+        assertFalse(matches(listOf(first.copy(cutting = true), missing)))
+        assertFalse(matches(listOf(first, missing.copy(ticked = true, missing = false))))
+    }
 
     @Test
     fun aBoxUnpackedTwiceMakesEachPlantOnce() = runBlocking<Unit> {

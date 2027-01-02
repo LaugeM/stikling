@@ -51,6 +51,8 @@ class AccountDataExport(
         }
         val payload = buildJsonObject { put("account", profile) }.toString()
         check(payload.encodeToByteArray().size <= 64 * 1024)
+        // Asked for again, since the person can have signed out while the profile was read
+        bearer = checkNotNull(token())
         for (retried in listOf(false, true)) {
             val rejected = http.preparePost("${api.trimEnd('/')}/me/export") {
                 bearerAuth(bearer)
