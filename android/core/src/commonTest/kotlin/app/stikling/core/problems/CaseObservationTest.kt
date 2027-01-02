@@ -14,6 +14,8 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 
 class CaseObservationTest {
@@ -33,7 +35,7 @@ class CaseObservationTest {
             ${entry(3, "2026-12-16T22:59:59Z")},${entry(4, "2026-12-16T23:00:00Z")},
             ${entry(5, "2026-12-17T22:59:59Z")},${entry(6, "2026-12-17T23:00:00Z")}],
             "photos":[{"id":"${id(15)}","subjectId":"$plant","description":"From an ordinary history entry"}]}""").jsonObject)
-        val book = ProblemReader(fixture, fixture.space, fixture.person, TimeZone.of("Europe/Copenhagen")).load(today, "en")
+        val book = ProblemReader(fixture, fixture.space, fixture.person, UtcOffset(hours = 1).asTimeZone()).load(today, "en")
         val problem = book.problems.single()
         val changes = problem.journal.filterIsInstance<ProblemLogLine.Change>()
         assertEquals(listOf(id(4), id(5)), changes.map { it.entry.id })
