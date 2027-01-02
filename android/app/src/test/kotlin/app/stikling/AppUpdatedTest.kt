@@ -1,15 +1,18 @@
 package app.stikling
 
 import android.content.Intent
+import android.os.Looper
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.stikling.reminders.BeforeSettingsPull
 import app.stikling.reminders.RescheduleReceiver
 import app.stikling.reminders.reminderScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -17,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Someone is signed in here. After an update what waits is sent without the app being opened. */
@@ -40,19 +44,28 @@ class AppUpdatedTest {
 
     private fun jobs() = WorkManager.getInstance(app).getWorkInfosForUniqueWork("sync").get()
 
-    private fun waitFor(what: () -> Boolean) {
+    /** Lets what the receiver started finish, with the main looper running so nothing it needs is left waiting. */
+    private fun settled(receiver: RescheduleReceiver) = runBlocking {
+        val work = receiver.lastWork
+        assertNotNull("The receiver did not start any work", work)
         val end = System.nanoTime() + 10_000_000_000
-        while (!what() && System.nanoTime() < end) Thread.sleep(20)
+        while (!work!!.isCompleted && System.nanoTime() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            delay(5)
+        }
+        assertTrue("The receiver's work did not finish", work.isCompleted)
     }
 
     @Test
     fun anUpdateQueuesASyncJobAndARestartDoesNot() {
-        RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
-        Thread.sleep(500)
+        val restart = RescheduleReceiver()
+        restart.onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
+        settled(restart)
         assertTrue(jobs().isEmpty())
 
-        RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
-        waitFor { jobs().isNotEmpty() }
+        val update = RescheduleReceiver()
+        update.onReceive(app, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+        settled(update)
         assertEquals(1, jobs().size)
     }
 }

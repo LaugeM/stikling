@@ -433,12 +433,15 @@ class UnsavedFormsTest {
         ui.onNodeWithText("Fern").performClick()
         await(hasContentDescription("More about this plant"))
         val button = hasText(action) and hasClickAction()
-        // The card is read independently of the plant and is below its facts.
+        // The card and sections above it load independently of the plant, so re-scroll until the button is actually on screen.
         ui.waitUntil(20_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            runCatching { ui.onNode(hasScrollToNodeAction()).performScrollToNode(button) }.isSuccess
+            runCatching {
+                ui.onNode(hasScrollToNodeAction()).performScrollToNode(button)
+                ui.onNode(button).performScrollTo().assertIsDisplayed()
+            }.isSuccess
         }
-        ui.onNode(button).performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        ui.onNode(button).performSemanticsAction(SemanticsActions.OnClick)
         return promise
     }
 

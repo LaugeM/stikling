@@ -30,7 +30,7 @@ class PageSearchWordsTest(unittest.TestCase):
         xml = ROOT / "android/app/src/main/res/values/page_search_words.xml"
         strings = ET.parse(xml).findall("string")
         self.assertTrue(strings)
-        mapping = (ROOT / "android/app/src/main/kotlin/app/stikling/search/SearchPages.kt").read_text()
+        mapping = (ROOT / "android/app/src/main/kotlin/app/stikling/search/SearchPages.kt").read_text(encoding="utf-8")
         page_words = dict(re.findall(r"R\.string\.(\w+)\s*->\s*R\.string\.(search_words_\w+)", mapping))
         self.assertEqual({entry.get("name") for entry in strings}, set(re.findall(r"R\.string\.(search_words_\w+)", mapping)))
         # Omitting both the mapping and its word field must not hide a missing direct page.

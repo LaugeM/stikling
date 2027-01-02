@@ -39,6 +39,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -319,6 +322,14 @@ internal class PropagationActionsViewModel(
         private set
     var notice by mutableStateOf<Notice?>(null)
         private set
+
+    // A save runs on its own job under the view model's scope, so a test can wait for the save itself rather
+    // than for the sheet it closes.
+    private val saves = SupervisorJob(viewModelScope.coroutineContext[Job])
+    private val saveScope = CoroutineScope(viewModelScope.coroutineContext + saves)
+
+    /** True while a save is still being written. */
+    internal val hasActiveSave: Boolean get() = saves.children.any { it.isActive }
 
     /** The propagation a split made and the one it came from, held once for the route to open and then cleared. */
     var createdBatch by mutableStateOf<CreatedBatch?>(null)
@@ -753,7 +764,7 @@ internal class PropagationActionsViewModel(
         val submission = open.submission
         submission.phase = FormSubmission.Phase.Writing
         open.error = null
-        viewModelScope.launch {
+        saveScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) { session.work(open.batchId) }
                 submission.phase = FormSubmission.Phase.Saved

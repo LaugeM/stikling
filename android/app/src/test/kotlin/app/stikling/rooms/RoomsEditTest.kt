@@ -233,6 +233,16 @@ class RoomsEditTest {
     }
 
     @Test
+    fun onlyFormerRoomsShowTheEmptyStartAndKeepThemWithTheirDays() {
+        show(room(1, "Office", ""","leftOn":"2026-12-03" """))
+        // The page still starts with the empty section, since the home has no rooms now
+        waitFor("No rooms yet.")
+        waitFor("Before the move")
+        waitFor("Left 3 Dec 2026")
+        app.onNodeWithText("Office").assertExists()
+    }
+
+    @Test
     fun aReaderSeesTheDayOnAnOldRoomAndItsUnmarkedSpot() {
         show(
             room(1, "Office", ""","leftOn":"2026-12-03" """),

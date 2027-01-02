@@ -68,8 +68,12 @@ class IndividualHelpAnswersTest {
         }
         // Real hardware Back, not a second search or an intermediate topic/Help landing page.
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        // The help rows are drawn even while the index loads. The list keeps its place only once it is ready, so
+        // scrolling before then would be undone when the loaded list replaces the one that was waiting.
         ui.waitUntil("Back restores the selected search result", 10_000) {
-            ui.onAllNodes(row).fetchSemanticsNodes().size == 1
+            ui.onAllNodes(row).fetchSemanticsNodes().size == 1 &&
+                ui.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+                    .fetchSemanticsNodes().isEmpty()
         }
         scrollTo("input")
         ui.onNode(hasSetTextAction() and hasText(query)).assertExists()

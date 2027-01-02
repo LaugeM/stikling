@@ -60,13 +60,15 @@ internal data class RecipeBox(
 internal data class RoundBox(
     val id: String, val base: JsonObject, val original: String?, val pick: String?, val what: String, val notes: String,
     val recipeChanged: Boolean = false, val noteChanged: Boolean = false, val displayedRecipe: RecipeBox? = null,
+    /** The records named with an @ in the notes, and whether the picker changed them. */
+    val picked: List<JsonObject> = emptyList(), val pickChanged: Boolean = false,
 ) {
-    val dirty get() = recipeChanged || noteChanged
+    val dirty get() = recipeChanged || noteChanged || pickChanged
     companion object {
         fun from(page: TreatmentChecklistPage): RoundBox {
             val e = page.entry
             return RoundBox(e.id, e.fields, e.original?.json, e.recipeId, e.typedWhat.orEmpty(), e.notes.orEmpty(),
-                displayedRecipe = page.picked?.let(RecipeBox::from))
+                displayedRecipe = page.picked?.let(RecipeBox::from), picked = e.picked)
         }
     }
 }

@@ -143,6 +143,8 @@ internal class PlantLinks(
 internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks,
     /** A photo to open full screen once the page is read, from All photos. Nothing happens if it isn't on this page. */
     openPhoto: String? = null,
+    /** A diary entry to scroll to and mark once the page is read, from the lead-up of a problem. Nothing happens if it isn't on this page. */
+    openEntry: String? = null,
 ) = key(plantId, active.copy(role = null).sheetOwner) {
     val sheet = rememberSaveable { mutableStateOf<String?>(null) }
     var token by rememberSaveable { mutableStateOf(Uuid.random().toString()) }
@@ -177,7 +179,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         val files = rememberProfileFiles(app, active, FileSubject.Plant, plantId, revision)
         CompositionLocalProvider(LocalProfileFiles provides files) {
             PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space, sheet,
-                growth = growth, openPhoto = openPhoto, addPhoto = addPhoto)
+                growth = growth, openPhoto = openPhoto, openEntry = openEntry, addPhoto = addPhoto)
         }
     }
 }
@@ -191,6 +193,8 @@ internal fun PlantPageScreen(
     growth: (@Composable ((String) -> Unit) -> Unit)? = null,
     /** A photo to open full screen once the page is read, from All photos. Nothing happens if it isn't on this page. */
     openPhoto: String? = null,
+    /** A diary entry to scroll to and mark once the page is read. Nothing happens if it isn't on this page. */
+    openEntry: String? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     // A refresh can remove the plant or change our access. The draft belongs to this visit.
@@ -225,7 +229,7 @@ internal fun PlantPageScreen(
                 CopyDraft(drafts, sheet, SaveProblem.PlantGone, close)
             } else LaunchedEffect(forms) { forms?.run { close(top) } }
         }
-        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth, openPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, openSheet, drafts, opening, addPhoto, growth, openPhoto, openEntry)
     }
 }
 
@@ -301,6 +305,7 @@ private fun Ready(
     canMeasure: Boolean, space: RecordSpace?, openSheet: MutableState<String?>, drafts: Drafts, opening: String, addPhoto: @Composable (Modifier) -> Unit,
     growth: (@Composable ((String) -> Unit) -> Unit)?,
     openPhoto: String?,
+    openEntry: String?,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -401,6 +406,25 @@ private fun Ready(
 
     val historyList = rememberLazyListState()
     val (selectedEntry, historyJump) = rememberHistoryJump(page.row.plant.id)
+    // A diary entry asked for from the lead-up of a problem is scrolled to and marked once the page is read.
+    // It isn't done again once it has been done, so a turn of the phone keeps it where it was.
+    var entryOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openEntry, page) {
+        val wanted = openEntry ?: return@LaunchedEffect
+        if (entryOpened == wanted) return@LaunchedEffect
+        entryOpened = wanted
+        // Nothing happens when the entry isn't on this page
+        val after = historyItemsAfter(page.diary, wanted) ?: return@LaunchedEffect
+        // The diary is the last part of the list, so its day is counted from the end
+        var total = historyList.layoutInfo.totalItemsCount
+        var tries = 0
+        while (total == 0 && tries++ < 30) {
+            withFrameNanos { }
+            total = historyList.layoutInfo.totalItemsCount
+        }
+        val at = total - 1 - after
+        if (at >= 0) historyJump.to(wanted) { historyList.scrollToItem(at) }
+    }
     val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") },
         openLink = { link -> when (link.kind) {
             DiaryLinkKind.Plant -> links.plant(link.id)

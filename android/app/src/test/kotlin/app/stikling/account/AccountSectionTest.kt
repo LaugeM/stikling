@@ -46,15 +46,6 @@ class AccountSectionTest {
     }
 
     @Test
-    fun nearFullUses64BitServerTotalsWithoutRoundingUp() {
-        val max = Long.MAX_VALUE
-        val first = max - max / 5
-        org.junit.Assert.assertFalse(PhotoUsage(first - 1, max).showOnAccount())
-        org.junit.Assert.assertTrue(PhotoUsage(first, max).showOnAccount())
-        org.junit.Assert.assertFalse(PhotoUsage(0, 0).showOnAccount())
-    }
-
-    @Test
     fun photoSpaceIsShownAtFourFifthsOnlyForTheSignedInAccount() {
         val state = androidx.compose.runtime.mutableStateOf<AccountState>(AccountState.SignedIn("Sam", null))
         val usage = mutableStateOf(PhotoUsage(799, 1000))
@@ -247,5 +238,17 @@ class AccountSectionTest {
         app.onNodeWithText("You've been signed out").assertExists()
         app.onNodeWithText(app.activity.getString(R.string.today_title)).assertDoesNotExist()
         app.onNodeWithText("Sign in").assertExists()
+    }
+}
+
+/** The four fifths threshold on the server totals, with no Android around it. */
+class AccountSectionRulesTest {
+    @Test
+    fun nearFullUses64BitServerTotalsWithoutRoundingUp() {
+        val max = Long.MAX_VALUE
+        val first = max - max / 5
+        org.junit.Assert.assertFalse(PhotoUsage(first - 1, max).showOnAccount())
+        org.junit.Assert.assertTrue(PhotoUsage(first, max).showOnAccount())
+        org.junit.Assert.assertFalse(PhotoUsage(0, 0).showOnAccount())
     }
 }

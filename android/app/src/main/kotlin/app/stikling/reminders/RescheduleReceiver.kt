@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import app.stikling.StiklingApplication
 import app.stikling.widget.TodayWidgetReceiver
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -12,11 +13,15 @@ import kotlinx.coroutines.launch
  * update, changes that wait are also given a sync job.
  */
 class RescheduleReceiver : BroadcastReceiver() {
+    /** The work the last broadcast started, or null when it started none. */
+    internal var lastWork: Job? = null
+        private set
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         val result: PendingResult? = goAsync()
         val app = context.applicationContext as StiklingApplication
-        app.appScope.launch {
+        lastWork = app.appScope.launch {
             try {
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) app.sync.appUpdated()
                 TodayWidgetReceiver.refresh(app, clear = false)

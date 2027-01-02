@@ -1,0 +1,5 @@
+<resources>
+    <string name="room_photos_title">Photos</string>
+    <string name="room_photos_hint">A photo of the shelf shows where each plant stands.</string>
+    <string name="room_photos_all">All photos</string>
+</resources>

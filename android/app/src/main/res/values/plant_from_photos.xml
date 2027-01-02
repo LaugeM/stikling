@@ -1,0 +1,7 @@
+<resources>
+    <!-- The web's Plants/TodayFirstPhotos link: a new plant whose photos come before the rest of the form. -->
+    <string name="plant_from_photos_link">Start from old photos</string>
+    <string name="plant_from_photos_hint">Pick photos of this plant from your gallery. Each one goes on its history on the day it was taken, and the newest becomes the cover.</string>
+    <string name="plant_from_photos_pick">Pick photos</string>
+    <string name="plant_from_photos_more">Add more</string>
+</resources>

@@ -166,6 +166,11 @@
     <string name="problems_problem_log_over">Overstået</string>
     <string name="problems_problem_log_started">Startet</string>
     <string name="problems_problem_somethings_wrong">Der er noget galt</string>
+    <string name="problems_problem_mark_died">Marker som død</string>
+    <string name="problems_problem_mark_died_question">Vil du markere planten som død?</string>
+    <string name="problems_problem_marked_died">Markeret som død.</string>
+    <string name="problems_problem_what_happened">Hvad skete der?</string>
+    <string name="problems_case_not_now">Ikke nu</string>
     <string name="problems_problem_went_away_hint">Det forsvandt uden den store indsats</string>
     <string name="problems_problem_what_happened_heading">Hvad der er sket</string>
     <string name="problems_release_needs_what">Skriv hvad der blev sat ud.</string>
@@ -211,6 +216,7 @@
     <string name="problems_treat_release_placeholder">fx rovmider, 2 poser</string>
     <string name="problems_treat_something_else">Noget andet</string>
     <string name="problems_treat_step">Trin %1$s af %2$s i %3$s.</string>
+    <string name="problems_treat_tick_switch">Kryds planter af undervejs</string>
     <string name="problems_treat_what_placeholder">fx Spritspray, begge sider</string>
     <string name="problems_treat_what_released">Hvad der blev sat ud</string>
     <string name="problems_treat_what_used">Hvad du brugte</string>

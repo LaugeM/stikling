@@ -5,16 +5,38 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Stikling.Api.Tests;
 
 [Collection(ApiCollection.Name)]
-public class RequestLimitTests(ApiFactory api)
+public class RequestLimitTests(ApiFactory api, RequestLimitTests.LimitedHost limited)
+    : IClassFixture<RequestLimitTests.LimitedHost>
 {
     private const int Burst = 3;
 
-    // A small burst, so a few requests in a row go past it without refilling during the test
-    private WebApplicationFactory<Program> Limited() => api.InEnvironment("Testing", new()
+    /// <summary>
+    /// One host with the small burst for the two tests that use it. Both ask with a person of their
+    /// own, so they don't share a bucket, and the bucket of the burst is per person. It is made on the
+    /// first test that asks, since xUnit makes a class fixture before it hands the collection's
+    /// fixture to the test.
+    /// </summary>
+    public sealed class LimitedHost : IDisposable
     {
-        ["RequestLimits:Burst"] = Burst.ToString(),
-        ["RequestLimits:PerMinute"] = "1",
-    });
+        private readonly object gate = new();
+        private WebApplicationFactory<Program>? host;
+
+        public WebApplicationFactory<Program> For(ApiFactory api)
+        {
+            lock (gate)
+                return host ??= api.InEnvironment("Testing", new()
+                {
+                    ["RequestLimits:Burst"] = Burst.ToString(),
+                    ["RequestLimits:PerMinute"] = "1",
+                });
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+                host?.Dispose();
+        }
+    }
 
     private HttpClient ClientFor(WebApplicationFactory<Program> server, string clerkUserId)
     {
@@ -34,8 +56,7 @@ public class RequestLimitTests(ApiFactory api)
     [Fact]
     public async Task Too_many_requests_at_once_are_answered_with_when_to_try_again()
     {
-        using var server = Limited();
-        using var client = ClientFor(server, ApiFactory.NewClerkUserId());
+        using var client = ClientFor(limited.For(api), ApiFactory.NewClerkUserId());
 
         var responses = await GetMeTimes(client, Burst + 5);
 
@@ -48,7 +69,7 @@ public class RequestLimitTests(ApiFactory api)
     [Fact]
     public async Task One_person_going_over_the_limit_doesnt_slow_down_anyone_else()
     {
-        using var server = Limited();
+        var server = limited.For(api);
         using var first = ClientFor(server, ApiFactory.NewClerkUserId());
         using var second = ClientFor(server, ApiFactory.NewClerkUserId());
         await GetMeTimes(first, Burst + 5);

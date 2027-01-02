@@ -7,7 +7,11 @@ import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.PlantStatus
 import app.stikling.core.model.RecordReader
+import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.PlantDeparture
+import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.storage.webField
 import app.stikling.core.today.PestService
 import app.stikling.core.problems.ProblemBook
@@ -46,6 +50,7 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -61,6 +66,10 @@ internal data class TreatInput(
     val release: Boolean = false,
     val stepId: String? = null,
     val round: Int = 0,
+    /** The records named with an @ in the notes, as the picker held them. */
+    val picked: List<JsonObject> = emptyList(),
+    /** Ticking off the plants one by one after the save, which starts the treatment with none ticked yet. */
+    val ticking: Boolean = false,
 )
 
 /** A record the screen meant to change is no longer stored. */
@@ -103,24 +112,31 @@ internal class ProblemsSession(
 
     suspend fun load(): ProblemBook = ProblemReader(store, space, active.person, zone).load(today(), language)
 
-    /** [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. */
+    /**
+     * [photos] is what the photos on the form wait for, and [photoPlant] the plant they are of. Returns the id of the
+     * treatment, so the checklist for ticking off its plants can be opened.
+     */
     suspend fun treat(
         caseId: String, input: TreatInput, photos: PhotoTarget? = null, photoPlant: String? = null,
-    ) = writeWithPhotos(photoPlant, photos) { context, added ->
-        val case = record(RecordKinds.pestCases, caseId)
-        val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
-        val check = input.kind == PestTreatmentKind.Checked
-        if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
-        val log = ProblemWrites.log(
-            case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
-            what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
-            daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
-            recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
-            step = input.stepId.takeUnless { check }, round = input.round,
-        )
-        listOf(log) + ofPlant(photoPlant, context, added) { plantId, ids ->
-            PestWrites(context, role).addLine(case, log.record, plantId, ids)
+    ): String {
+        val writes = writeWithPhotos(photoPlant, photos) { context, added ->
+            val case = record(RecordKinds.pestCases, caseId)
+            val recipe = input.recipeId?.let { record(RecordKinds.treatmentRecipes, it) }
+            val check = input.kind == PestTreatmentKind.Checked
+            if (!check) input.stepId?.let { requireCurrentStep(caseId, it, input.round) }
+            val log = ProblemWrites.log(
+                case, context, role, if (check) CaseLogKind.Checked else CaseLogKind.Treated, input.day, note = input.note,
+                what = input.what.takeUnless { check }, nextDueOn = input.nextDue.takeUnless { check },
+                daysBeforeEating = input.daysBeforeEating.takeUnless { check || input.release },
+                recipe = recipe.takeUnless { check || input.release }, release = input.release && !check,
+                step = input.stepId.takeUnless { check }, round = input.round,
+                picked = input.picked, ticking = input.ticking && !check,
+            )
+            listOf(log) + ofPlant(photoPlant, context, added) { plantId, ids ->
+                PestWrites(context, role).addLine(case, log.record, plantId, ids)
+            }
         }
+        return (writes.first() as RecordWrite.New).record.key.id
     }
 
     suspend fun skip(caseId: String, stepId: String, round: Int) = write {
@@ -335,6 +351,27 @@ internal class ProblemsSession(
 
     suspend fun close(problemId: String, day: LocalDate, outcome: CloseOutcome) = write {
         ProblemWrites.close(record(RecordKinds.problems, problemId), it, role, day, outcome)
+    }
+
+    /**
+     * Marks the plant of a problem as died, as the sheet on its page does. [opened] is the plant's record as the
+     * question opened, and [cause] what the person wrote, which can be empty. Throws AskFirst when the plant was
+     * changed somewhere else since, as the plant's page does.
+     */
+    suspend fun markDied(
+        plantId: String, opened: String, cause: String, answers: EditAnswers = EditAnswers(),
+    ) = write { context ->
+        val was = RawRecord.read(space, RecordKinds.plants.name, opened)
+        require(was.key.id == plantId) { "The plant is not the one the question is about." }
+        val plants = all(RecordKinds.plants)
+        val base = EditBase.of(plants.firstOrNull { it.key == was.key }, was, answers, context)
+        val typed = requireNotNull(PlantDeparture.read(plantAsRead(was).data)) { "The plant can't be read." }
+            .to(PlantStatus.Died).write("causeOfDeath", cause.trim())
+        val stored = requireNotNull(PlantDeparture.read(plantAsRead(base.row).data)) { "The plant can't be read." }
+        base.writes(
+            FullPlantFormWrites.setStatus(base.row, typed.changesOnto(stored, answers), plants, role, context),
+            context,
+        )
     }
 
     suspend fun reopen(problemId: String) = write {

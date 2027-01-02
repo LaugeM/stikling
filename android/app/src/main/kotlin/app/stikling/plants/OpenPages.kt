@@ -90,6 +90,9 @@ import kotlin.uuid.Uuid
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
 
+/** The page for adding a plant that starts from its photos, as the web's plants/new?from=photos does. */
+internal fun newPhotosPlantPage() = "newphotos:|${Uuid.random()}"
+
 /** The page for adding an order, with [seller] filled in and [wish] put on it when they are given. */
 internal fun newOrderPage(seller: String? = null, wish: String? = null) =
     "neworder:${seller.orEmpty()}|${wish?.let { "$it|" }.orEmpty()}${Uuid.random()}"
@@ -114,16 +117,25 @@ internal fun allPhotosPage() = "allphotos:"
 /** The page of a plant, with one of its photos asked for from All photos. */
 internal fun plantPageAtPhoto(plantId: String, photoId: String) = "plant:$plantId?photo=${Uri.encode(photoId)}"
 
+/** The page of a plant, with one of its diary entries asked for, as from the lead-up of a problem. */
+internal fun plantPageAtEntry(plantId: String, entryId: String) = "plant:$plantId?entry=${Uri.encode(entryId)}"
+
 /** The page of a propagation, with one of its photos asked for from All photos. */
 internal fun propagationPageAtPhoto(propagationId: String, photoId: String) = "propagation:$propagationId?photo=${Uri.encode(photoId)}"
 
-/** The subject id of a page, and the photo asked for from All photos, when there is one. */
-internal fun pageAtPhoto(id: String): Pair<String, String?> {
-    val mark = "?photo="
-    val at = id.indexOf(mark)
-    if (at < 0) return id to null
-    return id.substring(0, at) to Uri.decode(id.substring(at + mark.length)).ifEmpty { null }
+/** The subject id of a page, and the photo or diary entry asked for on it, when there is one. */
+internal data class PageAsk(val subject: String, val photo: String? = null, val entry: String? = null)
+
+internal fun pageAsk(id: String): PageAsk {
+    val at = id.indexOf('?')
+    if (at < 0) return PageAsk(id)
+    fun value(key: String) = id.substring(at + 1).split('&').firstOrNull { it.substringBefore('=') == key }
+        ?.substringAfter('=', "")?.let { Uri.decode(it) }?.ifEmpty { null }
+    return PageAsk(id.substring(0, at), photo = value("photo"), entry = value("entry"))
 }
+
+/** The subject id of a page, and the photo asked for from All photos, when there is one. */
+internal fun pageAtPhoto(id: String): Pair<String, String?> = pageAsk(id).let { it.subject to it.photo }
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -223,7 +235,9 @@ internal fun OpenPages(
                 }
             }
             "plant" -> {
-                val (plantId, photoId) = pageAtPhoto(id)
+                val ask = pageAsk(id)
+                val plantId = ask.subject
+                val photoId = ask.photo
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 // For a moment after a change of collection the two can differ
                 val active = sync.active?.takeIf { it.space == view.space }
@@ -238,7 +252,7 @@ internal fun OpenPages(
                         story = { open("story:$plantId") }, family = { open("family:$plantId") },
                         roomMap = { room -> open(MapPageRoute.forSubject(room, plantId, cutting = false)) },
                         names = NameLinks(view, open), flowering = { open("flowering:") }, mentionPage = open),
-                    openPhoto = photoId)
+                    openPhoto = photoId, openEntry = ask.entry)
             }
             "flowering" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -265,18 +279,19 @@ internal fun OpenPages(
             }
             "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
-            "edit", "new", "copyplant", "inboxplant" -> {
+            "edit", "new", "newphotos", "copyplant", "inboxplant" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("edit:")
                 val subject = if (page.startsWith("copyplant:")) PlantFormSubject(formId, true, copyOf = about)
                     else if (page.startsWith("inboxplant:")) PlantFormSubject(formId, true, inbox = about.split(','))
+                    else if (page.startsWith("newphotos:")) PlantFormSubject(formId, true, startsFromPhotos = true)
                     else if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
-                    quickAdd = if (isNew && about.isEmpty() && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    quickAdd = if (isNew && about.isEmpty() && !subject.startsFromPhotos && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
                     leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
@@ -308,7 +323,7 @@ internal fun OpenPages(
                         close()
                         // The page of the deleted order goes too
                         if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
-                    }, seller = given.takeIf { isNew }, wish = wish)
+                    }, open = open, seller = given.takeIf { isNew }, wish = wish)
                 }
             }
             // The same for a propagation

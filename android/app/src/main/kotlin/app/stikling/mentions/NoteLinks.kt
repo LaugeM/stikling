@@ -56,11 +56,16 @@ private val MentionTarget.route get() = when (kind) {
     else -> error("Not a mention")
 }
 
+/** Without a [source] the notes stay plain text. */
 @Composable
 internal fun WithNoteLinks(
-    source: MentionSource, references: List<JsonObject>, pots: Boolean, open: (String) -> Unit,
+    source: MentionSource?, references: List<JsonObject>, pots: Boolean, open: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (source == null) {
+        content()
+        return
+    }
     var attempt by remember(source, references) { mutableIntStateOf(0) }
     var result by remember(source, references) { mutableStateOf<Result<MentionProfile>?>(null) }
     LaunchedEffect(source, references, attempt) {

@@ -46,8 +46,8 @@ class SpeciesCareAssets(unittest.TestCase):
 
     def test_bundled_book_is_the_web_file_not_a_phone_copy(self):
         self.assertFalse((APP / "src/main/assets/plant-care.json").exists())
-        self.assertRegex((APP / "build.gradle.kts").read_text(), r'names\.from\(listOf\([^)]*"plant-care"')
-        care = json.loads(DATA.read_text())
+        self.assertRegex((APP / "build.gradle.kts").read_text(encoding="utf-8"), r'names\.from\(listOf\([^)]*"plant-care"')
+        care = json.loads(DATA.read_text(encoding="utf-8"))
         self.assertGreater(len(care["plants"]), 0)
         hosts = {source["host"] for source in care["sources"]}
         for plant in care["plants"]:
@@ -57,21 +57,10 @@ class SpeciesCareAssets(unittest.TestCase):
                     self.assertEqual(link.scheme, "https")
                     self.assertIn(link.hostname, hosts)
 
-    def test_closed_likes_summary_reads_same_offer_and_keeps_filled_summary(self):
-        kotlin = APP / "src/main/kotlin/app/stikling"
-        more = (kotlin / "plantform/PlantFormMore.kt").read_text()
-        text = (kotlin / "plantform/PlantFormText.kt").read_text()
-        offer = (kotlin / "plantcare/SpeciesCareUi.kt").read_text()
-        parts = (kotlin / "plantform/PlantFormParts.kt").read_text()
-        self.assertIn("val hasCareOffer = careBook.find(ui.draft)?.fills(ui.draft)?.isNotEmpty() == true", more)
-        self.assertIn("ui.text.summary(it, ui.draft, ui, hasCareOffer)", more)
-        self.assertIn("Inside(it, ui, careBook, lightOffer)", more)
-        self.assertIn("Fold.Likes -> Likes(ui, careBook)", more)
-        self.assertIn("FormCareOffer(ui, careBook)", more)
-        self.assertIn("val offered = care.fills(ui.draft)", offer)
-        self.assertIn('Fold.Likes -> likes(draft).ifEmpty { if (hasCareOffer) text(R.string.species_care_suggestion_available) else "" }', text)
-        self.assertIn("if (!open && summary.isNotEmpty()) Text(summary", parts)
-        book = json.loads(DATA.read_text())
+    # The screen's own tests in SpeciesCareScreenTest cover the offer and the kept summary in both languages.
+    # This keeps the bundled trial plant they type in and the absence of a synthetic one.
+    def test_bundled_book_has_the_offer_the_screens_type_in_and_no_test_plant(self):
+        book = json.loads(DATA.read_text(encoding="utf-8"))
         trial = next(plant for plant in book["plants"] if plant["name"] == "Epipremnum aureum")
         self.assertEqual(["BrightIndirect", "DryOut", "High"], [trial.get(key) for key in ("light", "water", "humidity")])
         self.assertFalse(any(plant["name"].startswith("Testus") for plant in book["plants"]))

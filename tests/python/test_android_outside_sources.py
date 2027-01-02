@@ -13,13 +13,13 @@ RES = ROOT / "android/app/src/main/res"
 
 
 def web_urls():
-    source = (CORE / "OutsidePages.cs").read_text()
+    source = (CORE / "OutsidePages.cs").read_text(encoding="utf-8")
     calls = re.findall(r'ForA(?:Pest|Group)\("([^"]+)"([^)]*)\)', source)
     return {key: re.findall(r'"(https://[^"]+)"', args) for key, args in calls}
 
 
 def android_urls():
-    source = (APP_CORE / "OutsideSources.kt").read_text()
+    source = (APP_CORE / "OutsideSources.kt").read_text(encoding="utf-8")
     entries = re.findall(r'^    (\w+)\(\s*"(https://[^"]+)"(?:,\s*"(https://[^"]+)")?\)', source, re.M)
     return {re.sub(r'(?<!^)(?=[A-Z])', '-', name).lower(): [url] + ([da] if da else []) for name, url, da in entries}
 
@@ -38,7 +38,7 @@ class OutsideSourcesTest(unittest.TestCase):
 
     def test_every_requested_address_resolves_once_in_the_correct_offline_language(self):
         for lang in ["en", "da"]:
-            shelf = json.loads((ROOT / "tools/app-text/generated" / f"guides.{lang}.json").read_text())
+            shelf = json.loads((ROOT / "tools/app-text/generated" / f"guides.{lang}.json").read_text(encoding="utf-8"))
             pages = [page for group in shelf["outside"] for page in group["pages"]]
             words = resources(WEB / ("OutsidePages.resx" if lang == "en" else "OutsidePages.da.resx"))
             for key, urls in android_urls().items():

@@ -38,12 +38,14 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -810,5 +812,69 @@ class ProblemsSessionTest {
             assertThrows(NotAllowedException::class.java) { runBlocking { other.removeUpdate(update.text("id")!!) } }
         }
         assertEquals(update, all("problemUpdates").single())
+    }
+
+    @Test
+    fun aPlantIsOnlyMarkedAsDiedWhenAskedAndAnUpToDateChangeAsksAgain() = runBlocking {
+        val session = session()
+        val opened = data("plants", ProblemRecords.fern).toString()
+        assertEquals("Active", data("plants", ProblemRecords.fern).text("status") ?: "Active")
+
+        session.markDied(ProblemRecords.fern, opened, "Yellow leaves, spots")
+
+        val died = data("plants", ProblemRecords.fern)
+        assertEquals("Died", died.text("status"))
+        assertEquals("Yellow leaves, spots", died.text("causeOfDeath"))
+        assertEquals(day(0).toString(), died.text("statusSince"))
+        assertTrue("The plant died is on its history", all("timeline").any {
+            it.text("subjectId") == ProblemRecords.fern && it.text("text")?.startsWith("Status: Died") == true
+        })
+
+        // Sold somewhere else since the question opened, and the person hasn't said which counts
+        val openedOther = data("plants", ProblemRecords.fig).toString()
+        store.edit(RecordKey(space, "plants", ProblemRecords.fig),
+            listOf(JsonEdit.Set(listOf(JsonStep.Field("status")), JsonPrimitive("Sold"))))
+        assertThrows(AskFirst::class.java) {
+            runBlocking { session.markDied(ProblemRecords.fig, openedOther, "Spots") }
+        }
+        assertEquals("Sold", data("plants", ProblemRecords.fig).text("status"))
+    }
+
+    @Test
+    fun aTreatmentTickedOffOneByOneStartsWithNoPlantsTickedAndKeepsTheMentionsInItsNote() = runBlocking {
+        val session = session()
+        val fern = """{"kind":"Plant","id":"${ProblemRecords.fern}","name":"Fern"}"""
+        val fig = """{"kind":"Plant","id":"${ProblemRecords.fig}","name":"Fig"}"""
+        val picked = Json.parseToJsonElement("[$fern,$fig]").jsonArray.map { it.jsonObject }
+
+        val ticking = session.treat(
+            ProblemRecords.thrips,
+            TreatInput(PestTreatmentKind.Treated, day(0), what = "Soap", note = "On @Fern only", picked = picked, ticking = true),
+        )
+        val whole = data("pestTreatments", ticking)
+        assertEquals(ticking, whole.text("id"))
+        // An empty list, unlike a null one, means the plants are ticked off one by one on its checklist
+        assertEquals("[]", whole["treatedPlantIds"].toString())
+        // A name that was taken out of the words stops being a mention
+        assertEquals(listOf(ProblemRecords.fern), whole["mentions"]!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+
+        session.treat(ProblemRecords.thrips, TreatInput(PestTreatmentKind.Treated, day(0), what = "Soap", note = "All at once"))
+        val wholeCase = all("pestTreatments").first { it.text("what") == "Soap" && it.text("id") != ticking }
+        assertEquals(JsonNull, wholeCase["treatedPlantIds"])
+        assertEquals(JsonNull, wholeCase["mentions"])
+    }
+
+    @Test
+    fun aCheckKeepsTheMentionsInItsNoteAndNeverGetsATickList() = runBlocking {
+        val fig = """{"kind":"Plant","id":"${ProblemRecords.fig}","name":"Fig"}"""
+        val picked = Json.parseToJsonElement("[$fig]").jsonArray.map { it.jsonObject }
+        session().treat(
+            ProblemRecords.thrips,
+            TreatInput(PestTreatmentKind.Checked, day(0), note = "Beside @Fig", picked = picked, ticking = true),
+        )
+
+        val check = all("pestTreatments").single()
+        assertEquals(ProblemRecords.fig, check["mentions"]!!.jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content)
+        assertEquals(JsonNull, check["treatedPlantIds"])
     }
 }

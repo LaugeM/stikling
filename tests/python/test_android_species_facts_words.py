@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class SpeciesFactsWords(unittest.TestCase):
     def compare_words(self, locale, folder):
         web = ROOT / "src/Stikling.Web"
-        sheet = (web / "Components/SpeciesFactsSheet.razor").read_text()
-        link = (web / "Components/SpeciesFactsLink.razor").read_text()
+        sheet = (web / "Components/SpeciesFactsSheet.razor").read_text(encoding="utf-8")
+        link = (web / "Components/SpeciesFactsLink.razor").read_text(encoding="utf-8")
         # Read the screen's actual Common keys. The new-window hint is platform specific.
         wanted = set(re.findall(r"Strings\.Common\.(Facts\w+|AboutGenus|AboutSpecies)", sheet + link))
         original = {el.get("name"): el.findtext("value") for el in
