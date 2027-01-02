@@ -42,6 +42,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.reachItem
+import app.stikling.awaitUiSignal
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
@@ -513,7 +514,7 @@ class RoomsEditTest {
         waitFor("Use the usual order")
         try {
             app.onNodeWithText("Use the usual order").performClick()
-            app.waitUntil(5_000) { readingUsual.isCompleted }
+            app.awaitUiSignal("The page is read again after the save", 5_000) { readingUsual.isCompleted }
             assertEquals(JsonNull, named("Office")["roundOrder"])
             // The write is durable, but Cancel is still beside the old button until the page rereads it.
             app.onNodeWithText("Back to the usual order.").assertDoesNotExist()
