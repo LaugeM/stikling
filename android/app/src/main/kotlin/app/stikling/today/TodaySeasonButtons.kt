@@ -144,7 +144,7 @@ internal fun TrendButtons(row: RowUi) {
                     UpdateTrend.Worse -> R.string.problems_trend_worse
                 },
             )
-            OutlineButton(label, { moves.trend(row.key, row.lookAgainOn, trend) }, Modifier.heightIn(min = 48.dp), enabled = !moves.state.busy)
+            OutlineButton(label, { moves.trend(row.key, due, trend) }, Modifier.heightIn(min = 48.dp), enabled = !moves.state.busy)
         }
     }
 }
