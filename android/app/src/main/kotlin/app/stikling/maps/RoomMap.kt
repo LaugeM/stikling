@@ -117,7 +117,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         // Remove the old actions now, even if OpenMaps' store reload is still in flight.
         overlay=null; overlayError=false; retry++
         receiptJson=null;saying=0
-        // Quarantine and Checked write nothing when the plant has left the indoors or is already in quarantine, so say so when the question closes.
+        // Quarantine and Checked write nothing when the plant was moved, removed or quarantined in the meantime, so say so when the question closes.
         unsaved=saysUnsaved&&wrote==0
         changed()
     }}

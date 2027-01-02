@@ -40,7 +40,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val seen=dir.find(item.at)?.id
         // Two places that are both gone look alike, so there the ids as they were written decide
         val movedSince = current != seen || (item.at != null && seen == null && id(r,"placeId") != guid(item.at))
-        if (movedSince && !bringIn) throw RoomMapMovedSince()
+        if (movedSince && !bringIn) throw RoomMapMovedSince(current)
         // A plant still standing in a room that was left behind can be brought in, as on the web. The map doesn't show it.
         val fromLeft = dir.roomOf(current)?.leftOn != null
         if (fromLeft && !bringIn) throw RoomMapChanged()
@@ -65,7 +65,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         // The row already showed this place, so there is nothing to move.
         if (current==at.id && !movedSince) return emptyList<RecordWrite>() to null
         // Someone else moved it there, or elsewhere, since the row was read, so the person is told.
-        if (movedSince) throw RoomMapMovedSince()
+        if (movedSince) throw RoomMapMovedSince(current)
         val lookups=lookups(dir)
         val changes=if(!item.cutting)PlantActionWrites.move(listOf(r),at.id,lookups,role,ctx)
             else PropagationFormWrites(ctx,role).update(r,r,buildJsonObject{put("placeId",at.id)},store.list(ctx.space,"plants"),lookups).writes

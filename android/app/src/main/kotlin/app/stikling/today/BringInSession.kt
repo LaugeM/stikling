@@ -76,9 +76,9 @@ internal class BringInSession(
             if (receipt != null) receipts += receipt
         } catch (e: CancellationException) {
             throw e
-        } catch (_: RoomMapMovedSince) {
+        } catch (e: RoomMapMovedSince) {
             val put = justMoved[wanted.id]
-            if (put == null || plant(wanted.id)?.placeId != put) elsewhere++
+            if (put == null || e.at != put) elsewhere++
         } catch (e: Exception) {
             if (receipts.isEmpty()) throw e
             return moved(stopped = true)

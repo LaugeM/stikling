@@ -11,7 +11,7 @@ import kotlinx.serialization.json.*
 class MapQuestion(val id:String, val question:EditQuestion):Exception()
 open class RoomMapChanged:Exception()
 /** The plant or cutting is no longer where the person saw it, as when another device moved it. */
-class RoomMapMovedSince:RoomMapChanged()
+class RoomMapMovedSince(/** Where it stands now. */ val at:String?):RoomMapChanged()
 object RoomMapSave {
     /** Prepare the whole set under the caller's pull lock; write all of it or none. */
     fun changes(book:MapBook,stored:Map<String,RawRecord>,form:MapForm,ctx:WriteContext,answers:Map<String,EditAnswers> = emptyMap()):List<RawRecord> {
