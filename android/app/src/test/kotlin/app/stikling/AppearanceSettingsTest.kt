@@ -23,10 +23,10 @@ class AppearanceSettingsTest {
     fun startsOffAndKeepsBothChangesAfterActivityRecreation() {
         app.openSettings("More", "Settings")
         val setting = app.onNodeWithText("System colours (Material You)")
-        setting.assertIsOff().performClick()
+        setting.performScrollTo().assertIsOff().performClick()
         setting.assertIsOn()
         app.activityRule.scenario.recreate()
-        setting.assertIsOn().performClick()
+        setting.performScrollTo().assertIsOn().performClick()
         setting.assertIsOff()
         app.activityRule.scenario.recreate()
         setting.assertIsOff()

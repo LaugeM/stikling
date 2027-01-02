@@ -651,7 +651,7 @@ class Walk:
         back_to("tidy_up_intro", "tidy_up_title")
         self.open_more_at_top()
         self.phone.tap(self.phone.find(self.text["settings"], whole=True))
-        self.phone.wait_for(self.text["appearance"])
+        self.phone.wait_for(self.text["settings_part_nav"])
         self.phone.tap(self.phone.find(self.text["tidy_up_title"], whole=True))
         self.seen("tidy-settings", self.text["tidy_up_intro"])
         back_to("tidy_up_intro", "tidy_up_title")
