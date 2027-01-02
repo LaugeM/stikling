@@ -83,7 +83,7 @@ class UnsavedFormsTest {
             ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
         }
     } catch (timeout: ComposeTimeoutException) {
-        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onRoot().printToString(), timeout)
+        throw AssertionError("Missing ${what.description} on screen:\n" + ui.onAllNodes(isRoot()).printToString(), timeout)
     }
     private fun await(text: String) = await(hasText(text))
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
@@ -650,8 +650,12 @@ class UnsavedFormsTest {
         tap("Keep editing")
         ui.onNode(tile).assertIsOn()
         assertEquals(1, waiting())
-        back()
+        back() // Leaving just the inbox discards its changed selection, not the wish or its reserved photo.
+        await(hasText(app.getString(R.string.plant_form_leave_text)) and hasAnyAncestor(isDialog()))
+        ui.onAllNodes(isDialog()).assertCountEquals(1)
+        tap("Leave")
         await(hasSetTextAction() and hasText("Genus"))
+        assertEquals(1, waiting())
         box("Genus").assertTextContains("Monstera")
 
         tickIt()

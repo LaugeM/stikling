@@ -63,7 +63,15 @@ fun photoEntrySaved(
         (guid(data.webField("subjectId").string) ?: data.webField("subjectId").string) == (guid(subjectId) ?: subjectId) &&
         data.webField("subjectType").string == type.name
     if (!wanted.all { id -> photos.any { it.key.kind == RecordKinds.photos.name && it.key.id == id && it.onSubject() } }) return false
-    if (!draft.hasInput) return true
+    if (!draft.hasInput) {
+        // Profile sheets with private draft photos have their own ownership proof. The shared
+        // inbox also needs its own history receipt: another opening can choose these same photos.
+        if (receiptId == null) return true
+        val entry = entries.singleOrNull { it.key.kind == RecordKinds.timeline.name && it.key.id == guid(receiptId) && it.onSubject() }
+            ?: return false
+        val linked = entry.data.webField("photoIds") as? JsonArray ?: return false
+        return linked.isNotEmpty() && linked.all { guid(it.string)?.let(wanted::contains) == true }
+    }
     if (receiptId == null) return false
     val receipt = measurements.singleOrNull { it.key.kind == RecordKinds.measurements.name &&
         it.key.id == guid(receiptId) && it.onSubject() } ?: return false
