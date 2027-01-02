@@ -43,7 +43,7 @@ internal fun nutrientRows(fields: List<Pair<String,String>>, stored: JsonObject?
     JsonObject(known + before?.except(known.keys).orEmpty())
 })
 
-private fun JsonObject.enumValue(key: String, allowed: List<String>): JsonElement {
+internal fun JsonObject.enumValue(key: String, allowed: List<String>): JsonElement {
     val value = webField(key) ?: return JsonPrimitive(allowed.first())
     val p = value as? JsonPrimitive ?: throw IllegalArgumentException(key)
     require(p != JsonNull)

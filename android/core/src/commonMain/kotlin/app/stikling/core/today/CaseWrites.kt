@@ -152,6 +152,21 @@ object CaseWrites {
         return edit(case, context, planFields(plan, context, on))
     }
 
+    /** Identifies the run the Stop button displayed. Even restarting the same template today
+     * creates fresh step ids. Unrelated edits do not invalidate confirmation. */
+    fun planToStop(case: JsonObject): String? {
+        if (case.present("deletedAt") || !planRunning(case)) return null
+        val step = guid(steps(case).firstOrNull()?.string("id"))
+        // A legacy run without an identifiable step gets the stricter record timestamp instead.
+        val started = case.string("planStartedOn").orEmpty()
+        return listOf(guid(case.string("planId")).orEmpty(), started, step ?: case.string("updatedAt").orEmpty()).joinToString("|")
+    }
+
+    fun stopShownPlan(case: RawRecord, context: WriteContext, role: CollectionRole, shown: String): List<RecordWrite> {
+        if (planToStop(case(case, context, role)) != shown) return emptyList()
+        return listOf(stopPlan(case, context, role))
+    }
+
     fun stopPlan(case: RawRecord, context: WriteContext, role: CollectionRole): RecordWrite {
         require(planRunning(case(case, context, role))) { "The case is not following a plan." }
         return edit(case, context, listOf("planStoppedOn" to day(today(context))))

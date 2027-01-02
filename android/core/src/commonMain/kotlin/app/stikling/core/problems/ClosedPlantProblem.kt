@@ -36,5 +36,5 @@ internal fun profileProblems(records: List<RawRecord>, read: (JsonObject) -> Pro
 }
 
 /** The web's TolerantNullableEnumConverter accepts recognised enum strings, not JSON numbers. */
-internal fun JsonObject.closedOutcome(): CloseOutcome? =
+fun JsonObject.closedOutcome(): CloseOutcome? =
     (webField("outcome") as? JsonPrimitive)?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content, CloseOutcome.entries) }

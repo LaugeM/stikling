@@ -26,6 +26,10 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.model.Plant
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.problems.CasePhoto
+import app.stikling.core.photos.PhotoAlbum
+import app.stikling.core.photos.PhotoMark
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.storage.isDeleted
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordKinds
@@ -140,10 +144,26 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         return row.map { it.copy(takenAt = dates[guid(it.id)] ?: it.takenAt) }
     }
 
+    /** This viewer may read existing marks; it is not the owning plant profile and cannot change photos. */
+    internal suspend fun readMarks(photo: String): List<PhotoMark> {
+        val id = guid(photo) ?: return emptyList()
+        val store = app.records.open()
+        val raw = store.find(RecordKey(collection.space, RecordKinds.photos.name, id)) ?: return emptyList()
+        val plant = guid((raw.data.webField("subjectId") as? JsonPrimitive)?.content) ?: return emptyList()
+        if (raw.isDeleted()) return emptyList()
+        val owner = RecordKey(collection.space, RecordKinds.plants.name, plant)
+        return PhotoAlbum(store, owner, CollectionRole.Viewer, null).details(id).marks
+    }
+
     /** The photos with [ids] on a line of the plant called [name], small. A tap shows them over the whole screen. */
     @Composable
-    fun OnLine(ids: List<String>, name: String) =
-        Small(ids, remember(ids) { ids.map { PlantPicture(it, null, null) } }, { name })
+    fun OnLine(ids: List<String>, name: String, journal: List<PlantPicture>) {
+        val shown = remember(ids, journal) {
+            val available = journal.mapTo(hashSetOf()) { it.id }
+            ids.mapNotNull(::guid).filter { it in available }.distinct()
+        }
+        Small(shown, journal, { name }, datedInJournal = true)
+    }
 
     /** Some of the photos of a case. A tap shows [all] of them over the whole screen, each with the plant it is of. */
     @Composable
@@ -155,7 +175,7 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun Small(ids: List<String>, row: List<PlantPicture>, name: (String) -> String) {
+    private fun Small(ids: List<String>, row: List<PlantPicture>, name: (String) -> String, datedInJournal: Boolean = false) {
         if (ids.isEmpty()) return
         val resources = LocalResources.current
         val text = remember(resources) { DiaryText(resources, resources.getString(R.string.today_language)) }
@@ -168,8 +188,8 @@ internal class ProblemPhotos(private val app: StiklingApplication, private val c
         }
         open?.takeIf { id -> row.any { it.id == id } }?.let { id ->
             key(collection, row) {
-                val pictures by produceState(row) { value = dated(row) }
-                PhotoViewer(pictures, id, name(id), text, pages) { open = null }
+                val pictures = if (datedInJournal) row else produceState(row) { value = dated(row) }.value
+                PhotoViewer(pictures, id, name(id), text, pages, readOnlyMarks = ::readMarks) { open = null }
             }
         }
     }
