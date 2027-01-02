@@ -70,7 +70,7 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
                     plant && status != PlantStatus.Active && nullableEnum(o.webField("getAgain"),GetAgainChoice.entries) == GetAgainChoice.No,
                     if (plant) formText(o.text("getAgainWhy")) else null, WishScreenRules.botanical(f))
             }
-            val photos = live("photos").filter(WishWrites::isWishPhoto).sortedByDescending { stamp(it,"takenAt") }.groupBy { it.idAt("subjectId") }
+            val photos = live("photos").filter(WishWrites::isWishPhoto).sortedByDescending { WishWrites.photoTakenAt(it, zone) }.groupBy { it.idAt("subjectId") }
             val wishes = live("wishes").map { o ->
                 val key = id(o); val f = form(o,false)
                 val bot = WishScreenRules.botanical(f)

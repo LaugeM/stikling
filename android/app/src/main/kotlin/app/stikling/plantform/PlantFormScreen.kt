@@ -35,7 +35,8 @@ internal fun PlantFormRoute(
     val model: PlantFormViewModel = viewModel(key = "plant-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved,
-        wish = { draft, state -> state.records?.wishFor(draft, state.dictionary::current)?.key?.id }) { form ->
+        wish = { draft, state -> state.records?.wishFor(draft, state.dictionary::current)?.key?.id },
+        withoutWish = { it.copy(markWishGot = false) }) { form ->
         val ui = plantForm(form, language, openFeeds)
         FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier ->
             Form(ui, form, save, modifier, quickAdd, app, active, startsFromPhotos = model.startsFromPhotos)

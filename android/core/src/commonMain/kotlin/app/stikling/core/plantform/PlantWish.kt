@@ -42,10 +42,25 @@ fun PlantFormRecords.wishFor(draft: PlantFormDraft, currentName: (String?, Strin
 fun PlantFormRecords.withGotWish(
     saved: PlantFormOutcome, draft: PlantFormDraft, shownId: String?, role: CollectionRole, ctx: WriteContext,
 ): PlantFormOutcome {
-    if (saved !is PlantFormOutcome.Save || !draft.isNew || !draft.markWishGot || shownId == null || isStored(draft.id)) return saved
-    if (draft.wishId != null && guid(draft.wishId) != shownId) return saved
-    val wish = openWish(shownId) ?: return saved
+    if (saved !is PlantFormOutcome.Save || !draft.isNew || !draft.markWishGot || isStored(draft.id)) return saved
+    return withGotWish(saved, draft.wishId, shownId, draft.id, null, role, ctx)
+}
+
+/** Called inside the save lock for both kinds. Refusing discards the entire plan, including new photos and sellers. */
+internal fun PlantFormRecords.withGotWish(
+    saved: PlantFormOutcome.Save, chosenId: String?, shownId: String?, plantId: String?, batchId: String?, role: CollectionRole, ctx: WriteContext,
+): PlantFormOutcome {
+    val wish = shownId?.let { openWish(it) }
+    if (chosenId != null && (wish == null || wish.key.id != guid(chosenId))) {
+        return PlantFormOutcome.Refused(listOf(PlantFormError(PlantFormProblem.WishNoLongerOpen)))
+    }
+    // A name match is only a suggestion, never a request to fulfil a different wish.
+    if (wish == null) return saved
     val photos = rows(RecordKinds.photos.name)
-    val writes = WishWrites.markGot(wish, photos, draft.id, null, ctx, role).writes
+    val writes = try {
+        WishWrites.markGot(wish, photos, plantId, batchId, ctx, role).writes
+    } catch (_: IllegalArgumentException) {
+        return PlantFormOutcome.Refused(listOf(PlantFormError(PlantFormProblem.WishNotUpdated)))
+    }
     return saved.copy(records = saved.records + PlantFormSave.records(writes, photos + wish))
 }

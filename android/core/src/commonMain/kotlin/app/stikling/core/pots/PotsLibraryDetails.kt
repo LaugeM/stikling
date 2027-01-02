@@ -13,13 +13,14 @@ data class PotDeletePrompt(val message: PotDeleteMessage, val links: Int, val ph
 /** The confirm count is all direct links, not just the live uses counted in the library. */
 fun LibraryRow.deletePrompt(): PotDeletePrompt {
     val linked = if (pot.isContainer) linkedBatches else linkedPlants
+    val removing = photos.count { it !in keptPhotos }
     val message = when {
         linked > 0 && pot.isContainer -> PotDeleteMessage.UsedByBatches
         linked > 0 -> PotDeleteMessage.UsedByPlants
-        photos.isNotEmpty() -> PotDeleteMessage.PotAndPhotos
+        removing > 0 -> PotDeleteMessage.PotAndPhotos
         else -> PotDeleteMessage.JustPot
     }
-    return PotDeletePrompt(message,linked,photos.size)
+    return PotDeletePrompt(message, linked, removing)
 }
 
 /** Width across the clear opening, using the System.Decimal precision of both operands. */

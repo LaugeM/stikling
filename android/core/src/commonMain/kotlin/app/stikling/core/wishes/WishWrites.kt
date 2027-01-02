@@ -292,13 +292,13 @@ object WishWrites {
         return DotNetEnum.parse(raw.content, SubjectType.entries, true) == SubjectType.Wish
     }
 
+    /** Missing or unreadable dates sort last; viewing or moving a photo never repairs its metadata. */
+    internal fun photoTakenAt(data: JsonObject, zone: TimeZone): Instant? = timestamp(data.text("takenAt"), zone)
+
     private fun livePhotos(wish: RawRecord, photos: List<RawRecord>, zone: TimeZone): List<RawRecord> =
         photos.filter { photo ->
             photo.key.space == wish.key.space && belongsToWish(photo, wish.key.id) && !photo.data.has("deletedAt")
-        }.sortedByDescending { photo ->
-            val raw = photo.data.text("takenAt")
-            requireNotNull(raw?.let { timestamp(it, zone) }) { "A photo's takenAt cannot be read." }
-        }
+        }.sortedByDescending { photoTakenAt(it.data, zone) }
 
     // IndexedDbEntityRepository.DeleteAsync and IndexedDbPhotoRepository.DeleteAsync: one stamp for both dates.
     private fun softDelete(data: JsonObject, now: Instant, zone: TimeZone): List<JsonEdit> {

@@ -13,11 +13,9 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.sync.guid
 import app.stikling.core.today.PlantLogPhoto
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
-import app.stikling.core.wishes.WishWrites
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -123,13 +121,10 @@ object BatchFormSave {
                 addAll(onto.writes(forms.update(onto.row, onto.row, fields, known, now.lookups(placeWrites.map { it.record }, potName)).writes +
                     PhotoWrites(ctx, role).add(onto.row, photos), ctx))
             }
-            if (draft.isNew && draft.markWishGot && offeredWishId != null &&
-                (draft.wishId == null || guid(draft.wishId) == offeredWishId)) {
-                addAll(gotWish(draft.id, offeredWishId, now, role, ctx))
-            }
         }
-        return PlantFormOutcome.Save(PlantFormSave.records(writes,
-            listOfNotNull(stored) + now.raw(RecordKinds.wishes) + now.rows(RecordKinds.photos.name)))
+        val saved = PlantFormOutcome.Save(PlantFormSave.records(writes, listOfNotNull(stored)))
+        return if (!draft.isNew || !draft.markWishGot) saved
+            else now.withGotWish(saved, draft.wishId, offeredWishId, null, draft.id, role, ctx)
     }
 
     /** Only what differs from how the form opened, worked into the propagation as it is stored now. A new one is written whole. */
@@ -174,9 +169,4 @@ object BatchFormSave {
         return choice.writes
     }
 
-    /** The wish it is for is got now. One that can't be read must not stop the propagation from being saved. */
-    private fun gotWish(batchId: String, offeredWishId: String, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext): List<RecordWrite> = try {
-        now.raw(RecordKinds.wishes).firstOrNull { it.key.id == offeredWishId }
-            ?.let { WishWrites.markGot(it, now.rows(RecordKinds.photos.name), null, batchId, ctx, role).writes }.orEmpty()
-    } catch (_: IllegalArgumentException) { emptyList() }
 }

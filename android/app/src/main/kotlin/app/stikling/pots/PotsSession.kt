@@ -131,7 +131,7 @@ internal class PotsSession(
         }
     }
 
-    /** Deletes a pot and its photos. Returns the ids of the photos whose bytes go too. */
+    /** Deletes a pot and its removable photos. Only their ids may be handed to media cleanup. */
     suspend fun remove(id: String): List<String> = write {
         val pot = store.find(RecordKey(space, RecordKinds.pots.name, id))
         val photos = store.list(space, RecordKinds.photos.name)

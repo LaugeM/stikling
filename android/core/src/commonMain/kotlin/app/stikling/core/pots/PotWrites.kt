@@ -185,7 +185,7 @@ object PotWrites {
         photo.data.option<SubjectType>("subjectType") == SubjectType.Pot &&
             photo.data.id("subjectId") == potId
 
-    /** Individual removals in the viewer/form cannot detach a photo kept by received history. */
+    /** Neither deleting one photo nor deleting its whole pot may remove a photo kept by received history. */
     fun mayRemovePhoto(photo: RawRecord, potId: String) =
         !photo.isDeleted() && belongsToPot(photo, potId) && photo.data.id("receivedHistoryId") == null
 
@@ -223,7 +223,7 @@ object PotWrites {
         scoped(photos, RecordKinds.photos.name, context)
         val own = photos.mapNotNull { row ->
             val data = row.data
-            if (data.date("deletedAt", context) != null || !belongsToPot(row, id)) null
+            if (!mayRemovePhoto(row, id)) null
             else row to (data.date("takenAt", context) ?: MIN_INSTANT)
         }.sortedByDescending { it.second }.map { it.first }
         val rows = if (pot != null && pot.data.date("deletedAt", context) == null) own + pot else own

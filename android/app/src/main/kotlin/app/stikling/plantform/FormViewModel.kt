@@ -86,6 +86,8 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
         }
     }
 
+    fun keepEditingWish() { session?.keepEditingWish() }
+
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
     fun save(draft: D, inboxIds: Set<String> = emptySet(), offeredWishId: String? = null) {
         val form = session ?: return

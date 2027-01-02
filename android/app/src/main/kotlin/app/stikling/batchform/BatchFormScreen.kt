@@ -94,7 +94,8 @@ internal fun BatchFormRoute(
     val model: BatchFormViewModel = viewModel(key = "batch-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, formId, active, language) } })
     FormRoute(app, model, formId, drafts, active, revision, leave, saved,
-        wish = { draft, state -> state.batch?.let { draft.wish(it, state.dictionary::current)?.key?.id } }) { form ->
+        wish = { draft, state -> state.batch?.let { draft.wish(it, state.dictionary::current)?.key?.id } },
+        withoutWish = { it.copy(markWishGot = false) }) { form ->
         val batch = batchForm(form, language)
         FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant, startAtWater) }))
     }

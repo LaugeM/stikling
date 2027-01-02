@@ -14,6 +14,7 @@ import app.stikling.core.plantform.PlantFormChoices
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormError
 import app.stikling.core.plantform.PlantFormOutcome
+import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.propagations.BatchFormData
 import app.stikling.core.storage.RawRecord
@@ -164,6 +165,11 @@ internal abstract class FormSession<D : FormDraft<D>>(
             failed(e)
             update { if (it.choices == null || it.start == null) it.copy(phase = PlantFormPhase.Failed) else it }
         }
+    }
+
+    /** Dismissing a question only clears this refusal; a later Save checks the wish again. */
+    fun keepEditingWish() = update { state ->
+        state.copy(errors = state.errors.filterNot { it.problem == PlantFormProblem.WishNoLongerOpen })
     }
 
     private suspend fun read(more: List<RecordKind>) = PlantFormRecords.read(store, active.space, active.person, zone, more)

@@ -45,6 +45,7 @@ import app.stikling.edits.FormQuestion
 import app.stikling.edits.NewerVersion
 import app.stikling.rememberPhotoCache
 import app.stikling.core.plantform.FormDraft
+import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.WaitingPhoto
@@ -90,9 +91,10 @@ internal class FormView<D : FormDraft<D>>(
 @Composable
 internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
-    leave: () -> Unit, saved: () -> Unit, wish: (D, FormState<D>) -> String?, screen: @Composable (FormView<D>) -> Unit,
+    leave: () -> Unit, saved: () -> Unit, wish: (D, FormState<D>) -> String?, withoutWish: (D) -> D,
+    screen: @Composable (FormView<D>) -> Unit,
 ) {
-    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
+    var draft by rememberSaveable(formId, active.space.id, stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
         model.refresh(draft?.openedRow)
         onStopOrDispose {}
@@ -100,7 +102,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     val state by model.state.collectAsStateWithLifecycle()
     val guard = LocalUnsavedForms.current
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
-    var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
+    var sent by rememberSaveable(formId, active.space.id, stateSaver = drafts) { mutableStateOf<D?>(null) }
     LaunchedEffect(state.start) {
         val start = state.start ?: return@LaunchedEffect
         val typed = draft
@@ -133,15 +135,16 @@ internal fun <D : FormDraft<D>> FormRoute(
     val photosUnread = photos.waiting == null && guard?.hasPhotos(formId) == true
     val shown = draft
     val offeredWishId = remember(shown, state.batch, state.records, state.dictionary) { shown?.let { wish(it, state) } }
+    fun submit(value: D, wishId: String?) {
+        sent = value
+        model.save(value, incoming, wishId)
+    }
     val form = FormView(
         state, model.question, shown, active.canEdit, offeredWishId = offeredWishId, photos = mine, photosBusy = target in photos.busy, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = { model.refresh(draft?.openedRow) }, save = {
-            if (shown != null && draft == shown) {
-                sent = shown
-                model.save(shown, incoming, offeredWishId)
-            }
+            if (shown != null && draft == shown) submit(shown, offeredWishId)
         },
         leave = {
             guard?.forget(formId)
@@ -169,6 +172,26 @@ internal fun <D : FormDraft<D>> FormRoute(
     GuardForm(formId, active.space.id, target.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
         form.discardPhotos, form.leave, saving = state.busy)
     CompositionLocalProvider(LocalFormPhotos provides target) { screen(form) }
+
+    if (shown != null && state.errors.any { it.problem == PlantFormProblem.WishNoLongerOpen } && active.canEdit && !state.busy) {
+        val stay = model::keepEditingWish
+        AlertDialog(
+            onDismissRequest = stay,
+            title = { Text(stringResource(R.string.wish_acquisition_closed)) },
+            text = { Text(stringResource(R.string.wish_acquisition_question)) },
+            dismissButton = { TextButton(stay) { Text(stringResource(R.string.plant_form_leave_no)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    stay()
+                    if (draft == shown) {
+                        val independent = withoutWish(shown)
+                        draft = independent
+                        submit(independent, null)
+                    }
+                }) { Text(stringResource(R.string.wish_acquisition_independent)) }
+            },
+        )
+    }
 }
 
 /** The bar over a form, what is shown while there is none, and the question when it is left. [body] is null until it can be drawn. */

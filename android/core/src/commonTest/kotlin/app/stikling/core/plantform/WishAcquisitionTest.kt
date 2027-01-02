@@ -49,7 +49,11 @@ class WishAcquisitionTest {
         for (latest in listOf(listOf(namesake), listOf(namesake, row("wishes", 1, """"name":"Paperleaf","gotOn":"2026-02-14"""")))) {
             val records = data(latest)
             assertNull(records.wishFor(draft) { g, s -> g to s })
-            assertEquals(saved, records.withGotWish(saved, draft, id(1), CollectionRole.Editor, ctx))
+            for (offered in listOf(id(1), null, id(4))) {
+                val refused = assertIs<PlantFormOutcome.Refused>(records.withGotWish(saved, draft, offered, CollectionRole.Editor, ctx))
+                assertEquals(listOf(PlantFormError(PlantFormProblem.WishNoLongerOpen)), refused.errors)
+            }
+            assertEquals(saved, records.withGotWish(saved, draft.copy(markWishGot = false), null, CollectionRole.Editor, ctx))
             assertEquals(id(4), records.wishFor(draft.copy(wishId = null)) { g, s -> g to s }?.key?.id)
         }
     }

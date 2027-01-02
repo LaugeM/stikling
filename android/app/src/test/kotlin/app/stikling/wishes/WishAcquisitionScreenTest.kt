@@ -59,6 +59,10 @@ class WishAcquisitionScreenTest {
         assertNull(record().data.webField("gotOn"))
     }
 
+    /** The portrait Save is fixed below, not inside, the scrolling form. */
+    private fun submit(label: Int) =
+        ui.onNode(hasText(word(label)) and hasClickAction()).assertIsDisplayed().assertIsEnabled().performClick()
+
     private fun record() = runBlocking { app.records.open().list(space, "wishes").single() }
 
     @Test fun anOrdinaryCuttingDoesNotTakeAReplacementWishFromASync() = ordinaryCutting(true)
@@ -88,7 +92,7 @@ class WishAcquisitionScreenTest {
             if (withFirst) add(RawRecord.read(space, "wishes", """{"id":"$wish","genus":"$genus","deletedAt":"2026-03-01T00:00:00Z"}"""))
             add(other); add(photo)
         }) }
-        ui.onNode(hasText(word(R.string.batch_form_add)) and hasClickAction()).performScrollTo().performClick()
+        submit(R.string.batch_form_add)
         ui.waitUntil(20_000) { ui.onAllNodes(isRoot()).fetchSemanticsNodes()
             runBlocking { app.records.open().list(space, "propagations").size == 1 } }
         runBlocking {
@@ -97,9 +101,56 @@ class WishAcquisitionScreenTest {
         }
     }
 
+    @Test fun aCuttingOpenedFromAWishAsksBeforeCreatingAnotherRecordAndKeepsWhatWasTyped() {
+        choose(R.string.wishes_wishlist_a_cutting)
+        val typed = "Synthetic cutting, keep this name"
+        ui.onNode(hasText(name) and hasSetTextAction()).performScrollTo().performTextReplacement(typed)
+        val winner = "ad000000-0000-4000-8000-000000000022"
+        val fulfilled = RawRecord.read(space, "wishes", """{"id":"$wish","name":"$name","gotOn":"2026-03-01","plantId":"$winner"}""")
+        runBlocking {
+            app.records.open().saveLocal(listOf(fulfilled, RawRecord.read(space, "plants", """{"id":"$winner","nickname":"First device"}""")))
+        }
+        // A refresh can remove the checkbox, but must not remove the intent saved with the restored draft.
+        ui.activityRule.scenario.recreate()
+        ui.awaitNode(hasText(typed) and hasSetTextAction())
+        submit(R.string.batch_form_add)
+        val question = hasText(word(R.string.wish_acquisition_question))
+        ui.awaitNode(question)
+        assertTrue(runBlocking { app.records.open().list(space, "propagations").isEmpty() })
+        assertEquals(fulfilled, record())
+        ui.onNodeWithText(word(R.string.plant_form_leave_no)).performClick()
+        ui.onNode(hasText(typed) and hasSetTextAction()).assertExists()
+        submit(R.string.batch_form_add)
+        ui.awaitNode(question)
+        submit(R.string.wish_acquisition_independent)
+        ui.waitUntil(20_000) {
+            ui.onAllNodes(isRoot()).fetchSemanticsNodes()
+            runBlocking { app.records.open().list(space, "propagations").any { it.data.webField("nickname") == JsonPrimitive(typed) } }
+        }
+        assertEquals(1, runBlocking { app.records.open().list(space, "propagations").size })
+        assertEquals(fulfilled, record())
+    }
+
+    @Test fun anUnwritableWishExplainsTheFailureAndRetrySavesOneCutting() {
+        choose(R.string.wishes_wishlist_a_cutting)
+        val original = record()
+        val damaged = RawRecord.read(space, "wishes", """{"id":"$wish","name":"$name","createdAt":"not a date"}""")
+        runBlocking { app.records.open().saveLocal(listOf(damaged)) }
+        submit(R.string.batch_form_add)
+        ui.awaitNode(hasText(word(R.string.wish_acquisition_failed)))
+        assertEquals(damaged, record())
+        assertTrue(runBlocking { app.records.open().list(space, "propagations").isEmpty() })
+        ui.onNode(hasText(name) and hasSetTextAction()).assertExists()
+        runBlocking { app.records.open().saveLocal(listOf(original)) }
+        submit(R.string.batch_form_add)
+        ui.waitUntil(20_000) { ui.onAllNodes(isRoot()).fetchSemanticsNodes(); record().data.webField("propagationId") is JsonPrimitive }
+        val only = runBlocking { app.records.open().list(space, "propagations").single() }
+        assertEquals(JsonPrimitive(only.key.id), record().data.webField("propagationId"))
+    }
+
     @Test fun moreWishlistCanTurnTheChosenWishIntoOnePlant() {
         choose(R.string.wishes_wishlist_a_plant)
-        ui.onNode(hasText(word(R.string.plant_form_add)) and hasClickAction()).performScrollTo().performClick()
+        submit(R.string.plant_form_add)
         ui.waitUntil(20_000) { ui.onAllNodes(isRoot()).fetchSemanticsNodes(); record().data.webField("plantId") is JsonPrimitive }
         val made = runBlocking { app.records.open().list(space, "plants") }
         val linked = record().data.webField("plantId")!!.jsonPrimitive.content
@@ -110,7 +161,7 @@ class WishAcquisitionScreenTest {
     fun moreWishlistCanOpenACuttingButTurningOffTheTickKeepsTheWish() {
         choose(R.string.wishes_wishlist_a_cutting)
         ui.onNodeWithText(word(R.string.batch_form_wish_got)).performScrollTo().performClick()
-        ui.onNode(hasText(word(R.string.batch_form_add)) and hasClickAction()).performScrollTo().performClick()
+        submit(R.string.batch_form_add)
         ui.waitUntil(20_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
             runBlocking { app.records.open().list(space, "propagations").any { it.data.webField("nickname") == JsonPrimitive(name) } }
