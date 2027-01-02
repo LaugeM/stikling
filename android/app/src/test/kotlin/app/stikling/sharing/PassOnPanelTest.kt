@@ -20,6 +20,7 @@ import app.stikling.StiklingTheme
 import app.stikling.account.SignIn
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,6 +59,8 @@ class PassOnPanelTest {
             return checkNotNull(made)
         }
     }
+
+    @Before fun forgetEarlierNotes() = notesOnTheirWay.clear()
 
     private fun text(res: Int, vararg args: Any) = ui.activity.getString(res, *args)
 
@@ -272,6 +275,42 @@ class PassOnPanelTest {
         ui.waitUntil(10_000) {
             ui.onAllNodes(hasText(text(R.string.pass_on_note_failed))).fetchSemanticsNodes().isNotEmpty()
         }
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        shared()
+    }
+
+    @Test
+    fun aNoteThatIsNotOnTheServerYetIsSaidBeforeTheLinkIsSent() {
+        var syncs = 0
+        // The first sync goes well, and the connection is gone when the note should go up
+        open(links = FakeLinks(made = link), carriedNote = "Sumatra 12", sync = { ++syncs == 1 })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText(text(R.string.pass_on_note_waiting))).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        shared()
+    }
+
+    @Test
+    fun aNoteThatWasNotSavedWhileThePhoneWasTurnedIsStillSaid() {
+        val go = CompletableDeferred<Unit>()
+        val restart = open(links = FakeLinks(made = link), carriedNote = "Sumatra 12", addNote = { go.await(); false })
+        switch(text(R.string.plant_actions_add_note, "Sumatra 12")).performClick()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        restart.turn()
+        ui.waitForIdle()
+        go.complete(Unit)
+        ui.waitForIdle()
+        button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText(text(R.string.pass_on_note_failed)).assertExists()
         assertNull(shadowOf(ui.activity).nextStartedActivity)
         button(text(R.string.pass_on_send)).performClick()
         ui.waitForIdle()

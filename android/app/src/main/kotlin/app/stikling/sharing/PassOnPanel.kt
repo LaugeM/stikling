@@ -42,12 +42,19 @@ import app.stikling.problems.ErrorLine
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.QuietButton
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * What to say before a link is sent whose note in the name isn't on its page yet, by the link's address. It outlives
+ * the panel, which can be gone when the note turns out not to be saved.
+ */
+internal val notesOnTheirWay = ConcurrentHashMap<String, Int>()
 
 /** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
 internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
@@ -181,7 +188,9 @@ internal fun PassOnPanel(
     // A link that was on already keeps what it shows. When that is the notes the person just turned off, they are
     // told once before it is sent, and can change the page first.
     fun shareKnown(known: ShareLink) {
-        if (!showNotes && known.showNotes && !toldOfNotes) {
+        val note = notesOnTheirWay.remove(known.url)
+        if (note != null) error = note
+        else if (!showNotes && known.showNotes && !toldOfNotes) {
             toldOfNotes = true
             error = R.string.pass_on_notes_are_on
         } else share(known.url)
@@ -214,28 +223,26 @@ internal fun PassOnPanel(
                     return@launch
                 }
                 // Turning the phone or closing the sheet must not leave the link on without the note that was asked for
-                var noteFailed = false
                 val made = withContext(NonCancellable) {
                     links.create(showNotes).also {
                         link = it
                         // Only now, so a link that failed writes nothing
-                        if (addToName && carriedNote != null) try {
-                            noteFailed = !addNote(carriedNote)
-                        } catch (_: Exception) {
-                            noteFailed = true
+                        if (addToName && carriedNote != null) {
+                            notesOnTheirWay[it.url] = R.string.pass_on_note_waiting
+                            val saved = try {
+                                addNote(carriedNote)
+                            } catch (_: Exception) {
+                                false
+                            }
+                            if (!saved) notesOnTheirWay[it.url] = R.string.pass_on_note_failed
                         }
                     }
                 }
                 // Closed or turned meanwhile, so nothing may open from here
                 currentCoroutineContext().ensureActive()
-                if (noteFailed) {
-                    // The link is made and stays, and the person decides whether to send it without the note
-                    error = R.string.pass_on_note_failed
-                    return@launch
-                }
-                // The page on the server needs the note too. If this fails it goes up with the next sync.
-                if (addToName && carriedNote != null) try {
-                    sync()
+                // The page on the server needs the note too. Until it is there the person is told before anything is sent.
+                if (notesOnTheirWay[made.url] == R.string.pass_on_note_waiting) try {
+                    if (sync()) notesOnTheirWay.remove(made.url)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
