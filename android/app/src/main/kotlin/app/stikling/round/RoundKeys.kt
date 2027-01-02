@@ -7,6 +7,7 @@ import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.type
 
 /**
@@ -39,10 +40,12 @@ internal object RoundKeys {
 
     /**
      * The answer to act on for [event], or null when the key does nothing. A round that is busy or
-     * has nothing to answer never reacts, and a key held with Ctrl, Alt or Meta is left to the system.
+     * has nothing to answer never reacts, a key held with Ctrl, Alt or Meta is left to the system, and a
+     * repeat from a key held down answers nothing, so one press is one answer.
      */
     fun answer(event: KeyEvent, showReadings: Boolean, busy: Boolean, canGoBack: Boolean): RoundKeyAnswer? {
         if (busy || event.type != KeyEventType.KeyDown) return null
+        if (event.nativeKeyEvent.repeatCount > 0) return null
         if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return null
         return answerOf(event.key, showReadings, canGoBack)
     }

@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
+import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
@@ -31,6 +33,7 @@ import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Problem
 import app.stikling.core.model.UserSettings
+import app.stikling.core.rooms.RoomMoveReceipt
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.BoardAction
 import app.stikling.core.today.Places
@@ -42,7 +45,9 @@ import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,18 +66,18 @@ class TodaySeasonScreenTest {
     private class Moves(override val owner: ActiveRecords) : TodayMoveActions {
         var value by mutableStateOf(SeasonMoveState())
         override val state: SeasonMoveState get() = value
-        val moved = mutableListOf<List<String>>()
+        val moved = mutableListOf<List<BringInPlant>>()
         val trends = mutableListOf<Pair<String, UpdateTrend>>()
         var inspected: Boolean? = null
         var dropped = 0
         var picks = mutableListOf<PlaceEntry>()
         override fun pick(entry: PlaceEntry) { picks += entry; value = value.copy(entry = entry) }
         override fun dismiss() {}
-        override fun move(ids: List<String>) { moved += ids }
+        override fun move(plants: List<BringInPlant>) { moved += plants }
         override fun undoMove() {}
         override fun inspect(quarantine: Boolean) { inspected = quarantine }
         override fun dropCameIn() { dropped++ }
-        override fun trend(problemId: String, trend: UpdateTrend) { trends += problemId to trend }
+        override fun trend(problemId: String, due: LocalDate, trend: UpdateTrend) { trends += problemId to trend }
     }
 
     private class Buttons(override val owner: ActiveRecords) : TodayButtonActions {
@@ -138,11 +143,12 @@ class TodaySeasonScreenTest {
         val moved = "Lemon: " + text(R.string.today_moved_in)
         list().performScrollToNode(hasContentDescription(moved))
         ui.onNodeWithContentDescription(moved).assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(listOf(id(1))), moves.moved)
+        // The move starts from the place the row showed
+        assertEquals(listOf(listOf(BringInPlant(id(1), patio.id))), moves.moved)
 
         list().performScrollToNode(hasText(text(R.string.today_move_all_in)))
         ui.onNodeWithText(text(R.string.today_move_all_in)).assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf(id(1), id(2)), moves.moved.last())
+        assertEquals(listOf(BringInPlant(id(1), patio.id), BringInPlant(id(2), patio.id)), moves.moved.last())
     }
 
     @Test fun theListSaysWhatHappenedAndOffersTheCameInChoices() {
@@ -254,5 +260,108 @@ class TodaySeasonScreenTest {
             }
         }
         ui.onAllNodesWithText(text(R.string.away_title)).assertCountEquals(0)
+    }
+
+    @Test fun withOnlyOutdoorRoomsTheRoomPickerStillStandsSoANewOneCanBeTyped() {
+        val moves = Moves(editor())
+        // Only the patio, which is outdoors: it is not a room to bring plants into
+        val outdoors = TodayData(
+            plants = listOf(Plant(id(1), nickname = "Lemon", placeId = patio.id)),
+            places = Places(listOf(patio)),
+            settings = UserSettings(firstFrost = "12-20"),
+        )
+        val board = outdoors.ready()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        assertTrue(board.buttons!!.bringInRooms.isEmpty())
+        list().performScrollToNode(hasText(text(R.string.act_potup_new_room)))
+        ui.onNodeWithText(text(R.string.act_potup_new_room)).assertIsDisplayed().performClick()
+        list().performScrollToNode(hasText(text(R.string.act_potup_new_room_label)))
+        ui.onNodeWithText(text(R.string.act_potup_new_room_label)).assertIsDisplayed()
+    }
+
+    @Test fun theBringInSectionStaysWhileAMoveCanBeUndoneAndTheListIsGone() {
+        val moves = Moves(editor())
+        // The last plant has been moved in, so the refresh has taken its row off the board
+        val board = TodayData(plants = listOf(Plant(id(3), nickname = "Fern", placeId = kitchen.id)))
+            .ready()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        ui.onAllNodesWithText(text(R.string.map_undo)).assertCountEquals(0)
+
+        // The move is saved and waits to be undone, with plants still waiting for the quarantine answer
+        ui.runOnIdle {
+            moves.value = SeasonMoveState(
+                message = "Moved 2 plants to Kitchen.", cameIn = listOf(id(1), id(2)),
+                entry = PlaceEntry("Kitchen"), receipts = listOf(roomMove(id(1)), roomMove(id(2))),
+            )
+        }
+        list().performScrollToNode(hasText(text(R.string.map_undo)))
+        ui.onNodeWithText(text(R.string.map_undo)).assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        list().performScrollToNode(hasText(text(R.string.list_quarantine)))
+        ui.onNodeWithText(text(R.string.list_quarantine)).assertIsDisplayed()
+    }
+
+    private fun roomMove(plant: String) = RoomMoveReceipt(
+        plant, cutting = false, from = patio.id, to = kitchen.id, entry = id(60), cameIn = true,
+    )
+
+    @Test fun theMovesOfOneCollectionStandThroughATurnAndNeverShowInAnother() {
+        val app = ui.activity.application as StiklingApplication
+        val first = editor()
+        val second = first.copy(collectionId = id(7))
+        var active by mutableStateOf(first)
+        var shown: TodayMoveActions? = null
+        var made = 0
+        val board = data().ready()
+        val restart = Restart(ui)
+        restart.show {
+            val moves = rememberTodayMoves(app, active) {}
+            shown = moves
+            made++
+            CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(active)) {
+                TodayScreen(board, null, canEdit = true, collection = active.space.id)
+            }
+        }
+        ui.waitUntil(10_000) { shown != null }
+        val firstModel = requireNotNull(shown)
+        assertNull(firstModel.state.entry.place)
+        ui.runOnIdle { firstModel.pick(PlaceEntry("Kitchen")) }
+        assertEquals(PlaceEntry("Kitchen"), firstModel.state.entry)
+
+        // The phone is turned: the screen is made again, so the moves have to wait in the model
+        val before = made
+        restart.turn()
+        ui.waitUntil(10_000) { made > before }
+        assertSame(firstModel, shown)
+        assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
+
+        // The other collection gets a model of its own, with nothing of the first one's choices
+        ui.runOnIdle { active = second }
+        ui.waitUntil(10_000) { shown !== firstModel }
+        val secondModel = requireNotNull(shown)
+        assertNotSame(firstModel, secondModel)
+        assertNull(secondModel.state.entry.place)
+        assertTrue(secondModel.state.receipts.isEmpty())
+
+        // Coming back to the first collection, its own choice and its Undo are still there
+        ui.runOnIdle { active = first }
+        ui.waitUntil(10_000) { shown === firstModel }
+        assertSame(firstModel, shown)
+        assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
     }
 }

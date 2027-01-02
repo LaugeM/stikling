@@ -53,6 +53,13 @@ internal class MapsSession(val store:RecordStore,val active:ActiveRecords,val la
         val q=if(quarantine)SyncedSettingsLoader(store,active.space,ctx().copy(space=active.person)).load().quarantineDays else 14
         RoomMapMoves(store,ctx(),role).inspect(id,quarantine,q) to Unit
     }
+    /** The same answer for several plants, saved in one write, so a failure answers none of them. */
+    suspend fun inspect(ids:List<String>,quarantine:Boolean)=commit{
+        val context=ctx()
+        val q=if(quarantine)SyncedSettingsLoader(store,active.space,context.copy(space=active.person)).load().quarantineDays else 14
+        val moves=RoomMapMoves(store,context,role)
+        ids.flatMap{moves.inspect(it,quarantine,q)} to Unit
+    }
 }
 
 internal enum class MapDateOrder { DayFirst, MonthFirst, YearFirst }

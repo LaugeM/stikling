@@ -92,6 +92,18 @@ internal val PageWidth = 600.dp
 internal val Control = RoundedCornerShape(10.dp)
 
 /**
+ * Which cards have settled on screen, by their key and step. Each card writes its own, so a card on its way
+ * out can't say what one on its way in is. It is a plain holder read when a key arrives, so no frame waits.
+ */
+private class SettledCard {
+    private val cards = mutableMapOf<Pair<String, Int>, Boolean>()
+
+    fun set(card: Pair<String, Int>, settled: Boolean) { cards[card] = settled }
+
+    fun isSettled(card: Pair<String, Int>) = cards[card] == true
+}
+
+/**
  * The watering round: one plant at a time, in the web's order, with the screen kept on. It only
  * lays out what [RoundUi] already worked out and hands every tap to [actions].
  */
@@ -127,6 +139,9 @@ internal fun RoundScreen(
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     val keys = remember { FocusRequester() }
     val keyboard = hasKeyboard()
+    // The card the keys answer for, written once that card's slide has settled, as a tap waits for it
+    val settled = remember { SettledCard() }
+
     // The wrapper holds the keyboard: keys reach it from the card or a button inside it, and a text field
     // in place of the card keeps its own letters since it takes them before they could bubble out here.
     val going = state as? RoundUi.Going
@@ -136,7 +151,7 @@ internal fun RoundScreen(
     }
     Box(
         modifier.fillMaxSize().onKeyEvent { event ->
-            if (going == null) return@onKeyEvent false
+            if (going == null || !settled.isSettled(going.card.key to going.step)) return@onKeyEvent false
             val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack) ?: return@onKeyEvent false
             RoundKeys.send(actions, answer, event.key)
             true
@@ -178,7 +193,7 @@ internal fun RoundScreen(
                         )
                         Button(onClick = onClose, shape = Control) { Text(back) }
                     }
-                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo, camera)
+                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo, camera, settled)
                     is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved, back)
                 }
             }
@@ -200,6 +215,7 @@ internal fun Title(text: String, modifier: Modifier = Modifier) {
 private fun Going(
     state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?, moved: Boolean, photo: ShowPhoto,
     camera: @Composable (RoundCardUi, Boolean) -> Unit,
+    settled: SettledCard,
 ) {
     val colors = MaterialTheme.colorScheme
     val where: @Composable RowScope.() -> Unit = {
@@ -259,10 +275,12 @@ private fun Going(
         },
         label = "round card",
     ) { shown ->
-        val settled = {
+        val shownSettled = {
             transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
         }
-        Card(shown, actions.onlyWhen(settled), moved, photo) { card, enabled -> camera(card, enabled && settled()) }
+        // The keys answer for the card that has settled on screen, like the taps do
+        settled.set(shown.card.key to shown.step, shownSettled())
+        Card(shown, actions.onlyWhen(shownSettled), moved, photo) { card, enabled -> camera(card, enabled && shownSettled()) }
     }
     if (hasKeyboard()) Text(
         stringResource(R.string.round_keys),

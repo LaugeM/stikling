@@ -1,15 +1,15 @@
 package app.stikling.today
 
-import android.content.res.Resources
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -18,10 +18,10 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.UpdateTrend
 import app.stikling.rooms.PlaceEntry
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 /** Which part of Today a line belongs under, since the bring-in list and the Look again rows share one state. */
@@ -42,7 +42,11 @@ internal data class SeasonMoveState(
     val entry: PlaceEntry = PlaceEntry(),
     /** Kept so the move can be undone, as on the room map. */
     val receipts: List<RoomMoveReceipt> = emptyList(),
-)
+) {
+    /** Whether the list has something to say even when no plant is left to bring in. */
+    val keepsBringIn get() = receipts.isNotEmpty() || cameIn.isNotEmpty() ||
+        (message != null && messageWhere == MoveMessageWhere.BringIn)
+}
 
 /**
  * The writes of the plants to bring in and of how a problem is looking, from Today. Both go through the writes
@@ -54,38 +58,51 @@ internal interface TodayMoveActions {
     val state: SeasonMoveState
     fun pick(entry: PlaceEntry)
     fun dismiss()
-    /** Moves [ids] to the room picked for the list: one plant, or the whole list. */
-    fun move(ids: List<String>)
+    /** Moves [plants] to the room picked for the list: one plant, or the whole list. */
+    fun move(plants: List<BringInPlant>)
     fun undoMove()
     /** Quarantine, or a check for pests, on the plants that came in. */
     fun inspect(quarantine: Boolean)
     fun dropCameIn()
-    /** How the problem looks, added to its history as its page's form does. */
-    fun trend(problemId: String, trend: UpdateTrend)
+    /** How the problem looks, added to its history as its page's form does, answering its look again [due]. */
+    fun trend(problemId: String, due: LocalDate, trend: UpdateTrend)
 }
 
 internal val LocalTodayMoves = compositionLocalOf<TodayMoveActions?> { null }
 
+/** The key a collection's moves live under, with the sign-in and the role, so none of them is shared. */
+internal fun todayMovesKey(active: ActiveRecords) =
+    "today-moves-${active.space.id}-${System.identityHashCode(active.login)}-${active.role}"
+
 @Composable
 internal fun rememberTodayMoves(app: StiklingApplication, active: ActiveRecords?, reload: () -> Unit): TodayMoveActions? {
-    val scope = rememberCoroutineScope()
+    if (active == null) return null
     val onReload by rememberUpdatedState(reload)
-    val resources = LocalContext.current.resources
-    return remember(active) { active?.let { TodayMoveActionsImpl(app, it, resources, scope) { onReload() } } }
+    val model: TodayMoveActionsModel = viewModel(key = todayMovesKey(active)) { TodayMoveActionsModel(app, active) }
+    // The screen can be made again while the model stays, so the refresh it asks for is the one on screen now
+    SideEffect { model.reload = { onReload() } }
+    return model
 }
 
-private class TodayMoveActionsImpl(
-    private val app: StiklingApplication, override val owner: ActiveRecords, private val resources: Resources,
-    private val scope: CoroutineScope, private val reload: () -> Unit,
-) : TodayMoveActions {
+/**
+ * Holds the moves of the plants to bring in and the answers on Look again rows through a turn of the phone, one
+ * per open collection, so a move that was saved keeps its Undo and the plants still waiting for an answer.
+ */
+internal class TodayMoveActionsModel(
+    private val app: StiklingApplication, override val owner: ActiveRecords,
+) : ViewModel(), TodayMoveActions {
     override var state by mutableStateOf(SeasonMoveState())
+        private set
+
+    /** Asks Today to read the collection again after a write. Set by the screen that shows it. */
+    var reload: () -> Unit = {}
 
     override fun pick(entry: PlaceEntry) { state = state.copy(entry = entry) }
 
     override fun dismiss() { state = state.copy(message = null, error = false, receipts = emptyList()) }
 
     private fun session(store: RecordStore) = BringInSession(
-        store, owner, resources.getString(R.string.today_language), app.todayClock, TimeZone.currentSystemDefault(),
+        store, owner, app.getString(R.string.today_language), app.todayClock, TimeZone.currentSystemDefault(),
         { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) },
     )
 
@@ -94,13 +111,13 @@ private class TodayMoveActionsImpl(
         if (state.busy || app.sync.state.value.active != owner) return
         val before = state
         state = before.copy(busy = true, message = null, error = false)
-        scope.launch {
+        viewModelScope.launch {
             val next = try {
                 withContext(Dispatchers.IO) { build() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                before.copy(message = resources.getString(R.string.problems_app_save_failed), error = true)
+                before.copy(message = app.getString(R.string.problems_app_save_failed), error = true)
             }
             if (app.sync.state.value.active != owner) return@launch
             state = next
@@ -108,22 +125,22 @@ private class TodayMoveActionsImpl(
         }
     }
 
-    override fun move(ids: List<String>) {
-        if (ids.isEmpty()) return
+    override fun move(plants: List<BringInPlant>) {
+        if (plants.isEmpty()) return
         val (entry, receipts) = state.entry to state.receipts
         val waiting = state.cameIn
         val room = entry.place?.trim()
         if (room.isNullOrEmpty()) {
-            state = state.copy(message = resources.getString(R.string.today_bring_in_pick), error = false)
+            state = state.copy(message = app.getString(R.string.today_bring_in_pick), error = false)
             return
         }
         start {
-            val moved = session(app.records.open()).move(ids, room)
-            val names = resources.getQuantityString(R.plurals.today_plants, moved.moved, moved.moved)
+            val moved = session(app.records.open()).move(plants, room)
+            val names = app.resources.getQuantityString(R.plurals.today_plants, moved.moved, moved.moved)
             SeasonMoveState(
                 message = listOfNotNull(
-                    resources.getString(R.string.today_list_moved, names, room),
-                    resources.getString(R.string.problems_app_save_failed).takeIf { moved.stopped },
+                    app.getString(R.string.today_list_moved, names, room),
+                    app.getString(R.string.problems_app_save_failed).takeIf { moved.stopped },
                 ).joinToString(" "),
                 error = moved.stopped,
                 // Plants from an earlier move still wait for their answer, as on the web
@@ -138,9 +155,9 @@ private class TodayMoveActionsImpl(
         val entry = state.entry
         start {
             val back = session(app.records.open()).undo(receipts)
-            val names = resources.getQuantityString(R.plurals.today_plants, back, back)
+            val names = app.resources.getQuantityString(R.plurals.today_plants, back, back)
             SeasonMoveState(
-                message = if (back > 0) resources.getString(R.string.today_list_moved_back, names) else null,
+                message = if (back > 0) app.getString(R.string.today_list_moved_back, names) else null,
                 entry = entry,
             )
         }
@@ -152,9 +169,9 @@ private class TodayMoveActionsImpl(
         val entry = state.entry
         start {
             val count = session(app.records.open()).inspect(ids, quarantine)
-            val names = resources.getQuantityString(R.plurals.today_plants, count, count)
+            val names = app.resources.getQuantityString(R.plurals.today_plants, count, count)
             SeasonMoveState(
-                message = resources.getString(
+                message = app.getString(
                     if (quarantine) R.string.today_list_put_in_quarantine_done else R.string.today_list_checked_for_pests,
                     names,
                 ),
@@ -165,18 +182,36 @@ private class TodayMoveActionsImpl(
 
     override fun dropCameIn() { state = state.copy(cameIn = emptyList(), message = null) }
 
-    override fun trend(problemId: String, trend: UpdateTrend) {
-        val entry = state.entry
-        start {
-            val saved = ProblemTrendSession(
-                app.records.open(), owner, app.todayClock, TimeZone.currentSystemDefault(),
-                resources.getString(R.string.today_language),
-                { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) },
-            ).rate(problemId, trend)
-            SeasonMoveState(
-                message = if (saved) null else resources.getString(R.string.problems_problem_gone),
-                error = !saved, messageWhere = MoveMessageWhere.Trend, entry = entry,
+    override fun trend(problemId: String, due: LocalDate, trend: UpdateTrend) {
+        if (state.busy || app.sync.state.value.active != owner) return
+        state = state.copy(busy = true, message = null, error = false)
+        viewModelScope.launch {
+            val answered = try {
+                withContext(Dispatchers.IO) {
+                    ProblemTrendSession(
+                        app.records.open(), owner, app.todayClock, TimeZone.currentSystemDefault(),
+                        app.getString(R.string.today_language),
+                        { app.sync.state.value.active == owner }, { app.sync.localWrite(owner) },
+                    ).rate(problemId, trend, due)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (app.sync.state.value.active != owner) return@launch
+            // Only what the answer says changes: Undo and the plants still waiting are kept
+            state = state.copy(
+                busy = false,
+                message = when (answered) {
+                    true -> null
+                    false -> app.getString(R.string.problems_problem_gone)
+                    null -> app.getString(R.string.problems_app_save_failed)
+                },
+                error = answered != true,
+                messageWhere = MoveMessageWhere.Trend,
             )
+            reload()
         }
     }
 }

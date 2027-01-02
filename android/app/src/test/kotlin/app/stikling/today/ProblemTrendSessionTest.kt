@@ -23,7 +23,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,7 +55,7 @@ class ProblemTrendSessionTest {
 
     @Test fun aTrendSavesOneUpdateWithTodaysDateAndTheLookAgainTheProblemAskedFor() = runBlocking {
         seed()
-        assertTrue(session().rate(problem, UpdateTrend.Better))
+        assertTrue(session().rate(problem, UpdateTrend.Better, due = day(-5)))
         val update = updates().single()
         assertEquals(today, update.occurredOn)
         assertEquals(day(7), update.lookAgainOn)
@@ -72,24 +71,41 @@ class ProblemTrendSessionTest {
         assertEquals(line.key.id, pointer)
     }
 
-    @Test fun aProblemNoLongerAskingForALookSavesNoLookAgainDayAndAWorseTrendIsSaved() = runBlocking {
+    @Test fun theLookAgainTheRowShowedIsNoLongerTheOneDue() = runBlocking {
         seed()
-        // No look again is due on this problem any more
+        // The row showed a look again from five days back, but the problem says another day now
         seed("problems",
-            """{"id":"$problem","subjectId":"$plant","startedOn":"${day(-12)}","signs":["YellowLeaves"]}""")
-        assertTrue(session().rate(problem, UpdateTrend.Worse))
-        val update = updates().single()
-        assertEquals(today, update.occurredOn)
-        assertNull(update.lookAgainOn)
-        assertEquals(JsonPrimitive("Worse"), store.list(editor.space, "problemUpdates").single().data.webField("trend"))
+            """{"id":"$problem","subjectId":"$plant","startedOn":"${day(-12)}","lookAgainOn":"${day(-2)}","signs":["YellowLeaves"]}""")
+        assertFalse(session().rate(problem, UpdateTrend.Worse, due = day(-5)))
+        assertTrue(updates().isEmpty())
+        assertTrue(store.list(editor.space, "timeline").isEmpty())
     }
 
     @Test fun aClosedOrMissingProblemSavesNothing() = runBlocking {
         seed()
         seed("problems",
             """{"id":"$problem","subjectId":"$plant","startedOn":"${day(-12)}","closedOn":"${day(-1)}","signs":["YellowLeaves"]}""")
-        assertFalse(session().rate(problem, UpdateTrend.Same))
-        assertFalse(session().rate(id(999), UpdateTrend.Same))
+        assertFalse(session().rate(problem, UpdateTrend.Same, due = day(-5)))
+        assertFalse(session().rate(id(999), UpdateTrend.Same, due = day(-5)))
+        assertTrue(updates().isEmpty())
+        assertTrue(store.list(editor.space, "timeline").isEmpty())
+    }
+
+    @Test fun aSecondTapOnTheRowSavesNoSecondUpdate() = runBlocking {
+        seed()
+        assertTrue(session().rate(problem, UpdateTrend.Better, due = day(-5)))
+        // The answered row is on screen for a moment before the refresh takes it off, and a second tap lands there
+        assertFalse(session().rate(problem, UpdateTrend.Same, due = day(-5)))
+        assertEquals(1, updates().size)
+        assertEquals(1, store.list(editor.space, "timeline").size)
+    }
+
+    @Test fun aLookAgainStillAheadIsNoReminderToAnswer() = runBlocking {
+        seed()
+        // The problem asks to look again in three days, so no row is due today
+        seed("problems",
+            """{"id":"$problem","subjectId":"$plant","startedOn":"${day(-12)}","lookAgainOn":"${day(3)}","signs":["YellowLeaves"]}""")
+        assertFalse(session().rate(problem, UpdateTrend.Same, due = day(-5)))
         assertTrue(updates().isEmpty())
         assertTrue(store.list(editor.space, "timeline").isEmpty())
     }
@@ -100,7 +116,7 @@ class ProblemTrendSessionTest {
             TodayLoader(store, editor.person).load(editor.space, today, zone), today, zone, TodayRecords.now,
         ).shown()
         assertEquals(listOf(problem), shown().lookAgainNow.map { it.problem.id })
-        assertTrue(session().rate(problem, UpdateTrend.Better))
+        assertTrue(session().rate(problem, UpdateTrend.Better, due = shown().lookAgainNow.single().since))
         assertTrue(shown().lookAgainNow.isEmpty())
     }
 
@@ -108,13 +124,13 @@ class ProblemTrendSessionTest {
         seed()
         var saves = 0
         val stale = ProblemTrendSession(store, editor, clock, zone, "en", { false }, { saves++ })
-        assertTrue(runCatching { stale.rate(problem, UpdateTrend.Better) }.isFailure)
+        assertTrue(runCatching { stale.rate(problem, UpdateTrend.Better, due = day(-5)) }.isFailure)
         assertEquals(0, saves)
         assertTrue(updates().isEmpty())
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             val other = editor.copy(role = role)
             assertTrue(runCatching {
-                ProblemTrendSession(store, other, clock, zone, "en", { true }, {}).rate(problem, UpdateTrend.Better)
+                ProblemTrendSession(store, other, clock, zone, "en", { true }, {}).rate(problem, UpdateTrend.Better, due = day(-5))
             }.isFailure)
         }
         assertTrue(updates().isEmpty())

@@ -5,7 +5,9 @@ import app.stikling.account.Login
 import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
 import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
@@ -20,6 +22,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+/** A store whose saving can be made to fail, as a phone out of space or a database that went away would. */
+private class FailingStore(private val inner: RecordStore) : RecordStore by inner {
+    var fails = false
+
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        if (fails) error("The database failed")
+        inner.saveLocal(records)
+    }
+}
 
 /**
  * The writes behind the plants to bring in before the frost, against the in-memory store. They are the room
@@ -50,8 +62,8 @@ class BringInSessionTest {
         )
     }
 
-    private fun session(current: () -> ActiveRecords = { editor }) = BringInSession(
-        store, editor, "en", clock, zone, { current() == editor }, {},
+    private fun session(current: () -> ActiveRecords = { editor }, source: RecordStore = store) = BringInSession(
+        source, editor, "en", clock, zone, { current() == editor }, {},
     )
 
     private suspend fun plant(n: Int): Plant =
@@ -61,9 +73,12 @@ class BringInSessionTest {
         store.list(editor.space, "places").single { it.data.webField("name") == JsonPrimitive(name) }.data,
     )!!.id
 
+    /** The plants as Today's row showed them: at the patio when the list was read. */
+    private fun saw(vararg numbers: Int) = numbers.map { BringInPlant(id(it), patio) }
+
     @Test fun movingOneOrTheWholeListSavesThePlaceAndOneHistoryLineEachAsTheMapDoes() = runBlocking {
         seed()
-        val one = session().move(listOf(id(1)), "Hall")
+        val one = session().move(saw(1), "Hall")
         val hallId = placeIdOf("Hall")
         assertEquals(1, one.moved)
         assertEquals(hallId, plant(1).placeId)
@@ -78,22 +93,42 @@ class BringInSessionTest {
         assertEquals(JsonPrimitive("Moved from Patio to Hall"), line.data.webField("text"))
         assertEquals(listOf(id(1)), one.cameIn)
 
-        val rest = session().move(listOf(id(2)), "Hall")
+        val rest = session().move(saw(2), "Hall")
         assertEquals(1, rest.moved)
         assertEquals(hallId, plant(2).placeId)
         assertEquals(2, store.list(editor.space, "timeline").size)
         // A plant already in that room is left where it is, without a second line
-        val again = session().move(listOf(id(1)), "Hall")
+        val again = session().move(saw(1), "Hall")
         assertEquals(0, again.moved)
         assertTrue(again.receipts.isEmpty())
         assertEquals(2, store.list(editor.space, "timeline").size)
+    }
+
+    @Test fun aPlantAnotherDeviceMovedSinceTheRowWasReadStaysWhereThatDevicePutIt() = runBlocking {
+        seed()
+        // Another device moved Lemon to the Hall after Today read its row at the Patio
+        session().move(saw(1), "Hall")
+        val hallId = placeIdOf("Hall")
+
+        // Today still shows the row as it was: the move is refused, and the newer place is left alone
+        val stale = runCatching { session().move(saw(1), "Kitchen") }
+        assertTrue(stale.isFailure)
+        assertEquals(hallId, plant(1).placeId)
+        assertTrue(store.list(editor.space, "timeline").size == 1)
+
+        // With a plant that is still where the row said, the other is left out as a move that can't be done
+        val partly = session().move(listOf(BringInPlant(id(2), patio), BringInPlant(id(1), patio)), "Kitchen")
+        assertTrue(partly.stopped)
+        assertEquals(listOf(id(2)), partly.receipts.map { it.id })
+        assertEquals(placeIdOf("Kitchen"), plant(2).placeId)
+        assertEquals(hallId, plant(1).placeId)
     }
 
     @Test fun theMovesSavedBeforeOneFailsCanStillBeUndone() = runBlocking {
         seed()
         // The collection is switched right after the first plant is saved, so the second is refused
         var current = true
-        val moved = BringInSession(store, editor, "en", clock, zone, { current }, { current = false }).move(listOf(id(1), id(2)), "Hall")
+        val moved = BringInSession(store, editor, "en", clock, zone, { current }, { current = false }).move(saw(1, 2), "Hall")
         assertTrue(moved.stopped)
         assertEquals(listOf(id(1)), moved.receipts.map { it.id })
         assertEquals(listOf(id(1)), moved.cameIn)
@@ -104,7 +139,7 @@ class BringInSessionTest {
 
     @Test fun undoPutsThePlantBackAndTakesItsHistoryLineOffAsTheMapUndoDoes() = runBlocking {
         seed()
-        val moved = session().move(listOf(id(1), id(2)), "Hall")
+        val moved = session().move(saw(1, 2), "Hall")
         assertEquals(2, moved.moved)
         val again = session()
         assertEquals(2, again.undo(moved.receipts))
@@ -117,7 +152,7 @@ class BringInSessionTest {
 
     @Test fun quarantineAndACheckSaveOnThePlantsThatCameInAndSkipOneAlreadyInQuarantine() = runBlocking {
         seed()
-        val moved = session().move(listOf(id(1), id(2)), "Hall")
+        val moved = session().move(saw(1, 2), "Hall")
         assertEquals(2, moved.cameIn.size)
         var saves = 0
         val again = BringInSession(store, editor, "en", clock, zone, { true }, { saves++ })
@@ -137,23 +172,49 @@ class BringInSessionTest {
         assertTrue(saves > 0)
     }
 
+    @Test fun aFailedInspectionAnswersNoneAndTryingAgainChecksEachPlantOnce() = runBlocking {
+        seed()
+        session().move(saw(1, 2), "Hall")
+        val flaky = FailingStore(store)
+        flaky.fails = true
+
+        val failed = runCatching { session(source = flaky).inspect(listOf(id(1), id(2)), quarantine = false) }
+        assertTrue(failed.isFailure)
+        assertTrue(store.list(editor.space, "pestTreatments").isEmpty())
+
+        // The database works again, and the same call writes one check for each plant
+        flaky.fails = false
+        assertEquals(2, session(source = flaky).inspect(listOf(id(1), id(2)), quarantine = false))
+        assertEquals(2, store.list(editor.space, "pestTreatments").size)
+    }
+
     @Test fun aRoomThatIsNotThereYetIsMadeAndGoesAgainOnceTheLastPlantIsBackAtThePatio() = runBlocking {
         seed()
-        val moved = session().move(listOf(id(1), id(2)), "Kitchen")
+        val moved = session().move(saw(1, 2), "Kitchen")
         assertEquals(2, moved.moved)
         val kitchen = placeIdOf("Kitchen")
         val placed = store.list(editor.space, "plants").mapNotNull { RecordReader(zone).decode<Plant>(it.data)?.placeId }
         assertTrue(placed.all { it == kitchen })
-        // Back with one of them, the new room stays because the other plant is still in it
-        assertEquals(1, session().undo(moved.receipts.drop(1)))
+        // The real order: the last move goes back first, so the room it was made for is empty again by the
+        // time the move that made it is undone, and goes with it
+        assertEquals(2, session().undo(moved.receipts))
+        assertEquals(patio, plant(1).placeId)
+        assertEquals(patio, plant(2).placeId)
+        val kitchenRow = store.find(RecordKey(editor.space, "places", kitchen))!!
+        assertNotNull(kitchenRow.data.webField("deletedAt")?.takeIf { it != JsonNull })
+        // Nothing is left to put back
+        assertEquals(0, session().undo(moved.receipts))
+    }
+
+    @Test fun onePlantBackLeavesTheRoomTheMovesMadeWhileTheOtherIsStillInIt() = runBlocking {
+        seed()
+        val moved = session().move(saw(1, 2), "Kitchen")
+        val kitchen = placeIdOf("Kitchen")
+        // Undoing one plant's move alone leaves the room, since the other plant is still in it
+        assertEquals(1, session().undo(moved.receipts.asReversed().take(1)))
         assertEquals(patio, plant(2).placeId)
         assertEquals(kitchen, plant(1).placeId)
-        val kitchenRow = store.find(RecordKey(editor.space, "places", kitchen))!!
-        assertEquals(JsonNull, kitchenRow.data.webField("deletedAt"))
-        // Back with the last one, the room it was made for goes too
-        assertEquals(1, session().undo(moved.receipts.take(1)))
-        assertEquals(patio, plant(1).placeId)
-        assertNotNull(store.find(RecordKey(editor.space, "places", kitchen))!!.data.webField("deletedAt")?.takeIf { it != JsonNull })
+        assertEquals(JsonNull, store.find(RecordKey(editor.space, "places", kitchen))!!.data.webField("deletedAt"))
     }
 
     @Test fun onlyAnEditorWritesAndAChangeOfCollectionSavesNothing() = runBlocking {
@@ -161,13 +222,13 @@ class BringInSessionTest {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             val other = editor.copy(role = role)
             assertTrue(runCatching {
-                BringInSession(store, other, "en", clock, zone, { true }, {}).move(listOf(id(1)), "Hall")
+                BringInSession(store, other, "en", clock, zone, { true }, {}).move(saw(1), "Hall")
             }.isFailure)
             assertEquals(patio, plant(1).placeId)
         }
         var saves = 0
         assertTrue(runCatching {
-            BringInSession(store, editor, "en", clock, zone, { false }, { saves++ }).move(listOf(id(1)), "Hall")
+            BringInSession(store, editor, "en", clock, zone, { false }, { saves++ }).move(saw(1), "Hall")
         }.isFailure)
         assertEquals(0, saves)
         assertEquals(patio, plant(1).placeId)

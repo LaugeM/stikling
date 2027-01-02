@@ -50,6 +50,14 @@ class RoundKeysTest {
         assertEquals(listOf("water", "lookedOver", "skip", "back", "reading 10", "reading 4"), actions.calls)
     }
 
+    @Test fun aRepeatFromAHeldKeyAnswersNothing() {
+        // A held W sends more key-down events until it is let go, and only the first answers the card
+        val held = ComposeKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_W, 1, 0))
+        assertNull(RoundKeys.answer(held, showReadings = true, busy = false, canGoBack = true))
+        assertEquals(RoundKeyAnswer.Water,
+            RoundKeys.answer(down(KeyEvent.KEYCODE_W), showReadings = true, busy = false, canGoBack = true))
+    }
+
     @Test fun aBusyRoundAKeyUpACtrlComboAndAnyOtherKeyAnswerNothing() {
         assertNull(RoundKeys.answer(down(KeyEvent.KEYCODE_W), showReadings = true, busy = true, canGoBack = true))
         assertNull(RoundKeys.answer(up(KeyEvent.KEYCODE_W), showReadings = true, busy = false, canGoBack = true))

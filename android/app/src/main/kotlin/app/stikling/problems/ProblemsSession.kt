@@ -299,18 +299,24 @@ internal class ProblemsSession(
 
     /**
      * Adds an update to the problem as it was when the form opened, which is [opened] as JSON. Throws AskFirst when the
-     * problem was deleted somewhere else since. [photos] is what the photos on the form wait for.
+     * problem was deleted somewhere else since. [photos] is what the photos on the form wait for. [stillAllowed] runs
+     * under the write lock, so what it checks can't change before the save; when it answers false, nothing is written.
      */
     suspend fun addUpdate(
         opened: String, form: UpdateForm, photos: PhotoTarget? = null, answers: EditAnswers = EditAnswers(),
+        stillAllowed: suspend () -> Boolean = { true },
     ): List<RecordWrite> {
         val was = RawRecord.read(space, RecordKinds.problems.name, opened)
         val plantId = checkNotNull(ProblemUpdateWrites.plantId(was.data)).lowercase()
         return writeWithPhotos(plantId, photos) { context, added ->
-            val problem = EditBase.of(store.find(was.key), was, answers, context)
-            // Also without photos, since nothing new goes on a plant that was deleted while the form was open
-            val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
-            onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
+            if (!stillAllowed()) {
+                emptyList<RecordWrite>()
+            } else {
+                val problem = EditBase.of(store.find(was.key), was, answers, context)
+                // Also without photos, since nothing new goes on a plant that was deleted while the form was open
+                val onPlant = PhotoWrites(context, role).onLine(record(RecordKinds.plants, plantId), added)
+                onPlant + ProblemUpdateWrites.add(problem, context, role, form, added.map { it.id }, all(RecordKinds.timeline))
+            }
         }
     }
 

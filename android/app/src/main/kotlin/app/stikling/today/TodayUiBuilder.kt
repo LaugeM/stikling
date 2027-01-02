@@ -377,7 +377,7 @@ internal class TodayUiBuilder(
                 val signs = ProblemText.signs(item.problem.knownSigns, language)
                 val lasted = ProblemText.daysLasted(item.problem, day)
                 plantRow(item.plant, day, key = item.problem.id, details = listOf(joined(signs, days(lasted))))
-                    .copy(open = "problem:${item.problem.id}")
+                    .copy(open = "problem:${item.problem.id}", lookAgainOn = item.since)
             },
         )
 
@@ -445,7 +445,7 @@ internal class TodayUiBuilder(
                     val meta = plant.lowestTemperature?.let {
                         joined(place, text(R.string.today_bring_in_lowest, temperature(it, fahrenheit)))
                     } ?: place.orEmpty()
-                    plantRow(plant, day, meta = meta)
+                    plantRow(plant, day, meta = meta).copy(placeId = data.places.find(plant.placeId)?.id)
                 },
                 lead = text(R.string.today_bring_in_text, date(frost)),
             )

@@ -102,6 +102,9 @@ private val RowGap = 10.dp
 private val SectionGap = 28.dp
 private val PageWidth = 600.dp
 
+/** The sections that stand after the plants to bring in, where the web puts it. */
+private val AFTER_BRING_IN = setOf("putOut", "winterLight", "goodMonths", "outerPot", "water", "care")
+
 /** The Label style: small, upper case, muted. Section headings never compete with their rows. */
 @Composable
 private fun labelStyle() = TextStyle(
@@ -162,6 +165,10 @@ internal fun TodayScreen(
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = androidx.compose.runtime.saveable.rememberSaveable(collection, saver = expandedTodaySaver) { mutableStateMapOf<String, Boolean>() }
+    // Read here, in composition, so the bring-in section stays for as long as the moves have something to say
+    val moves = LocalTodayMoves.current
+    val keepBringIn = moves?.owner?.canEdit == true && moves.state.keepsBringIn
+    val bringInHeading = stringResource(R.string.today_bring_in)
     TodayButtonFrame(state, modifier) { state ->
         careActions?.let { CareAnnouncer(it) }
         if (easyDay != null) EasyDayAnnouncer(state as? TodayUi.Ready)
@@ -250,6 +257,7 @@ internal fun TodayScreen(
                     state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions,
                     missingPhotos, easyDay, comingBack, canEdit, onStocktake, onPlaceAfterMove, onWeek, onYear, memoryActions,
                     removeExample = removeExample, onGoodMonth = onGoodMonth, onAddPhotos = onAddPhotos, waitingPhotos = waitingPhotos,
+                    keepBringIn = keepBringIn, bringInHeading = bringInHeading,
                 )
             }
         }
@@ -284,6 +292,8 @@ private fun LazyListScope.ready(
     onAddPhotos: (() -> Unit)?,
     waitingPhotos: Int,
     removeExample: (() -> Unit)?,
+    keepBringIn: Boolean,
+    bringInHeading: String,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -359,7 +369,13 @@ private fun LazyListScope.ready(
     }
     state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
+    var bringInShown = false
     for (section in state.todo) {
+        // Where the list's rows are gone, the section stays in its place, before what comes after it
+        if (!bringInShown && section.key in AFTER_BRING_IN) {
+            bringInLeftover(state, keepBringIn, bringInHeading, expanded, onStartRound, careActions)
+            bringInShown = true
+        }
         // A role can change before the board is rebuilt.
         if (section.key != "stocktake" || canEdit) {
             section(section, onStartRound, expanded, careActions,
@@ -367,6 +383,7 @@ private fun LazyListScope.ready(
                 onGoodMonth = onGoodMonth, onStocktake = onStocktake.takeIf { section.key == "stocktake" && canEdit })
         }
     }
+    if (!bringInShown) bringInLeftover(state, keepBringIn, bringInHeading, expanded, onStartRound, careActions)
     state.worthALook?.let {
         val placement: (@Composable () -> Unit)? = if (state.stillToPlace > 0 && onPlaceAfterMove != null)
             ({ app.stikling.rooms.WaitingRoomButton(state.stillToPlace, onPlaceAfterMove) }) else null
@@ -391,6 +408,21 @@ private fun LazyListScope.ready(
             }
         }
     }
+}
+
+/**
+ * The plants to bring in section stays while its list has something to say after the refresh has taken the
+ * rows off: moves that can still be undone, plants waiting for the quarantine question, or a line about what
+ * happened. So does the web's BringIn component. It is left out where the list has no place, as on an away
+ * day, on the day back and on an easy day. [keep] is whether the person's moves hold something to say.
+ */
+private fun LazyListScope.bringInLeftover(
+    state: TodayUi.Ready, keep: Boolean, heading: String, expanded: MutableMap<String, Boolean>,
+    onStartRound: ((RoundRequest) -> Unit)?, careActions: TodayCareActions?,
+) {
+    if (!keep || state.todo.any { it.key == "bringIn" }) return
+    if (state.away != null || state.back != null || state.easyEnd != null) return
+    section(SectionUi("bringIn", heading), onStartRound, expanded, careActions)
 }
 
 /** What was written down in the last 30 days. The empty text stands when there is nothing, as on the web. */

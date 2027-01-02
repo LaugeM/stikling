@@ -243,6 +243,10 @@ data class RowUi(
     val recordCross: String? = null,
     val waterUndo: app.stikling.core.today.BoardAction.UndoWaterDelay? = null,
     val photoCrop: app.stikling.core.photos.Crop? = null,
+    /** On a Look again row: the day the problem asked to look again, which its trend buttons answer. */
+    val lookAgainOn: LocalDate? = null,
+    /** On a bring-in row: the place the plant was in when the row was read, which its move starts from. */
+    val placeId: String? = null,
 )
 
 /** What the tile at the start of a row shows without a photo, and the days of a propagation that is going. */

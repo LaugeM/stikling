@@ -39,19 +39,18 @@ internal fun BringInControls(rows: List<RowUi>, section: String) {
     val board = LocalButtonBoard.current ?: return
     val state = moves.state
     val rooms = board.bringInRooms
-    if (rooms.isNotEmpty()) {
-        RoomPicker(state.entry, rooms, R.string.today_bring_in_room, moves::pick)
-    }
+    // A room can be typed in the picker, so it also stands when none is there yet, as on the web
+    RoomPicker(state.entry, rooms, R.string.today_bring_in_room, moves::pick)
     SeasonMessage(state, MoveMessageWhere.BringIn)
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (rooms.isNotEmpty() && rows.isNotEmpty()) {
+        if (rows.isNotEmpty()) {
             OutlineButton(
                 stringResource(R.string.today_move_all_in),
-                { moves.move(rows.map { it.key }) },
+                { moves.move(rows.map { BringInPlant(it.key, it.placeId) }) },
                 Modifier.heightIn(min = 48.dp),
                 enabled = !state.busy,
             )
@@ -76,7 +75,7 @@ internal fun MovedInButton(row: RowUi) {
     if (!moves.owner.canEdit) return
     val label = stringResource(R.string.today_moved_in)
     TextButton(
-        onClick = { moves.move(listOf(row.key)) },
+        onClick = { moves.move(listOf(BringInPlant(row.key, row.placeId))) },
         enabled = !moves.state.busy,
         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${row.name}: $label" },
     ) { Text(label) }
@@ -129,6 +128,8 @@ internal fun SeasonNotThisYear(section: String) {
 internal fun TrendButtons(row: RowUi) {
     val moves = LocalTodayMoves.current ?: return
     if (!moves.owner.canEdit) return
+    // The row is on Today because its problem asked to look again today, and that is what an answer is for
+    val due = row.lookAgainOn ?: return
     val about = stringResource(R.string.today_how_does_it_look, row.name)
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = about },
@@ -143,7 +144,7 @@ internal fun TrendButtons(row: RowUi) {
                     UpdateTrend.Worse -> R.string.problems_trend_worse
                 },
             )
-            OutlineButton(label, { moves.trend(row.key, trend) }, Modifier.heightIn(min = 48.dp), enabled = !moves.state.busy)
+            OutlineButton(label, { moves.trend(row.key, row.lookAgainOn, trend) }, Modifier.heightIn(min = 48.dp), enabled = !moves.state.busy)
         }
     }
 }
