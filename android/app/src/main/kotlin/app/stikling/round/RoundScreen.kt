@@ -110,6 +110,7 @@ internal fun RoundScreen(
     val backTitle = state.backPlaceName ?: stringResource(when (origin) {
         RoomRoundOrigin.Map -> R.string.map_show_map
         RoomRoundOrigin.RoomPage -> R.string.rooms_title
+        RoomRoundOrigin.Plants -> R.string.plants
         RoomRoundOrigin.Other -> R.string.round_back_today
     })
     val back = if (origin != RoomRoundOrigin.Other) stringResource(R.string.round_back_to, backTitle)

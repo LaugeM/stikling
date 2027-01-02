@@ -20,9 +20,12 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationType
 
-/** One quiet, local read action; the named page or unfinished form remains under the guide. */
+/**
+ * One quiet, local read action; the named page or unfinished form remains under the guide.
+ * [tracked] is the plant the guide was opened from, when the end of the guide follows that plant.
+ */
 @Composable
-internal fun CareGuideLink(guide: CareGuide, from: String, medium: GrowingMedium? = null) {
+internal fun CareGuideLink(guide: CareGuide, from: String, medium: GrowingMedium? = null, tracked: TrackedPlant? = null) {
     val label = when (guide) {
         CareGuide.Cutting -> R.string.care_guide_cutting
         CareGuide.SemiHydro -> R.string.care_guide_semi_hydro
@@ -30,7 +33,7 @@ internal fun CareGuideLink(guide: CareGuide, from: String, medium: GrowingMedium
         CareGuide.Mixing -> R.string.care_guide_mixing
         CareGuide.CheckingForPests -> R.string.problems_guide_checking_for_pests
     }
-    GuideLink(guide.id, stringResource(label), stringResource(R.string.group_guide_back_to, from), medium)
+    GuideLink(guide.id, stringResource(label), stringResource(R.string.group_guide_back_to, from), medium, tracked)
 }
 
 @Composable

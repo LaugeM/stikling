@@ -133,10 +133,10 @@ internal fun roomsAccess(app: StiklingApplication, collection: CollectionView): 
 
 /** An old room screen must not launch its round in a newly opened collection. */
 internal fun roomRoundStarter(space: RecordSpace, active: ActiveRecords?, start: ((RoundRequest) -> Unit)?,
-    current: () -> ActiveRecords?): ((String) -> Unit)? {
+    current: () -> ActiveRecords?, origin: RoomRoundOrigin = RoomRoundOrigin.RoomPage): ((String) -> Unit)? {
     if (active == null || active.space != space || !active.canLog || start == null) return null
     return { id ->
-        if (current() == active) start(RoundRequest.Room(id, origin = RoomRoundOrigin.RoomPage))
+        if (current() == active) start(RoundRequest.Room(id, origin = origin))
     }
 }
 

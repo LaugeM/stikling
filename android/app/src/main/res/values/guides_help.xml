@@ -33,4 +33,8 @@
     <string name="guides_help_open_page">Open %1$s</string>
     <string name="guides_help_failed">The text couldn\'t be read. Close Stikling and open it again.</string>
     <string name="guides_help_gone">This page isn\'t in this version of Stikling.</string>
+    <string name="guides_track_heading">Follow the move</string>
+    <string name="guides_track_start">Track the move for %1$s</string>
+    <string name="guides_track_moving">The move of %1$s has been going since %2$s.</string>
+    <string name="guides_track_moving_link">See how it is going</string>
 </resources>
