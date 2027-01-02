@@ -48,7 +48,7 @@ object ColeusFamily {
         val today = now.toLocalDateTime(zone).date
         fun ago(days: Int) = today.minus(days, DateTimeUnit.DAY)
         val acquired = today.minus(5, DateTimeUnit.MONTH).let { LocalDate(it.year, it.month, 1) }
-        fun noon(day: LocalDate) = day.atTime(12, 0).toInstant(zone).toString()
+        fun noon(day: LocalDate) = day.atTime(12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toString()
         fun record(kind: String, id: String, day: LocalDate, fields: JsonObjectBuilder.() -> Unit) {
             add(RawRecord.read(space, kind, buildJsonObject {
                 // An example first loaded offline must lose to a real edit or removal on another device.

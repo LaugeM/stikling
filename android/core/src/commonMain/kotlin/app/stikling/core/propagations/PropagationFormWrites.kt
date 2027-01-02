@@ -56,12 +56,12 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
         }.toSet()
         val taken = hasParent && entries(parent).map { kind(it) to it.idAt("relatedId") }.any { it.first == TimelineKind.Propagated && it.second == key }
         val day = LocalDate.parse(data.getValue("startedOn").jsonPrimitive.content)
-        val at = if (day == today) ctx.now else day.atTime(12, 0).toInstant(ctx.zone)
+        val at = if (day == today) ctx.now else day.atTime(12, 0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
         val moment = PlantLogMoment(at, ctx.zone.offsetAt(at))
         val first = pictures.map { it.takenAt }.filter { it.instant.toLocalDateTime(ctx.zone).date == day }.minByOrNull { it.instant }
         val start = if (first == null || first.instant >= at) moment else {
             val previous = first.copy(instant = first.instant - 1.seconds)
-            if (previous.instant < day.atTime(0,0).toInstant(ctx.zone)) first else previous
+            if (previous.instant < day.atTime(0,0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)) first else previous
         }
         val groups = pictures.groupBy { it.takenAt.instant.toLocalDateTime(ctx.zone).date }.values
         val body = JsonObject(data)

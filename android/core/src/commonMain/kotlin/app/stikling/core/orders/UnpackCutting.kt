@@ -27,7 +27,7 @@ internal fun unpackCutting(id: String, on: LocalDate, fields: JsonObject, ctx: W
     val batch = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(d))
     val today = ctx.now.toLocalDateTime(ctx.zone).date
     validateBatch(d, batch, false, today)
-    val at = if (on == today) ctx.now else on.atTime(12, 0).toInstant(ctx.zone)
+    val at = if (on == today) ctx.now else on.atTime(12, 0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
     fun arg(key: String, v: JsonPrimitive) = buildJsonObject {
         for (k in listOf("text", "enum", "enums", "number", "day")) put(k, if (k == key) v else JsonNull)
     }

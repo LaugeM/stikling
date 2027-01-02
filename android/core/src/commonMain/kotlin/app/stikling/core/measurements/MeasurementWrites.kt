@@ -123,7 +123,7 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
 
     fun add(subject: SubjectType, subjectId: String, values: List<MeasureValue>, kinds: List<RawRecord>,
             day: LocalDate? = null): MeasurementResult {
-        val at = if (day == null || day == c.now.toLocalDateTime(c.zone).date) c.now else day.atTime(12, 0).toInstant(c.zone)
+        val at = if (day == null || day == c.now.toLocalDateTime(c.zone).date) c.now else day.atTime(12, 0).toInstant(c.zone, TransitionHandler.USE_OFFSET_BEFORE)
         val e = Entry(null, subject, id(subjectId), formStamp(at, c.zone.offsetAt(at)), true)
         val plan = plan(e, values, emptyList(), kinds)
         val (text, lines) = line(plan.rows)

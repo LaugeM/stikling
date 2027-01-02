@@ -19,7 +19,7 @@ internal fun OutcomeBatch.history(lines:List<PlantLine>, day:LocalDate? = null, 
                                   event:String? = null, count:Int? = null, price:JsonElement? = null,
                                   reason:OutcomeFailure? = null):RecordWrite.New {
     val moment = if (day == null) PlantLogMoment(ctx.now) else {
-        val at = if(day == today) ctx.now else day.atTime(12,0).toInstant(ctx.zone)
+        val at = if(day == today) ctx.now else day.atTime(12,0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
         PlantLogMoment(at, ctx.zone.offsetAt(at))
     }
     val plant = FullPlantFormWrites.entry(id,moment,"Change",lines,ctx,event=event).record

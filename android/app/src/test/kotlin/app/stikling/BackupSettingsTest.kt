@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -65,7 +66,7 @@ class BackupSettingsTest {
     // Three ordinary photos and three references taken at the same local minute, all with thumbnails.
     private fun openPhotoArchive(originals: Map<Int, ByteArray>) {
         val application = app.activity.application as StiklingApplication
-        val taken = LocalDateTime(2026, 10, 15, 12, 5).toInstant(TimeZone.currentSystemDefault())
+        val taken = LocalDateTime(2026, 10, 15, 12, 5).toInstant(TimeZone.currentSystemDefault(), TransitionHandler.USE_OFFSET_BEFORE)
         val thumb = TestPhotos.jpeg(width = 2, height = 2)
         runBlocking {
             val store = application.records.open()

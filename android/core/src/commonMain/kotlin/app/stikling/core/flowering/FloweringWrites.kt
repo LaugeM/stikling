@@ -12,7 +12,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -40,7 +40,7 @@ class FloweringWrites(private val context: WriteContext, role: CollectionRole) {
     fun mark(plant: RawRecord, stage: FlowerStage, day: LocalDate): List<RecordWrite> {
         val id = plantId(plant)
         require(day.year in 1..9999 && day <= today)
-        val moment = if (day == today) context.now else day.atTime(12, 0).toInstant(context.zone)
+        val moment = if (day == today) context.now else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         val empty = JsonArray(emptyList())
         val line = buildJsonObject { put("key", stage.historyKey); put("args", empty) }
         val entry = writes.new(RecordKinds.timeline.name, buildJsonObject {

@@ -3,7 +3,7 @@ package app.stikling.core.care
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.math.abs
 
@@ -28,8 +28,8 @@ object Seasons {
     fun hemisphereOf(zone: TimeZone, year: Int): Hemisphere {
         if (southernZones.any { zone.id.startsWith(it) }) return Hemisphere.Southern
 
-        val january = LocalDateTime(year, 1, 15, 12, 0).toInstant(zone)
-        val july = LocalDateTime(year, 7, 15, 12, 0).toInstant(zone)
+        val january = LocalDateTime(year, 1, 15, 12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+        val july = LocalDateTime(year, 7, 15, 12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         return if (zone.offsetAt(january).totalSeconds > zone.offsetAt(july).totalSeconds) {
             Hemisphere.Southern
         } else {

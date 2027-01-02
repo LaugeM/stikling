@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 internal val firstDay: Clock = object : Clock {
     override fun now() = TimeZone.currentSystemDefault().let { zone ->
         val day = Clock.System.now().toLocalDateTime(zone).date
-        LocalDate(day.year, day.month, 1).atTime(12, 0).toInstant(zone)
+        LocalDate(day.year, day.month, 1).atTime(12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     }
 }
 internal class LocalStartApp : StiklingApplication() { override val todayClock: Clock get() = firstDay }

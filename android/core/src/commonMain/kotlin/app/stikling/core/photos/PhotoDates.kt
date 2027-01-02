@@ -10,7 +10,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -40,7 +40,7 @@ object PhotoDates {
 
     // The offset .NET gives a local time: winter time for the hour that comes twice and for the one that is skipped.
     private fun momentAt(local: LocalDateTime, zone: TimeZone): PlantLogMoment {
-        val first = local.toInstant(zone)
+        val first = local.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         val second = local.toInstant(zone.offsetAt(first + 1.hours))
         val at = if (second.toLocalDateTime(zone) == local) second else first
         return PlantLogMoment(at, UtcOffset(seconds = (local.toInstant(UtcOffset.ZERO) - at).inWholeSeconds.toInt()))

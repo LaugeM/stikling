@@ -30,7 +30,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonElement
@@ -86,11 +87,11 @@ object DailyReminder {
      */
     fun at(day: LocalDate, time: LocalTime, zone: TimeZone): Instant {
         val local = LocalDateTime(day, time)
-        val first = local.toInstant(zone)
+        val first = local.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         if (first.toLocalDateTime(zone) != local) {
             // Advance the clock face, not the instant. A half-hour gap still gets a full hour.
-            val shifted = (local.toInstant(TimeZone.UTC) + 1.hours).toLocalDateTime(TimeZone.UTC)
-            val candidate = shifted.toInstant(zone)
+            val shifted = (local.toInstant(UtcOffset.ZERO) + 1.hours).toLocalDateTime(TimeZone.UTC)
+            val candidate = shifted.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
             // If even the shifted time does not exist, keep the platform's gap resolution.
             return if (candidate.toLocalDateTime(zone) == shifted) candidate else first
         }
