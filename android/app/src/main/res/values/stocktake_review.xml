@@ -1,0 +1,4 @@
+<resources>
+  <string name="stocktake_review_changed">This plant\'s place or stocktake result has changed. Check the updated list before marking it again.</string>
+  <string name="stocktake_gone_changed">This plant\'s place or stocktake result changed while you had this open. Nothing is saved yet. Press the button again if it is still right.</string>
+</resources>

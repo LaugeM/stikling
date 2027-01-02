@@ -69,6 +69,9 @@ class ReceiveScreenTest {
         ui.onNodeWithText(link).assertExists()
         ui.onNodeWithText("Show preview").performClick()
         waitFor("First root")
+        ui.onNodeWithText("Make it yours").assertExists()
+        ui.onNodeWithText("Leave it empty to call it by its name.").assertExists()
+        ui.onNodeWithText("Kept with it. Never shown on a share link.").assertExists()
         ui.onNodeWithText("Add to my collection").performScrollTo().performClick()
         ui.waitUntil(20_000) {
             ui.onAllNodes(isRoot()).fetchSemanticsNodes()
@@ -155,7 +158,8 @@ class ReceiveScreenTest {
         visible = true
         waitFor("Saving photos, 0 of 1")
         checkNotNull(hold).countDown()
-        waitFor("Some photos could not be saved")
+        waitFor("0 of 1 photos copied. 1 couldn't be fetched.")
+        ui.onNodeWithText("Open it anyway").assertExists()
         ui.onNodeWithText("Already in your collection").assertExists()
         ui.onNodeWithText("Get missing photos").assertExists()
         assertEquals(1, plants().size)

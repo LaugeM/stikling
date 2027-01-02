@@ -18,7 +18,7 @@ import kotlinx.serialization.json.*
 
 /** A pot, other plant or associated care field changed while the sheet was open.
  * It cannot silently go along on the strength of the old sheet. No write has been made. */
-class StocktakeChanged : Exception()
+open class StocktakeChanged : Exception()
 
 data class StocktakeDepartureResult(val writes: List<RecordWrite>, val left: Boolean)
 
@@ -34,7 +34,8 @@ object StocktakeDepartureEdit {
         "causeOfDeath", "getAgain", "getAgainWhy")
 
     fun plan(opened: RawRecord, pottedAtOpening: List<RawRecord>, draft: PlantDeparture,
-             current: List<RawRecord>, answers: EditAnswers, role: CollectionRole, ctx: WriteContext): StocktakeDepartureResult {
+             current: List<RawRecord>, answers: EditAnswers, role: CollectionRole, ctx: WriteContext,
+             reviewedPosition: StocktakePosition? = null): StocktakeDepartureResult {
         require(StocktakePageRules.mayOpen(role) && opened.key.space == ctx.space && opened.key.kind == "plants")
         require(current.all { it.key.space == ctx.space && it.key.kind == "plants" })
         require(draft.status in StocktakePageRules.departures && draft.priceProblem == null)
@@ -48,7 +49,9 @@ object StocktakeDepartureEdit {
         } else stored
         val base = EditBase.of(source, opened, answers, ctx)
         val now = base.row
-        if (opened.data.idAt("placeId") != now.data.idAt("placeId")) throw StocktakeChanged()
+        // The user can retry a reviewed room/answer. Every field of the form still compares against the original plant.
+        val expectedPlace = if (reviewedPosition == null) opened.data.idAt("placeId") else reviewedPosition.assignedId
+        if (expectedPlace != now.data.idAt("placeId")) throw StocktakeChanged()
         val standing = PlantStanding.read(plantAsRead(now), emptyList(), ctx.zone) ?: throw StocktakeChanged()
         if (!standing.isGone && !standing.inCollection) throw StocktakeChanged()
         val latest = PlantDeparture.read(plantAsRead(now).data) ?: throw StocktakeChanged()

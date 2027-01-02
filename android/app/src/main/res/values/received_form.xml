@@ -1,0 +1,10 @@
+<resources>
+  <string name="received_add_heading">Add it to Stikling</string>
+  <string name="received_make_yours">Make it yours</string>
+  <string name="received_nickname_example">e.g. Kitchen coleus</string>
+  <string name="received_nickname_hint">Leave it empty to call it by its name.</string>
+  <string name="received_giver_example">e.g. Anna</string>
+  <string name="received_giver_hint">Kept with it. Never shown on a share link.</string>
+  <string name="received_partly">%1$d of %2$d photos copied. %3$d couldn\'t be fetched.</string>
+  <string name="received_open_anyway">Open it anyway</string>
+</resources>
