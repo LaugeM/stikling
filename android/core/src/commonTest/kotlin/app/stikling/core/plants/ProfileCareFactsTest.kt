@@ -45,7 +45,7 @@ class ProfileCareFactsTest {
     }
 
     @Test fun aNumberFromANewerVersionIsKeptSoItCanBeShown() = runTest {
-        assertEquals(ProfileCareFacts(91, null, null, null), read(""","likesWater":91""""))
-        assertEquals(ProfileCareFacts(null, -1, null, null), read(""","likesHumidity":-1""""))
+        assertEquals(ProfileCareFacts(91, null, null, null), read(""","likesWater":91"""))
+        assertEquals(ProfileCareFacts(null, -1, null, null), read(""","likesHumidity":-1"""))
     }
 }
