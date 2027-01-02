@@ -24,6 +24,7 @@ import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.plants.*
 import app.stikling.plants.historyEntryOffset
+import app.stikling.plants.historyItemsAfter
 import kotlin.time.Instant
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -300,6 +301,18 @@ class StoryScreensTest {
             DiaryDay(LocalDate(2025,12,29),emptyList(),listOf(marker)))
         assertEquals(5,historyEntryOffset(days,true,today,"repot"))
         assertNull(historyEntryOffset(days,false,today,"missing"))
+    }
+
+    @Test fun theDiaryItemsAfterADayCountTheYearHeadingsBetweenItAndTheEnd() {
+        val marker=DiaryLine("repot",Instant.parse("2026-12-29T11:00:00Z"),null,null,emptyList())
+        val last=DiaryLine("last",Instant.parse("2025-12-28T11:00:00Z"),null,null,emptyList())
+        val days=listOf(DiaryDay(LocalDate(2027,1,2),emptyList(),emptyList()),
+            DiaryDay(LocalDate(2026,12,29),emptyList(),listOf(marker)),
+            DiaryDay(LocalDate(2025,12,28),emptyList(),listOf(last)))
+        // The year heading before 2025 and the day itself come after the day with the marker
+        assertEquals(2,historyItemsAfter(days,"repot"))
+        assertEquals(0,historyItemsAfter(days,"last"))
+        assertNull(historyItemsAfter(days,"missing"))
     }
 
     @Test fun datePrecisionAndDanishEnglishNumberingMatchTheWeb() {

@@ -525,6 +525,32 @@ class OrdersScreenTest {
     }
 
     @Test
+    fun theLinkedPlantOpensFromTheOrderFormAndWhatWasTypedIsStillThereOnTheWayBackAndAfterARestart() {
+        parcel()
+        put(
+            "plants" to """{"id":"${id(9)}","nickname":"Fern"}""",
+            "orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","plantId":"${id(9)}","arrivedOn":"2026-12-03","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""",
+        )
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        type("Shipping", "8")
+        await(hasText("Fern") and hasClickAction())
+        ui.onNode(hasText("Fern") and hasClickAction()).performScrollTo().performClick()
+
+        await(hasContentDescription("More about this plant"))
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await(box("Shipping") and hasText("8"))
+        ui.onNode(hasText("Fern") and hasClickAction()).assertExists()
+
+        ui.runOnUiThread { ui.activity.viewModelStore.clear() }
+        ui.activityRule.scenario.recreate()
+        await(box("Shipping") and hasText("8"))
+        press("Save")
+        awaitState { shipping() == "8" }
+    }
+
+    @Test
     fun aDeletedOrderIsSaidWhenTheNextReadFails() {
         parcel()
         openOrders()

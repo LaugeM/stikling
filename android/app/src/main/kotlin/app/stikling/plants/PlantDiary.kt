@@ -231,6 +231,21 @@ private fun Note(
     }
 }
 
+/**
+ * How many diary items come after the day that holds [id], year headings included. A list can then find that day from
+ * its own end, since the diary is its last part. Null when [id] isn't in the diary.
+ */
+internal fun historyItemsAfter(days: List<DiaryDay>, id: String): Int? {
+    val at = days.indexOfFirst { day -> day.entries.any { it.id == id } || day.lines.any { it.id == id } }
+    if (at < 0) return null
+    var after = 0
+    for (i in at + 1 until days.size) {
+        if (days[i].day.year != days[i - 1].day.year) after++
+        after++
+    }
+    return after
+}
+
 /** Measured from the chart's list item, immediately before the diary heading. Includes year headings. */
 internal fun historyEntryOffset(days: List<DiaryDay>, unreadable: Boolean, today: LocalDate, id: String): Int? {
     var offset = 2 + if (unreadable) 1 else 0

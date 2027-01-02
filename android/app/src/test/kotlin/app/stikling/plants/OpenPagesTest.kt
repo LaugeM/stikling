@@ -42,4 +42,33 @@ class OpenPagesTest {
         assertEquals(-1, page.indexOf('|'))
         assertEquals("plant-id" to "a|b?c", pageAtPhoto(page.substringAfter(':')))
     }
+
+    @Test
+    fun aPlantPageAtADiaryEntryRoundTripsAndKeepsThePhotoAskedFor() {
+        val page = plantPageAtEntry("plant-id", "entry-id")
+        assertEquals("plant", page.substringBefore(':'))
+        val ask = pageAsk(page.substringAfter(':'))
+        assertEquals("plant-id", ask.subject)
+        assertEquals("entry-id", ask.entry)
+        assertEquals(null, ask.photo)
+        val both = pageAsk("plant-id?photo=photo-id&entry=entry-id")
+        assertEquals("plant-id", both.subject)
+        assertEquals("photo-id", both.photo)
+        assertEquals("entry-id", both.entry)
+    }
+
+    @Test
+    fun aDiaryEntryIdWithSeparatorsCannotBreakTheRoute() {
+        val page = plantPageAtEntry("plant-id", "a|b&c")
+        assertEquals(1, page.count { it == '?' })
+        assertEquals(-1, page.indexOf('|'))
+        val ask = pageAsk(page.substringAfter(':'))
+        assertEquals("plant-id", ask.subject)
+        assertEquals("a|b&c", ask.entry)
+    }
+
+    @Test
+    fun aPlainPageAsksForNoEntry() {
+        assertEquals(null, pageAsk("plant-id").entry)
+    }
 }

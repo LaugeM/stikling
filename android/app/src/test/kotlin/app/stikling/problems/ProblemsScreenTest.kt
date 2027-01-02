@@ -740,4 +740,47 @@ class ProblemsScreenTest {
         // Its photos stayed on the history, so there is still something to say
         waitFor("This was deleted somewhere else")
     }
+
+    private fun closeAsDied() {
+        show(model(), "problem:${ProblemRecords.yellow}")
+        waitFor("What happened")
+        tap("It's over")
+        waitFor("How did it end?")
+        tap("It died")
+        waitFor("Mark the plant as died?")
+    }
+
+    private fun fern() = all("plants").first { it["id"]!!.jsonPrimitive.content == ProblemRecords.fern }
+
+    @Test
+    fun aProblemThatEndsWithThePlantDyingAsksBeforeThePlantIsMarked() {
+        closeAsDied()
+        // The signs of the problem are what is offered as what happened, as on the web
+        app.onNode(hasSetTextAction() and hasText("Yellow leaves")).assertExists()
+        app.onNodeWithText("What happened? (optional)").assertExists()
+        // Nothing is marked until the person says yes
+        assertEquals("Active", fern()["status"]?.jsonPrimitive?.content ?: "Active")
+
+        tap("Mark as died")
+
+        // The question is done and the problem's page is back
+        waitFor("What happened")
+        app.onNodeWithText("Mark the plant as died?").assertDoesNotExist()
+        assertEquals("Died", fern()["status"]!!.jsonPrimitive.content)
+        assertEquals("Yellow leaves", fern()["causeOfDeath"]!!.jsonPrimitive.content)
+        assertEquals("2026-12-17", fern()["statusSince"]!!.jsonPrimitive.content)
+        assertEquals("Marked as died.", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun aProblemThatEndsWithThePlantDyingLeavesThePlantAliveWhenNotNow() {
+        closeAsDied()
+        tap("Not now")
+
+        waitFor("What happened")
+        app.onNodeWithText("Mark the plant as died?").assertDoesNotExist()
+        assertEquals("Died", all("problems").single()["outcome"]!!.jsonPrimitive.content)
+        assertEquals("Active", fern()["status"]?.jsonPrimitive?.content ?: "Active")
+        assertTrue(all("timeline").none { it["text"]?.jsonPrimitive?.content?.startsWith("Status: Died") == true })
+    }
 }

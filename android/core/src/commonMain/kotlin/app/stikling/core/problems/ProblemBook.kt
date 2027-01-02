@@ -16,6 +16,7 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.PestCaseView
+import app.stikling.core.today.Mentions
 import app.stikling.core.today.PestService
 import app.stikling.core.today.ProblemWrites
 import app.stikling.core.today.Places
@@ -50,6 +51,8 @@ data class TreatmentRead(
     val treatment: PestTreatment, val what: String?, val notes: String?, val recipeId: String?,
     val ingredients: List<IngredientRead>, val isRelease: Boolean, val newTrap: Boolean, val photos: Int,
     val treatedPlantIds: List<String>? = null,
+    /** The records named with an @ in its notes, as they were saved with it. */
+    val mentions: List<JsonObject> = emptyList(),
 )
 
 /** A photo taken for a case, and the treatment or check it was taken with, if any. */
@@ -90,6 +93,8 @@ data class ProblemRead(
     val stored: JsonObject,
     /** What happened to the plant in the days before it started, the oldest first. Null once the problem is over. */
     val leadUp: List<LeadUpItem>? = null,
+    /** The plant as it is stored, for the question about marking it as died when the problem ends that way. */
+    val plantStored: JsonObject? = null,
 ) {
     val id get() = problem.id
     val isOpen get() = problem.closedOn == null
@@ -132,6 +137,7 @@ class ProblemReader(
         val rawTreatments = raw(RecordKinds.pestTreatments.name)
         val rawProblems = raw(RecordKinds.problems.name)
         val rawUpdates = raw(RecordKinds.problemUpdates.name)
+        val rawPlants = raw(RecordKinds.plants.name)
         val linePhotos = mutableMapOf<String, MutableSet<String>>()
         val entryPhotos = mutableMapOf<Triple<SubjectType, String, String>, List<String>>()
         val caseLines = mutableMapOf<String, MutableList<JsonObject>>()
@@ -174,6 +180,7 @@ class ProblemReader(
                         row.objects("ingredients").map(::ingredient), row.flag("isRelease"), row.flag("newTrap"),
                         linePhotos[treatment.id]?.size ?: 0,
                         (row.webField("treatedPlantIds") as? JsonArray)?.map { it.jsonPrimitive.content.lowercase() },
+                        Mentions.stored(row),
                     )
                 },
                 photos(caseLines[view.case.id].orEmpty(), plantsById, stored),
@@ -211,6 +218,7 @@ class ProblemReader(
                     lookAgainGap(problem, updates[problem.id].orEmpty()),
                     photosOf(fields, "timelineEntryId"), photosOf(fields, "closedTimelineEntryId"), fields,
                     plantsById[problem.subjectId]?.takeIf { problem.closedOn == null }?.let { leadUp.of(problem, it) },
+                    plantsById[problem.subjectId]?.let { plant -> rawPlants[plant.id] },
                 )
             }
 
