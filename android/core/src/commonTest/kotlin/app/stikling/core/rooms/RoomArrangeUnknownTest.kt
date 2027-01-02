@@ -50,15 +50,14 @@ class RoomArrangeUnknownTest {
             listOf(MapPlace(spot,spot,false,room,false,first.data.webField("map")!!.jsonObject)),emptyList(),emptyMap())
         val local=MapForm.room(localBook,localBook.rooms.single()).replace(spot,mapOf("x" to JsonPrimitive(.37)))
         val remote=raw(spot,"""{"Kind":"FutureFurniture","Wall":"Right","x":1.0,"y":0.8,"tag":"new"}""",parent)
-        fun save(answers:EditAnswers)=RoomMapSave.changes(localBook,rows+(spot to remote),local,ctx,mapOf(spot to answers))
+        // The room itself is saved with the height it was drawn with, so only the spot is looked at here
+        fun save(answers:EditAnswers)=RoomMapSave.changes(localBook,rows+(spot to remote),local,ctx,mapOf(spot to answers)).filter { it.key.id==spot }
         val question=assertFailsWith<MapQuestion>{save(EditAnswers())}
         assertEquals(spot,question.id)
         val conflict=(question.question as EditQuestion.Newer).conflicts.single()
         fun position(wall:String,x:Double,y:Double)=buildJsonObject { put("wall",wall);put("x",x);put("y",y) }
         assertEquals(position("FutureWall",.37,.3),conflict.mine)
-        // Read as the other device wrote it. JavaScript writes 1.0 as 1, and a number is compared by its text.
-        val stored=remote.data.webField("map")!!.jsonObject
-        assertEquals(buildJsonObject { for(field in listOf("wall","x","y")) put(field,stored.webField(field)!!) },conflict.newer)
+        assertEquals(position("Right",1.0,.8),conflict.newer)
         assertTrue(save(EditAnswers().pick(conflict,EditChoice.Newer)).isEmpty())
         val result=save(EditAnswers().pick(conflict,EditChoice.Mine)).single().data.webField("map")!!.jsonObject
         for ((key,value) in conflict.mine) assertEquals(value,result.webField(key))
