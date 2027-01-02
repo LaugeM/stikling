@@ -1196,10 +1196,15 @@ internal fun CollectionUnavailable(sync: SyncStatus) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (sync.phoneCopy != null && !sync.phoneCopy.keptApart) {
+            app.stikling.account.PhoneCopyCard(sync)
+            return@Column
+        }
         Announced {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 when {
                     sync.failed -> Text(stringResource(sync.failureMessage))
+                    sync.phoneCopyNeedsMembership -> Text(stringResource(R.string.sync_no_collection))
                     sync.running || !sync.localLoaded || sync.lastSuccess == null -> Loading()
                     else -> Text(stringResource(R.string.sync_no_collection))
                 }

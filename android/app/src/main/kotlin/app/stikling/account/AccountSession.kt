@@ -194,6 +194,25 @@ internal class AccountSession(
         return next.mainCollectionId
     }
 
+    suspend fun phoneCopyAnswer(expected: Login, person: String, collection: String): PhoneCopyAnswer? = ifCurrent(expected) {
+        val current = checkNotNull(account)
+        current.phoneCopies.singleOrNull {
+            current.personId == person && it.person == person && it.collection == collection
+        }
+    }
+
+    /** Persist the answer before the first copy/queue write, so a stopped process resumes the same decision. */
+    suspend fun savePhoneCopyAnswer(expected: Login, answer: PhoneCopyAnswer, forget: Boolean = false) = ifCurrent(expected) {
+        val current = checkNotNull(account)
+        if (current.personId != answer.person) throw CancellationException()
+        val answers = current.phoneCopies.filterNot { it.person == answer.person && it.collection == answer.collection }
+        val next = current.copy(phoneCopies = if (forget) answers else answers + answer)
+        withContext(NonCancellable + io) {
+            store.save(next)
+            account = next
+        }
+    }
+
     suspend fun rememberMain(expected: Login, id: String) = ifCurrent(expected) {
         val next = checkNotNull(account).copy(mainCollectionId = id)
         withContext(NonCancellable + io) {

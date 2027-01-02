@@ -1,0 +1,10 @@
+<resources>
+    <string name="phone_copy_question">Synkronisering er sat på pause. Vil du føje det du har på denne enhed, til »%1$s«?</string>
+    <string name="phone_copy_hint">Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver her. Hvis planterne her tilhører en anden, kan du holde dem adskilt og åbne samlingen herunder eller logge ud og beholde dem her.</string>
+    <string name="phone_copy_combine">Synkroniser med »%1$s«</string>
+    <string name="phone_copy_apart">Hold planterne her for sig og åbn »%1$s«</string>
+    <string name="phone_copy_kept">De planter, du havde uden at være logget ind, er stadig på telefonen. Log ud for at se dem, eller vælg senere at synkronisere dem med denne samling.</string>
+    <string name="phone_copy_former_hint">På telefonen ligger der stadig data fra en tidligere samling på denne konto. Holder du dem adskilt, bliver de på telefonen. Kun denne konto kan senere vælge at føje dem til samlingen her.</string>
+    <string name="phone_copy_kept_former">Den tidligere samling er holdt adskilt. Log ind med samme konto, hvis du vil føje den til senere. Andre får ikke adgang til dens planter, når du logger ud.</string>
+    <string name="phone_copy_audience">Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver her.</string>
+</resources>
