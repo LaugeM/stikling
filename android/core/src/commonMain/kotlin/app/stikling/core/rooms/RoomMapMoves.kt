@@ -34,7 +34,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val current=dir.find(id(r,"placeId"))?.id
         val seen=dir.find(item.at)?.id
         // Two places that are both gone look alike, so there the ids as they were written decide
-        if(current!=seen || (item.at!=null && seen==null && id(r,"placeId")!=item.at))throw RoomMapMovedSince()
+        if(current!=seen || (item.at!=null && seen==null && id(r,"placeId")!=guid(item.at)))throw RoomMapMovedSince()
         if(dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
         val created=linkedMapOf<String,RawRecord>();var target=targetId
         if(typed!=null){
