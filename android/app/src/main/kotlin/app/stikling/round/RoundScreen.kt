@@ -46,10 +46,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -116,7 +122,22 @@ internal fun RoundScreen(
         else stringResource(R.string.round_back_today_button)
     // Nothing is drawn while loading, so a restored scroll waits here or it would be set back to the top.
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val keys = remember { FocusRequester() }
+    // The wrapper holds the keyboard: keys reach it from the card or a button inside it, and a text field
+    // in place of the card keeps its own letters since it takes them before they could bubble out here.
+    val going = state as? RoundUi.Going
+    LaunchedEffect(going?.card?.key, going?.step) {
+        if (going != null) runCatching { keys.requestFocus() }
+    }
+    Box(
+        modifier.fillMaxSize().onKeyEvent { event ->
+            if (going == null) return@onKeyEvent false
+            val answer = RoundKeys.answer(event, going.card.showReadings, going.busy, going.canGoBack) ?: return@onKeyEvent false
+            RoundKeys.send(actions, answer, event.key)
+            true
+        }.focusRequester(keys).focusable(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             Modifier.widthIn(max = PageWidth).fillMaxWidth().verticalScroll(scroll)
                 .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
@@ -238,6 +259,12 @@ private fun Going(
         }
         Card(shown, actions.onlyWhen(settled), moved, photo) { card, enabled -> camera(card, enabled && settled()) }
     }
+    Text(
+        stringResource(R.string.round_keys),
+        Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant,
+    )
 }
 
 /**

@@ -39,6 +39,12 @@ object Daylight {
 data class LightSeason(val start: LocalDate, val end: LocalDate)
 
 object WinterLight {
+    /** The key of the put-off for the season, with the year it started in it. */
+    fun key(seasonStart: LocalDate) = "winter-light:${seasonStart.year}"
+
+    /** The day the note comes back after being put off: the day after the season ends. */
+    fun putOffUntil(season: LightSeason) = season.end.plusDays(1)
+
     fun seasonOf(day: LocalDate, hemisphere: Hemisphere, latitude: Double?): LightSeason? {
         val year = day.year
         if (latitude != null && latitude != 0.0 && !latitude.isNaN()) {
@@ -94,6 +100,18 @@ object FrostDates {
 
     fun firstAround(stored: String?, day: LocalDate) = around(stored, day, 7, 14)
     fun lastAround(stored: String?, day: LocalDate) = around(stored, day, -1, 28)
+
+    /** The key of the put-off for bringing plants in, with the year of the first frost date in it. */
+    fun bringInKey(firstFrost: LocalDate) = "bring-in:${firstFrost.year}"
+
+    /** The key of the put-off for putting plants out, with the year of the last frost date in it. */
+    fun putOutKey(lastFrost: LocalDate) = "put-out:${lastFrost.year}"
+
+    /** The day after the list of plants to bring in ends, which Not this year hides it until. */
+    fun bringInEnds(firstFrost: LocalDate) = firstFrost.plusDays(15)
+
+    /** The day after the list of plants to put out ends, which Not this year hides it until. */
+    fun putOutEnds(lastFrost: LocalDate) = lastFrost.plusDays(29)
 
     private fun around(stored: String?, day: LocalDate, before: Int, after: Int): LocalDate? {
         val date = parse(stored) ?: return null

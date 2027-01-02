@@ -1,0 +1,52 @@
+package app.stikling.today
+
+import app.stikling.ActiveRecords
+import app.stikling.core.problems.ProblemReader
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.ProblemUpdateWrites
+import app.stikling.core.today.UpdateForm
+import app.stikling.core.today.UpdateTrend
+import app.stikling.core.today.lookAgainGap
+import app.stikling.problems.ProblemsSession
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+/**
+ * Adds how a problem looks to its history, from the buttons on Today's Look again row. It uses the same write
+ * as the problem's page, with the trend picked and the look again the problem already asked for, so the row
+ * drops off until that day. Nothing else on the update is filled in, as on the web. It holds no Android and
+ * no texts.
+ */
+internal class ProblemTrendSession(
+    private val store: RecordStore,
+    private val active: ActiveRecords,
+    private val clock: Clock,
+    private val zone: TimeZone,
+    private val language: String,
+    private val isCurrent: () -> Boolean,
+    private val saved: () -> Unit,
+) {
+    /**
+     * Saves [trend] on the problem [problemId] for today. False when the problem is no longer there, or
+     * isn't open any more, and then nothing is written. Throws when the write is refused.
+     */
+    suspend fun rate(problemId: String, trend: UpdateTrend): Boolean {
+        val row = store.find(RecordKey(active.space, RecordKinds.problems.name, problemId)) ?: return false
+        val today = clock.now().toLocalDateTime(zone).date
+        val book = ProblemReader(store, active.space, active.person, zone).load(today, language)
+        val problem = book.problems.firstOrNull { it.id.equals(problemId, ignoreCase = true) } ?: return false
+        if (!problem.isOpen) return false
+        val gap = problem.lookAgainGap
+        val form = UpdateForm(
+            occurredOn = today, trend = trend.name, did = emptyList(), note = null,
+            lookAgainOn = gap?.takeIf { it > 0 }?.let { ProblemUpdateWrites.lookAgainOn(today, it) },
+        )
+        ProblemsSession(store, active, clock, zone, language, isCurrent, saved).addUpdate(row.json, form)
+        return true
+    }
+}

@@ -134,7 +134,7 @@ internal class TodayUiBuilder(
         val propagations = data.propagations.filterNot { it.isDeleted }
         if (plants.isEmpty() && propagations.isEmpty()) {
             // What can't be read may be the plants, so the app mustn't look empty
-            return if (data.unreadable == 0) TodayUi.FirstRun(date(day))
+            return if (data.unreadable == 0) TodayUi.FirstRun(date(day), away = sections.away)
             else TodayUi.Failed(date(day), "Unreadable records: ${data.unreadable}")
         }
 

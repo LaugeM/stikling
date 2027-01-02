@@ -14,8 +14,8 @@ import kotlinx.datetime.LocalDate
 sealed interface TodayUi {
     data object Loading : TodayUi
 
-    /** No plants and no propagations yet: the first-run state. */
-    data class FirstRun(val date: String) : TodayUi
+    /** No plants and no propagations yet: the first-run state. [away] is set while an absence is running. */
+    data class FirstRun(val date: String, val away: Boolean = false) : TodayUi
 
     /** The store could not be read. [detail] is for the log, never shown. */
     data class Failed(val date: String, val detail: String) : TodayUi

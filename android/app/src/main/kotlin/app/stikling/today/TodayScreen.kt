@@ -176,6 +176,12 @@ internal fun TodayScreen(
                 TodayUi.Loading -> item(key = "heading") { Heading(date = null) }
                 is TodayUi.FirstRun -> {
                     item(key = "heading") { Heading(state.date) }
+                    // Going away is offered on a loaded, empty collection too, as the web's heading link is
+                    if (!state.away && canEdit && awayActions?.canEdit == true) item(key = "planning") {
+                        TextButton(onClick = { awayActions.change(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.away_title))
+                        }
+                    }
                     notice(signInEnded, tooOld, missingPhotos)
                     if (signInEnded == null) item(key = "first-run") {
                         if (canEdit) {
@@ -666,6 +672,11 @@ private fun LazyListScope.section(
             }
             if (section.key == "outerPot") EmptyAllButton()
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
+            if (section.key == "bringIn") BringInControls(section.rows, section.key)
+            if (section.key == "putOut" || section.key == "winterLight") SeasonNotThisYear(section.key)
+            if (section.key == "lookAgain") LocalTodayMoves.current?.let { moves ->
+                if (section.rows.isNotEmpty()) SeasonMessage(moves.state, MoveMessageWhere.Trend)
+            }
             val water = app.stikling.watering.LocalWaterStart.current
             section.action?.let { action ->
                 if (action.round == RoundRequest.Due && water != null) RoundButton(action, { water() }, Modifier.padding(top = 10.dp))
@@ -716,6 +727,8 @@ private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: 
     itemsIndexed(rows, key = { _, r -> "$prefix:${r.key}" }, contentType = { _, _ -> "row" }) { index, row ->
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap), onStocktake)
         BoardRowButtons(prefix, row, rows.getOrNull(index + 1)?.let { "$prefix:${it.key}" }, index)
+        // How a problem looks, rated right on the row that asks to look again
+        if (prefix == "lookAgain") TrendButtons(row)
         val open = LocalOpenProblem.current
         row.recordCross?.let { route ->
             if (open != null) OutlineButton(onClick = { open(route) }, Modifier.fillMaxWidth().padding(bottom = RowGap).heightIn(min = 48.dp)) {

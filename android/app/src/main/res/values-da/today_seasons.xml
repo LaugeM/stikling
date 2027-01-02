@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_bring_in_room">Flyt dem til</string>
+    <string name="today_bring_in_pick">Vælg et rum først.</string>
+    <string name="today_moved_in">Flyttet ind</string>
+    <string name="today_move_all_in">Flyt alle ind</string>
+    <string name="today_not_this_winter">Ikke denne vinter</string>
+    <string name="today_list_moved">%1$s er flyttet til %2$s.</string>
+    <string name="today_list_came_in">%1$s er kommet ind udefra.</string>
+    <string name="today_list_put_in_quarantine_done">%1$s er sat i karantæne.</string>
+    <string name="today_list_checked_for_pests">%1$s er tjekket for skadedyr.</string>
+    <string name="today_list_moved_back">%1$s flyttet tilbage.</string>
+</resources>

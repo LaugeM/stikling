@@ -51,6 +51,47 @@ class TodayButtonPlanTest {
         return TodayButtonTargets.of(data, TodaySections.forDay(data, day, TimeZone.UTC, now).shown())
     }
 
+    @Test fun notThisYearForBringingInHidesTheWholeListUntilTheDayAfterItsWindow() = runTest {
+        db.put("places", 7, """"name":"Patio","outdoors":true""")
+        db.put("places", 8, """"name":"Hall"""")
+        db.put("plants", 1, """"nickname":"Lemon","placeId":"${id(7)}"""")
+        val settings = RawRecord.read(person, "settings", """{"id":"${app.stikling.core.model.SETTINGS_ID}","firstFrost":"11-05"}""")
+        db.records[settings.key] = settings
+        val item = "bringIn:${TodayButtonTargets.SeasonRow}"
+        val target = targets().later.getValue(item)
+        assertEquals(Skip(SkipKind.Year, FrostDates.bringInKey(LocalDate(2026, 11, 5)), LocalDate(2026, 11, 20)), target.skip)
+        val skip = BoardAction.Delay(item, target, days = null)
+        assertFailsWith<IllegalArgumentException> { act(skip, CollectionRole.Helper) }
+        assertEquals(1, act(skip))
+        assertFailsWith<BoardChanged> { act(skip) }
+        val held = db.list(space, "putOffs").single()
+        assertEquals(PutOffs.id("bring-in:2026"), held.key.id)
+        assertEquals(JsonPrimitive("2026-11-20"), held.data.webField("until"))
+        assertTrue(targets().later.filterKeys { it.startsWith("bringIn:") }.isEmpty())
+    }
+
+    @Test fun notThisWinterHidesTheNoteUntilTheDayAfterTheSeasonAndNotThisYearHidesPutOutUntilItsEnd() = runTest {
+        db.put("places", 7, """"name":"Patio","outdoors":true""")
+        db.put("places", 8, """"name":"Hall"""")
+        db.put("plants", 1, """"nickname":"Fern","placeId":"${id(8)}","likesLight":"DirectSun"""")
+        val settings = RawRecord.read(person, "settings",
+            """{"id":"${app.stikling.core.model.SETTINGS_ID}","lastFrost":"10-25"}""")
+        db.records[settings.key] = settings
+        val season = checkNotNull(data().let { TodaySections.forDay(it, day, TimeZone.UTC, now).shown().winterLightSeason })
+        val light = targets().later.getValue("winterLight:${TodayButtonTargets.SeasonRow}")
+        assertEquals(Skip(SkipKind.Winter, WinterLight.key(season.start), WinterLight.putOffUntil(season)), light.skip)
+        assertEquals(1, act(BoardAction.Delay("winterLight:${TodayButtonTargets.SeasonRow}", light, null)))
+        assertEquals(JsonPrimitive(WinterLight.putOffUntil(season).toString()), db.list(space, "putOffs").single().data.webField("until"))
+        assertTrue(targets().later.filterKeys { it.startsWith("winterLight:") }.isEmpty())
+
+        // The same for the plants to put out again, on a day inside their weeks after the last frost
+        db.put("timeline", 21, """"subjectId":"${id(1)}","subjectType":"Plant","kind":"Change","occurredAt":"2026-06-01T12:00:00Z","lines":[{"key":"MovedFromTo","args":[{"text":"Patio"},{"text":"Hall"}]}]""")
+        val out = targets().later.getValue("putOut:${TodayButtonTargets.SeasonRow}")
+        assertEquals(Skip(SkipKind.Year, "put-out:2026", LocalDate.parse("2026-11-23")), out.skip)
+        assertEquals(1, act(BoardAction.Delay("putOut:${TodayButtonTargets.SeasonRow}", out, null)))
+        assertEquals(JsonPrimitive("2026-11-23"), db.list(space, "putOffs").last().data.webField("until"))
+    }
+
     @Test fun notThisFloweringHidesOnlyThisPeriodWithoutChangingAMarkCrossOrPollen() = runTest {
         val since = day.plusDays(-5)
         for (n in 1..2) {

@@ -9,7 +9,7 @@ import kotlinx.datetime.plus
 /** A typed, dated target. Rebuild under the pull lock before writing: an action never answers a newer reminder. */
 data class Later(val key: String, val skip: Skip? = null)
 data class Skip(val kind: SkipKind, val key: String, val until: LocalDate)
-enum class SkipKind { Today, Month, Season, Flowering, Year }
+enum class SkipKind { Today, Month, Season, Flowering, Year, Winter }
 
 data class TodayButtonTargets(
     val day: LocalDate,
@@ -19,6 +19,12 @@ data class TodayButtonTargets(
 ) {
     companion object {
         val days = listOf(1, 3, 7) // PutOffs.Days
+
+        /**
+         * The row a whole season section answers for. Bringing in, putting out and winter light each put off every
+         * plant in the list at once, so their put-off belongs to the section instead of to one plant.
+         */
+        const val SeasonRow = "all"
 
         fun of(data: TodayData, s: TodaySections): TodayButtonTargets {
             val day = s.day
@@ -61,6 +67,21 @@ data class TodayButtonTargets(
                 }
                 if (s.photoRoundShows) row("photoRound", "photoRound", PutOffs.PHOTO_ROUND,
                     Skip(SkipKind.Month, PutOffs.PHOTO_ROUND, nextMonth))
+                // One put-off for the whole season list, as on the web: the key belongs to the frost or the season, not a plant.
+                s.firstFrost?.let { frost ->
+                    val key = FrostDates.bringInKey(frost)
+                    if (s.bringInNow.isNotEmpty()) row("bringIn", SeasonRow, key, Skip(SkipKind.Year, key, FrostDates.bringInEnds(frost)))
+                }
+                s.lastFrost?.let { frost ->
+                    val key = FrostDates.putOutKey(frost)
+                    if (s.putOutNow.isNotEmpty()) row("putOut", SeasonRow, key, Skip(SkipKind.Year, key, FrostDates.putOutEnds(frost)))
+                }
+                s.winterLightSeason?.let { season ->
+                    val key = WinterLight.key(season.start)
+                    if (s.winterLightNow.isNotEmpty()) {
+                        row("winterLight", SeasonRow, key, Skip(SkipKind.Winter, key, WinterLight.putOffUntil(season)))
+                    }
+                }
             }
             return TodayButtonTargets(day, later, s.outerPot.due.associate { it.plant.id to it.careLogId },
                 if (s.holding) emptyMap() else s.waterChanges.associate { it.propagation.id to it.lastChanged })
