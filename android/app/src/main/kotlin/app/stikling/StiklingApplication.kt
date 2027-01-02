@@ -92,6 +92,13 @@ open class StiklingApplication : Application() {
             appScope, account, records::open, { media }, ::syncApi, collectionView,
             readLast = { times.getLong(it, 0).takeIf { time -> time > 0 } },
             saveLast = { person, time -> times.edit { putLong(person, time) } },
+            readFormerMains = { person -> choices.getStringSet("former-main:$person", emptySet()).orEmpty().toSet() },
+            saveFormerMains = { person, ids ->
+                val key = "former-main:$person"
+                val edit = choices.edit()
+                if (ids.isEmpty()) edit.remove(key) else edit.putStringSet(key, ids)
+                check(edit.commit()) { "Could not remember the former main collection" }
+            },
             readChoice = { choices.getString(it, null) },
             saveChoice = { person, id -> choices.edit { putString(person, id) } },
             clearNotification = { ReminderNotification.clear(this) },
@@ -148,7 +155,7 @@ open class StiklingApplication : Application() {
             app.stikling.search.RecentSearchPreferences(this).clear(space.id)
             check(SheetCopy.folder(noBackupFilesDir, space).deleteRecursively())
             times.edit(commit = true) { remove(space.id) }
-            choices.edit(commit = true) { remove(space.id) }
+            choices.edit(commit = true) { remove(space.id); remove("former-main:${space.id}") }
         }
         // A backup being made when the last process stopped can still hold a whole collection.
         cacheDir.listFiles { file -> file.name.startsWith("backup-") && file.lastModified() < started }

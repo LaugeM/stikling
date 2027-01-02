@@ -1,0 +1,10 @@
+<resources>
+    <string name="phone_copy_question">Sync is paused. Do you want to add the data on this device to “%1$s”?</string>
+    <string name="phone_copy_hint">Everyone in the collection can see what you send. Changes your role prevents you from sending stay here. If these plants belong to someone else, keep them apart and open the collection below, or sign out and keep them here.</string>
+    <string name="phone_copy_combine">Sync with “%1$s”</string>
+    <string name="phone_copy_apart">Keep these plants apart and open “%1$s”</string>
+    <string name="phone_copy_kept">The plants you kept while signed out are still on this device. Sign out to see them, or choose to sync them with this collection later.</string>
+    <string name="phone_copy_former_hint">This device still has data from a former collection of this account. Keeping it apart leaves it on the device. Only this account can later choose to add it to the collection shown here.</string>
+    <string name="phone_copy_kept_former">The former collection has stayed separate. Sign in with this same account to add it later. Signing out does not make its plants available to anyone else.</string>
+    <string name="phone_copy_audience">Everyone in the collection can see what you send. Changes your role prevents you from sending stay here.</string>
+</resources>
