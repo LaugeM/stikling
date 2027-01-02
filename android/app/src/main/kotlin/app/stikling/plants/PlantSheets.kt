@@ -57,11 +57,14 @@ internal fun Sheet(
     changed: Boolean = false,
     /** What was picked is gone once it closes, so it stays open while it is saved. */
     holds: Boolean = false,
+    /** As on [FormSheet], for a sheet with a button of its own that asks. */
+    question: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    photos: Boolean = false,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val low = lowScreen()
     // Another one that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
-    FormSheet(close, changed && !busy, saving = holds && busy,
+    FormSheet(close, changed && !busy, saving = holds && busy, question = question, photos = photos,
         dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
