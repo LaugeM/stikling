@@ -222,7 +222,7 @@ internal fun PassOnPanel(
         }
         if (error != 0) ErrorLine(stringResource(error))
         Buttons {
-            PrimaryButton(stringResource(if (busy) R.string.pass_on_making else R.string.pass_on_send), !busy && links != null) { send() }
+            PrimaryButton(stringResource(if (busy) R.string.pass_on_making else R.string.pass_on_send), !busy && links != null, { send() })
             if (link != null) QuietButton(stringResource(R.string.pass_on_change), true, onChangePage)
             QuietButton(stringResource(R.string.pass_on_not_now), true, close)
         }
