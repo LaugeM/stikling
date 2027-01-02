@@ -159,6 +159,10 @@ internal class ProblemNav(
     val photos: ProblemPhotos?,
     /** Leaves the page without asking, once the person has said so. */
     val drop: () -> Unit,
+    /** The plant as it was when the close form of the problem on this page opened, as JSON. Null when there is none. */
+    val openedPlant: String? = null,
+    /** Keeps the plant as it was when the close form of the problem on this page opened. */
+    val keepOpenedPlant: (String) -> Unit = {},
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
 ) {
     /** A write from this page. The screen moves on only when it is saved. */
@@ -215,6 +219,10 @@ internal fun ProblemsScreen(
     val words = remember(resources) { ProblemWords(resources) }
     // The open pages, the one shown last. Kept as text so it survives the phone being turned.
     var path by rememberSaveable(target) { mutableStateOf(target.ifEmpty { Pages.LIST }) }
+    // The plant as it was when the close form opened, and the problem it is for. The question after a close with Died
+    // starts from it, and the problem it is for keeps it from ever belonging to another one.
+    var closeOpened by rememberSaveable { mutableStateOf("") }
+    var closeProblem by rememberSaveable { mutableStateOf("") }
     val page = path.substringAfterLast('\n')
     val holder = rememberSaveableStateHolder()
     val guard = LocalUnsavedForms.current
@@ -285,7 +293,10 @@ internal fun ProblemsScreen(
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
     val openPlantEntry: ((String, String) -> Unit)? = plantPage?.let { { id, entry -> open(plantPageAtEntry(id, entry)) } }
-    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, openPlantEntry, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, photos = photos, drop = { back() }) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, openPlantEntry, form, model.question, space, hasTreatmentPages = treatmentPage != null, hasRecipePage = recipePage != null, photos = photos, drop = { back() },
+        openedPlant = closeOpened.takeIf { it.isNotEmpty() && closeProblem == Pages.id(page) },
+        keepOpenedPlant = { stored -> closeProblem = Pages.id(page); closeOpened = stored },
+    ) { after, block ->
         model.write(page, after, block)
     }
     // The records the notes of this book name, for the links that work and the names that don't

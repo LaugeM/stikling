@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -330,6 +331,10 @@ internal fun LookAgain(nav: ProblemNav, picked: Int, onPick: (Int) -> Unit) {
 internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     val words = nav.words
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    // The plant as it was when this form opened. A reload while it is open leaves it as it was for the question that
+    // follows a close with Died, which starts from it.
+    val rowStored = rememberSaveable { row.plantStored?.toString().orEmpty() }
+    SideEffect { nav.keepOpenedPlant(rowStored) }
     WatchForm(nav, day)
     val on = LocalDate.parse(day)
 
@@ -366,7 +371,7 @@ internal fun DiedPage(nav: ProblemNav, row: ProblemRead) {
         Muted(words.text(R.string.problems_problem_gone))
         return
     }
-    val opened = rememberSaveable { stored.toString() }
+    val opened = rememberSaveable { nav.openedPlant ?: stored.toString() }
     var cause by rememberSaveable { mutableStateOf(words.signs(row.problem.knownSigns)) }
     val leaving = remember(resources, words) { LeavingWords(resources, words.text(R.string.today_language) == "da") }
     WatchForm(nav, cause)

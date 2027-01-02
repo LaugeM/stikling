@@ -140,6 +140,15 @@ class TreatmentNotesScreenTest {
 
     @Test
     fun tickingOffPlantsIsOffUntilTurnedOnAndThenSavingOpensTheChecklistOfThePlants() {
+        // An older treatment on the same case, which the checklist and its save must leave as it was
+        val older = id(711)
+        runBlocking {
+            app.records.open().put(
+                "pestTreatments",
+                """{"id":"$older","caseId":"$many","kind":"Treated","occurredOn":"${day(-2)}","what":"Old spray"}""",
+            )
+        }
+        val before = treatments().single().data
         open("case:$many")
         await("Delete case")
         tap("Log a treatment")
@@ -147,19 +156,32 @@ class TreatmentNotesScreenTest {
         val row = ui.onNode(hasText(switch) and isToggleable())
         row.performScrollTo().assertIsOff()
         row.performClick().assertIsOn()
-        ui.onNodeWithText("What you used").performScrollTo().performTextInput("Soap spray")
+        ui.onNodeWithText("What you used").performScrollTo().performTextReplacement("Soap spray")
         tap("Log treatment")
 
         // The treatment is saved first, with an empty list of plants to tick off on its checklist
         ui.waitUntil(20_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            treatments().isNotEmpty()
+            treatments().size == 2
         }
-        val saved = treatments().single().data
-        assertEquals("[]", saved["treatedPlantIds"].toString())
+        val saved = treatments().single { it.key.id != older }
+        assertEquals("[]", saved.data["treatedPlantIds"].toString())
         // The checklist for ticking off the plants takes the form's place, with the treatment that was just saved
         await("0 of 2 plants")
         ui.onNodeWithText("Fern").assertExists()
+
+        // Ticking a plant changes only the treatment the checklist is for, and not the one that was there first
+        ui.onNodeWithText("Fern").performScrollTo().performClick()
+        ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            treatments().single { it.key.id != older }.data["treatedPlantIds"].toString() != "[]"
+        }
+        val both = treatments()
+        assertEquals(before, both.single { it.key.id == older }.data)
+        assertEquals(
+            listOf(ProblemRecords.fern),
+            both.single { it.key.id != older }.data["treatedPlantIds"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
     }
 
     @Test
