@@ -123,7 +123,7 @@ internal fun searchPages(
     tool(R.string.people_title, MoreDestination.People)
     tool(R.string.more_migrate, MoreDestination.Migration)
     tool(R.string.more_report, MoreDestination.Report)
-    if (active != null) tool(R.string.backup_title, MoreDestination.Backup)
+    // Backup is already a normal More row.
 }
 
 /**

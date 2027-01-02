@@ -138,7 +138,9 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 is BackupState.Idle -> current.outcome?.let { Outcome(it) }
                 is BackupState.Destination -> Text(stringResource(
                     if (current.fallback) R.string.backup_folder_fallback else R.string.backup_saving))
-                is BackupState.Busy -> Text(stringResource(current.message))
+                is BackupState.Busy -> if (current.message == R.string.archive_gathering)
+                    Text(stringResource(current.message, current.done, current.total))
+                else Text(stringResource(current.message))
                 is BackupState.Confirm, is BackupState.SafetyChoice -> Unit
             }
         }
@@ -170,11 +172,8 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 if (options.folder != null) TextButton(onClick = { model.chooseFolder(null) }) {
                     Text(stringResource(R.string.backup_stop))
                 }
-                SettingsTitle(R.string.backup_archive)
-                BackupCheck(R.string.backup_gone, gone) { gone = it }
-                BackupCheck(R.string.backup_references, references) { references = it }
-                OutlineButton(onClick = { model.export(Export.Photos, gone, references) }) {
-                    Text(stringResource(R.string.backup_download))
+                ArchiveControls(app, active, gone, references, { gone = it }, { references = it }) {
+                    model.export(Export.Photos, gone, references)
                 }
                 Column(Modifier.tourMark(TourStop.Data), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingsTitle(R.string.backup_spreadsheets)
@@ -183,6 +182,8 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                     OutlineButton(onClick = { model.export(Export.Propagations) }) { Text(stringResource(R.string.backup_prop_csv)) }
                     if (active.canEdit) OutlineButton(onClick = importPlants) { Text(stringResource(R.string.backup_import)) }
                 }
+                val view by app.collectionView.collectAsStateWithLifecycle()
+                StorageEstimate(app, view.revision)
             }
             is BackupState.Confirm -> RestoreConfirmation(
                 current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
@@ -245,9 +246,9 @@ internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfir
 }
 
 @Composable
-internal fun BackupCheck(label: Int, checked: Boolean, change: (Boolean) -> Unit) {
+internal fun BackupCheck(label: Int, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
     ListItem(
-        modifier = Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = change),
-        leadingContent = { Checkbox(checked, onCheckedChange = null) },
+        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
+        leadingContent = { Checkbox(checked, onCheckedChange = null, enabled = enabled) },
     ) { Text(stringResource(label)) }
 }

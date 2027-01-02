@@ -26,14 +26,6 @@ internal fun DisplaySettings(settings: PersonalSettings, page: SyncedSettingsPag
         OneOf(stringResource(R.string.display_language), listOf("en" to english, "da" to danish),
             page.language ?: language) { choice -> settings.choose(PersonalSetting.Language) { setLanguage(choice) } }
     }
-    settings.Control(PersonalSetting.EverydayNames) {
-        val fallback = if (language == "da") EverydayNameLanguage.Danish else EverydayNameLanguage.English
-        OneOf(stringResource(R.string.display_names),
-            listOf(EverydayNameLanguage.English to english, EverydayNameLanguage.Danish to danish),
-            page.everydayNames ?: fallback) { choice ->
-            settings.choose(PersonalSetting.EverydayNames) { setEverydayNames(choice) }
-        }
-    }
     settings.Control(PersonalSetting.Dates) {
         OneOf(stringResource(R.string.display_dates), DateStyle.entries.map {
             it to StoryDates(language, it).day(LocalDate(2026, 11, 23))
@@ -44,6 +36,21 @@ internal fun DisplaySettings(settings: PersonalSettings, page: SyncedSettingsPag
             ClockStyle.TwentyFourHour to stringResource(R.string.display_clock24),
             ClockStyle.TwelveHour to stringResource(R.string.display_clock12),
         ), page.clock) { choice -> settings.choose(PersonalSetting.Clock) { setClock(choice) } }
+    }
+}
+
+@Composable
+internal fun PlantDisplaySettings(settings: PersonalSettings, page: SyncedSettingsPage) {
+    val language = stringResource(R.string.today_language)
+    val english = stringResource(R.string.display_english)
+    val danish = stringResource(R.string.display_danish)
+    settings.Control(PersonalSetting.EverydayNames) {
+        val fallback = if (language == "da") EverydayNameLanguage.Danish else EverydayNameLanguage.English
+        OneOf(stringResource(R.string.display_names),
+            listOf(EverydayNameLanguage.English to english, EverydayNameLanguage.Danish to danish),
+            page.everydayNames ?: fallback) { choice ->
+            settings.choose(PersonalSetting.EverydayNames) { setEverydayNames(choice) }
+        }
     }
     settings.Control(PersonalSetting.RecentChangesDays) {
         val days = (listOf(0, 7, 14, 28) + page.recentChangesDays).distinct().sorted()

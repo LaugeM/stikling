@@ -41,6 +41,7 @@ PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", 
 MORE = [
     ("people", "people_title", "people_paste"),
     ("settings", "settings", "appearance"),
+    ("help", "guides_help_help", "guides_help_help_intro"),
     ("week", "week_flowering_week_title", "week_flowering_going_away"),
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("treatment-plans", "treatment_plans_plans_title", "treatment_plans_plans_none"),
@@ -78,7 +79,6 @@ MORE = [
     ("dictionary", "dictionary_title", "dictionary_groups_heading"),
     ("plant-names", "plant_names_title", "plant_names_hint"),
     ("guides", "guides_help_guides", "guides_help_guides_intro"),
-    ("help", "guides_help_help", "guides_help_help_intro"),
     ("whats-new", "guides_help_whats_new", "guides_help_whats_new_intro"),
     ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
     ("care-intervals", "ci_title", "ci_add"),
@@ -651,7 +651,7 @@ class Walk:
         back_to("tidy_up_intro", "tidy_up_title")
         self.open_more_at_top()
         self.phone.tap(self.phone.find(self.text["settings"], whole=True))
-        self.phone.wait_for(self.text["appearance"])
+        self.phone.wait_for(self.text["settings_part_nav"])
         self.phone.tap(self.phone.find(self.text["tidy_up_title"], whole=True))
         self.seen("tidy-settings", self.text["tidy_up_intro"])
         back_to("tidy_up_intro", "tidy_up_title")
