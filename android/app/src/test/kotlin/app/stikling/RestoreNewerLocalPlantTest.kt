@@ -40,7 +40,7 @@ class RestoreNewerLocalPlantTest {
         return state.value as T
     }
 
-    @Test fun restoringAnOlderZipDoesNotDeleteTheNewerPlantAfterSavingItsSafetyCopy() {
+    @Test fun restoringAnOlderZipDoesNotDeleteTheNewerPlantWhenItsSafetyCopyIsRefused() {
         val plant = id(39)
         val mine = """{"id":"$plant","updatedAt":"2023-01-01T00:00:00Z","UpdatedAt":"2026-01-01T00:00:00Z","nickname":"Still here","futureField":{"colour":"green"}}"""
         runBlocking { app.records.open().put("plants", mine) }
@@ -56,8 +56,8 @@ class RestoreNewerLocalPlantTest {
         val confirmation = model.until<BackupState.Confirm>()
         assertTrue(confirmation.summary.saveFirst)
         confirmation.confirmed.complete(Unit)
-        model.until<BackupState.Destination>()
-        model.picked(Uri.fromFile(folder.newFile("before.zip")))
+        // The two spellings of the date disagree, so a copy could not promise to keep both. The person goes on without one.
+        model.until<BackupState.SafetyChoice>().retry.complete(false)
         assertEquals(R.string.backup_unchanged, model.until<BackupState.Idle>().outcome?.message)
         val key = RecordKey(MainSpaces.collection, "plants", plant)
         assertEquals(mine, runBlocking { app.records.open().find(key)?.json })
