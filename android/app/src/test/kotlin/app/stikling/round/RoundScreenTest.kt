@@ -2,8 +2,12 @@ package app.stikling.round
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performSemanticsAction
@@ -18,7 +22,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.platform.app.InstrumentationRegistry
 import app.stikling.MainActivity
 import app.stikling.Restart
 import app.stikling.StiklingTheme
@@ -98,10 +101,17 @@ class RoundScreenTest {
     @Config(qualifiers = "en-rGB-w412dp-h907dp-keysexposed-qwerty")
     fun arrowsFollowFocusToTheNextDescriptionButLeaveMeterNavigationAlone() {
         // A chip only takes focus while the phone is used with keys, and a test starts in touch mode
-        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val keys = object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+            override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+        }
         val state = mutableStateOf(going("a", 0))
         app.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { RoundScreen(state.value, actions, onClose = {}) } }
+            it.setContent {
+                CompositionLocalProvider(LocalInputModeManager provides keys) {
+                    StiklingTheme { RoundScreen(state.value, actions, onClose = {}) }
+                }
+            }
         }
         fun right() {
             app.onRoot().performKeyInput { keyDown(Key.DirectionRight); keyUp(Key.DirectionRight) }
