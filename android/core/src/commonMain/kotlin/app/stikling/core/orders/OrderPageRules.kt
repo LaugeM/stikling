@@ -34,6 +34,8 @@ data class OrderLineDraft(
     /** The price as it was shown first, to know whether the person changed it. */
     val priceWas: String = "",
     val wishId: String? = null, val plantId: String? = null, val state: OrderLineIs = OrderLineIs.Waiting,
+    /** Linked plant's own price (empty when cleared), before the form's fallback to the item price. Local draft only. */
+    val plantPriceAtOpen: String? = null,
 ) {
     val botanical get() = PlantNames.botanical(genus, species, cultivar)
 
@@ -113,7 +115,8 @@ object OrderPageRules {
                             ParcelState.MissingCutting -> OrderLineIs.MissingCutting
                             ParcelState.DidNotCome -> OrderLineIs.DidNotCome
                             ParcelState.Waiting, ParcelState.WishOnWay -> OrderLineIs.Waiting
-                        })
+                        }, plantPriceAtOpen = if (line.state == ParcelState.OwnPlant || line.state == ParcelState.NowPlant)
+                            priceText(line.price, data.language) else null)
                 })
             return OpenOrder(draft, draft, parcel.records.orders.single().json, parcel.records.items.map { it.json }, data.language)
         }
@@ -148,7 +151,7 @@ object OrderPageRules {
         else if (isNegative(shipping)) add(OrderError(OrderProblem.ShippingNegative, "shipping"))
         if (draft.expectedOn?.let { LocalDate.parse(it) < LocalDate.parse(draft.orderedOn) } == true)
             add(OrderError(OrderProblem.ExpectedBeforeOrdered, "expectedOn"))
-        for (line in kept(form)) {
+        for (line in kept(draft, form.opened)) {
             val price = PurchaseNumbers.read(line.price)
             if (line.state == OrderLineIs.Waiting && !line.hasName) add(OrderError(OrderProblem.NameNeeded, line.id))
             if (PurchaseNumbers.groupedChange(line.price, line.priceWas)) add(OrderError(OrderProblem.GroupedPrice, line.id))
@@ -158,8 +161,8 @@ object OrderPageRules {
     }
 
     /** A new row nobody typed anything in is not an item. */
-    private fun kept(form: OpenOrder) = form.draft.lines.filter { line ->
-        line.hasName || line.price.isNotBlank() || line.state != OrderLineIs.Waiting || form.opened.lines.any { it.id == line.id }
+    private fun kept(draft: OrderDraft, opened: OrderDraft) = draft.lines.filter { line ->
+        line.hasName || line.price.isNotBlank() || line.state != OrderLineIs.Waiting || opened.lines.any { it.id == line.id }
     }
 
     /**
@@ -172,17 +175,17 @@ object OrderPageRules {
     ): List<RecordWrite>? {
         require(errors(form).isEmpty())
         if (form.draft.isNew) {
-            val stored = rows.orders.firstOrNull { it.key.id == form.draft.id } ?: return write(form, rows, c, role)
+            val stored = rows.orders.firstOrNull { it.key.id == form.draft.id } ?: return write(form, rows, c, role, answers)
             if (!stored.live(c)) return null
             // An earlier save of it went through, and the order can have been changed since
         }
         val onto = OrderEdits.onto(form, rows, c, role, answers)
-        return onto.back.fold(write(onto.form, onto.rows, c, role)) { writes, base -> base.writes(writes, c) }
+        return onto.back.fold(write(onto.form, onto.rows, c, role, answers)) { writes, base -> base.writes(writes, c) }
     }
 
     /** [form] was opened from [rows], or is put together with them. */
-    private fun write(form: OpenOrder, rows: OrderRows, c: WriteContext, role: CollectionRole): List<RecordWrite> {
-        val draft = form.draft
+    private fun write(form: OpenOrder, rows: OrderRows, c: WriteContext, role: CollectionRole, answers: EditAnswers): List<RecordWrite> {
+        val draft = pickedPlantPrices(form, rows, c, answers)
         val opened = form.opened
         val stored = rows.orders.firstOrNull { it.key.id == draft.id }
 
@@ -201,7 +204,7 @@ object OrderPageRules {
             }
         }
         val repriced = mutableSetOf<String>()
-        val lines = kept(form).mapNotNull { line ->
+        val lines = kept(draft, opened).mapNotNull { line ->
             // A wish can be in the form from the start without having a stored order item yet.
             val was = if (draft.isNew) null else opened.lines.firstOrNull { it.id == line.id }
             val fields = buildJsonObject {

@@ -573,6 +573,8 @@ class TodaySeasonScreenTest {
         val app = ui.activity.application as StiklingApplication
         val first = editor()
         val status = app.testStatus()
+        // The app's own first reading would otherwise put its answer over the one set here
+        ui.waitUntil(20_000) { status.value.localLoaded }
         val before = status.value
         var reloads = 0
         val model = TodayMoveActionsModel(app, first).also { it.reload = { reloads++ } }

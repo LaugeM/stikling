@@ -50,26 +50,35 @@ internal fun OrderPage(
     val order = data?.parcel(id)
     val fileSave = rememberOrderFileSave(model.attachments, id)
     var renaming by rememberSaveable(model.attachments.fileOwner, id, stateSaver = renameFileSaver) { mutableStateOf(null) }
-    var asked by rememberSaveable { mutableStateOf(unpackNow) }
-    var unpacking by rememberSaveable(stateSaver = unpackSaver) { mutableStateOf(null) }
+    val owner = model.unpackOwner
+    val boxSaver = remember(owner, id) { unpackSaver(owner, id) }
+    var asked by rememberSaveable(owner, id) { mutableStateOf(unpackNow) }
+    var unpacking by rememberSaveable(owner, id, stateSaver = boxSaver) { mutableStateOf(null) }
     // The items another device had changed, from the last time this box was unpacked
-    var skipped by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(asked, order == null) {
+    var skipped by rememberSaveable(owner, id) { mutableIntStateOf(0) }
+    LaunchedEffect(owner, id, asked, order == null) {
         if (!asked || order == null) return@LaunchedEffect
         asked = false
         if (data.mayUnpack(order)) unpacking = UnpackInput.of(order)
     }
     val guard = LocalUnsavedForms.current
     val gone = data != null && order == null
-    // A box can be restored for an order that is gone. It is never drawn, so the guard would go on asking about it.
-    LaunchedEffect(gone, data?.canEdit) {
+    // A clean box can be dismissed. A dirty one stays available even if a pull deleted the order.
+    LaunchedEffect(owner, id, gone, data?.canEdit) {
         if (gone || (data != null && !data.canEdit)) renaming?.let {
             guard?.forget(it.form)
             renaming = null
         }
-        if (gone) unpacking?.let {
+        if (data != null) unpacking?.takeIf { !it.changed && (gone || !data.canEdit) }?.let {
             guard?.forget(it.id)
             unpacking = null
+        }
+    }
+    unpacking?.takeIf { it.changed || (data?.canEdit == true && order != null) }?.let { input ->
+        UnpackSheet(model, data, order, input, orderText(), change = { change -> unpacking = unpacking?.let(change) }) { left ->
+            model.seen(input.id)
+            unpacking = null
+            skipped = left
         }
     }
     if (data == null || order == null) {
@@ -118,13 +127,6 @@ internal fun OrderPage(
     }
     renaming?.takeIf { data.canEdit && it.owner == model.attachments.fileOwner && it.order == id }?.let { input ->
         key(input.form) { RenameFileSheet(model.attachments, input, change = { renaming = input.copy(draft = it) }) { renaming = null } }
-    }
-    unpacking?.let { input ->
-        UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
-            model.seen(input.id)
-            unpacking = null
-            skipped = left
-        }
     }
 }
 

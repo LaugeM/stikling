@@ -66,8 +66,19 @@ object OrderEdits {
             bringBack((form.opened.lines + draft.lines).map { it.id }.distinct() - draft.removed.toSet())
         }
 
-        fun stored() = checkNotNull(OrderPageRules.form(
-            OrderPageLoader.read(OrderRecords(now, emptyList(), emptyList()), c, role, form.language), c.now.toLocalDateTime(c.zone).date, draft.id, c.newId)).opened
+        val openingLines = form.opened.lines.associateBy { it.id }
+        fun stored(): OrderDraft {
+            val read = checkNotNull(OrderPageRules.form(
+                OrderPageLoader.read(OrderRecords(now, emptyList(), emptyList()), c, role, form.language), c.now.toLocalDateTime(c.zone).date, draft.id, c.newId)).opened
+            // The order item can still have yesterday's price after the plant's price was cleared.
+            // Compare that clearing, not the field's display fallback. An old saved draft lacks the
+            // separate opening price: asking in this ambiguous case is safer than silently writing.
+            return read.copy(lines = read.lines.map { line ->
+                val old = openingLines[line.id]
+                if (line.plantPriceAtOpen == "" && old != null && old.plantId == line.plantId &&
+                    (old.plantPriceAtOpen ?: old.priceWas).isNotEmpty()) line.copy(price = "", priceWas = "") else line
+            })
+        }
         var newer = stored()
         // Another name on the same seller isn't a change to the order
         val sameSeller = listOf("sellerId", "sellerName").all { key -> sameText(opened.data.text(key), order.row.data.text(key)) }
