@@ -361,7 +361,7 @@ private fun SearchBody(
     // The Guides, Help answers and dictionary come with the app and are read off the main thread, so a search with
     // nothing from the records yet isn't finished until all three have answered.
     val reading = help == null || guides == null || dictionary == null
-    val foundOutside = help?.isEmpty == false || guides?.isEmpty() == false || dictionary?.isEmpty() == false
+    val foundOutside = help?.isEmpty == false || guides?.isEmpty() == false || dictionary?.isEmpty == false
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
