@@ -2,6 +2,7 @@ package app.stikling.account
 
 import app.stikling.core.sync.PhotoUsage
 
+import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -57,6 +59,29 @@ class AccountSectionTest {
         app.onNodeWithText("Photos take 800 B of the 1000 B they have on the server.").assertExists()
         state.value = AccountState.SignedOut()
         app.onNodeWithText("Photos take", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun passkeysLeadToTheAccountPageOnTheWebAndOnlyWhenSignedIn() {
+        show(AccountState.SignedOut())
+        app.onNodeWithText("Passkeys").assertDoesNotExist()
+
+        show(AccountState.SignedIn("Sam", null))
+        app.onNodeWithText("Open your account page").performClick()
+
+        val opened = shadowOf(app.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("https://stikling.app/account", opened.dataString)
+    }
+
+    @Test
+    fun withoutABrowserTheAddressOfTheAccountPageIsShown() {
+        shadowOf(app.activity.application).checkActivities(true)
+        show(AccountState.SignedIn("Sam", null))
+
+        app.onNodeWithText("Open your account page").performClick()
+
+        app.onNodeWithText("No browser opened. You can visit https://stikling.app/account yourself.").assertExists()
     }
 
     @Test

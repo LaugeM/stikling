@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_passkeys_heading">Adgangsnøgler</string>
+    <string name="account_passkeys_hint">Log ind med fingeraftryk, ansigt eller skærmlås i stedet for at skrive noget. Du tilføjer og fjerner adgangsnøgler på din kontoside på stikling.app, hvor du måske skal logge ind først.</string>
+    <string name="account_passkeys_open">Åbn din kontoside</string>
+</resources>

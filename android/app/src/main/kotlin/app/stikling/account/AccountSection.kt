@@ -221,6 +221,7 @@ internal fun AccountSection(
                 )
                 AccountPhotoSpace(usage)
                 if (!confirming) download()
+                AccountPasskeys()
                 OutlineButton(onClick = { confirming = true }, shape = ButtonDefaults.outlinedShape) { Text(stringResource(R.string.sign_out)) }
             }
         }
