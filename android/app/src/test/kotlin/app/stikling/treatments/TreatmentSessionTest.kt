@@ -286,14 +286,14 @@ class TreatmentSessionTest {
         s.changeRound(opened, false, null, null, true, "Spray on @Fern and @Fig", TickChange(listOf(tid(2)), true), picked = picked)
         val saved = checkNotNull(memory.list(MainSpaces.collection, "pestTreatments").singleOrNull()).data
         assertEquals(JsonPrimitive("Spray on @Fern and @Fig"), saved.webField("notes"))
-        assertEquals(listOf(tid(2), tid(3)), saved.webField("mentions").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+        assertEquals(listOf(tid(2), tid(3)), saved.webField("mentions")!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
         // Taking a name out of the words takes its mention away with it, and the tick stays as it was
         val round = checkNotNull(s.round(tid(1), tid(11), tid(77))).entry
         s.changeRound(round, false, null, null, true, "Spray on @Fern only", null)
         val edited = checkNotNull(memory.list(MainSpaces.collection, "pestTreatments").singleOrNull()).data
         assertEquals(JsonPrimitive("Spray on @Fern only"), edited.webField("notes"))
-        assertEquals(listOf(tid(2)), edited.webField("mentions").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
-        assertEquals(listOf(tid(2)), edited.webField("treatedPlantIds").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf(tid(2)), edited.webField("mentions")!!.jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+        assertEquals(listOf(tid(2)), edited.webField("treatedPlantIds")!!.jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test fun anotherDeviceStartingTodaysRoundDoesNotReplaceTheOpenDraft() = runBlocking {
