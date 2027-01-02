@@ -1117,7 +1117,6 @@ internal fun StiklingApp(
                                         todayLinks = { if (sync.active?.canEdit == true) SettingsTodayLinks(counts, ::openMore) },
                                         plantLinks = { if (sync.active?.canEdit == true) SettingsCountRow(R.string.plant_form_fields, countDetail(counts.fields, SettingCountLabel.Field)) { openMore(OwnFieldsDestination) } },
                                         about = {
-                                            if (tour.load == null) SettingsHeading(R.string.tour_about)
                                             StartTour(tour, startTour, settings = true)
                                             SettingsAboutLinks(::openMore)
                                         },
