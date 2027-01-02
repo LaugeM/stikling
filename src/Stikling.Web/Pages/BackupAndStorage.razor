@@ -51,7 +51,8 @@
         @if (Access.CanEdit)
         {
             <label class="btn btn-outline-primary @(busy ? "disabled" : null)" for="restore-file">@Strings.Account.BackupRestore</label>
-            <InputFile id="restore-file" class="visually-hidden" accept=".zip" OnChange="ChooseFileAsync" disabled="@busy" />
+            @* A new field after each choice, since a browser says nothing when the same file is chosen again *@
+            <InputFile @key="restoreField" id="restore-file" class="visually-hidden" accept=".zip" OnChange="ChooseFileAsync" disabled="@busy" />
         }
     </div>
 
@@ -215,6 +216,7 @@
     private DateOnly? lastBackup;
     private StorageEstimate? storage;
     private PendingRestore? pending;
+    private int restoreField; // counts the choices of a backup file
     private string? message;
     private bool busy;
     private bool signedIn;
@@ -397,6 +399,7 @@
             await zip.DisposeAsync();
         }
 
+        restoreField++;
         busy = false;
     }
 
