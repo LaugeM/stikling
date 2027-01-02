@@ -34,7 +34,6 @@
     <string name="tour_show">Vis mig rundt</string>
     <string name="tour_collection_notice">Hvis rundvisningen tilføjer eksempelplanter, kan alle med adgang til samlingen se dem.</string>
     <string name="tour_detail">En kort rundvisning med en eksempelplante</string>
-    <string name="tour_about">Om</string>
     <string name="tour_done">Færdig</string>
     <string name="tour_loading">Henter eksemplet…</string>
     <string name="tour_example_is">%1$s og dens stiklinger er bare et eksempel.</string>
