@@ -93,8 +93,7 @@ internal fun OrderAttachments(model: AttachmentModel, subjectId: String, canEdit
     }
     val launchPicker = profilePicker ?: rememberAddPicker(model, subjectId)
 
-    if (files.isNotEmpty()) Heading(if (profilePicker == null) stringResource(R.string.order_file_heading)
-        else stringResource(R.string.profile_files_count, stringResource(R.string.order_file_heading), files.size))
+    if (files.isNotEmpty()) Heading(stringResource(R.string.profile_files_count, stringResource(R.string.order_file_heading), files.size))
     for (file in files) key(file.id) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val label = stringResource(R.string.order_file_open, file.name)
@@ -162,7 +161,7 @@ internal fun OrderAttachments(model: AttachmentModel, subjectId: String, canEdit
             }
         }
     }
-    if (profilePicker != null) model.report?.takeIf { it.first == subjectId }?.second?.let { result ->
+    model.report?.takeIf { it.first == subjectId }?.second?.let { result ->
         Announced {
             Column {
                 for ((count, label) in listOf(result.added to R.plurals.profile_files_added,

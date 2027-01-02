@@ -91,7 +91,7 @@ class ProfileFilesSessionTest {
         val attempted = mutableListOf<String>()
         val errors = mutableListOf<Int>()
         var result: AddedFiles? = null
-        addAttachmentSelection(type, chosen, { current },
+        addAttachmentSelection(chosen, { current },
             remaining = { 20 - files.list(id(1)).size },
             addIfRoom = { name ->
                 if (fillOnFirst && attempted.isEmpty()) {
@@ -148,12 +148,10 @@ class ProfileFilesSessionTest {
         }
     }
 
-    @Test fun previousOrderSelectionBehaviorRemainsUnchanged() = runBlocking<Unit> {
-        assertEquals(Triple(AddedFiles(added = 1, unsupported = 1), listOf("text", "good.pdf"),
-            listOf(R.string.order_file_failed)),
+    @Test fun anOrderReportsTheSameLimitsAndCategoriesAsTheWebFilesCard() = runBlocking<Unit> {
+        assertEquals(Triple(AddedFiles(unsupported = 1, noRoom = 1), listOf("text"), emptyList<Int>()),
             freshCase().pick(FileSubject.Order, 1, listOf("text", "good.pdf")))
-        assertEquals(Triple(AddedFiles(added = 1), listOf("empty.png", "good.pdf"),
-            listOf(R.string.order_file_failed)),
+        assertEquals(Triple(AddedFiles(added = 1, unsupported = 1), listOf("empty.png", "good.pdf"), emptyList<Int>()),
             freshCase().pick(FileSubject.Order, 2, listOf("empty.png", "good.pdf")))
     }
 }

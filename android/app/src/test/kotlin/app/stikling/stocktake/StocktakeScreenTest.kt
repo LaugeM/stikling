@@ -19,8 +19,6 @@ import app.stikling.R
 import app.stikling.account.Login
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
-import app.stikling.plants.SaveProblem
-import app.stikling.plants.inForm
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -92,7 +90,7 @@ class StocktakeScreenTest {
                 """{"id":"$markId","plantId":"$plantId","on":"$day","answer":"NotFound"}""")))
         }
         ui.onNodeWithText("Here").performClick()
-        waitForText(app.getString(SaveProblem.Changed.inForm))
+        waitForText(app.getString(R.string.stocktake_review_changed))
     }
     private fun tryingAgainReloadsAndSendsNothing() {
         ui.onNodeWithText("Try again").performClick()
@@ -100,7 +98,7 @@ class StocktakeScreenTest {
             ui.onAllNodesWithText("Try again").fetchSemanticsNodes().isEmpty() &&
                 ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertDoesNotExist()
+        ui.onNodeWithText(app.getString(R.string.stocktake_review_changed)).assertDoesNotExist()
         val stored = runBlocking { app.records.open().list(space, "stocktakeEntries") }.single()
         assertEquals(JsonPrimitive("NotFound"), stored.data["answer"])
     }
@@ -111,7 +109,7 @@ class StocktakeScreenTest {
         tapAnAnswerThatChangedElsewhere()
         ui.onNodeWithText(app.getString(R.string.today_stocktake)).performClick()
         waitForText(app.getString(R.string.stocktake_intro))
-        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertExists()
+        ui.onNodeWithText(app.getString(R.string.stocktake_review_changed)).assertExists()
         tryingAgainReloadsAndSendsNothing()
         ui.onNodeWithText("No room").performClick()
         waitForText("Here")
@@ -125,7 +123,7 @@ class StocktakeScreenTest {
         tapAnAnswerThatChangedElsewhere()
         screen.restore()
         waitForText("Try again")
-        ui.onNodeWithText(app.getString(SaveProblem.Changed.inForm)).assertExists()
+        ui.onNodeWithText(app.getString(R.string.stocktake_review_changed)).assertExists()
         ui.onNodeWithText(app.getString(R.string.plant_page_problem_failed)).assertDoesNotExist()
         tryingAgainReloadsAndSendsNothing()
     }
@@ -145,7 +143,7 @@ class StocktakeScreenTest {
                 """{"id":"$plantId","nickname":"Garden mint","placeId":"$window"}""")))
         }
         ui.onNodeWithText("Here").performClick()
-        waitForText(app.getString(SaveProblem.Changed.inForm))
+        waitForText(app.getString(R.string.stocktake_review_changed))
         assertTrue(runBlocking { app.records.open().list(space, "stocktakeEntries") }.isEmpty())
         ui.onNodeWithText("Try again").performClick()
         waitForText("Window")
