@@ -854,16 +854,25 @@ class ProblemsScreenTest {
         waitFor("How did it end?")
         tap("Back")
         waitFor("It's over")
-        sellTheFern()
+        // Another device changed what belongs with the status, and the plant is still here
+        runBlocking {
+            val stored = store.find(RecordKey(space, "plants", ProblemRecords.fern))!!.data
+            store.put("plants", JsonObject(stored + ("causeOfDeath" to JsonPrimitive("Too wet"))).toString())
+        }
         model.load()
-        waitForSoldFern(model)
+        app.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.state.value.book?.problems?.firstOrNull { it.id == ProblemRecords.yellow }
+                ?.plantStored?.get("causeOfDeath")?.jsonPrimitive?.content == "Too wet"
+        }
+        app.settle()
         tap("It's over")
         waitFor("How did it end?")
         tap("It died")
         waitFor("Mark the plant as died?")
         tap("Mark as died")
 
-        // The person saw the sold plant this time, so there is nothing newer to ask about
+        // The form opened on the changed plant this time, so there is nothing newer to ask about
         app.waitUntil(10_000) {
             shadowOf(Looper.getMainLooper()).idle()
             fern()["status"]?.jsonPrimitive?.content == "Died"
