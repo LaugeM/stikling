@@ -1,6 +1,12 @@
 package app.stikling.shelves
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.key.Key
+import app.stikling.CollectionView
+import app.stikling.plants.OpenPages
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -62,7 +68,16 @@ class ShelfRoomAndKeysTest {
     @Test fun aSpotsPhotoOpenedOnItsParentReturnsToTheSpotNamedByTheButton()=backFromRoomPhoto(true)
     private fun mark() {
         seed()
-        Restart(ui).show(app,listOf("shelfphoto:"+id(3)))
+        // The keyboard journeys require keyboard mode; touch mode intentionally skips most buttons.
+        val keys = object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+            override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+        }
+        Restart(ui).show {
+            CompositionLocalProvider(LocalInputModeManager provides keys) {
+                OpenPages(app,CollectionView(),listOf("shelfphoto:"+id(3)),R.string.plants_back) {}
+            }
+        }
         tap(button(R.string.shelf_photos_mark_plants))
     }
     private val cross get()=hasContentDescription(app.getString(R.string.shelf_photos_mark_keys_label))

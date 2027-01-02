@@ -8,6 +8,7 @@ import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.placeForList
 import app.stikling.core.model.placeFields
 import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.plantform.formPlace
@@ -61,7 +62,7 @@ class PlaceWrites(
     private var unreadable = false
     private val models = records.mapNotNull { raw ->
         try {
-            RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true)
+            RecordReader(ctx.zone).placeForList(raw.data)
         } catch (e: IllegalArgumentException) {
             unreadable = true
             null
@@ -106,7 +107,7 @@ class PlaceWrites(
         return EditShape().merge(part(opened), part(typed), part(stored), answers)[field].string
     }
 
-    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true))
+    private fun read(raw: RawRecord): Place = checkNotNull(RecordReader(ctx.zone).placeForList(raw.data))
 
     /** `RoomService.AddPlaceAsync`: a room, or a spot in the room with [roomId]. */
     fun add(name: String?, roomId: String?): PlaceAdded {

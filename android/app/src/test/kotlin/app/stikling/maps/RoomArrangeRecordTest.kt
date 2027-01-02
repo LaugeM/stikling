@@ -46,7 +46,7 @@ class RoomArrangeRecordTest {
         }
         tap(if(pickKind) drawn.kind.caption else R.string.map_size_large)
         tap(R.string.rooms_save)
-        ui.waitUntil(15_000){closed.get()==1}
+        ui.awaitUiSignal("Saved editor closed",15_000){closed.get()==1}
         val after=runBlocking{store.find(spot.key)}!!
         if(!pickKind) {
             assertEquals(spot.json,after.json)

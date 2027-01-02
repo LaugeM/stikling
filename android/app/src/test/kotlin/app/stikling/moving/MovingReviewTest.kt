@@ -41,6 +41,33 @@ class MovingReviewTest {
         ui.onNode(b).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)}
     @After fun close()=runBlocking{app.records.close()}
 
+    @Test fun previouslyEmptyAndOccupiedRoomsTakeTheirNewLegalDefaultsWithoutLosingAChosenAnswer() {
+        val store=runBlocking { app.records.open().also {
+            it.saveLocal(initial()+row("places",4){put("name","Porch")})
+        } }
+        val rev=mutableLongStateOf(0L)
+        val restart=Restart(ui)
+        restart.show { MovingHouseScreen(CollectionView(space,rev.longValue),{},{},{}) }
+        tap(w.get("Moving.Next"))
+        fun choice(room:String, move:String)=w.get("Moving.WhatHappensTo",room)+": "+w.get("Moving."+move)
+        // One explicit still-legal choice, and one explicit choice that will become impossible.
+        tap(choice("East","PlaceLater"));tap(w.get("Moving.CameAlong"))
+        tap(choice("North","PlaceLater"));tap(w.get("Moving.GoesTo"))
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Old draft")
+        tap(w.get("Moving.Next"))
+        see(hasText(w.get("Moving.SummaryHeading")))
+        runBlocking { store.saveLocal(listOf(plant(13,4))) }
+        ui.runOnIdle { rev.longValue++ }
+        restart.now()
+        see(hasText(app.getString(R.string.moving_review_changed)))
+        see(hasText(choice("North","LeftBehind")))
+        see(hasText(choice("Porch","PlaceLater")))
+        see(hasText(choice("East","CameAlong")))
+        tap(w.get("Moving.Next"))
+        see(hasText(w.get("Moving.SummaryHeading")))
+        assertTrue(runBlocking { store.list(space,"timeline").isEmpty() })
+    }
+
     @Test fun unrelatedNotesNeverInvalidateTheReviewedWriteAndTheLatestRawFieldsStay()=runBlocking {
         val store=MemoryRecordStore()
         store.saveLocal(initial())

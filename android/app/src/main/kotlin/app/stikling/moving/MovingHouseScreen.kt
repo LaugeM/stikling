@@ -38,6 +38,25 @@ internal fun JsonObject.changedMoveRooms(since:JsonObject):List<String> =
     (keys+since.keys).filter { this[it]!=since[it] }.sorted()
 
 
+/** A draft holds only explicit answers. A move can change which answers make sense for a room. */
+internal fun MoveRoom.explicitPlan(row: JsonElement?): RoomPlan? {
+    val fields = row as? JsonObject ?: return null
+    val move = choices.find { it.name == (fields["move"] as? JsonPrimitive)?.content } ?: return null
+    return RoomPlan(id, move, (fields["name"] as? JsonPrimitive)?.contentOrNull)
+}
+
+internal fun retainedMovePlans(rooms: List<MoveRoom>, typed: JsonObject, review: JsonObject, reviewed: Boolean) =
+    buildJsonObject {
+        val byId = rooms.associateBy { it.id }
+        for ((id, row) in typed) {
+            if (id == "_review") continue
+            val room = byId[id]
+            // Keep a vanished room's explicit answer visible until the person acknowledges the change.
+            if (room?.explicitPlan(row) != null || (room == null && !reviewed)) put(id, row)
+        }
+        put("_review", review)
+    }
+
 /** Use exactly the records used by the loader, not a second snapshot taken after a pull. */
 internal suspend fun TransferSession.moveRead(legacy:Boolean=true):MoveRead {
     if (!legacy) return MoveRead(moving(), "")
@@ -135,16 +154,11 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         val date=runCatching { LocalDate.parse(dayText) }.getOrNull()?.takeIf { it.year in 1..9999 }
         val shown = date ?: page.today
         val diary = remember(w,session.language) { DiaryText(w.res,session.language) }
-        val form=initial.copy(day=date?:initial.day,answers=initial.answers.map { answer ->
-            typed[answer.roomId]?.jsonObject?.let { row -> RoomPlan(answer.roomId,RoomMove.valueOf(row.getValue("move").jsonPrimitive.content),row.getValue("name").jsonPrimitive.content) } ?: answer
+        val form=initial.copy(day=date?:initial.day,answers=page.rooms.zip(initial.answers) { room, default ->
+            room.explicitPlan(typed[room.id]) ?: default
         })
         fun retainPlans(review:JsonObject, reviewed:Boolean=false) {
-            changed=buildJsonObject {
-                // Only a deliberate review discards answers to rooms that have actually gone.
-                if (!reviewed) for ((key,value) in typed) put(key,value)
-                for (plan in form.answers) put(plan.roomId,answer(plan.move,plan.newRoom))
-                put("_review",review)
-            }.toString()
+            changed=retainedMovePlans(page.rooms,typed,review,reviewed).toString()
             stamp=""
         }
         val shownStage = if (stage==2 && affected.isNotEmpty()) 1 else stage

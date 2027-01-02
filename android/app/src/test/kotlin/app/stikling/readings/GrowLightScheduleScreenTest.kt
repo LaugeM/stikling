@@ -80,7 +80,7 @@ class GrowLightScheduleScreenTest {
         tap(text(R.string.rooms_about_spot))
         ui.reachItem("about-content", 20_000)
         // Readings above the row arrive later and can move it away from under a tap
-        val lamps = hasText(text(R.string.r7_lampsheading)) and hasClickAction()
+        val lamps = hasText(text(R.string.r7_lampsheading)) and hasClickAction() and !hasText(text(R.string.rooms_about_spot))
         ui.awaitNode(lamps)
         ui.onNode(lamps).performSemanticsAction(SemanticsActions.OnClick)
         val initially = if (danish) "7,5" else "7.5"

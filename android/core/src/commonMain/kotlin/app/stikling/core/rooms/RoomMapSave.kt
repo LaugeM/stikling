@@ -40,7 +40,9 @@ object RoomMapSave {
                 // dimensions or replace its raw kind/wall, even from a draft saved by an older build.
                 if (opaqueSpot && untouched) continue
                 val newForm=JsonObject(mine.mapValues { (k,v) -> when {
-                    opaqueSpot && mine[k]==drawn[k] -> newer[k] ?: JsonNull
+                    // Preserve the opened components of MY position. The merge takes the entire
+                    // newer group if untouched, or asks about both complete positions on overlap.
+                    opaqueSpot && mine[k]==drawn[k] -> before[k] ?: JsonNull
                     newer[k]!=before[k] && mine[k]==drawn[k] -> before[k] ?: JsonNull
                     else -> v
                 } })

@@ -51,7 +51,12 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
             fun xy(x:Double,y:Double)=mapOf("x" to JsonPrimitive(round(x*1e6)/1e6),"y" to JsonPrimitive(round(y*1e6)/1e6))
             fun place(side:MapSide,at:Double,chooseWall:Boolean=false){
                 val(x,y)=MapGeometry.shares(side,at)
-                set(if (chooseWall) xy(x,y)+("wall" to JsonPrimitive(side.name)) else xy(x,y))
+                val coords=xy(x,y)
+                if (chooseWall) set(coords+("wall" to JsonPrimitive(side.name)))
+                else {
+                    val axis=if(side==MapSide.Left || side==MapSide.Right) "y" else "x"
+                    set(mapOf(axis to coords.getValue(axis)))
+                }
             }
             Title(stringResource(R.string.map_edit_title,p.name))
             Muted(stringResource(R.string.map_choose_place))
@@ -122,10 +127,10 @@ internal fun RoomArrangeView(session:MapsSession,book:MapBook,p:MapPlace,spotId:
                 Buttons {
                     for((n,id) in listOf(-1 to R.string.map_nudge_left,1 to R.string.map_nudge_right)){
                         val next=MapGeometry.nudged(if(middle)spot.sx else along,n,free)
-                        Action(stringResource(id),enabled&&next!=(if(middle)spot.sx else along)){if(middle)set(xy(next,spot.sy))else place(spot.side,next)}}
+                        Action(stringResource(id),enabled&&next!=(if(middle)spot.sx else along)){if(middle)number("x",round(next*1e6)/1e6)else place(spot.side,next)}}
                     if(middle)for((n,id) in listOf(-1 to R.string.map_nudge_farther,1 to R.string.map_nudge_closer)){
                         val next=MapGeometry.nudged(spot.sy,n,scene.d-spot.box.depth)
-                        Action(stringResource(id),enabled&&next!=spot.sy){set(xy(spot.sx,next))}}
+                        Action(stringResource(id),enabled&&next!=spot.sy){number("y",round(next*1e6)/1e6)}}
                 }
                 val unit=stringResource(if(session.feet)R.string.map_unit_ft else R.string.map_unit_m)
                 fun position(n:Double)=formatLength(n,session.feet,session.language)+" "+unit

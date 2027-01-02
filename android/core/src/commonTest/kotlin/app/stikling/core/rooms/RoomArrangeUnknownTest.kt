@@ -1,5 +1,8 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.edits.EditAnswers
+import app.stikling.core.edits.EditChoice
+import app.stikling.core.edits.EditQuestion
 import app.stikling.core.storage.*
 import app.stikling.core.today.WriteContext
 import kotlin.test.*
@@ -38,6 +41,27 @@ class RoomArrangeUnknownTest {
         assertEquals(JsonPrimitive("FutureWall"),map["Wall"])
         assertEquals(JsonPrimitive(3),map["fixture"]!!.jsonObject["n"])
         assertNull(map["width"]) // a guessed size was not an edit
+    }
+
+    @Test fun movingOneAxisAgainstANewerWallOffersTwoCompletePlacementsNotAHybrid() {
+        val parent="\"roomId\":\"$room\","
+        val first=raw(spot,"""{"Kind":"FutureFurniture","Wall":"FutureWall","x":0.2,"y":0.3,"tag":"keep"}""",parent)
+        val localBook=MapBook(book.rooms,
+            listOf(MapPlace(spot,spot,false,room,false,first.data.webField("map")!!.jsonObject)),emptyList(),emptyMap())
+        val local=MapForm.room(localBook,localBook.rooms.single()).replace(spot,mapOf("x" to JsonPrimitive(.37)))
+        val remote=raw(spot,"""{"Kind":"FutureFurniture","Wall":"Right","x":1.0,"y":0.8,"tag":"new"}""",parent)
+        fun save(answers:EditAnswers)=RoomMapSave.changes(localBook,rows+(spot to remote),local,ctx,mapOf(spot to answers))
+        val question=assertFailsWith<MapQuestion>{save(EditAnswers())}
+        assertEquals(spot,question.id)
+        val conflict=(question.question as EditQuestion.Newer).conflicts.single()
+        fun position(wall:String,x:Double,y:Double)=buildJsonObject { put("wall",wall);put("x",x);put("y",y) }
+        assertEquals(position("FutureWall",.37,.3),conflict.mine)
+        assertEquals(position("Right",1.0,.8),conflict.newer)
+        assertTrue(save(EditAnswers().pick(conflict,EditChoice.Newer)).isEmpty())
+        val result=save(EditAnswers().pick(conflict,EditChoice.Mine)).single().data.webField("map")!!.jsonObject
+        for ((key,value) in conflict.mine) assertEquals(value,result.webField(key))
+        assertEquals(JsonPrimitive("new"),result["tag"])
+        assertEquals(JsonPrimitive("FutureFurniture"),result["Kind"])
     }
 
     @Test fun reopeningALegacyDraftRepairsOnlyTheUntouchedGuesses() {

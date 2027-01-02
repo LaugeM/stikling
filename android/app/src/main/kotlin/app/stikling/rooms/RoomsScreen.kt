@@ -198,6 +198,8 @@ internal fun RoomsScreen(
 
     // The open pages, the last one shown. Empty is the list of rooms.
     var redirected by rememberSaveable(space.id, initialPlaceId) { mutableStateOf(false) }
+    // After an automatic root gains a sibling, the overview is its parent even until the list reread finishes.
+    var overviewRestored by rememberSaveable(space.id, initialPlaceId) { mutableStateOf(false) }
     var stack by rememberSaveable(space.id, initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
@@ -262,7 +264,7 @@ internal fun RoomsScreen(
     // Do not redirect while the person is typing a new room, even if a pull leaves just one.
     val sole = (listState as? ListState.Ready)?.index?.soleRoomId
     LaunchedEffect(sole, open, sheet) {
-        if (openPage != null && initialPlaceId == null && !redirected && open == null && sheet == null && sole != null) {
+        if (openPage != null && initialPlaceId == null && !redirected && !overviewRestored && open == null && sheet == null && sole != null) {
             redirected = true
             openPlace(sole)
         }
@@ -376,8 +378,16 @@ internal fun RoomsScreen(
                     renamed = null
                     writer.nameQuestion.clear()
                 }
-                // A merge takes the page's place, a new room is opened on top of where the person was
-                val under = if (kind == Saving.Rename) stack.dropLast(1) else stack
+                // A sole room replaced the overview. Adding a second one restores the overview as parent.
+                val under = when {
+                    kind == Saving.AddRoom && redirected && initialPlaceId == null -> {
+                        redirected = false
+                        overviewRestored = true
+                        emptyList()
+                    }
+                    kind == Saving.Rename -> stack.dropLast(1)
+                    else -> stack
+                }
                 forget(under.size + 1, outcome.id)
                 stack = under + outcome.id
             }
@@ -510,7 +520,11 @@ internal fun RoomsScreen(
                         } else null,
                         mapBack = mapBack,
                         onBack = popPage,
-                        backLabel = if (stack.size == 1) backLabel else R.string.back,
+                        backLabel = when {
+                            stack.size != 1 -> R.string.back
+                            overviewRestored -> R.string.rooms_title
+                            else -> backLabel
+                        },
                         onOpen = openPlace,
                         onRetry = { retry++ },
                         onMore = { show(Sheet.Menu) }.takeIf { access != null || onHistory != null || openPage != null },
