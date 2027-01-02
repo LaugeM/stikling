@@ -31,6 +31,7 @@ import app.stikling.core.timeline.HistoryWrites
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -418,7 +419,7 @@ class SearchLoader(
         }
 
         fun momentOn(day: LocalDate): Instant =
-            if (day == today) now else day.atTime(12, 0).toInstant(zone)
+            if (day == today) now else day.atTime(12, 0).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
         val careLogs = live(RecordKinds.careLogs.name) { id, stored ->
             val data = careLogFields(stored)

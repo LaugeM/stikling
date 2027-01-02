@@ -31,7 +31,7 @@ internal fun careHistory(
     val line = careLine(entry, ownName)
 
     val at = if (entry.occurredOn == context.now.toLocalDateTime(context.zone).date) context.now
-        else entry.occurredOn.atTime(12, 0).toInstant(context.zone)
+        else entry.occurredOn.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
     val stamp = PlantLogMoment(context.now).wire()
     val fields = buildJsonObject {
         put("createdBy", JsonPrimitive(guid(context.createdBy)))

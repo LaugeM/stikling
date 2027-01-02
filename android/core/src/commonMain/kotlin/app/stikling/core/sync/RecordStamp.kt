@@ -6,6 +6,7 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -112,7 +113,7 @@ fun timestamp(value: String?, zone: TimeZone): Instant? {
         val instant = when (suffix) {
             // Records from Stikling have an offset. Like DateTimeOffset, interpret a
             // date or an older offset-less string in the given local time zone.
-            "" -> local.toInstant(zone)
+            "" -> local.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
             "Z" -> local.toInstant(UtcOffset.ZERO)
             else -> {
                 val offset = UtcOffset.parse(if (suffix.length == 3) suffix + ":00" else suffix)

@@ -4,6 +4,7 @@ import app.stikling.core.model.ProblemSign
 import app.stikling.core.today.ProblemText
 import app.stikling.core.today.UpdateAction
 import app.stikling.core.today.UpdateTrend
+import kotlinx.datetime.number
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +22,7 @@ class PlantDescriptionTest {
         override fun title(signs: List<ProblemSign>) =
             if (signs.isEmpty()) "A problem" else ProblemText.signs(signs, "en")
 
-        override fun shortDay(day: LocalDate) = "${day.dayOfMonth} ${monthNames[day.monthNumber - 1]}"
+        override fun shortDay(day: LocalDate) = "${day.day} ${monthNames[day.month.number - 1]}"
 
         override fun duration(days: Int): String {
             val n = maxOf(days, 0)

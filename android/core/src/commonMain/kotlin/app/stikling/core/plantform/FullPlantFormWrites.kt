@@ -9,7 +9,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -204,7 +204,7 @@ object FullPlantFormWrites {
 
     private fun today(ctx: WriteContext) = ctx.now.toLocalDateTime(ctx.zone).date
     private fun localDay(moment: PlantLogMoment, ctx: WriteContext) = moment.instant.toLocalDateTime(ctx.zone).date
-    private fun startOf(day: LocalDate, hour: Int, ctx: WriteContext) = day.atTime(hour, 0).toInstant(ctx.zone)
+    private fun startOf(day: LocalDate, hour: Int, ctx: WriteContext) = day.atTime(hour, 0).toInstant(ctx.zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     /**
      * The day it was got at noon, now for today, or now in UTC with no day. When a photo from that day is

@@ -133,7 +133,7 @@ object ProblemWrites {
         val subject = guid(parent.string("subjectId"))
         require(subject != null && subject != zeroId)
         val photoIds = photos.map { requireNotNull(guid(it)) { "A photo id must be a GUID." } }
-        val moment = if (context.now.toLocalDateTime(context.zone).date == day) context.now else day.atTime(12, 0).toInstant(context.zone)
+        val moment = if (context.now.toLocalDateTime(context.zone).date == day) context.now else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         return newRecord(context, RecordKinds.timeline.name) {
             put("createdBy", str(context.createdBy?.let { requireNotNull(guid(it)) { "The person id must be a GUID." } })); put("subjectType", subjectType); put("subjectId", subject)
             put("occurredAt", stamp(moment, context.zone.offsetAt(moment))); put("kind", "Change")

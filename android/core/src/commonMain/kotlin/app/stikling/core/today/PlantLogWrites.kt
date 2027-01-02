@@ -18,7 +18,7 @@ import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -250,7 +250,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     /** The time now for today, and noon for an earlier day, which has no time of day. */
     private fun momentOn(day: LocalDate, today: LocalDate): PlantLogMoment {
-        val at = if (day == today) context.now else day.atTime(12, 0).toInstant(context.zone)
+        val at = if (day == today) context.now else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         return PlantLogMoment(at, context.zone.offsetAt(at))
     }
 

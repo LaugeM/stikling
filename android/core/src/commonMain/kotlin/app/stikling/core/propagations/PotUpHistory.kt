@@ -9,7 +9,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
@@ -20,7 +20,7 @@ internal class PotUpHistory(private val context: WriteContext) {
 
     private fun moment(day: LocalDate): String {
         val at = if (day == context.now.toLocalDateTime(context.zone).date) context.now
-            else day.atTime(12, 0).toInstant(context.zone)
+            else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         return formStamp(at, context.zone.offsetAt(at))
     }
 

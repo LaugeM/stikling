@@ -29,7 +29,7 @@ import app.stikling.core.sync.guid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
@@ -427,7 +427,7 @@ object CaseWrites {
     private fun foundLine(
         context: WriteContext, caseId: String, pest: Pest, plant: String, day: LocalDate, photoIds: List<String> = emptyList(),
     ): RecordWrite {
-        val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone)
+        val moment = if (today(context) == day) context.now else day.atTime(12, 0).toInstant(context.zone, TransitionHandler.USE_OFFSET_BEFORE)
         val line = ProblemWrites.Line("PestFound", pestEnglish(pest) + " found", listOf(ProblemWrites.arg(enum = "Pest." + pest.name)))
         return ProblemWrites.newRecord(context, RecordKinds.timeline.name) {
             put("createdBy", ProblemWrites.str(context.createdBy?.let { requireNotNull(guid(it)) }))
