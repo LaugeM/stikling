@@ -40,6 +40,8 @@ class PlantFormOwnFieldTest {
     private val fern = """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis"}"""
     private fun seed() = runBlocking { app.records.open().saveLocal(listOf(record("plants", fern))) }
 
+    private fun storedPlant() = runBlocking { app.records.open().list(MainSpaces.collection, "plants") }.single().data.toString()
+
     private fun await(what: SemanticsMatcher) = ui.waitUntil("Shows ${what.description}", 10_000) {
         ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
     }
@@ -85,6 +87,11 @@ class PlantFormOwnFieldTest {
         field("Clone name").performScrollTo().performTextReplacement("Zebra")
         // Making the field did not save the plant
         assertEquals(1, runBlocking { app.records.open().list(MainSpaces.collection, "ownFields") }.size)
+        assertTrue(storedPlant().contains("\"Fern\""))
+        // What was typed is still there when the activity is made again
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Zebra"))
+        await(hasSetTextAction() and hasText("Big fern"))
         ui.onNodeWithText(label(R.string.plant_form_save)).performClick()
         val ownFields = runBlocking { app.records.open().list(MainSpaces.collection, "ownFields") }.single()
         ui.waitUntil(10_000) {

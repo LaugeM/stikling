@@ -17,8 +17,8 @@ data class ProfileCareFacts(
 ) {
     val any: Boolean get() = water != null || humidity != null || season != null || rest != null
 
-    /** The rest is only said when the season rests, as on the form and the web page. */
-    val restSaid: Int? get() = rest.takeIf { season == SeasonName.Summer.ordinal || season == SeasonName.Winter.ordinal }
+    /** The rest is said together with a season, as on the web page. */
+    val restSaid: Int? get() = rest.takeIf { season != null }
 }
 
 internal fun profileCareFacts(fields: JsonObject): ProfileCareFacts {

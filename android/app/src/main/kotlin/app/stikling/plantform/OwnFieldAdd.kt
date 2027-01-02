@@ -66,11 +66,12 @@ internal fun OwnFieldAdd(ui: FormUi, form: FormView<PlantFormDraft>, active: Act
             // The field that was just added is in the form at once, ready to fill in
             if (done != null && done.error == null && done.edit is FieldEdit.Add && done.owner == owner && done.form == token) form.retry()
         }
-        // A new field is checked against the fields there are, so the link waits until they are read
+        // A new field is checked against the fields there are, so the link waits until they are read.
+        // While the plant is saved the form is about to close, and what is typed in the sheet would go with it
         LinkButton(stringResource(R.string.plant_form_add_own_field), {
             model.clear()
             opening = FieldOpening(Uuid.random().toString(), null, null, witness)
-        }, enabled = catalog != null)
+        }, enabled = catalog != null && !form.state.busy && !form.state.saved)
         val shown = opening ?: return@RecordsPage
         key(shown.token) {
             FieldSheet(model, owner, danish, shown, catalog, ::close) { }

@@ -36,10 +36,10 @@ class ProfileCareFactsTest {
         assertEquals(true, set.any)
     }
 
-    @Test fun theRestIsOnlySaidWhenTheSeasonRests() = runTest {
+    @Test fun theRestIsOnlySaidTogetherWithASeason() = runTest {
         assertEquals(1, read(""","growingSeason":"Summer","restHow":"Drier"""").restSaid)
         assertEquals(1, read(""","growingSeason":"Winter","restHow":"Drier"""").restSaid)
-        assertEquals(null, read(""","growingSeason":"NoRest","restHow":"Drier"""").restSaid)
+        assertEquals(1, read(""","growingSeason":"NoRest","restHow":"Drier"""").restSaid)
         assertEquals(1, read(""","restHow":"Drier"""").rest)
         assertEquals(null, read(""","restHow":"Drier"""").restSaid)
     }

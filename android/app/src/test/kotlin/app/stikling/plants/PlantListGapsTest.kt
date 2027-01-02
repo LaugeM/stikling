@@ -100,6 +100,24 @@ class PlantListGapsTest {
     }
 
     @Test
+    fun aHelperIsShownTheWishOnTheWishlistWithTheSameSearch() {
+        seed(CollectionRole.Helper)
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("wishes", """{"id":"${id(42)}","name":"Lemon"}""", asRole(CollectionRole.Helper).space)))
+        }
+        showAs(CollectionRole.Helper) {}
+        await("Fern")
+        search("fern")
+        await(app.getString(R.string.list_on_wishlist))
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("Fern wish"))
+        ui.onNodeWithText("Fern wish").performClick()
+        await(app.getString(R.string.wishes_wishlist_search_label))
+        await("Fern wish")
+        ui.onNodeWithText("Lemon").assertDoesNotExist()
+        ui.onNodeWithText(app.getString(R.string.wishes_wish_edit_title)).assertDoesNotExist()
+    }
+
+    @Test
     fun aSearchThatFindsNoWishSaysNothingAboutThem() {
         seed(CollectionRole.Editor)
         showAs(CollectionRole.Editor) {}

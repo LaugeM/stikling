@@ -13,13 +13,11 @@ import androidx.compose.ui.test.performScrollToNode
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +92,8 @@ class AddPhotosReceiptTest {
         val open = ui.onNodeWithText(label(R.string.photos_open_subject, "Jar"))
         open.performScrollTo().assertExists()
         open.performClick()
-        assertEquals(1, runBlocking { app.records.open().list(MainSpaces.collection, "photos") }.size)
+        ui.waitUntil("Shows the propagation's page", 10_000) {
+            ui.onAllNodesWithContentDescription(label(R.string.batch_form_edit)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }

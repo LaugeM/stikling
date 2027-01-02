@@ -482,10 +482,10 @@ internal fun PlantsScreen(
                             if (wishMatches.isNotEmpty()) item(key = "wishlist-heading", span = { GridItemSpan(maxLineSpan) }) {
                                 Meta(stringResource(R.string.list_on_wishlist), Modifier.semantics { heading() })
                             }
-                            // As on the wishlist, only someone who can edit opens a wish's form
+                            // As on the wishlist, only someone who can edit opens a wish's form. Others see it there, with the same search
                             items(wishMatches, key = { "wish:${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { wish ->
                                 Box {
-                                    TextButton({ pages = listOf(if (canEdit) "wish-edit:${wish.id}|${Uuid.random()}" else "wishlist:") },
+                                    TextButton({ pages = listOf(if (canEdit) "wish-edit:${wish.id}|${Uuid.random()}" else "wishlist:${query.search.trim()}") },
                                         Modifier.heightIn(min = 48.dp)) {
                                         Text(wish.name, fontStyle = if (wish.botanical) FontStyle.Italic else null)
                                     }
