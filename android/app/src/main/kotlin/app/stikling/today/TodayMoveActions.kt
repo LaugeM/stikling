@@ -119,9 +119,9 @@ internal class TodayMoveActionsModel(
             } catch (e: Exception) {
                 before.copy(message = app.getString(R.string.problems_app_save_failed), error = true)
             }
-            if (app.sync.state.value.active != owner) return@launch
+            // Kept also when another collection was opened meanwhile, so this one has its Undo when it is back
             state = next
-            reload()
+            if (app.sync.state.value.active == owner) reload()
         }
     }
 
@@ -139,7 +139,9 @@ internal class TodayMoveActionsModel(
             val names = app.resources.getQuantityString(R.plurals.today_plants, moved.moved, moved.moved)
             SeasonMoveState(
                 message = listOfNotNull(
-                    app.getString(R.string.today_list_moved, names, room),
+                    app.getString(R.string.today_list_moved, names, room).takeIf { moved.moved > 0 || moved.elsewhere == 0 },
+                    app.resources.getQuantityString(R.plurals.today_list_elsewhere, moved.elsewhere, moved.elsewhere)
+                        .takeIf { moved.elsewhere > 0 },
                     app.getString(R.string.problems_app_save_failed).takeIf { moved.stopped },
                 ).joinToString(" "),
                 error = moved.stopped,
@@ -199,7 +201,6 @@ internal class TodayMoveActionsModel(
             } catch (e: Exception) {
                 null
             }
-            if (app.sync.state.value.active != owner) return@launch
             // Only what the answer says changes: Undo and the plants still waiting are kept
             state = state.copy(
                 busy = false,
@@ -211,7 +212,7 @@ internal class TodayMoveActionsModel(
                 error = answered != true,
                 messageWhere = MoveMessageWhere.Trend,
             )
-            reload()
+            if (app.sync.state.value.active == owner) reload()
         }
     }
 }

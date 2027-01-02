@@ -19,6 +19,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,8 +27,10 @@ import org.junit.Test
 /** A store whose saving can be made to fail, as a phone out of space or a database that went away would. */
 private class FailingStore(private val inner: RecordStore) : RecordStore by inner {
     var fails = false
+    var calls = 0
 
     override suspend fun saveLocal(records: List<RawRecord>) {
+        calls++
         if (fails) error("The database failed")
         inner.saveLocal(records)
     }
@@ -110,15 +113,18 @@ class BringInSessionTest {
         session().move(saw(1), "Hall")
         val hallId = placeIdOf("Hall")
 
-        // Today still shows the row as it was: the move is refused, and the newer place is left alone
-        val stale = runCatching { session().move(saw(1), "Kitchen") }
-        assertTrue(stale.isFailure)
+        // Today still shows the row as it was: nothing is moved, and the newer place is left alone
+        val stale = session().move(saw(1), "Kitchen")
+        assertEquals(0, stale.moved)
+        assertEquals(1, stale.elsewhere)
+        assertFalse(stale.stopped)
         assertEquals(hallId, plant(1).placeId)
         assertTrue(store.list(editor.space, "timeline").size == 1)
 
-        // With a plant that is still where the row said, the other is left out as a move that can't be done
-        val partly = session().move(listOf(BringInPlant(id(2), patio), BringInPlant(id(1), patio)), "Kitchen")
-        assertTrue(partly.stopped)
+        // It doesn't hold back a plant later in the list that is still where its row said
+        val partly = session().move(saw(1, 2), "Kitchen")
+        assertFalse(partly.stopped)
+        assertEquals(1, partly.elsewhere)
         assertEquals(listOf(id(2)), partly.receipts.map { it.id })
         assertEquals(placeIdOf("Kitchen"), plant(2).placeId)
         assertEquals(hallId, plant(1).placeId)
@@ -184,7 +190,10 @@ class BringInSessionTest {
 
         // The database works again, and the same call writes one check for each plant
         flaky.fails = false
+        flaky.calls = 0
         assertEquals(2, session(source = flaky).inspect(listOf(id(1), id(2)), quarantine = false))
+        // Both are saved together, so there is no point where one is answered and the other is not
+        assertEquals(1, flaky.calls)
         assertEquals(2, store.list(editor.space, "pestTreatments").size)
     }
 

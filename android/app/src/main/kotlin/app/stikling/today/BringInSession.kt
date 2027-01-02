@@ -3,6 +3,7 @@ package app.stikling.today
 import app.stikling.ActiveRecords
 import app.stikling.core.model.Plant
 import app.stikling.core.model.RecordReader
+import app.stikling.core.rooms.RoomMapChanged
 import app.stikling.core.rooms.RoomMapItem
 import app.stikling.core.rooms.RoomMoveReceipt
 import app.stikling.core.storage.RecordKey
@@ -19,6 +20,8 @@ internal class BringInMoved(
     val cameIn: List<String>,
     /** A later plant could not be moved. The ones in [receipts] are saved all the same. */
     val stopped: Boolean = false,
+    /** How many had been moved somewhere else since their rows were read. They stay where they are. */
+    val elsewhere: Int = 0,
 ) {
     val moved get() = receipts.size
 }
@@ -53,16 +56,18 @@ internal class BringInSession(
     /**
      * Moves [plants] to [room], as the person picked it, like "Kitchen" or "Kitchen / Windowsill". A room or spot
      * that isn't there yet is made, as a move to a typed name does on the map. A plant already there or gone
-     * from the collection is left alone. Each plant goes from the place its row showed: another device that
-     * moved it since left it where that device put it, and the map's move stops at it as at any move that can
-     * no longer be done. Each move is saved by itself. When one fails after others were saved, those are still
+     * from the collection is left alone. Each plant goes from the place its row showed. One that was moved since,
+     * as on another device, stays where it was put and is counted, and the rest of the list still goes. Each
+     * move is saved by itself. When one fails after others were saved, those are still
      * returned, so they can be undone and checked for pests. Throws when nothing was moved.
      */
     suspend fun move(plants: List<BringInPlant>, room: String): BringInMoved {
         require(room.isNotBlank()) { "A room is needed." }
         val map = maps()
         val receipts = mutableListOf<RoomMoveReceipt>()
-        fun moved(stopped: Boolean = false) = BringInMoved(receipts, receipts.filter { it.cameIn }.map { it.id }, stopped)
+        var elsewhere = 0
+        fun moved(stopped: Boolean = false) =
+            BringInMoved(receipts, receipts.filter { it.cameIn }.map { it.id }, stopped, elsewhere)
         for (wanted in plants) try {
             val plant = plant(wanted.id) ?: continue
             val receipt = map.move(RoomMapItem(plant.id, plant.nickname.orEmpty(), wanted.placeId, cutting = false, shape = "Plant"), null, room)
@@ -70,6 +75,14 @@ internal class BringInSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (e is RoomMapChanged) {
+                // The map refuses for other reasons too, like a room that was left, and those still stop the list
+                val now = plant(wanted.id) ?: continue
+                if (now.placeId != wanted.placeId) {
+                    elsewhere++
+                    continue
+                }
+            }
             if (receipts.isEmpty()) throw e
             return moved(stopped = true)
         }

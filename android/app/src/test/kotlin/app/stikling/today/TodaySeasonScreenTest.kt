@@ -26,7 +26,9 @@ import app.stikling.R
 import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.SyncStatus
 import app.stikling.account.Login
+import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.SubjectType
 import app.stikling.core.model.LightLevel
 import app.stikling.core.model.Place
@@ -41,6 +43,7 @@ import app.stikling.core.today.TodayButtonTargets
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.UpdateTrend
 import app.stikling.rooms.PlaceEntry
+import app.stikling.testStatus
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
 import kotlinx.datetime.LocalDate
@@ -49,6 +52,7 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -365,5 +369,58 @@ class TodaySeasonScreenTest {
         ui.waitForIdle()
         assertSame(firstModel, shown)
         assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
+    }
+
+    @Test fun theDayBackKeepsUndoWhenTheLastPlantIsMovedIn() {
+        val moves = Moves(editor())
+        moves.value = SeasonMoveState(message = "Moved 1 plant to Kitchen.", cameIn = listOf(id(1)), receipts = listOf(roomMove(id(1))))
+        val board = TodayData(
+            plants = listOf(Plant(id(1), nickname = "Lemon", placeId = kitchen.id)),
+            places = Places(listOf(patio, kitchen)),
+            stretches = listOf(AwayStretch("trip", day(-7), day(0))),
+        ).ready()
+        assertNotNull(board.back)
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalTodayMoves provides moves, LocalTodayButtons provides Buttons(editor())) {
+                        TodayScreen(board, null, canEdit = true, collection = editor().space.id)
+                    }
+                }
+            }
+        }
+        list().performScrollToNode(hasText(text(R.string.map_undo)))
+        ui.onNodeWithText(text(R.string.map_undo)).assertIsDisplayed()
+        list().performScrollToNode(hasText(text(R.string.list_quarantine)))
+        ui.onNodeWithText(text(R.string.list_quarantine)).assertIsDisplayed()
+    }
+
+    @Test fun anotherCollectionOpenedDuringAMoveOrAnAnswerLeavesTheFirstReadyAgain() {
+        val app = ui.activity.application as StiklingApplication
+        val first = editor()
+        val status = app.testStatus()
+        val before = status.value
+        var reloads = 0
+        val model = TodayMoveActionsModel(app, first).also { it.reload = { reloads++ } }
+        try {
+            val writes = listOf<() -> Unit>(
+                { model.pick(PlaceEntry("Kitchen")); model.move(listOf(BringInPlant(id(1), patio.id))) },
+                { model.trend("p", day(0), UpdateTrend.Better) },
+            )
+            for (write in writes) {
+                ui.runOnUiThread {
+                    status.value = SyncStatus(signedIn = true, localLoaded = true, active = first)
+                    write()
+                    assertTrue(model.state.busy)
+                    // The answer comes back to this thread, so it always lands after the switch
+                    status.value = status.value.copy(active = first.copy(collectionId = id(7)))
+                }
+                ui.waitUntil(10_000) { ui.runOnIdle { !model.state.busy } }
+                assertEquals(PlaceEntry("Kitchen"), model.state.entry)
+            }
+            assertEquals(0, reloads)
+        } finally {
+            ui.runOnUiThread { status.value = before }
+        }
     }
 }

@@ -414,14 +414,14 @@ private fun LazyListScope.ready(
  * The plants to bring in section stays while its list has something to say after the refresh has taken the
  * rows off: moves that can still be undone, plants waiting for the quarantine question, or a line about what
  * happened. So does the web's BringIn component. It is left out where the list has no place, as on an away
- * day, on the day back and on an easy day. [keep] is whether the person's moves hold something to say.
+ * day and on an easy day. The day back does have the list. [keep] is whether the person's moves hold something to say.
  */
 private fun LazyListScope.bringInLeftover(
     state: TodayUi.Ready, keep: Boolean, heading: String, expanded: MutableMap<String, Boolean>,
     onStartRound: ((RoundRequest) -> Unit)?, careActions: TodayCareActions?,
 ) {
     if (!keep || state.todo.any { it.key == "bringIn" }) return
-    if (state.away != null || state.back != null || state.easyEnd != null) return
+    if (state.away != null || state.easyEnd != null) return
     section(SectionUi("bringIn", heading), onStartRound, expanded, careActions)
 }
 

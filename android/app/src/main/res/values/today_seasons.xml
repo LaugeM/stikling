@@ -10,4 +10,8 @@
     <string name="today_list_put_in_quarantine_done">Put %1$s in quarantine.</string>
     <string name="today_list_checked_for_pests">Checked %1$s for pests.</string>
     <string name="today_list_moved_back">%1$s moved back.</string>
+    <plurals name="today_list_elsewhere">
+        <item quantity="one">%1$d plant had already been moved and stays where it is.</item>
+        <item quantity="other">%1$d plants had already been moved and stay where they are.</item>
+    </plurals>
 </resources>

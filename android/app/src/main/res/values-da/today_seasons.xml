@@ -10,4 +10,8 @@
     <string name="today_list_put_in_quarantine_done">%1$s er sat i karantæne.</string>
     <string name="today_list_checked_for_pests">%1$s er tjekket for skadedyr.</string>
     <string name="today_list_moved_back">%1$s flyttet tilbage.</string>
+    <plurals name="today_list_elsewhere">
+        <item quantity="one">%1$d plante var allerede flyttet og bliver, hvor den er.</item>
+        <item quantity="other">%1$d planter var allerede flyttet og bliver, hvor de er.</item>
+    </plurals>
 </resources>
