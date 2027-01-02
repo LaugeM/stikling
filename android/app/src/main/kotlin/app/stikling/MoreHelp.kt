@@ -47,7 +47,8 @@ private fun deletionInstructions() = browserLink(DeletionPage)
 /** The versions a problem is hard to understand without, like the web app's email draft has. Nothing about the phone. */
 internal fun Context.versions(): String {
     val version = packageManager.getPackageInfo(packageName, 0).versionName
-    return "Android ${Build.VERSION.RELEASE} · Stikling $version · ${resources.configuration.locales[0].language}"
+    val code = BuildConfig.VERSION_CODE
+    return "Android ${Build.VERSION.RELEASE} · Stikling $version ($code) · ${resources.configuration.locales[0].language}"
 }
 
 internal fun reportDraft(subject: String, description: String, versions: String): Intent {

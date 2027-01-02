@@ -26,7 +26,11 @@ android {
         applicationId = "app.stikling"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // Play needs a higher version code for each upload, which CI sets. It defaults to 1 locally.
+        versionCode = providers.environmentVariable("STIKLING_VERSION_CODE").orNull?.let { raw ->
+            raw.toIntOrNull()?.takeIf { it > 0 }
+                ?: throw GradleException("STIKLING_VERSION_CODE must be a positive whole number, got \"$raw\".")
+        } ?: 1
         versionName = "0.1"
         // AppAuth's own redirect activity is replaced in the manifest by the App Link filter.
         manifestPlaceholders["appAuthRedirectScheme"] = "app.stikling.unused"
@@ -64,6 +68,13 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+
+    bundle {
+        language {
+            // Keep every language in the bundle, so Play does not strip the app's own language choice.
+            enableSplit = false
+        }
     }
 
     // The five already-prepared photos from the web example, available without a connection.

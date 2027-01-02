@@ -72,13 +72,13 @@ class WriteToMeTest {
         assertEquals(Intent.ACTION_VIEW, bug.action)
         val bugUrl = bug.dataString!!
         assertTrue(bugUrl, bugUrl.startsWith("https://github.com/LaugeM/stikling/issues/new?template=bug_report.yml&what=&device="))
-        assertEquals("Android 14 · Stikling $version · en", Uri.decode(bugUrl.substringAfterLast("device=")))
+        assertEquals("Android 14 · Stikling $version (${BuildConfig.VERSION_CODE}) · en", Uri.decode(bugUrl.substringAfterLast("device=")))
         assertNull(bug.extras)
         tap("I have an idea")
         val idea = launches.nextStartedActivity
         val ideaUrl = idea.dataString!!
         assertTrue(ideaUrl, ideaUrl.startsWith("https://github.com/LaugeM/stikling/issues/new?template=feature_request.yml&what="))
-        assertEquals("\n\nAndroid 14 · Stikling $version · en", Uri.decode(ideaUrl.substringAfterLast("what=")))
+        assertEquals("\n\nAndroid 14 · Stikling $version (${BuildConfig.VERSION_CODE}) · en", Uri.decode(ideaUrl.substringAfterLast("what=")))
         assertNull(launches.nextStartedActivity)
     }
 
@@ -93,7 +93,7 @@ class WriteToMeTest {
         val fields = intent.dataString!!.split('&')
         assertEquals(2, fields.size)
         assertEquals("mailto:support@stikling.app?subject=Stikling", fields.first())
-        assertEquals("\r\n\r\nAndroid 14 · Stikling $version · en", Uri.decode(fields.last().removePrefix("body=")))
+        assertEquals("\r\n\r\nAndroid 14 · Stikling $version (${BuildConfig.VERSION_CODE}) · en", Uri.decode(fields.last().removePrefix("body=")))
         assertNull(intent.extras)
         assertNull(intent.clipData)
         assertNull(launches.nextStartedActivity)
