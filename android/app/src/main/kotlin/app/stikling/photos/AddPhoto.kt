@@ -2,6 +2,7 @@ package app.stikling.photos
 
 import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,9 +96,14 @@ internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
     sameAngle: (() -> Unit)? = null,
+    /** A label of its own makes a button that goes straight to the gallery, for a form that starts from old photos. */
+    @StringRes gallery: Int? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
+        if (gallery != null) OutlineButton(onChoose, Modifier.heightIn(min = 48.dp), enabled = enabled && !busy, shape = PhotoControl) {
+            Text(stringResource(if (busy) R.string.photos_adding else gallery), style = MaterialTheme.typography.labelLarge)
+        }
+        else PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose, sameAngle = sameAngle)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
         MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }

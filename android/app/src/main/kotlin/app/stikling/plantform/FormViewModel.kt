@@ -58,6 +58,8 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
 
     /** The form of something stored only takes the photo its name was found from. */
     val addsPhotos = subject.isNew
+    /** A new plant whose photos come before the rest of the form, as on the web when it starts from old photos. */
+    val startsFromPhotos = subject.startsFromPhotos
     val offeredInbox = subject.inbox
     private var savingInbox: Set<String> = emptySet()
 

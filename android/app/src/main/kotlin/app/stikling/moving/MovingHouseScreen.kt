@@ -67,6 +67,8 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         var results by rememberSaveable { mutableStateOf(intArrayOf()) }
         // The short visual lead restates information already spoken in the steps below.
         Muted(w.get("Moving.RowDetail"), Modifier.clearAndSetSemantics { })
+        // The web's link stands in the head of the page, also when there is nothing left to place or the move is done.
+        TButton(w.get("Moving.LinkFromMoving"),click=onCatalogue)
         if(results.isNotEmpty()){
             Panel {
                 Text(w.get("Moving.DoneHeading"), style = MaterialTheme.typography.titleLarge)
@@ -106,7 +108,6 @@ internal fun MovingHouseScreen(collection:CollectionView,onBack:()->Unit,onPlace
         val form=initial.copy(day=date?:initial.day,answers=initial.answers.map { answer ->
             typed[answer.roomId]?.jsonObject?.let { row -> RoomPlan(answer.roomId,RoomMove.valueOf(row.getValue("move").jsonPrimitive.content),row.getValue("name").jsonPrimitive.content) } ?: answer
         })
-        TButton(w.get("Moving.LinkFromMoving"),click=onCatalogue)
         Muted(w.get("Moving.StepOf",stage+1,3))
         when(stage){
             0->{

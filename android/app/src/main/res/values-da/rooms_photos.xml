@@ -1,0 +1,5 @@
+<resources>
+    <string name="room_photos_title">Billeder</string>
+    <string name="room_photos_hint">Et billede af hylden viser hvor hver plante står.</string>
+    <string name="room_photos_all">Alle billeder</string>
+</resources>

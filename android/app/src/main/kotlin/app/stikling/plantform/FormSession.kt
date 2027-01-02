@@ -47,6 +47,8 @@ internal data class PlantFormSubject(
     val name: NameInUse? = null,
     val copyOf: String? = null,
     val inbox: List<String> = emptyList(),
+    /** A new plant that starts with its photos, as the web's plants/new?from=photos does. */
+    val startsFromPhotos: Boolean = false,
 )
 
 internal data class FormState<D>(
