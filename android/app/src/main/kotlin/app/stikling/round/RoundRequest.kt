@@ -3,7 +3,7 @@ package app.stikling.round
 import app.stikling.core.today.Places
 
 /** Where Back goes; only kept in the activity’s saved navigation state. */
-enum class RoomRoundOrigin { Other, Map, RoomPage }
+enum class RoomRoundOrigin { Other, Map, RoomPage, Plants }
 
 /** Which cards to load when starting or reopening a round. */
 sealed interface RoundRequest {
@@ -29,7 +29,7 @@ sealed interface RoundRequest {
             when (origin) {
                 RoomRoundOrigin.Map -> places.nameOf(startSpot(places) ?: placeId)
                 RoomRoundOrigin.RoomPage -> places.nameOf(placeId)
-                RoomRoundOrigin.Other -> null
+                RoomRoundOrigin.Other, RoomRoundOrigin.Plants -> null
             }?.takeIf { it.isNotBlank() }
     }
 
@@ -40,6 +40,7 @@ sealed interface RoundRequest {
         Back -> "back"
         is Room -> "room:$placeId:$daily" + when (origin) {
             RoomRoundOrigin.RoomPage -> ":${start.orEmpty()}:page"
+            RoomRoundOrigin.Plants -> ":${start.orEmpty()}:plants"
             RoomRoundOrigin.Map -> ":${start.orEmpty()}:map"
             RoomRoundOrigin.Other -> start?.let { ":$it" }.orEmpty()
         }
@@ -57,6 +58,7 @@ sealed interface RoundRequest {
                     it.getOrNull(3)?.takeIf(String::isNotEmpty), origin = when (it.getOrNull(4)) {
                         "map" -> RoomRoundOrigin.Map
                         "page" -> RoomRoundOrigin.RoomPage
+                        "plants" -> RoomRoundOrigin.Plants
                         else -> RoomRoundOrigin.Other
                     },
                 )

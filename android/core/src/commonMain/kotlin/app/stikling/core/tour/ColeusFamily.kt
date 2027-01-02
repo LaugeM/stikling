@@ -39,7 +39,6 @@ object ColeusFamily {
     private val dayOne = "d109a720-6efc-4c07-b380-64b7d30a7fe1" to current
     private val firstRoot = "5e8ca736-bfb6-4b53-aa77-7c110684baea" to current
     private val roots = "a124e968-365e-4e27-9e62-ada00a36cec3" to current
-    internal val notes = mapOf(motherNote, youngNote, dayOne, firstRoot, roots)
 
     fun records(
         space: RecordSpace, now: Instant, zone: TimeZone, person: String?, words: ExampleWords,
