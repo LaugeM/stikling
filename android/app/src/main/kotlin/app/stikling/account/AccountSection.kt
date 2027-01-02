@@ -122,6 +122,12 @@ internal fun Account(session: AccountSession, signIn: SignIn, sync: SyncStatus, 
         onSignOut = { AccountActions.signOut(session) },
         here = phone.people.firstOrNull { it.personId == person },
         onRemove = { if (person != null) removal?.signOutAndRemove(person) },
+        download = {
+            val login = sync.accountLogin
+            if (login != null && app != null) androidx.compose.runtime.key(login) {
+                AccountDataControl(login, signIn.busy) { folder -> downloadAccountData(app, session, login, folder) }
+            }
+        },
     )
     // Until a new sign-in has said who it is, any of these could be the person's own.
     val hidden = if (state is AccountState.SignedIn && person == null) emptyList() else phone.people.filter { it.personId != person }
@@ -189,6 +195,7 @@ internal fun AccountSection(
     here: OnPhone? = null,
     onRemove: () -> Unit = {},
     usage: PhotoUsage? = null,
+    download: @Composable () -> Unit = {},
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -213,6 +220,7 @@ internal fun AccountSection(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 AccountPhotoSpace(usage)
+                if (!confirming) download()
                 OutlineButton(onClick = { confirming = true }, shape = ButtonDefaults.outlinedShape) { Text(stringResource(R.string.sign_out)) }
             }
         }

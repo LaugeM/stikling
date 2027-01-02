@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_export_heading">Dine data</string>
+    <string name="account_export_download">Download dine data</string>
+    <string name="account_export_hint">En ZIP-fil med alt hvad Stikling-serveren har om dig, også billeder, og det login-tjenesten har.</string>
+    <string name="account_export_profile_hint">Vælg en mappe til ZIP-filen. På Android omfatter loginoplysningerne din profil og din primære mailadresse. Brug webappen for at få din loginhistorik og de øvrige loginoplysninger med.</string>
+    <string name="account_export_preparing">Gør dine data klar. Med mange billeder kan det tage lidt tid…</string>
+    <string name="account_export_failed">Dine data kunne ikke downloades. Tjek at du er online, og prøv igen.</string>
+    <string name="account_export_folder_failed">ZIP-filen kunne ikke gemmes sikkert her. Prøv en anden mappe.</string>
+    <string name="account_export_saved">Gemt som %1$s.</string>
+    <string name="account_export_check_folder">Dataene er hentet, men mappen har ikke bekræftet ZIP-filens navn og type. Tjek mappen, før du henter igen.</string>
+</resources>
