@@ -346,13 +346,15 @@ class TodaySeasonScreenTest {
         // The phone is turned: the screen is made again, so the moves have to wait in the model
         val before = made
         restart.turn()
-        ui.waitUntil(10_000) { made > before }
+        // Waiting for idle lets the change reach the screen. A wait that only reads a variable doesn't.
+        ui.waitForIdle()
+        assertTrue(made > before)
         assertSame(firstModel, shown)
         assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
 
         // The other collection gets a model of its own, with nothing of the first one's choices
         ui.runOnIdle { active = second }
-        ui.waitUntil(10_000) { shown !== firstModel }
+        ui.waitForIdle()
         val secondModel = requireNotNull(shown)
         assertNotSame(firstModel, secondModel)
         assertNull(secondModel.state.entry.place)
@@ -360,7 +362,7 @@ class TodaySeasonScreenTest {
 
         // Coming back to the first collection, its own choice and its Undo are still there
         ui.runOnIdle { active = first }
-        ui.waitUntil(10_000) { shown === firstModel }
+        ui.waitForIdle()
         assertSame(firstModel, shown)
         assertEquals(PlaceEntry("Kitchen"), shown!!.state.entry)
     }

@@ -97,8 +97,8 @@ class BringInSessionTest {
         assertEquals(1, rest.moved)
         assertEquals(hallId, plant(2).placeId)
         assertEquals(2, store.list(editor.space, "timeline").size)
-        // A plant already in that room is left where it is, without a second line
-        val again = session().move(saw(1), "Hall")
+        // A plant whose row already shows that room is left where it is, without a second line
+        val again = session().move(listOf(BringInPlant(id(1), hallId)), "Hall")
         assertEquals(0, again.moved)
         assertTrue(again.receipts.isEmpty())
         assertEquals(2, store.list(editor.space, "timeline").size)

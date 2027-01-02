@@ -92,15 +92,15 @@ internal val PageWidth = 600.dp
 internal val Control = RoundedCornerShape(10.dp)
 
 /**
- * Which cards have settled on screen, by their key and step. Each card writes its own, so a card on its way
- * out can't say what one on its way in is. It is a plain holder read when a key arrives, so no frame waits.
+ * Whether a card has settled on screen, by its key and step. Each card gives its own answer, and it is asked when a
+ * key arrives, just as when a button is tapped. So a card on its way out can't answer for one on its way in.
  */
 private class SettledCard {
-    private val cards = mutableMapOf<Pair<String, Int>, Boolean>()
+    private val cards = mutableMapOf<Pair<String, Int>, () -> Boolean>()
 
-    fun set(card: Pair<String, Int>, settled: Boolean) { cards[card] = settled }
+    fun set(card: Pair<String, Int>, settled: () -> Boolean) { cards[card] = settled }
 
-    fun isSettled(card: Pair<String, Int>) = cards[card] == true
+    fun isSettled(card: Pair<String, Int>) = cards[card]?.invoke() == true
 }
 
 /**
@@ -139,7 +139,7 @@ internal fun RoundScreen(
     val scroll = if (state == RoundUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     val keys = remember { FocusRequester() }
     val keyboard = hasKeyboard()
-    // The card the keys answer for, written once that card's slide has settled, as a tap waits for it
+    // The keys wait until the slide of the card has settled, as a tap does
     val settled = remember { SettledCard() }
 
     // The wrapper holds the keyboard: keys reach it from the card or a button inside it, and a text field
@@ -279,7 +279,7 @@ private fun Going(
             transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
         }
         // The keys answer for the card that has settled on screen, like the taps do
-        settled.set(shown.card.key to shown.step, shownSettled())
+        settled.set(shown.card.key to shown.step, shownSettled)
         Card(shown, actions.onlyWhen(shownSettled), moved, photo) { card, enabled -> camera(card, enabled && shownSettled()) }
     }
     if (hasKeyboard()) Text(

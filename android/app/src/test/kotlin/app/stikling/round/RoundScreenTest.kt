@@ -3,6 +3,7 @@ package app.stikling.round
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.input.key.Key
@@ -72,8 +73,12 @@ class RoundScreenTest {
 
         // The next card is on its way in when the second press of a quick typist lands
         app.mainClock.autoAdvance = false
-        state.value = going("b", 1)
+        app.runOnUiThread {
+            state.value = going("b", 1)
+            Snapshot.sendApplyNotifications()
+        }
         app.mainClock.advanceTimeBy(80)
+        app.onNodeWithText("Fern b").assertExists()
         app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
         app.mainClock.advanceTimeBy(32)
         assertEquals(listOf("water"), calls)
