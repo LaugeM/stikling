@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -48,7 +49,9 @@ class PotsViewModelTest {
     }
 
     @Test
-    fun deletingAPotRemovesItsPhotoFilesWithoutAScreen() {
+    fun deletingAPotRemovesOnlyItsOrdinaryPhotoFilesWithoutAScreen() {
+        val received = RawRecord.read(space, "photos",
+            """{"id":"${id(10)}","subjectType":"Pot","subjectId":"${id(1)}","ReceivedHistoryId":"${id(11)}","future":42}""")
         runBlocking {
             app.records.open().saveLocal(listOf(
                 RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
@@ -65,12 +68,20 @@ class PotsViewModelTest {
         waitFor { model.data(space) != null || model.failed }
         assertNotNull("The pot library did not load", model.data(space))
 
+        // This received photo arrives after the library opened. Re-read inside the deletion lock.
+        runBlocking {
+            app.records.open().saveLocal(listOf(received))
+            app.media.putPhoto(space, id(10), byteArrayOf(3), byteArrayOf(4))
+        }
         model.remove(view, "en", id(1), { "Box" })
 
         waitFor { model.removedId != null || model.saveError(space) || !model.busy }
         assertTrue("The delete did not finish", model.removedId == id(1))
         assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Full) })
         assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Thumbnail) })
+        assertEquals(received, runBlocking { app.records.open().find(received.key) })
+        assertArrayEquals(byteArrayOf(3), runBlocking { app.media.photo(space, id(10), PhotoSize.Full) })
+        assertArrayEquals(byteArrayOf(4), runBlocking { app.media.photo(space, id(10), PhotoSize.Thumbnail) })
     }
 
     @Test

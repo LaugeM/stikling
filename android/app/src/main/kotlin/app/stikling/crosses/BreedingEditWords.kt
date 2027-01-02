@@ -35,7 +35,8 @@ internal fun breedingOption(field: String, raw: String?): String? {
 /** Format the *two candidate snapshots*, not the current draft. IDs are lookup keys, never labels. */
 internal fun BreedingUi.editWords(kind: SeedRecordKind): EditWords = object : EditWords {
     override fun heading(unit: EditUnit) = unit.fields.map { t(fieldLabel(kind, it)) }.distinct().joinToString(" / ")
-    override fun reason(reason: Any) = t(errorKey(reason.toString()))
+    override fun reason(reason: Any) = if (reason == "flowersPollinated" || reason == "podsSet")
+        t("TypeCount", t(fieldLabel(kind, reason.toString()))) else t(errorKey(reason.toString()))
 
     override fun value(unit: EditUnit, values: JsonObject): String? {
         fun text(field: String) = values.word(field)?.takeIf(String::isNotBlank)

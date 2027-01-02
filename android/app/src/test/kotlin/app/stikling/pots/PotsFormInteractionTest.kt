@@ -12,6 +12,17 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import androidx.compose.runtime.CompositionLocalProvider
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.TestPhotos
+import app.stikling.core.care.SubjectType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -156,6 +167,52 @@ class PotsFormInteractionTest {
     }
 
     private fun clear13() = pot(1, """"name":"Clear pot","group":"Inner","topCm":"13"""")
+
+    @Test
+    fun aRoleDowngradeHidesTheDraftWithoutDroppingItsMeasurementOrPendingCameraPhoto() {
+        app.waitUntil(10_000) { application.sync.state.value.active?.space == space }
+        val editor = requireNotNull(application.sync.state.value.active)
+        val displayed = mutableStateOf(editor)
+        val guards = UnsavedForms({ target -> application.photos.drop(target) })
+        val model = PotsViewModel(application)
+        val words = PotsText(application.resources, false, false)
+        val view = CollectionView(space)
+        var exits = 0
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalUnsavedForms provides guards, LocalFormPlace provides FormPlace.More) {
+                        LaunchedEffect(Unit) { model.load(view, "en", words::generatedName) }
+                        PotsScreen(application, model, view, displayed.value, "en", words, words::generatedName, onBack = { exits++ })
+                    }
+                }
+            }
+        }
+        waitFor("No nursery pots yet.")
+        app.onNodeWithText("+ Add a nursery pot").performClick()
+        val width = "Across the top, outside (cm)"
+        type(width, "13.5")
+        val draft = app.runOnIdle {
+            Json.parseToJsonElement(guards.save()).jsonArray.single().jsonObject.getValue("id").jsonPrimitive.content
+        }
+        val target = PhotoTarget(space, SubjectType.Pot, draft, draft = true)
+        runBlocking { application.photos.taken(application.photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }, target).join() }
+        fun pending() = application.photos.state.value.waiting.orEmpty().single { it.draft == draft }
+        val picture = pending().id
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            app.runOnIdle { displayed.value = editor.copy(login = Login("synthetic"), role = role) }
+            waitFor("Not available here")
+            box(width).assertDoesNotExist()
+            app.onNodeWithText("Add a pot").assertDoesNotExist()
+            assertTrue(pots().isEmpty())
+            assertEquals(0, exits)
+            assertEquals(picture, pending().id)
+            assertTrue(pending().full.isFile)
+            app.runOnIdle { displayed.value = editor }
+            waitFor(width)
+            assertEquals("13.5", inputText(width))
+        }
+    }
 
     @Test
     fun backAndCancelAskAndBackWithoutChangesReturnsToTheList() {
@@ -580,7 +637,7 @@ class PotsFormInteractionTest {
     }
 
     @Test
-    fun aRoleChangeClosesTheFormAndLeavesThePage() {
+    fun onlyChoosingLeaveDiscardsAChangedPotWhileReadOnly() {
         runBlocking { application.records.open().saveLocal(emptyList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         var active by mutableStateOf<ActiveRecords?>(ActiveRecords())
@@ -609,8 +666,19 @@ class PotsFormInteractionTest {
 
         app.runOnIdle { active = ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer) }
 
+        waitFor("Not available here")
+        box("Name (optional)").assertDoesNotExist()
+        assertEquals(0, left.get())
+        goBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        waitFor("Not available here")
+        assertEquals(0, left.get())
+        goBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
         app.waitUntil(10_000) { left.get() == 1 }
-        waitForGone("Add a pot")
+        assertTrue(pots().isEmpty())
     }
 
     @Test

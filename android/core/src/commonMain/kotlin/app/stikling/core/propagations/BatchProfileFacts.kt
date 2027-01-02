@@ -22,6 +22,7 @@ data class BatchProfileFacts(
     val seller: BatchSeller? = null,
     val conditions: DescribeConditions? = null,
     val windows: List<WindowDirection> = emptyList(),
+    val setup: CuttingSetup = CuttingSetup(),
 )
 
 fun Batch.duration(fallbackEnd: LocalDate? = null): BatchDuration? {
@@ -52,5 +53,5 @@ internal suspend fun PropagationLoader.profileFacts(batch: Batch, language: Stri
     val plants = PlantFormRecords(space, zone, mapOf("plants" to matches), null).plants
     val clashes = PlantFormChecks.clashes(number, batch.id, plants, batch.sameNumber, language)
     return BatchProfileFacts(orderedBatchChildren(children, !batch.propagation.isActive, language),
-        clashes, seller, conditions, windows)
+        clashes, seller, conditions, windows, cuttingSetup(batch, language))
 }
