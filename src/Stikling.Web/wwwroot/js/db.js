@@ -502,6 +502,46 @@ function restoreSession(entries) {
         .map(row => row.id === "state" ? { id: row.id, collectionId: row.collectionId } : row);
 }
 
+// IndexedDB keys are case sensitive. The merge and the ZIP use one lowercase key per GUID.
+function restoreId(id) {
+    return typeof id === "string" ? id.toLowerCase() : id;
+}
+
+// Sync reads the exact stamps, while the typed copy reads the last spelling.
+// A copy cannot protect two versions of one id or a live file it sees as deleted.
+function checkRestoreRows(rows) {
+    function sameDate(a, b) {
+        if (a === b) return true;
+        const at = moment(a);
+        return at !== null && at === moment(b);
+    }
+
+    const ids = new Set();
+    for (const row of rows.values()) {
+        const id = restoreId(row.id);
+        const names = Object.keys(row);
+        function last(field) {
+            const key = names.findLast(name => name.length === field.length && webName(name) === field);
+            return key === undefined ? undefined : row[key];
+        }
+        if (ids.has(id) || id !== restoreId(last("ID"))
+            || !sameDate(row.updatedAt, last("UPDATEDAT"))
+            || !sameDate(row.deletedAt ?? null, last("DELETEDAT") ?? null))
+            throw new Error("RestoreConflictingRecords");
+        ids.add(id);
+    }
+}
+
+// Even without a safety copy, a second spelling must never redirect the
+// merge to another record. Keep the original row for the final comparison.
+function rowForMerge(row) {
+    const otherIds = Object.keys(row).filter(name => name !== "id" && name.length === 2 && webName(name) === "ID");
+    if (!otherIds.length) return row;
+    const copy = { ...row };
+    for (const name of otherIds) delete copy[name];
+    return copy;
+}
+
 export async function restoreSnapshot(kinds, collectionId = null, saveFirst = false) {
     const name = collectionId ? MAIN_DB + "-" + collectionId : MAIN_DB;
     if (openDatabaseName() !== name || onlyLooking()) throw new Error("RestoreSourceChanged");
@@ -551,6 +591,7 @@ export async function restoreSnapshot(kinds, collectionId = null, saveFirst = fa
             }
         });
         if (!isOpen()) throw new Error("RestoreSourceChanged");
+        if (saveFirst) for (const store of rows.values()) checkRestoreRows(store);
         return {
             async isCurrent() {
                 if (!isOpen()) return false;
@@ -561,7 +602,7 @@ export async function restoreSnapshot(kinds, collectionId = null, saveFirst = fa
             },
             release: close,
             mediaSizes: () => sizes,
-            getAll: kind => [...rows.get(kind).values()],
+            getAll: kind => saveFirst ? [...rows.get(kind).values()] : Array.from(rows.get(kind).values(), rowForMerge),
             async commitRestore(changes, photos, files, media) {
                 return withRestoreLock(sessionLock, () => {
                     if (!isOpen()) throw new Error("RestoreSourceChanged");
@@ -579,11 +620,39 @@ function sameRestoreValue(actual, expected) {
     if (actual === expected) return true; // also covers a key absent both times
     if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object"
         || Array.isArray(actual) !== Array.isArray(expected)) return false;
-    // Order matters if two spellings of the same field occur. The pages read the last one.
+    if (Array.isArray(actual) && actual.length !== expected.length) return false;
     const keys = Object.keys(expected);
     const current = Object.keys(actual);
-    return keys.length === current.length && keys.every((key, index) =>
-        key === current[index] && sameRestoreValue(actual[key], expected[key]));
+    if (keys.length !== current.length || !keys.every(key =>
+        Object.hasOwn(actual, key) && sameRestoreValue(actual[key], expected[key]))) return false;
+    if (keys.every((key, index) => key === current[index])) return true;
+
+    // Reordering otherwise identical fields only matters if a different value wins.
+    const last = names => new Map(names.map(name => [webName(name), name]));
+    const now = last(current);
+    for (const [field, key] of last(keys)) {
+        const other = now.get(field);
+        if (key !== other && !sameRestoreValue(actual[other], expected[key])) return false;
+    }
+    return true;
+}
+
+// Only replace keys for records that won the merge. Remove their old sync
+// marks in the same transaction, and pass their unknown fields to writeRecord.
+function writeRestoredRows(tx, kind, before, changes) {
+    const replacing = new Set(changes.map(row => row.id));
+    const previous = new Map();
+    for (const [key, row] of before) {
+        const id = restoreId(key);
+        if (!replacing.has(id)) continue;
+        previous.set(id, previous.has(id) ? { ...previous.get(id), ...row } : row);
+        if (key !== id) {
+            tx.objectStore(kind).delete(key);
+            tx.objectStore("changes").delete(`${kind}/${key}`);
+        }
+    }
+    for (const row of changes)
+        writeRecord(tx, kind, row, previous.get(row.id), true);
 }
 
 // Read each store again under the session lock, in the same transaction as
@@ -613,8 +682,7 @@ async function commitRestore(db, rows, session, changes, photos, files, media) {
                         changed();
                         return;
                     }
-                    for (const row of changes[kind] ?? [])
-                        writeRecord(tx, kind, row, before.get(row.id), true);
+                    if (changes[kind]) writeRestoredRows(tx, kind, before, changes[kind]);
                 };
             }
 

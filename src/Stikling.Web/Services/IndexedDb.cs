@@ -346,6 +346,10 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         {
             return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", kinds, collectionId, saveFirst));
         }
+        catch (JSException error) when (error.Message.Contains("RestoreConflictingRecords", StringComparison.Ordinal))
+        {
+            throw new IncompleteSafetyCopyException(error) { ConflictingRecords = true };
+        }
         catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
         {
             throw new RestoreSourceChangedException();

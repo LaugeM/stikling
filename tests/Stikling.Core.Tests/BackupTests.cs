@@ -68,6 +68,20 @@ public class BackupTests
     }
 
     [Fact]
+    public void The_same_plant_twice_on_the_device_is_compared_at_its_newest_version()
+    {
+        var id = Guid.NewGuid();
+        var older = Plant("Coleus", Now.AddDays(-2), id);
+        var newer = Plant("Coleus cutting", Now, id);
+        var incoming = Plant("From the backup", Now.AddDays(-1), id);
+
+        var result = BackupMerge.Merge([older, newer], [incoming], RestoreTime);
+
+        Assert.Empty(result.ToSave);
+        Assert.Equal(1, result.Skipped);
+    }
+
+    [Fact]
     public void Deleted_plants_in_the_backup_delete_them_here_too()
     {
         var id = Guid.NewGuid();

@@ -16,7 +16,7 @@
     <value>Læsbare sider</value>
   </data>
   <data name="OptionReadableHint" xml:space="preserve">
-    <value>Kan også åbnes som sider i en hvilken som helst browser, uden appen.</value>
+    <value>Du kan åbne siderne i alle browsere uden appen. Siderne er ikke med i den kopi Stikling gemmer før en gendannelse.</value>
   </data>
   <data name="OptionSmall" xml:space="preserve">
     <value>Uden billeder i fuld størrelse</value>

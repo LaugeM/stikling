@@ -435,6 +435,9 @@
   <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
     <value>Stikling kunne ikke lave og tjekke en fuld sikkerhedskopi. Intet blev gendannet. Prøv igen, eller vælg Gendan uden at gemme først.</value>
   </data>
+  <data name="BackupRestoreConflictingRecords" xml:space="preserve">
+    <value>Nogle oplysninger på denne enhed er i modstrid med hinanden, så Stikling kan ikke gemme dem alle i en sikkerhedskopi. Intet blev gendannet. Hvis du vælger Gendan uden at gemme først, kan du miste oplysninger eller filer.</value>
+  </data>
   <data name="BackupRestoreBusy" xml:space="preserve">
     <value>Stikling er i gang i en anden fane. Intet blev gendannet. Vent til Stikling er færdig, eller luk den anden fane og prøv igen.</value>
   </data>

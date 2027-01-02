@@ -498,16 +498,106 @@ for (const [change, current] of [
 }
 
 test("unchanged Android dates and null lists match the raw snapshot on every retry", async () => {
-    install();
+    const fake = install();
     const db = await importFresh(DB, "restore-raw");
     await db.put("plants", androidRow);
     const snapshot = await db.restoreSnapshot(["plants"]);
     assert.deepEqual(snapshot.getAll("plants"), [androidRow]);
+    fake.storeData("stikling", "plants").set("p1", structuredClone(androidRow));
     const restored = { ...androidRow, createdAt: "2026-01-01T00:00:00.123Z", tags: [], nickname: "From backup" };
 
     await snapshot.commitRestore({ plants: [restored] }, [], []);
     assert.deepEqual(await db.get("plants", "p1"), restored);
     assert.equal(await db.countPending(), 1);
+});
+
+test("a safety copy cannot drop a file that sync or the pages still see as live", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-deletion");
+    const id = "abcdef01-2222-3333-4444-555555555555";
+    const updatedAt = "2026-01-01T00:00:00Z";
+    const deletion = { id, updatedAt: "2027-01-01T00:00:00Z", deletedAt: "2027-01-01T00:00:00Z" };
+    await db.putFileBytes(id, new Blob(["receipt"]));
+    for (const stamps of [
+        { deletedAt: null, DeletedAt: updatedAt },
+        { DeletedAt: updatedAt },
+        { deletedAt: updatedAt, DeletedAt: null },
+        { UpdatedAt: deletion.updatedAt },
+        { Id: COLLECTION }
+    ]) {
+        const row = { id, updatedAt, ...stamps };
+        fake.storeData("stikling", "files").set(id, row);
+        await assert.rejects(async () => {
+            const snapshot = await db.restoreSnapshot(["files"], null, true);
+            await snapshot.commitRestore({ files: [deletion] }, [], []);
+        }, /RestoreConflictingRecords/);
+        assert.deepEqual(await db.get("files", id), row);
+        assert.equal(await (await db.getFileBlob(id)).text(), "receipt");
+        assert.equal(await db.countFileUploads(), 1);
+        assert.equal(await db.countPending(), 0);
+    }
+
+    // Only the explicit choice to go ahead without a copy allows the deletion.
+    const retry = await db.restoreSnapshot(["files"], null, false);
+    assert.deepEqual(retry.getAll("files"), [{ id, updatedAt }]);
+    await retry.commitRestore({ files: [deletion] }, [], []);
+    assert.equal(await db.hasFileBlob(id), false);
+    await retry.release();
+});
+
+for (const saveFirst of [true, false]) {
+    test("a restore replaces an uppercase key and its sync mark atomically, saveFirst " + saveFirst, async () => {
+        const fake = install();
+        const db = await importFresh(DB, "restore-key-" + saveFirst);
+        const id = "abcdef01-2222-3333-4444-555555555555";
+        const original = { id: id.toUpperCase(), nickname: "Old", future: { note: "Keep" } };
+        await db.put("plants", original);
+        const pending = await db.getPending(["plants"], 10);
+        const snapshot = await db.restoreSnapshot(["plants"], null, saveFirst);
+        const restored = { id, nickname: "Restored" };
+        const handle = fake.indexedDB.dbs.get("stikling");
+        handle.failPutKey = id;
+        await assert.rejects(snapshot.commitRestore({ plants: [restored] }, [], []), { name: "QuotaExceededError" });
+        assert.deepEqual(await db.getAll("plants"), [original]);
+        assert.deepEqual(await db.getPending(["plants"], 10), pending);
+        handle.failPutKey = null;
+        await snapshot.commitRestore({ plants: [restored] }, [], []);
+        await snapshot.release();
+        const next = await db.restoreSnapshot(["plants"], null, true);
+        assert.deepEqual(next.getAll("plants"), [{ ...restored, future: original.future }]);
+        assert.equal(await db.countPending(), 1);
+        assert.equal((await db.getPending(["plants"], 10))[0].id, id);
+        await next.release();
+    });
+}
+
+test("a duplicate GUID cannot be copied but an explicit restore can replace both keys", async () => {
+    install();
+    const db = await importFresh(DB, "restore-duplicate");
+    const id = "abcdef01-2222-3333-4444-555555555555";
+    await db.put("plants", { id, nickname: "First" });
+    await db.put("plants", { id: id.toUpperCase(), nickname: "Second" });
+    await assert.rejects(db.restoreSnapshot(["plants"], null, true), /RestoreConflictingRecords/);
+    const retry = await db.restoreSnapshot(["plants"]);
+    const restored = { id, nickname: "From backup" };
+    await retry.commitRestore({ plants: [restored] }, [], []);
+    assert.deepEqual(await db.getAll("plants"), [restored]);
+    assert.equal(await db.countPending(), 1);
+    await retry.release();
+});
+
+test("reordering fields only matters when it changes the value read", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "restore-order");
+    const first = { id: "p", details: [{ note: "Old", Note: "New", flag: true }], a: 1, A: 1 };
+    await db.put("plants", first);
+    const snapshot = await db.restoreSnapshot(["plants"]);
+    const store = fake.storeData("stikling", "plants");
+    store.set("p", { A: 1, a: 1, details: [{ flag: true, note: "Old", Note: "New" }], id: "p" });
+    await snapshot.commitRestore({}, [], []);
+    store.set("p", { ...first, details: [{ Note: "New", flag: true, note: "Old" }] });
+    await assert.rejects(snapshot.commitRestore({}, [], []), /RestoreSourceChanged/);
+    await snapshot.release();
 });
 
 test("a conflicting insert in the last store rolls back the earlier store and its sync mark", async () => {

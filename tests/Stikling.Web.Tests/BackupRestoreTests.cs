@@ -303,6 +303,7 @@ public class BackupRestoreTests
         Assert.Contains(limit, Text("Account", "BackupRestoreExplainSaved"));
         Assert.Equal(button, Text("Account", "BackupRestoreWithoutSaving"));
         Assert.Contains(button, Text("Account", "BackupRestoreCopyIncomplete"));
+        Assert.Contains(button, Text("Account", "BackupRestoreConflictingRecords"));
         Assert.Contains(button, help);
         Assert.Contains(language == "en" ? "it saves in your folder" : "gemt i din mappe", help);
         Assert.Contains(language == "en" ? "couldn't save" : "ikke kunne gemme", help);
@@ -410,6 +411,23 @@ public class BackupRestoreTests
         Assert.Empty(device.Downloads);
         Assert.Equal(0, device.Commits);
         Assert.Equal(1, device.Releases);
+    }
+
+    [Fact]
+    public async Task Conflicting_stored_records_stop_the_copy_and_allow_an_explicit_retry()
+    {
+        var device = new ImagesOnDevice { ConflictingRecords = true };
+        var backup = BackupOn(device);
+        var id = Guid.NewGuid();
+        device.Records["files"] = $"[{Json(id)}]";
+        var error = await Assert.ThrowsAsync<IncompleteSafetyCopyException>(() =>
+            backup.ImportAsync(BackupWithImages([], [id]), saveFirst: true));
+        Assert.True(error.ConflictingRecords);
+        Assert.Empty(device.Downloads);
+        Assert.Equal(0, device.Commits);
+
+        await backup.ImportAsync(BackupWithImages([], [id]), saveFirst: false);
+        Assert.Equal(1, device.Commits);
     }
 
     [Theory]
@@ -592,6 +610,7 @@ public class BackupRestoreTests
         public List<Guid> Written { get; } = [];
         public bool Full { get; set; }
         public bool Conflict { get; set; }
+        public bool ConflictingRecords { get; set; }
         public string? BusyAt { get; set; }
         public bool Current { get; set; } = true;
         public int Releases { get; set; }
@@ -638,6 +657,8 @@ public class BackupRestoreTests
                         answer = device.Sizes;
                         break;
                     case "restoreSnapshot":
+                        if (device.ConflictingRecords && args![2] is true)
+                            throw new JSException("RestoreConflictingRecords");
                         device.Snapshots++;
                         answer = new Module(device, "snapshot");
                         break;

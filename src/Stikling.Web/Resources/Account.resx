@@ -487,6 +487,9 @@
   <data name="BackupRestoreCopyIncomplete" xml:space="preserve">
     <value>Stikling couldn't make and check a complete copy. Nothing was restored. Try again or choose Restore without saving first.</value>
   </data>
+  <data name="BackupRestoreConflictingRecords" xml:space="preserve">
+    <value>Some records on this device have conflicting details that a backup can't keep. Nothing was restored. If you choose Restore without saving first, you could lose records or files.</value>
+  </data>
   <data name="BackupRestoreBusy" xml:space="preserve">
     <value>Stikling is busy in another tab. Nothing was restored. Wait for it to finish or close that tab, then try again.</value>
   </data>

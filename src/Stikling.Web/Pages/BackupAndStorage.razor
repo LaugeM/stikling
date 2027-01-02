@@ -418,7 +418,8 @@
         catch (IncompleteSafetyCopyException ex)
         {
             Logger.LogWarning(ex, "Could not make a complete backup before restoring");
-            message = ex.TooLarge ? Strings.Account.BackupRestoreTooLarge : Strings.Account.BackupRestoreCopyIncomplete;
+            message = ex.ConflictingRecords ? Strings.Account.BackupRestoreConflictingRecords
+                : ex.TooLarge ? Strings.Account.BackupRestoreTooLarge : Strings.Account.BackupRestoreCopyIncomplete;
             saveFailed = true;
             focusFallback = true;
             busy = false;

@@ -17,7 +17,7 @@
     <comment>Checkbox on the backup page.</comment>
   </data>
   <data name="OptionReadableHint" xml:space="preserve">
-    <value>Also opens as pages in any browser, without the app.</value>
+    <value>You can open these pages in any browser without the app. The copy Stikling makes before restoring leaves them out.</value>
     <comment>Under the Readable pages checkbox.</comment>
   </data>
   <data name="OptionSmall" xml:space="preserve">

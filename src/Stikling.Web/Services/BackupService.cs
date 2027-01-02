@@ -30,6 +30,7 @@ public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, st
 public sealed class IncompleteSafetyCopyException(Exception? cause = null, bool tooLarge = false) : InvalidOperationException("The safety copy could not be verified.", cause)
 {
     public bool TooLarge { get; } = tooLarge;
+    public bool ConflictingRecords { get; init; }
 }
 
 /// <summary>How many photos went into the photo folders download, and how many couldn't be found on this device.</summary>
