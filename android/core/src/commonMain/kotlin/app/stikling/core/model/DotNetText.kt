@@ -32,6 +32,19 @@ internal object DotNetText {
         }
     }
 
+    /** `ToLowerInvariant`, which leaves "\u0130" as it is where [lower] gives "i". */
+    fun lowerInvariant(text: String): String = text.split('\u0130').joinToString("\u0130") { lower(it) }
+
+    /** "monstera " becomes "Monstera", as Core's `PlantNames.Genus` writes it. Null when nothing was typed. */
+    fun genus(text: String?): String? = text?.let(::trim)?.ifEmpty { null }?.let {
+        val first = it.first()
+        // ToUpperInvariant leaves the dotless i as it is
+        (if (first == '\u0131') first else first.uppercaseChar()) + lowerInvariant(it.drop(1))
+    }
+
+    /** " Deliciosa" becomes "deliciosa", as Core's `PlantNames.Species` writes it. Null when nothing was typed. */
+    fun species(text: String?): String? = text?.let(::trim)?.ifEmpty { null }?.let(::lowerInvariant)
+
     /**
      * Two texts are equal under `StringComparison.OrdinalIgnoreCase` when these are equal. It upper-cases one
      * character at a time, except that the dotless i and the long s stay as they are.
