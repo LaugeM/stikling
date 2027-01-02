@@ -58,7 +58,9 @@ internal data class WalkAnswer(val spaceId: String, val plantId: String, val dat
 internal data class WalkDeparture(val receipt: String, val spaceId: String, val plantId: String, val name: String, val fromMissing: Boolean,
     val initial: PlantDeparture, val form: PlantDeparture = initial,
     val original: String, val companions: List<String>, val submittedIds: Set<String> = emptySet(),
-    val resultSeen: StocktakeResultSeen? = null) {
+    val resultSeen: StocktakeResultSeen? = null,
+    /** Local only: the result from the refused save, shown before the next tap. The original plant stays intact. */
+    val reviewed: StocktakeResultSeen? = null, val reviewedLocation: String? = null) {
     // A random form id keeps distinct departures separate. After a lost acknowledgement the same saved choices
     // must find the same history entry; newly typed words or a different price must never claim that receipt.
     val requestId: String get() = receiptFor(EditAnswers())
@@ -87,6 +89,7 @@ private fun RawRecord.requireOwnId() = StocktakeDepartureEdit.checked(this)
 
 internal typealias WalkChanged = StocktakeChanged
 internal class WalkGone : Exception()
+internal class WalkResultChanged(val result: StocktakeResultSeen, val location: String?) : StocktakeChanged()
 
 internal class StocktakeSession(
     private val store: RecordStore,
@@ -165,14 +168,19 @@ internal class StocktakeSession(
             seen[opened.key] = null // also compare absence when explicitly recovering a stripped/missing plant
             for (row in plants) seen[row.key] = row
             val ctx = context(request)
-            // The original plant locates the result even if the current plant is a stripped
-            // deletion (the departure writer asks about restoring that separately). Re-read
-            // the room/spot directory and the last answer under the same lock as the write.
-            val resultRow = card(opened, checked.list(space, "stocktakeEntries"), ctx.now.toLocalDateTime(zone).date,
-                store.forSubject(space, "photos", opened.key.id).onEach { it.requireOwnId() })
-            resultRow.checkResult(draft.resultSeen)
+            val latest = plants.find { it.key == opened.key }
+            val entries = checked.list(space, "stocktakeEntries")
+            val photos = store.forSubject(space, "photos", opened.key.id).onEach { it.requireOwnId() }
+            val day = ctx.now.toLocalDateTime(zone).date
+            // A live walkable plant has to match its current room, answer and photo. A deleted or departed
+            // plant is handled by the normal edit conflict, not by accepting a new room for its tombstone.
+            val resultRow = if (latest == null || latest.isDeleted() || latest.data.isDeletedByNameOnly()) null else
+                try { card(latest, entries, day, photos) } catch (_: WalkGone) { null }
+            val witness = draft.reviewed ?: draft.resultSeen
+            if (resultRow != null && resultRow.seenResult != witness) throw WalkResultChanged(resultRow.seenResult, resultRow.location)
+            if (resultRow == null) card(opened, entries, day, photos).checkResult(witness)
             val result = StocktakeDepartureEdit.plan(opened, draft.companions.map(::source), draft.form,
-                plants, answers, CollectionRole.Editor, ctx)
+                plants, answers, CollectionRole.Editor, ctx, reviewedPosition = draft.reviewed?.position)
             result.writes to result.left
         }
 
