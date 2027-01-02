@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Stikling.Api.Sync;
 using Stikling.Core.Sync;
 using static Stikling.Api.People.MeEndpoints;
@@ -11,8 +12,32 @@ namespace Stikling.Api.Tests;
 
 /// <summary>What the API answers an Android app that is too old.</summary>
 [Collection(ApiCollection.Access)]
-public class AndroidVersionTests(ApiFactory api)
+public class AndroidVersionTests(ApiFactory api, AndroidVersionTests.LowestVersionHost lowest)
+    : IClassFixture<AndroidVersionTests.LowestVersionHost>
 {
+    /// <summary>
+    /// One host with a lowest version for every test in the class, since the settings are the same for
+    /// all of them and starting one costs a host each time. It is made on the first test that asks,
+    /// because xUnit makes a class fixture before it hands the collection's own fixture to the test.
+    /// </summary>
+    public sealed class LowestVersionHost : IDisposable
+    {
+        private readonly object gate = new();
+        private WebApplicationFactory<Program>? host;
+
+        public WebApplicationFactory<Program> For(ApiFactory api)
+        {
+            lock (gate)
+                return host ??= api.InEnvironment("Testing", new() { [AndroidVersion.Minimum] = "5" });
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+                host?.Dispose();
+        }
+    }
+
     private static HttpRequestMessage Request(HttpMethod method, string path, string token, string? version)
     {
         var request = new HttpRequestMessage(method, path);
@@ -25,8 +50,7 @@ public class AndroidVersionTests(ApiFactory api)
     [Fact]
     public async Task A_version_below_the_lowest_is_told_to_update_and_nothing_is_saved()
     {
-        using var factory = api.InEnvironment("Testing", new() { [AndroidVersion.Minimum] = "5" });
-        var client = factory.CreateClient();
+        var client = lowest.For(api).CreateClient();
         var token = api.TokenFor(ApiFactory.NewClerkUserId());
         var me = await (await client.SendAsync(Request(HttpMethod.Get, "/me", token, "5"))).Content.ReadFromJsonAsync<MeResponse>(ApiFactory.Json);
         var records = $"/collections/{me!.Collections.Single().Id}/records";
@@ -54,9 +78,7 @@ public class AndroidVersionTests(ApiFactory api)
     [InlineData("99999999999999999999")]
     public async Task A_new_enough_version_or_none_that_can_be_read_is_let_through(string? version)
     {
-        using var factory = api.InEnvironment("Testing", new() { [AndroidVersion.Minimum] = "5" });
-
-        var response = await factory.CreateClient().SendAsync(
+        var response = await lowest.For(api).CreateClient().SendAsync(
             Request(HttpMethod.Get, "/me", api.TokenFor(ApiFactory.NewClerkUserId()), version));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

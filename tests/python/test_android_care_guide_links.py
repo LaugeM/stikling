@@ -31,7 +31,7 @@ def guides(lang):
 
 class CareGuideContracts(unittest.TestCase):
     def test_care_targets_and_words_match_the_web_in_both_bundles(self):
-        kotlin = (ROOT / "android/core/src/commonMain/kotlin/app/stikling/core/guides/CareGuide.kt").read_text()
+        kotlin = (ROOT / "android/core/src/commonMain/kotlin/app/stikling/core/guides/CareGuide.kt").read_text(encoding="utf-8")
         routes = dict(re.findall(r'(\w+)\("([a-z-]+)"\)', kotlin))
         labels = {
             "Cutting": ("care_guide_links", "care_guide_cutting"),
@@ -53,7 +53,7 @@ class CareGuideContracts(unittest.TestCase):
                              web["BackTo"].replace("{0}", "%1$s"))
 
     def test_each_selectable_pest_has_the_web_target_and_link_text(self):
-        form = (APP / "kotlin/app/stikling/problems/PestCaseGuide.kt").read_text()
+        form = (APP / "kotlin/app/stikling/problems/PestCaseGuide.kt").read_text(encoding="utf-8")
         android = {pest: (target, key) for pest, target, key in
                    re.findall(r'Pest\.(\w+) -> "([a-z-]+)" to R\.string\.(\w+)', form)}
         switch = BOOK.split("public static string For(Pest pest)", 1)[1].split("};", 1)[0]

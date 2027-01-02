@@ -21,11 +21,15 @@ namespace Stikling.Web.Services;
 /// <see cref="GetAccessAsync"/>.
 /// </summary>
 public sealed partial class CollectionsService(
-    DeviceFiles files, AccountService account, IServiceProvider services, IndexedDbSyncStore store, NavigationManager nav, IJSRuntime js)
+    DeviceFiles files, AccountService account, IServiceProvider services, IndexedDbSyncStore store, NavigationManager nav, IJSRuntime js,
+    TimeProvider? time = null)
     : JsModule(js, IndexedDb.ModulePath)
 {
     // Asked for when needed: the repositories use this service, and the API reaches them through the photo service, so it can't be a constructor parameter
     private StiklingApi Api => services.GetRequiredService<StiklingApi>();
+
+    // The clock the wait for a page's save is measured on. Program.cs registers TimeProvider.System
+    private readonly TimeProvider clock = time ?? TimeProvider.System;
 
     private CollectionRegistry? registry;
     private Guid? openId;
@@ -337,7 +341,13 @@ public sealed partial class CollectionsService(
     public Func<bool> IsBusy { get; set; } = () => RecordAction.AnyRunning;
 
     /// <summary>How long the next page may wait for that. A move later than this could take what somebody has begun to type there.</summary>
-    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
+    public TimeSpan LongestWait { get; set; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>How often it asks again while it waits for that.</summary>
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>The move to the main database the page left behind is doing, so it can be waited for. Completed when there is none.</summary>
+    public Task PendingMove { get; private set; } = Task.CompletedTask;
 
     /// <summary>
     /// Opens the main database once the person goes to another page. What is typed on this one is only on the screen, and
@@ -396,7 +406,7 @@ public sealed partial class CollectionsService(
     {
         // Something opened beside a list, or a filter, is the same page
         if (PathOf(e.Location) != pageLeft)
-            _ = OpenMainFromAsync(e.Location);
+            PendingMove = OpenMainFromAsync(e.Location);
     }
 
     private async Task OpenMainFromAsync(string address)
@@ -410,12 +420,12 @@ public sealed partial class CollectionsService(
         // A save often goes to another page before it is over
         await Task.Yield();
         // By the clock, since a delay can take much longer than it was asked to on a busy device
-        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var waited = clock.GetTimestamp();
         while (IsBusy())
         {
-            if (waited.Elapsed >= LongestWait)
+            if (clock.GetElapsedTime(waited) >= LongestWait)
                 return;
-            await Task.Delay(50);
+            await Task.Delay(PollInterval, clock);
         }
         if (move != moves || leaving is not { } before)
             return;

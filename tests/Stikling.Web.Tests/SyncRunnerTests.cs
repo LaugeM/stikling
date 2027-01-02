@@ -144,7 +144,10 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         Navigation.NavigateTo("plants/new");
 
         await StartAndEndSessionAsync(ending);
-        await Task.Delay(100);
+        // No page was left, so nothing moved to the main database
+        Assert.True(collections!.PendingMove.IsCompleted);
+        // The look of the shared collection is gone once the ending has been handled
+        await UntilAsync(() => device.Language is null);
 
         Assert.False(runner!.SignedIn);
         Assert.Equal(Navigation.BaseUri + "plants/new", Navigation.Uri);
@@ -210,7 +213,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         await StartAndEndSessionAsync();
 
         Navigation.NavigateTo("plants?filter=thirsty");
-        await Task.Delay(200);
+        await collections!.PendingMove;
+        await Task.Yield();
 
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
         Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
@@ -222,10 +226,12 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         Navigation.NavigateTo("plants/new");
         await StartAndEndSessionAsync();
         var saving = true;
-        collections!.IsBusy = () => saving;
+        var polls = 0;
+        collections!.IsBusy = () => { Interlocked.Increment(ref polls); return saving; };
 
         Navigation.NavigateTo("plants");
-        await Task.Delay(200);
+        // It asks again after a wait while the save goes on, and doesn't move to the main database yet
+        await UntilAsync(() => Volatile.Read(ref polls) > 1);
 
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
         Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
@@ -243,11 +249,13 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         await StartAndEndSessionAsync();
         var saving = true;
         collections!.IsBusy = () => saving;
+        // A long wait in the test's terms, so what is typed on the page isn't taken by the move
+        collections!.LongestWait = TimeSpan.FromMilliseconds(100);
 
         Navigation.NavigateTo("notes/new");
-        await Task.Delay(1500);
+        await collections!.PendingMove.WaitAsync(TimeSpan.FromSeconds(2));
         saving = false;
-        await Task.Delay(200);
+        await Task.Yield();
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
 
         Navigation.NavigateTo("plants");
@@ -260,7 +268,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         await StartAndEndSessionAsync();
 
         Navigation.NavigateTo("auth/android-callback");
-        await Task.Delay(200);
+        await collections!.PendingMove;
+        await Task.Yield();
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
 
         Navigation.NavigateTo("plants");
@@ -287,7 +296,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         await UntilAsync(() => runner!.SignedIn);
 
         Navigation.NavigateTo("plants");
-        await Task.Delay(200);
+        await collections!.PendingMove;
+        await Task.Yield();
 
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
         Assert.Equal(Garden.ToString(), device.Files[OpenCollection.Key]);
@@ -327,9 +337,11 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         finished.SetResult();
         await sync;
         await UntilAsync(() => !runner!.Running && runner.SignedIn);
-        await Task.Delay(100);
+        if (toldByClerk)
+            await Task.Delay(20);
         Navigation.NavigateTo("plants");
-        await Task.Delay(200);
+        await collections!.PendingMove;
+        await Task.Yield();
 
         if (slow == "cancelWaiting")
             Assert.DoesNotContain("forgetSyncState", device.Calls);
@@ -358,7 +370,9 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
     {
         Navigation.NavigateTo("plants/new");
         await StartAndEndSessionAsync();
-        collections!.IsBusy = new CollectionsService(null!, null!, null!, null!, null!, null!).IsBusy;
+        var busy = new CollectionsService(null!, null!, null!, null!, null!, null!).IsBusy;
+        var polls = 0;
+        collections!.IsBusy = () => { Interlocked.Increment(ref polls); return busy(); };
         var saved = new TaskCompletionSource();
         var page = Render<RecordBoundary>(p => p
             .AddCascadingValue(new Microsoft.AspNetCore.Components.RouteData(typeof(SaveButton), new Dictionary<string, object?>()))
@@ -366,7 +380,8 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
 
         var click = page.Find("button").ClickAsync(new());
         Navigation.NavigateTo("plants");
-        await Task.Delay(300);
+        // It asks again after a wait while the save goes on, and doesn't move to the main database yet
+        await UntilAsync(() => Volatile.Read(ref polls) > 1);
         Assert.DoesNotContain(Navigation.History, h => h.Options.ForceLoad);
 
         saved.SetResult();
@@ -467,8 +482,7 @@ public class SyncRunnerTests : BunitContext, IAsyncLifetime
         device.Copies.RemoveAt(1);
         Navigation.NavigateTo("plants");
 
-        await Task.Delay(100);
-        Assert.Empty(note.Markup.Trim());
+        note.WaitForAssertion(() => Assert.Empty(note.Markup.Trim()));
     }
 
     [Fact]

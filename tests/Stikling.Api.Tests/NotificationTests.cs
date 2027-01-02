@@ -841,12 +841,41 @@ public class NotificationTests(ApiFactory api)
             Assert.False(await db.PushSubscriptions.AnyAsync(s => s.PersonId == me.PersonId)));
     }
 
-    /// <summary>Takes a second to answer, like a push service that is slow.</summary>
-    private sealed class SlowPushSender(FakePushSender inner, TimeSpan delay) : IPushSender
+    /// <summary>Answers only once every one of them has asked, so one at a time would never finish.</summary>
+    private sealed class BarrierPushSender(FakePushSender inner, int people) : IPushSender
     {
+        private readonly TaskCompletionSource allArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int inFlight;
+        private int peak;
+
+        public Task AllArrived => allArrived.Task;
+
+        public int Peak => Volatile.Read(ref peak);
+
         public async Task<PushResult> SendAsync(PushTarget target, string payloadJson, TimeSpan ttl, CancellationToken cancellationToken)
         {
-            await Task.Delay(delay, cancellationToken);
+            var current = Interlocked.Increment(ref inFlight);
+            while (true)
+            {
+                var seen = Volatile.Read(ref peak);
+                if (current <= seen || Interlocked.CompareExchange(ref peak, current, seen) == seen)
+                    break;
+            }
+            if (current == people)
+                allArrived.TrySetResult();
+            try
+            {
+                await allArrived.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            }
+            catch (TimeoutException ex)
+            {
+                allArrived.TrySetException(ex);
+                throw;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref inFlight);
+            }
             return await inner.SendAsync(target, payloadJson, ttl, cancellationToken);
         }
     }
@@ -880,14 +909,13 @@ public class NotificationTests(ApiFactory api)
         }
 
         var push = new FakePushSender();
-        var started = System.Diagnostics.Stopwatch.StartNew();
+        var barrier = new BarrierPushSender(push, people);
         await api.WithDbAsync(_ =>
-            new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), new SlowPushSender(push, TimeSpan.FromSeconds(1)),
+            new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), barrier,
                 new MovableClock(SendTime), NullLogger<NotificationSender>.Instance).RunAsync(CancellationToken.None));
-        started.Stop();
 
-        // One at a time would take a second for each person
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(people / 2.0), $"Sending took {started.Elapsed}.");
+        // Answered only once all of them were in flight at the same time, which they can't do one at a time
+        Assert.True(barrier.AllArrived.IsCompletedSuccessfully, $"Only {barrier.Peak} of {people} were in flight at once.");
         Assert.All(everyone, e => Assert.Single(push.To(e.Endpoint)));
         await api.WithDbAsync(async db =>
         {
