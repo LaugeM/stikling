@@ -42,12 +42,12 @@ internal fun PhoneCopyOptions(copy: PhoneCopy, failed: Boolean, busy: Boolean, f
                 if (copy.hasFormer) Text(stringResource(R.string.phone_copy_kept_former))
             } else Text(stringResource(R.string.phone_copy_question, name))
         }
-        Text(stringResource(if (copy.hasAnonymous) R.string.phone_copy_hint else R.string.phone_copy_audience), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(if (copy.hasAnonymous && !copy.keptApart) R.string.phone_copy_hint else R.string.phone_copy_audience), style = MaterialTheme.typography.bodyMedium)
         if (copy.hasFormer && !copy.keptApart) Text(stringResource(R.string.phone_copy_former_hint), style = MaterialTheme.typography.bodyMedium)
+        OutlineButton(stringResource(R.string.phone_copy_combine, name), { answer(true) }, Modifier.fillMaxWidth(), !busy)
         if (!copy.keptApart) {
             OutlineButton(stringResource(R.string.phone_copy_apart, name), { answer(false) }, Modifier.fillMaxWidth(), !busy)
         }
-        OutlineButton(stringResource(R.string.phone_copy_combine, name), { answer(true) }, Modifier.fillMaxWidth(), !busy)
         if (failed) Announced { Text(stringResource(failure)) }
     }
 }

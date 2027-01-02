@@ -51,6 +51,7 @@ class PhoneCopyScreenTest {
         app.onNodeWithText(apart).performScrollTo().performClick()
         app.onNodeWithText(combine).performScrollTo().performClick()
         assertEquals(listOf(false, true), answers)
+        assertTrue(app.onNodeWithText(combine).getUnclippedBoundsInRoot().bottom <= app.onNodeWithText(apart).getUnclippedBoundsInRoot().top)
     }
 
     @Test fun mixedCopiesNameBothReturnPathsWithoutHidingWhoWillSeeTheData() {
@@ -63,9 +64,11 @@ class PhoneCopyScreenTest {
                 }
             }
         }
-        for (resource in listOf(R.string.phone_copy_hint, R.string.phone_copy_kept, R.string.phone_copy_kept_former)) {
+        for (resource in listOf(R.string.phone_copy_audience, R.string.phone_copy_kept, R.string.phone_copy_kept_former)) {
             app.onNodeWithText(app.activity.getString(resource), useUnmergedTree = true).assertExists()
         }
+        // It was the explanation of a choice that has been made
+        app.onNodeWithText(app.activity.getString(R.string.phone_copy_hint), useUnmergedTree = true).assertDoesNotExist()
         val anonymous = app.onNodeWithText(app.activity.getString(R.string.phone_copy_kept), useUnmergedTree = true)
         val former = app.onNodeWithText(app.activity.getString(R.string.phone_copy_kept_former), useUnmergedTree = true)
         assertTrue(anonymous.getUnclippedBoundsInRoot().bottom <= former.getUnclippedBoundsInRoot().top)
