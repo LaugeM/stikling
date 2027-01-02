@@ -34,12 +34,12 @@ internal fun GardenUi.edit(src:JsonObject=emptyForm, shownDoses: List<JsonObject
 private fun androidx.compose.ui.Modifier.heightInTouch() = this.heightIn(min=48.dp)
 
 @Composable internal fun DoseFields(row: JsonObject, amountKey: String, enabled: Boolean, pickDoseUnit: Boolean = true,
-                                    changed: (JsonObject) -> Unit) {
+                                    doseUnitLabel: Int = R.string.feeds_dose_unit_label, changed: (JsonObject) -> Unit) {
     val language = stringResource(R.string.today_language)
     val unit = displayDoseUnit(row.txt("unit"))
     Field(stringResource(R.string.feeds_dose_placeholder),row.numberField(amountKey,language),true,enabled) { changed(row.with(amountKey,JsonPrimitive(it))) }
     if (pickDoseUnit) {
-        Choice(stringResource(R.string.feeds_dose_unit_label),unit,FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
+        Choice(stringResource(doseUnitLabel),unit,FeedScreenRules.doseUnits,enabled,{unitName(it)}) {
             changed(row.with("unit",JsonPrimitive(it))) }
     } else {
         // A feed keeps the unit copied from the product. A later change of the product must

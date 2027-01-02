@@ -46,6 +46,16 @@ internal fun ReceiveScreen(
     app: StiklingApplication, active: ActiveRecords, initial: String?, back: () -> Unit,
     api: SharedCopies = remember { SharedCopies() }, unreadLink: String? = null, open: (String) -> Unit,
 ) {
+    key(active.space.id, active.personId, initial, unreadLink) {
+        LocalReceivePage(app, active, initial, back, api, unreadLink, open)
+    }
+}
+
+@Composable
+private fun LocalReceivePage(
+    app: StiklingApplication, active: ActiveRecords, initial: String?, back: () -> Unit,
+    api: SharedCopies, unreadLink: String?, open: (String) -> Unit,
+) {
     var link by rememberSaveable {
         mutableStateOf(initial?.let { "https://stikling.app/received/$it" } ?: unreadLink.orEmpty())
     }
@@ -57,9 +67,10 @@ internal fun ReceiveScreen(
     var count by rememberSaveable { mutableStateOf("1") }
     val forms = LocalUnsavedForms.current
     val visit = rememberSaveable { UUID.randomUUID().toString() }
-    val work = viewModel<ReceiveWork>(key = "receive").page(visit, R.string.receive_invalid.takeIf { unreadLink != null })
+    val work = viewModel<ReceiveWork>(key = "receive|${active.space.id}|${active.personId}").page(visit, R.string.receive_invalid.takeIf { unreadLink != null })
     val busy = work.busy
     val shown = work.shown(active, token)
+    val partial = shown?.takeIf { work.error == R.string.receive_partial && it.check.here && it.check.missing.isNotEmpty() }
     val dirty = shown?.check?.here != true && (nickname.isNotEmpty() || giver.isNotEmpty() || location.isNotEmpty() || count != "1")
     GuardForm(visit, active.space.id, null, dirty || busy, false, {}, saving = busy)
     fun close() {
@@ -110,7 +121,11 @@ internal fun ReceiveScreen(
                 }
             }
             fun save() = work.save(app, active, ReceiveForm(nickname, giver, location, count.toIntOrNull() ?: 1), api)
-            if (busy) LinearProgressIndicator()
+            if (busy) {
+                val (done, total) = work.progress
+                if (total > 0) LinearProgressIndicator(progress = { (done.toFloat() / total).coerceIn(0f, 1f) })
+                else LinearProgressIndicator()
+            }
             Announced {
                 val (done, total) = work.progress
                 if (busy) Muted(when {
@@ -123,17 +138,22 @@ internal fun ReceiveScreen(
             when {
                 busy -> SecondaryButton(stringResource(R.string.cancel), !work.cancelling, work::cancel)
                 state.here -> {
-                    PrimaryButton(stringResource(R.string.receive_open), true, ::arrive)
+                    PrimaryButton(stringResource(if (partial == null) R.string.receive_open else R.string.received_open_anyway), true, ::arrive)
                     if (state.missing.isNotEmpty()) {
-                        Body(stringResource(R.string.receive_missing, state.missing.size))
+                        if (partial == null) Body(stringResource(R.string.receive_missing, state.missing.size))
                         if (active.canEdit) SecondaryButton(stringResource(R.string.receive_fetch), true, ::save)
                     }
                 }
                 active.canEdit -> {
                     val deleted = state.subject != null
+                    Heading(stringResource(R.string.received_add_heading))
                     Body(stringResource(if (deleted) R.string.receive_deleted else R.string.receive_once))
-                    Field(stringResource(R.string.receive_name), nickname, { nickname = it }, placeholder = loaded.name.takeIf { loaded.genus.isNullOrBlank() })
-                    Field(stringResource(R.string.receive_giver), giver, { giver = it })
+                    Heading(stringResource(R.string.received_make_yours))
+                    Field(stringResource(R.string.receive_name), nickname, { nickname = it },
+                        placeholder = if (loaded.genus.isNullOrBlank()) loaded.name else stringResource(R.string.received_nickname_example),
+                        hint = stringResource(R.string.received_nickname_hint))
+                    Field(stringResource(R.string.receive_giver), giver, { giver = it },
+                        placeholder = stringResource(R.string.received_giver_example), hint = stringResource(R.string.received_giver_hint))
                     if (!loaded.plant) Field(stringResource(R.string.receive_count), count, { count = it }, number = true)
                     Field(stringResource(R.string.receive_location), location, { location = it }, hint = stringResource(R.string.receive_hint))
                     Chips(state.locations.filter { it.contains(location, true) }.take(8).map { it to it },
@@ -145,7 +165,11 @@ internal fun ReceiveScreen(
             }
         }
         work.error?.let {
-            ErrorLine(stringResource(it))
+            if (partial == null) ErrorLine(stringResource(it)) else {
+                val all = partial.copy.photos.size
+                val missing = partial.check.missing.size
+                ErrorLine(stringResource(R.string.received_partly, all - missing, all, missing))
+            }
             if (it == R.string.receive_changed || it == R.string.receive_failed) {
                 SecondaryButton(stringResource(R.string.receive_reload), !busy, { work.attempt++ })
             }

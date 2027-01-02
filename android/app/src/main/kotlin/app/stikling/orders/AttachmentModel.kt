@@ -60,7 +60,7 @@ internal class AttachmentModel(
         clearAddError()
         scope.launch {
             try {
-                addAttachmentSelection(type, chosen.distinct(), ::current,
+                addAttachmentSelection(chosen.distinct(), ::current,
                     remaining = { withContext(Dispatchers.IO) { FileRules.MAX_FILES_PER_RECORD - files().list(order).size } },
                     addIfRoom = { uri ->
                         withContext(Dispatchers.IO) {
@@ -109,46 +109,42 @@ internal class AttachmentModel(
 }
 
 
-/** Match the web profile picker's initial limit, without borrowing a slot from an unsuccessful file.
- * Existing order behavior remains unchanged. The add callback also rechecks space before every save. */
+/** FileService.RoomForAsync fixes the selection limit before decoding. A failed file cannot donate
+ * its slot to one outside that selection. The callback also rechecks room and space before each save. */
 internal suspend fun <T> addAttachmentSelection(
-    type: FileSubject, chosen: List<T>, current: () -> Boolean,
+    chosen: List<T>, current: () -> Boolean,
     remaining: suspend () -> Int, addIfRoom: suspend (T) -> Boolean,
     error: (Int) -> Unit, report: (AddedFiles) -> Unit,
 ) {
     var result = AddedFiles()
     try {
         if (!current()) return
-        val selection = if (type == FileSubject.Order) chosen else {
-            val available = try {
-                remaining().coerceAtLeast(0)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                error(R.string.order_file_failed)
-                return
-            }
-            chosen.take(available).also { result = result.copy(noRoom = chosen.size - it.size) }
+        val available = try {
+            remaining().coerceAtLeast(0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            error(R.string.order_file_failed)
+            return
         }
+        val selection = chosen.take(available)
+        result = result.copy(noRoom = chosen.size - selection.size)
         for ((index, item) in selection.withIndex()) {
             if (!current()) break
             try {
                 if (!addIfRoom(item)) {
                     // More files can arrive while we read. Include the already skipped suffix exactly once.
                     result = result.copy(noRoom = result.noRoom + selection.size - index)
-                    if (type == FileSubject.Order) error(R.string.order_file_full)
                     break
                 }
                 result = result.copy(added = result.added + 1)
             } catch (_: AttachmentTooLarge) {
                 result = result.copy(tooLarge = result.tooLarge + 1)
-                if (type == FileSubject.Order) error(R.string.order_file_failed)
             } catch (e: PhotoException) {
                 if (e.problem == PhotoProblem.Unsupported) result = result.copy(unsupported = result.unsupported + 1)
-                if (type == FileSubject.Order || e.problem != PhotoProblem.Unsupported) error(R.string.order_file_failed)
+                else error(R.string.order_file_failed)
             } catch (_: AttachmentUnreadableImage) {
-                if (type == FileSubject.Order) error(R.string.order_file_failed)
-                else result = result.copy(unsupported = result.unsupported + 1)
+                result = result.copy(unsupported = result.unsupported + 1)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

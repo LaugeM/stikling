@@ -1,0 +1,10 @@
+<resources>
+  <string name="received_add_heading">Føj den til Stikling</string>
+  <string name="received_make_yours">Gør den til din</string>
+  <string name="received_nickname_example">fx Køkkencoleus</string>
+  <string name="received_nickname_hint">Lad feltet stå tomt for at bruge plantens navn.</string>
+  <string name="received_giver_example">fx Anna</string>
+  <string name="received_giver_hint">Gemmes sammen med den. Vises aldrig på et delingslink.</string>
+  <string name="received_partly">%1$d af %2$d billeder kopieret. %3$d kunne ikke hentes.</string>
+  <string name="received_open_anyway">Åbn den alligevel</string>
+</resources>
