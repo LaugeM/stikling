@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_passkeys_heading">Passkeys</string>
+    <string name="account_passkeys_hint">Sign in with your fingerprint, face or screen lock instead of typing anything. You add and remove passkeys on your account page on stikling.app, where you may have to sign in first.</string>
+    <string name="account_passkeys_open">Open account page in browser</string>
+</resources>

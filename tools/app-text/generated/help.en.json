@@ -273,7 +273,19 @@
                 "When you sign in, what you added while signed out moves into your own collection."
               ],
               "related": [
+                "passkey",
                 "when-sync"
+              ]
+            },
+            {
+              "id": "passkey",
+              "question": "Can I sign in with a passkey?",
+              "answer": [
+                "Yes. You add it on stikling.app, where your account is. Once you're signed in, open <b>More</b> and tap <b>Open account page in browser</b>. Sign in there if it asks you to, and then tap <b>Add a passkey</b>. If that button isn't there, your browser can't make passkeys, so try another one. Next time you sign in, choose the passkey option and use your fingerprint, face or screen lock.",
+                "Each device or password manager needs its own passkey, unless it shares passkeys with your other devices. Add one on each device you want to use it on."
+              ],
+              "related": [
+                "need-account"
               ]
             },
             {
