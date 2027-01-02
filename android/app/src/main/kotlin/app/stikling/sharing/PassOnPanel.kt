@@ -141,18 +141,19 @@ internal fun PassOnPanel(
     val context = LocalContext.current
     val app = context.applicationContext as StiklingApplication
     val scope = rememberCoroutineScope()
-    var showNotes by rememberSaveable { mutableStateOf(true) }
+    // Each belongs to the plant or propagation the offer is about
+    var showNotes by rememberSaveable(links?.about) { mutableStateOf(true) }
     // Off until the person asks for it
-    var addToName by rememberSaveable { mutableStateOf(false) }
+    var addToName by rememberSaveable(links?.about) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf(0) }
-    var copied by rememberSaveable { mutableStateOf(false) }
-    var toldOfNotes by rememberSaveable { mutableStateOf(false) }
-    var link by remember { mutableStateOf<ShareLink?>(null) }
+    var error by rememberSaveable(links?.about) { mutableStateOf(0) }
+    var copied by rememberSaveable(links?.about) { mutableStateOf(false) }
+    var toldOfNotes by rememberSaveable(links?.about) { mutableStateOf(false) }
+    var link by remember(links?.about) { mutableStateOf<ShareLink?>(null) }
 
     LaunchedEffect(links) {
         if (links == null || link != null) return@LaunchedEffect
-        link = try {
+        val there = try {
             links.read()
         } catch (e: CancellationException) {
             throw e
@@ -160,6 +161,8 @@ internal fun PassOnPanel(
             // A link that is there already is used as soon as it can be read. Until then the switches stay.
             null
         }
+        // A link made while this was read is newer than the answer
+        if (link == null) link = there
     }
 
     // The share menu couldn't be opened, so the link goes on the clipboard instead, as on the web
@@ -196,8 +199,10 @@ internal fun PassOnPanel(
     suspend fun shareKnown(known: ShareLink) {
         // Waits for a note that is still being saved, so a failure is known before the link leaves
         val about = links?.about.orEmpty()
-        val note = notesOnTheirWay[about]?.await()
-        notesOnTheirWay.remove(about)
+        val waiting = notesOnTheirWay[about]
+        val note = waiting?.await()
+        // Only the one that was read, since another try for the same plant can have put its own there
+        if (waiting != null) notesOnTheirWay.remove(about, waiting)
         if (note != null) error = note
         else if (!showNotes && known.showNotes && !toldOfNotes) {
             toldOfNotes = true
@@ -243,7 +248,8 @@ internal fun PassOnPanel(
                     val note = carriedNote?.takeIf { addToName }
                     // From before the link is there, since a panel opened meanwhile can find it at once
                     val outcome = note?.let { CompletableDeferred<Int>().also { notesOnTheirWay[links.about] = it } }
-                    if (note == null) notesOnTheirWay.remove(links.about)
+                    // One that is still being saved by an earlier try stays, so its answer is told
+                    if (note == null) notesOnTheirWay[links.about]?.takeIf { it.isCompleted }?.let { notesOnTheirWay.remove(links.about, it) }
                     try {
                         links.create(showNotes).also {
                             link = it
@@ -257,6 +263,10 @@ internal fun PassOnPanel(
                                 outcome?.complete(if (saved) R.string.pass_on_note_waiting else R.string.pass_on_note_failed)
                             }
                         }
+                    } catch (e: SharingFailure) {
+                        // The server said no, so there is no link and no note to tell about later
+                        if (outcome != null && e.status in 400..499) notesOnTheirWay.remove(links.about, outcome)
+                        throw e
                     } finally {
                         // The answer can be lost after the link was made, and then the note was never written
                         outcome?.complete(R.string.pass_on_note_failed)
@@ -265,8 +275,9 @@ internal fun PassOnPanel(
                 // Closed or turned meanwhile, so nothing may open from here
                 currentCoroutineContext().ensureActive()
                 // The page on the server needs the note too. Until it is there the person is told before anything is sent.
-                if (notesOnTheirWay[links.about]?.await() == R.string.pass_on_note_waiting) try {
-                    if (sync()) notesOnTheirWay.remove(links.about)
+                val waiting = notesOnTheirWay[links.about]
+                if (waiting?.await() == R.string.pass_on_note_waiting) try {
+                    if (sync()) notesOnTheirWay.remove(links.about, waiting)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -291,7 +302,7 @@ internal fun PassOnPanel(
                 SwitchRow(stringResource(R.string.plant_actions_add_note, carriedNote), addToName) { if (!busy) addToName = it }
             }
         }
-        if (error != 0) ErrorLine(stringResource(error))
+        if (error != 0) ErrorLine(stringResource(error, MAX_SHARED_PAGES))
         Buttons {
             PrimaryButton(stringResource(if (busy) R.string.pass_on_making else R.string.pass_on_send), !busy && links != null, { send() })
             if (link != null) QuietButton(stringResource(R.string.pass_on_change), true, onChangePage)

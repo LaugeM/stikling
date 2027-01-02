@@ -56,6 +56,8 @@ internal data class UnpackInput(
     val saveStarted: Boolean = false,
     /** Local draft label when the order disappears while the sheet is open. */
     val sellerAtOpen: String? = null,
+    /** Includes the implicit "today" at the instant of tapping, even if restore is after midnight. */
+    val submittedDay: String? = null,
 ) {
     val changed get() = day != null || room != PlaceEntry() || choices.any { it.hasInput() }
     fun choice(id: String, change: (ParcelChoice) -> ParcelChoice) = copy(choices = choices.map { if (it.itemId == id) change(it) else it })
@@ -89,12 +91,15 @@ internal fun UnpackSheet(
     val busy = job?.state == OrderWorkState.Busy
     val waiting = order?.lines.orEmpty().filter { it.waiting }.map { it.id }.toSet()
     // A pull may remove an item, but not the note, condition or plant name someone is still typing.
-    val shown = if (busy || order == null || input.day != null || input.room != PlaceEntry()) input.choices else input.choices.filter { it.itemId in waiting || it.hasInput() }
+    val shown = if (busy || input.saveStarted || order == null || input.day != null || input.room != PlaceEntry()) input.choices else input.choices.filter { it.itemId in waiting || it.hasInput() }
     val asked = input.choices.filter { it.ticked || it.missing }
-    // The second case is a save from this sheet that finished while the app was stopped
-    val detailed = input.day != null || input.room != PlaceEntry() || asked.any { it.hasInput() }
+    // Older snapshots didn't record an implicit day. Don't guess "today" for a detailed old draft.
+    val submitted = input.submittedDay ?: input.day
+    val canCheckDay = submitted != null || asked.none { it.ticked } ||
+        input.room == PlaceEntry() && asked.none { it.hasInput() }
     val over = data?.canEdit == true && order != null && !busy && job?.state != OrderWorkState.Failed && job?.state != OrderWorkState.Gone &&
-        (!input.changed && shown.isEmpty() || input.saveStarted && !detailed && asked.isNotEmpty() && asked.none { it.itemId in waiting })
+        (if (!input.saveStarted) !input.changed && shown.isEmpty() else canCheckDay &&
+            OrderPageRules.matchesUnpackReceipt(order, data.places, input.choices, submitted?.let(LocalDate::parse), input.room.place))
     LaunchedEffect(job?.state, over) {
         if (job?.state == OrderWorkState.Done) close(job.skipped) else if (over) close(0)
     }
@@ -107,7 +112,11 @@ internal fun UnpackSheet(
     val day = input.day?.let(LocalDate::parse) ?: model.today
     // What is picked while a save runs wouldn't be part of it
     fun set(next: (UnpackInput) -> UnpackInput) {
-        if (data?.canEdit == true && model.current() && model.job.let { it?.from != input.id || it.state != OrderWorkState.Busy }) change(next)
+        if (data?.canEdit == true && model.current() && model.job.let { it?.from != input.id || it.state != OrderWorkState.Busy }) change { previous ->
+            val edited = next(previous)
+            if (previous.choices != edited.choices || previous.day != edited.day || previous.room != edited.room)
+                edited.copy(saveStarted = false, submittedDay = null) else edited
+        }
     }
     fun set(id: String, next: (ParcelChoice) -> ParcelChoice) = set { it.choice(id, next) }
 
@@ -125,7 +134,7 @@ internal fun UnpackSheet(
         },
         { close(0) }, {
             if (order != null && data?.canEdit == true && model.current()) {
-                change { it.copy(saveStarted = true) }
+                change { it.copy(saveStarted = true, submittedDay = day.toString()) }
                 model.unpack(input.id, order.id, input.choices, day, input.room.place)
             }
         }, input.changed, holds = true,
