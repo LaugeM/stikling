@@ -44,6 +44,9 @@ class SettingsReader(stored: JsonObject?) {
     /** Same offered language codes and matching rules as AppLanguages.Resolve. */
     val language: String? get() = text("language")?.trim()?.lowercase()?.takeIf { it == "en" || it == "da" }
 
+    val calendarLeaveOut: Set<String> get() = value("calendarLeaveOut")?.jsonArray
+        ?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
+
     val latitude: Double? get() = value("latitude")?.jsonPrimitive?.double?.takeIf { it.isFinite() }
 
     /** How many centimetres wider a new pot can be before the form says so, as an exact decimal: `PotSizeChange.WarnLimit`. */

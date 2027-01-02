@@ -101,6 +101,7 @@ internal fun AppearanceSettings(
     notifications: @Composable () -> Unit = {},
     todayLinks: @Composable () -> Unit = {},
     plantLinks: @Composable () -> Unit = {},
+    calendar: @Composable () -> Unit = {},
 ) {
     val anchors = remember { SettingsPart.entries.associateWith { BringIntoViewRequester() } }
     val checked = available && systemColours
@@ -126,7 +127,7 @@ internal fun AppearanceSettings(
             SettingsAnchor(SettingsPart.Where, anchors) { WhereSettings(personal, page) }
             SettingsAnchor(SettingsPart.Plants, anchors) { PlantSettings(personal, page); plantLinks() }
         }
-        SettingsAnchor(SettingsPart.Notifications, anchors) { notifications() }
+        SettingsAnchor(SettingsPart.Notifications, anchors) { notifications(); calendar() }
         if (personal != null && page != null) SettingsAnchor(SettingsPart.Pests, anchors) { PestSettings(personal, page) }
         SettingsAnchor(SettingsPart.About, anchors) {
             SettingsHeading(R.string.settings_part_about)
