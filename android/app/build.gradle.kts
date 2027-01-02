@@ -147,17 +147,19 @@ val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
 val testForks = providers.gradleProperty("stikling.testForks").map(String::toInt).getOrElse(1)
 
 // CI runs the tests in two halves at once, with -Pstikling.testHalf=1 and 2. A class is in one of them by its name, so
-// a new one is never left out. Without the property all of them run.
+// a new one is never left out. Without the property all of them run. The seed is part of the name that is
+// split, so the cache of a half from another split is never taken for this one, and bumping it rebalances.
 val testHalf = providers.gradleProperty("stikling.testHalf").map(String::toInt).orNull
 require(testHalf in listOf(null, 1, 2)) { "stikling.testHalf is 1 or 2" }
+val testHalfSeed = "v3:"
 
 tasks.withType<Test>().configureEach {
     if (testHalf != null) {
-        inputs.property("testHalf", testHalf)
+        inputs.property("testHalf", "$testHalf:$testHalfSeed")
         exclude { file ->
             // A class inside another goes with it
             val name = file.path.removeSuffix(".class").substringBefore('$')
-            !file.isDirectory && CRC32().apply { update(name.toByteArray()) }.value % 2 != testHalf - 1L
+            !file.isDirectory && CRC32().apply { update("$testHalfSeed$name".toByteArray()) }.value % 2 != testHalf - 1L
         }
     }
     maxParallelForks = testForks

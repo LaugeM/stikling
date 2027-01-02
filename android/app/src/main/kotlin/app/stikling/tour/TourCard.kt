@@ -24,13 +24,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.stikling.*
 import app.stikling.R
+import app.stikling.core.tour.TourClockException
 import app.stikling.core.tour.TourRoute
 import app.stikling.core.tour.TourStop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal class TourControls(
-    val stop: TourStop?, val route: TourRoute, val loading: Boolean, val failed: Boolean, val imagesPending: Boolean,
+    val stop: TourStop?, val route: TourRoute, val loading: Boolean, val failure: Int?, val imagesPending: Boolean,
     val showCollectionNotice: Boolean,
     val show: (TourStop?) -> Unit, val load: ((() -> Unit) -> Unit)?,
 )
@@ -47,16 +48,16 @@ internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend
     }
     return key(owner) {
         var loading by remember { mutableStateOf(false) }
-        var failed by remember { mutableStateOf(false) }
+        var failure by remember { mutableStateOf<Int?>(null) }
         var pending by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
-        TourControls(stop.takeIf { space != null && space == scopeId }, route, loading, failed, pending, owner?.collectionId != null, { target ->
+        TourControls(stop.takeIf { space != null && space == scopeId }, route, loading, failure, pending, owner?.collectionId != null, { target ->
             scopeId = space
             stop = target
         }, if (owner == null || !owner.canEdit || open == null) null else { done ->
             if (!loading) {
                 loading = true
-                failed = false
+                failure = null
                 scope.launch {
                     try {
                         val opened = open(owner)
@@ -64,7 +65,7 @@ internal fun rememberTour(owner: ActiveRecords?, loaded: Boolean, open: (suspend
                         pending = opened.imagesPending
                         done()
                     } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { failed = true }
+                    catch (e: Exception) { failure = if (e is TourClockException) R.string.tour_clock else R.string.tour_failed }
                     finally { loading = false }
                 }
             }
@@ -95,7 +96,7 @@ internal fun StartTour(tour: TourControls, start: () -> Unit, settings: Boolean 
         color = if (settings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer) {
         Text(stringResource(if (tour.loading) R.string.tour_loading else R.string.tour_show))
     }
-    if (tour.failed) Text(stringResource(R.string.tour_failed),
+    if (tour.failure != null) Text(stringResource(tour.failure),
         Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
 }
 
@@ -121,7 +122,7 @@ private fun MoreLinks(go: (TourLink) -> Unit) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit) {
+internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, go: (TourStop?) -> Unit, link: (TourLink) -> Unit, remove: (() -> Unit)? = null) {
     val index = route.stops.indexOf(stop)
     val (title, body) = when (stop) {
         TourStop.Today -> R.string.tour_today_title to R.string.tour_today_text
@@ -144,7 +145,10 @@ internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, 
                 if (body != null) Text(stringResource(body))
                 else {
                     MoreLinks(link)
-                    Text(stringResource(R.string.tour_keep))
+                    if (remove != null) {
+                        Text(stringResource(R.string.tour_keep))
+                        OutlineButton(stringResource(R.string.tour_remove_it), remove)
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { link(TourLink.Add) }) { Text(stringResource(R.string.tour_add_plant)) }
                         OutlineButton(stringResource(R.string.tour_import), { link(TourLink.Import) })
@@ -157,5 +161,54 @@ internal fun TourCard(stop: TourStop, route: TourRoute, imagesPending: Boolean, 
                 }
             }
         }
+    }
+}
+
+/** Both buttons ask about the same collection. Switching owner closes the question. */
+@Composable
+internal fun rememberExampleRemoval(
+    owner: ActiveRecords?, remove: (suspend (ActiveRecords) -> Unit)?, done: () -> Unit,
+): (() -> Unit)? {
+    if (owner == null || !owner.canEdit || remove == null) return null
+    return key(owner) {
+        var asking by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
+        var failure by remember { mutableStateOf<Int?>(null) }
+        val scope = rememberCoroutineScope()
+        val dismiss = { if (!busy) { asking = false; failure = null } }
+        if (asking) AlertDialog(
+            onDismissRequest = dismiss,
+            text = {
+                Column {
+                    Text(stringResource(R.string.tour_remove_confirm))
+                    failure?.let { Text(stringResource(it),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            dismissButton = { TextButton(onClick = dismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    if (!busy) {
+                        busy = true
+                        failure = null
+                        scope.launch {
+                            try {
+                                remove(owner)
+                                asking = false
+                                done()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                failure = if (e is TourClockException) R.string.tour_clock else R.string.tour_remove_failed
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                }) { Text(stringResource(R.string.tour_remove), color = MaterialTheme.colorScheme.error) }
+            },
+        )
+        val ask: () -> Unit = { asking = true }
+        ask
     }
 }

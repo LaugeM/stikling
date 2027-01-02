@@ -100,34 +100,14 @@ jobs:
       - name: Python tests
         run: python -m unittest
 
-  build:
+  # The tests, beside the publish and the API image check, so a run doesn't wait for a publish it may not need
+  test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
-      # The whole history, for the check of who the commits are by
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
-
-      # Only for my own pull requests, so other people keep the credit for theirs. It is in this job because
-      # main can't be merged to without it. The checkout is the merge commit, and its parents are main and the branch.
-      # The label other-authors skips it, for when I have someone else's work in my own pull request. The label is
-      # looked up here and not read from the event, so it is enough to add it and run the failed job again.
-      - name: Check who the commits are by
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'LaugeM'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
-        run: |
-          labels=$(gh api "$LABELS" --jq '.[].name')
-          if grep -qx other-authors <<< "$labels"; then
-            echo "The label other-authors is on, so the authors aren't checked."
-          else
-            python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
-          fi
 
       - name: Check whether .NET, Bicep or Docker changed
         id: scope
@@ -155,13 +135,59 @@ jobs:
         if: steps.scope.outputs.dotnet != 'false'
         run: dotnet test Stikling.slnx --configuration Release
 
+  # The site, once, for both the Pages deploy and the preview of a pull request. It runs the pull request's
+  # code, so it gets no secrets and only reads.
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      preview: ${{ steps.scope.outputs.preview }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          persist-credentials: false
+
+      # A preview only for a pull request of this repository, since a fork and Dependabot get no secrets,
+      # and only when something that can change the web app changed
+      - name: Check whether .NET or the preview changed
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            needed=$(python3 .github/scripts/ci_scope.py HEAD^1 HEAD)
+            echo "dotnet=$needed" >> "$GITHUB_OUTPUT"
+            if [ "$needed" != "false" ] \
+              && [ "${{ github.actor }}" != "dependabot[bot]" ] \
+              && [ "${{ github.event.pull_request.user.login }}" != "dependabot[bot]" ] \
+              && [ "${{ github.event.pull_request.head.repo.full_name }}" = "${{ github.repository }}" ] \
+              && [ "$(python3 .github/scripts/ci_scope.py --preview HEAD^1 HEAD)" = "true" ]; then
+              echo "preview=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "preview=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "dotnet=true" >> "$GITHUB_OUTPUT"
+            echo "preview=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.scope.outputs.dotnet != 'false'
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.scope.outputs.dotnet != 'false'
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Publish
         if: steps.scope.outputs.dotnet != 'false'
         # The version is the publish date. The SDK adds "+<commit>" from SourceRevisionId (AppVersion.cs reads both).
         run: |
           dotnet publish src/Stikling.Web --configuration Release --output release \
             -p:InformationalVersion="$(date -u +%Y.%m.%d)" \
-            -p:SourceRevisionId="${{ github.sha }}"
+            -p:SourceRevisionId="${{ github.event.pull_request.head.sha || github.sha }}"
 
       # The front page, Help, Privacy, Deletion and the guides as plain HTML in every ready language, for search engines and AI tools that don't run the app
       - name: Render the static pages
@@ -180,6 +206,151 @@ jobs:
         with:
           path: release/wwwroot
           include-hidden-files: true
+
+      - name: Prepare the preview
+        if: github.event_name == 'pull_request' && steps.scope.outputs.preview == 'true'
+        run: python3 .github/scripts/prepare-preview.py release/wwwroot
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && steps.scope.outputs.preview == 'true'
+        with:
+          name: preview
+          path: release/wwwroot
+          include-hidden-files: true
+          retention-days: 1
+
+      # Written here and only posted by the next job, which has the secrets and so runs nothing from the pull request.
+      # The title and description come in as variables, since anything can be written in them.
+      - name: Write the comment
+        if: github.event_name == 'pull_request' && steps.scope.outputs.preview == 'true'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/preview-comment.py "https://pr-${{ github.event.pull_request.number }}.stikling-previews.pages.dev" > preview-comment.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && steps.scope.outputs.preview == 'true'
+        with:
+          name: preview-comment
+          path: preview-comment.md
+          retention-days: 1
+
+  # Puts the preview on Cloudflare Pages. It checks nothing out from the pull request, so the secrets are never
+  # in the same job as the pull request's code. Shares its concurrency group with preview.yml's remove job so
+  # closing a pull request cancels a preview deploy that is still running.
+  preview:
+    needs: [publish]
+    if: >-
+      github.event_name == 'pull_request' && needs.publish.outputs.preview == 'true'
+      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # If the pull request closed while publish was running, preview.yml already deleted the preview.
+      - name: Check that the pull request is still open
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pr_state=$(gh pr view ${{ github.event.pull_request.number }} --json state --jq .state)
+          echo "Pull request state: $pr_state"
+          if [ "$pr_state" = "OPEN" ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Get the site
+        if: steps.state.outputs.open == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview
+          path: site
+
+      - name: Get the comment
+        if: steps.state.outputs.open == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-comment
+          path: comment
+
+      - name: Put it on Cloudflare Pages
+        if: steps.state.outputs.open == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >
+          npx --yes wrangler@4.177.0 pages deploy site --project-name "stikling-previews"
+          --branch "pr-${{ github.event.pull_request.number }}"
+          --commit-hash "${{ github.event.pull_request.head.sha }}" --commit-dirty=true
+
+      - name: Put the link in the pull request
+        if: steps.state.outputs.open == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none
+          --body-file comment/preview-comment.md
+
+  # The required check for Protect main. It only says whether the work passed, so it needs every job that can
+  # fail, and the jobs that skip themselves count as passed.
+  build:
+    needs: [checks, test, publish, api-image-check]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check that the other jobs passed
+        run: |
+          failed=""
+          [ "${{ needs.checks.result }}" = "success" ] || failed="$failed checks"
+          [ "${{ needs.test.result }}" = "success" ] || failed="$failed test"
+          [ "${{ needs.publish.result }}" = "success" ] || failed="$failed publish"
+          case "${{ needs.api-image-check.result }}" in
+            success|skipped) ;;
+            *) failed="$failed api-image-check" ;;
+          esac
+          if [ -n "$failed" ]; then
+            echo "These jobs did not pass:$failed"
+            exit 1
+          fi
+          echo "Every job passed."
+
+      # The whole history, for the check of who the commits are by
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'LaugeM'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only for my own pull requests, so other people keep the credit for theirs. It is in this job because
+      # main can't be merged to without it. The checkout is the merge commit, and its parents are main and the branch.
+      # The label other-authors skips it, for when I have someone else's work in my own pull request. The label is
+      # looked up here and not read from the event, so it is enough to add it and run the failed job again.
+      - name: Check who the commits are by
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'LaugeM'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        run: |
+          labels=$(gh api "$LABELS" --jq '.[].name')
+          if grep -qx other-authors <<< "$labels"; then
+            echo "The label other-authors is on, so the authors aren't checked."
+          else
+            python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
+          fi
 
   # Pull requests only check that the API's image builds, so they get no permission to push packages
   api-image-check:
@@ -230,9 +401,12 @@ jobs:
 
   # Needs the Azure resources, and their ids as repository secrets. See docs/ops/hosting.md.
   # Runs before the Pages deploy, so the app never reaches people before the API it expects.
+  # Checks needs explicitly because build depends on api-image-check, which is skipped on push.
   deploy-api:
-    needs: [checks, build, api-image]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, api-image]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.api-image.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -318,7 +492,9 @@ jobs:
 
   deploy:
     needs: [build, deploy-api]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.deploy-api.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -226,6 +226,12 @@ class FileMediaStore(
             if (group == PHOTOS && names.isNotEmpty()) photoRevisionCounter.incrementAndGet()
             forceDirectory(folder)
         }
+        val removed = names(staged.resolve(DELETED_PHOTOS))
+        if (removed.isNotEmpty()) {
+            for (id in removed) deletePhoto(dir, id)
+            forceDirectory(dir.resolve(PHOTOS))
+            forceDirectory(dir.resolve(PHOTO_UPLOADS))
+        }
         for (id in names(staged.resolve(DELETED))) {
             Files.deleteIfExists(dir.file(id))
             Files.deleteIfExists(dir.fileUpload(id))
@@ -304,11 +310,17 @@ class FileMediaStore(
     override suspend fun removePhoto(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            Files.deleteIfExists(directory.photo(id, PhotoSize.Full))
-            Files.deleteIfExists(directory.photo(id, PhotoSize.Thumbnail))
-            Files.deleteIfExists(directory.photoUpload(id))
-            photoRevisionCounter.incrementAndGet()
+            val staged = restoring[directory]
+            if (staged == null) deletePhoto(directory, id)
+            else staged.write(staged.path.resolve(DELETED_PHOTOS).resolve(id), byteArrayOf())
         }
+    }
+
+    private fun deletePhoto(directory: Path, id: String) {
+        Files.deleteIfExists(directory.photo(id, PhotoSize.Full))
+        Files.deleteIfExists(directory.photo(id, PhotoSize.Thumbnail))
+        Files.deleteIfExists(directory.photoUpload(id))
+        photoRevisionCounter.incrementAndGet()
     }
 
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
@@ -640,6 +652,7 @@ class FileMediaStore(
 
     private companion object {
         const val RESTORE = "restore"
+        const val DELETED_PHOTOS = "deleted-photos"
         const val DELETED = "deleted-files"
         const val PHOTOS = "photos"
         const val FILES = "files"

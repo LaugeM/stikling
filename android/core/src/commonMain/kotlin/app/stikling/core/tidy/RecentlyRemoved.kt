@@ -1,5 +1,6 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.tour.ColeusFamily
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.SubjectType
@@ -74,17 +75,9 @@ object RecentlyRemoved {
     val window = 30.days
 
     // The example family's fixed ids, left out of the list as ExampleFamily in Core leaves them out.
-    private val examplePlants = setOf(
-        "7db60cf3-d06e-457c-a97c-ff19251aa1a5", "12144010-7f4f-46b1-a1d8-375e6e9f8b84",
-    )
-    private val examplePropagations = setOf(
-        "dcb06f2f-8458-4ffe-bcb0-98dcecfaa774", "3a2b6072-d59d-48ef-a2b8-9a0509697dd4",
-    )
-    private val examplePhotos = setOf(
-        "891ec11d-4cfd-4d27-b77f-80b1760313f8", "76c4d9f6-b797-4073-967e-69a1d079496d",
-        "9948c964-d5be-4864-af62-7bb79dea41f3", "4bcae88b-f56c-4c89-babf-d95c8a7664ed",
-        "fdbe328c-e5c0-48ce-945a-ec66a0734be0",
-    )
+    private val examplePlants = ColeusFamily.plants
+    private val examplePropagations = ColeusFamily.propagations
+    private val examplePhotos = ColeusFamily.photos.map { it.id }.toSet()
     private val exampleEntries = setOf(
         "82d45105-f10e-437d-9bc0-000d99eed95f", "bfb9db5a-3627-44a8-8ce0-3acb63934d9d",
         "2d464788-f76c-4a80-b73b-3947d0d3339d", "917b69e2-0a6e-4063-922c-1e673bf4468c",
@@ -116,14 +109,14 @@ object RecentlyRemoved {
         val owners = mutableMapOf<Pair<SubjectType, String>, RemovedOwner>()
         for (record in plants) {
             val plant = plantOf(record)
-            if (isFull(plant)) {
+            if (isFull(plant) && !(plant.id in examplePlants && isDeleted(record, zone))) {
                 val at = deletedAt(record, zone)
                 owners[SubjectType.Plant to plant.id] = RemovedOwner(plant.id, SubjectType.Plant, shownName(plant), at != null, at)
             }
         }
         for (record in propagations) {
             val propagation = propagationOf(record)
-            if (isFull(propagation)) {
+            if (isFull(propagation) && !(propagation.id in examplePropagations && isDeleted(record, zone))) {
                 val at = deletedAt(record, zone)
                 owners[SubjectType.Propagation to propagation.id] =
                     RemovedOwner(propagation.id, SubjectType.Propagation, shownName(propagation), at != null, at)
@@ -262,7 +255,16 @@ object RecentlyRemoved {
             } == true
         }
 
-        if (!done) return PutBackResult(false, emptyList(), emptyList())
+        // A stale Undo for a note or photo must not put just one example profile back.
+        if (!done || writes.any { (edit, _) ->
+                when (edit.key.kind) {
+                    "plants" -> edit.key.id in examplePlants
+                    "propagations" -> edit.key.id in examplePropagations
+                    "photos" -> edit.key.id in examplePhotos
+                    "timeline" -> edit.key.id in exampleEntries
+                    else -> false
+                }
+            }) return PutBackResult(false, emptyList(), emptyList())
 
         for ((edit, raw) in writes)
             require(HelperSync.maySend(edit.key.kind, raw, personId.orEmpty(), role)) { "This role cannot put it back." }
