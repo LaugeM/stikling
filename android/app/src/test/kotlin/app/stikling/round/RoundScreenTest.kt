@@ -2,8 +2,15 @@ package app.stikling.round
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.input.key.Key
@@ -88,6 +95,42 @@ class RoundScreenTest {
         app.onRoot().performKeyInput { keyDown(Key.W); keyUp(Key.W) }
         app.mainClock.advanceTimeBy(100)
         assertEquals(listOf("water", "water"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h907dp-keysexposed-qwerty")
+    fun arrowsFollowFocusToTheNextDescriptionButLeaveMeterNavigationAlone() {
+        // A chip only takes focus while the phone is used with keys, and a test starts in touch mode
+        val keys = object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+            override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+        }
+        val state = mutableStateOf(going("a", 0))
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                CompositionLocalProvider(LocalInputModeManager provides keys) {
+                    StiklingTheme { RoundScreen(state.value, actions, onClose = {}) }
+                }
+            }
+        }
+        fun right() {
+            app.onRoot().performKeyInput { keyDown(Key.DirectionRight); keyUp(Key.DirectionRight) }
+            app.waitForIdle()
+        }
+        app.mainClock.advanceTimeBy(1_000)
+        right()
+        assertEquals(listOf("skip"), calls)
+        val next = going("b", 1)
+        app.runOnIdle { state.value = next.copy(card = next.card.copy(showReadings = true)) }
+        app.mainClock.advanceTimeBy(1_000)
+        app.onNodeWithContentDescription("Fern b").assertIsFocused()
+        right()
+        assertEquals(listOf("skip", "skip"), calls)
+        val chip = app.onNodeWithText("1")
+        chip.performSemanticsAction(SemanticsActions.RequestFocus)
+        chip.assertIsFocused()
+        right()
+        assertEquals(listOf("skip", "skip"), calls)
     }
 
     @Test

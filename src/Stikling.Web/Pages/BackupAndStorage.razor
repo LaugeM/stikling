@@ -48,10 +48,12 @@
     <div class="settings-actions">
         <button type="button" class="btn btn-primary" disabled="@busy" @onclick="ExportAsync">@Strings.Account.BackupSave</button>
         @* Restoring writes into the collection, which a helper or a viewer can't change *@
-        <IfCan Edit>
+        @if (Access.CanEdit)
+        {
             <label class="btn btn-outline-primary @(busy ? "disabled" : null)" for="restore-file">@Strings.Account.BackupRestore</label>
-            <InputFile id="restore-file" class="visually-hidden" accept=".zip" OnChange="ChooseFileAsync" disabled="@busy" />
-        </IfCan>
+            @* A new field after each choice, since a browser says nothing when the same file is chosen again *@
+            <InputFile @key="restoreField" id="restore-file" class="visually-hidden" accept=".zip" OnChange="ChooseFileAsync" disabled="@busy" />
+        }
     </div>
 
     <p class="settings-hint">
@@ -83,15 +85,15 @@
         </div>
     }
 
-    @if (pending is { } file)
+    @if (pending is { } file && Access.CanEdit)
     {
         <div class="confirm-card">
             <p>
                 <strong>@file.Name</strong><br />
-                @F(Strings.Account.BackupMade, Labels.Date(DateOnly.FromDateTime(file.Data.ExportedAt.LocalDateTime)),
-                    Labels.Plants(file.Data.Counts.Plants),
-                    Plural.Of(file.Data.Counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other),
-                    Plural.Of(file.Data.Counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
+                @F(Strings.Account.BackupMade, Labels.Date(DateOnly.FromDateTime(file.ExportedAt.LocalDateTime)),
+                    Labels.Plants(file.Counts.Plants),
+                    Plural.Of(file.Counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other),
+                    Plural.Of(file.Counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
             </p>
             <p class="settings-hint">
                 @(hasData ? Strings.Account.BackupRestoreExplainSaved : Strings.Account.BackupRestoreExplain)
@@ -102,7 +104,7 @@
             }
             <div class="settings-actions">
                 <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: true)">@Strings.Account.BackupRestoreButton</button>
-                <button type="button" class="btn btn-link" disabled="@busy" @onclick="ClearPendingAsync">@Strings.Common.Cancel</button>
+                <button type="button" class="btn btn-link" disabled="@busy" @onclick="ClearPending">@Strings.Common.Cancel</button>
                 @if (saveFailed)
                 {
                     <button type="button" class="btn btn-outline-primary" @ref="fallbackButton" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: false)">@Strings.Account.BackupRestoreWithoutSaving</button>
@@ -194,7 +196,19 @@
 
 @code {
     /// <summary>A chosen file, read and described, waiting for the restore to be confirmed.</summary>
-    private sealed record PendingRestore(string Name, BackupData Data, MemoryStream Zip, bool SmallBackup);
+    private sealed record PendingRestore(string Name, DateTimeOffset ExportedAt, BackupCounts Counts, MemoryStream Zip, bool SmallBackup, RestoreTarget Target);
+
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    protected override void OnParametersSet()
+    {
+        if (pending is { } file && file.Target.Access != Access)
+        {
+            ClearPending();
+            message = Strings.Account.BackupRestoreSwitched;
+        }
+    }
 
     private BackupOptions backupOptions = new();
     private bool folderSupported;
@@ -202,6 +216,7 @@
     private DateOnly? lastBackup;
     private StorageEstimate? storage;
     private PendingRestore? pending;
+    private int restoreField; // counts the choices of a backup file
     private string? message;
     private bool busy;
     private bool signedIn;
@@ -226,6 +241,13 @@
         folderSupported = await Folder.IsSupportedAsync();
         folderName = folderSupported ? await Folder.GetNameAsync() : null;
         storage = await Db.EstimateAsync();
+        await CountPhotosAsync();
+        // Only for the wording of the hint, and read without loading Clerk
+        signedIn = Account.IsAvailable && await Account.WasSignedInAsync();
+    }
+
+    private async Task CountPhotosAsync()
+    {
         try
         {
             photoCount = (await Db.GetAllAsync(RecordKinds.Photos)).Count(p => !p.IsDeleted);
@@ -235,14 +257,12 @@
             photoListUnreadable = true;
             photoMessage = Strings.Account.BackupPhotosUnreadable;
         }
-        // Only for the wording of the hint, and read without loading Clerk
-        signedIn = Account.IsAvailable && await Account.WasSignedInAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The button appears after a failure, so move focus to it
-        if (focusFallback && saveFailed)
+        if (pending is not null && focusFallback && saveFailed && Access.CanEdit)
         {
             focusFallback = false;
             await fallbackButton.FocusAsync();
@@ -289,26 +309,9 @@
         try
         {
             var made = await Backup.ExportAsync();
-            var counts = made.Counts;
-            // A backup without the full size photos doesn't count as the last one
+            message = BackupMessages.Export(made);
             lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
-            var plants = Labels.Plants(counts.Plants);
-            var cuttings = Plural.Of(counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other);
-            var photos = Plural.Of(counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other);
-            message = made.Folder is { } saved
-                ? F(Strings.BackupFolder.SavedInFolder, plants, cuttings, photos, saved)
-                : F(Strings.Account.BackupSaved, plants, cuttings, photos);
-            if (made.FolderFailed)
-                message += " " + Strings.BackupFolder.FolderFailed;
             folderName = await Folder.GetNameAsync();
-            if (made.Small)
-                message += " " + Strings.BackupFolder.SavedSmall;
-            if (made.Parts > 1)
-                message += " " + F(Strings.BackupFolder.SavedParts, made.Parts);
-            if (made.MissingPhotos > 0)
-                message += " " + Plural.Of(made.MissingPhotos, Strings.Account.BackupPhotosLeftOut_One, Strings.Account.BackupPhotosLeftOut_Other);
-            if (made.MissingFiles > 0)
-                message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
         catch (UnreadableRecordException)
         {
@@ -365,17 +368,17 @@
     private async Task ChooseFileAsync(InputFileChangeEventArgs e)
     {
         busy = true;
+        var access = Access;
         message = Strings.Account.BackupReading;
-        await ClearPendingAsync();
-        saveFailed = false;
+        ClearPending();
         StateHasChanged();
 
         var zip = new MemoryStream();
         try
         {
+            var target = await Backup.ChooseRestoreTargetAsync();
             var file = e.File;
-            // 512 MB is far more than a phone-sized collection needs
-            await using (var stream = file.OpenReadStream(512L * 1024 * 1024))
+            await using (var stream = file.OpenReadStream(BackupService.MaxRestoreBytes))
                 await stream.CopyToAsync(zip);
 
             zip.Position = 0;
@@ -383,9 +386,16 @@
             // A backup saved with the thumbnails only has no full size photos in it
             zip.Position = 0;
             var smallBackup = data.Photos.Count > 0 && !BackupService.HasFullSizePhotos(zip);
-            pending = new PendingRestore(file.Name, data, zip, smallBackup);
             hasData = await Backup.HasAnythingToSaveAsync();
+            if (access != Access || target.Access != Access)
+                throw new RestoreSourceChangedException();
+            pending = new PendingRestore(file.Name, data.ExportedAt, data.Counts, zip, smallBackup, target);
             message = null;
+        }
+        catch (RestoreSourceChangedException)
+        {
+            message = Strings.Account.BackupRestoreSwitched;
+            await zip.DisposeAsync();
         }
         catch (Exception ex)
         {
@@ -394,6 +404,7 @@
             await zip.DisposeAsync();
         }
 
+        restoreField++;
         busy = false;
     }
 
@@ -403,96 +414,82 @@
             return;
 
         busy = true;
-        string? savedAs = null;
-
-        if (saveFirst)
-        {
-            message = Strings.Account.BackupSavingFirst;
-            StateHasChanged();
-
-            try
-            {
-                if (await Backup.HasAnythingToSaveAsync())
-                {
-                    // Always whole, since it is what undoes the restore
-                    var saved = await Backup.ExportAsync("stikling-before-restore", allowSmall: false);
-                    // The backup date only moves when the whole backup was written
-                    lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
-                    savedAs = saved switch
-                    {
-                        { Folder: { } inFolder, Parts: > 1 } => F(Strings.BackupFolder.SavedAsPartsFolder, saved.Parts, inFolder, saved.FirstFile),
-                        { Folder: { } inFolder } => F(Strings.BackupFolder.SavedAsFolder, saved.FirstFile, inFolder),
-                        { Parts: > 1 } => F(Strings.BackupFolder.SavedAsParts, saved.Parts, saved.FirstFile),
-                        _ => F(Strings.Account.BackupSavedAs, saved.FirstFile)
-                    };
-                }
-            }
-            catch (UnreadableRecordException)
-            {
-                // Restoring without saving first isn't offered, since the restore needs to read everything too
-                message = Strings.Account.BackupRestoreUnreadable;
-                saveFailed = false;
-                busy = false;
-                return;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Saving a backup before restoring failed");
-                message = Strings.Account.BackupSaveFirstFailed;
-                saveFailed = true;
-                focusFallback = true;
-                busy = false;
-                return;
-            }
-        }
-
-        message = Strings.Account.BackupRestoring;
+        // The import owns the stream now. Only a retry can offer this file again.
+        pending = null;
+        message = saveFirst ? Strings.Account.BackupSavingFirst : Strings.Account.BackupRestoring;
         StateHasChanged();
 
+        BackupExport? safetyCopy = null;
         ImportSummary? summary = null;
         try
         {
             file.Zip.Position = 0;
-            summary = await Backup.ImportAsync(file.Zip);
+            summary = await Backup.ImportAsync(file.Zip, saveFirst, saved =>
+            {
+                safetyCopy = saved;
+                message = Strings.Account.BackupRestoring;
+                StateHasChanged();
+            }, file.Target);
+            await CountPhotosAsync();
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
             await Language.ApplySavedAsync();
             await Display.ApplySavedAsync();
             Names.SettingsChanged();
-            message = summary switch
-            {
-                { ChangedRecords: true } =>
-                    F(Strings.Account.BackupRestored,
-                        Plural.Of(summary.Added, Strings.Account.NewItem_One, Strings.Account.NewItem_Other), summary.Updated,
-                        Plural.Of(summary.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other))
-                    + (summary.BroughtBack > 0 ? " " + Plural.Of(summary.BroughtBack, Strings.Account.BackupBroughtBack_One, Strings.Account.BackupBroughtBack_Other) : "")
-                    + (summary.Kept > 0 ? " " + Plural.Of(summary.Kept, Strings.Account.BackupUpToDate_One, Strings.Account.BackupUpToDate_Other) : ""),
-                { Photos: > 0 } => F(Strings.Account.BackupPicturesBack, Plural.Of(summary.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other)),
-                _ => Strings.Account.BackupAlreadyHere
-            };
-            if (savedAs is not null)
-                message += " " + savedAs;
+            message = BackupMessages.Import(summary);
+        }
+        catch (IncompleteSafetyCopyException ex)
+        {
+            Logger.LogWarning(ex, "Could not make a complete backup before restoring");
+            message = ex.ConflictingRecords ? Strings.Account.BackupRestoreConflictingRecords
+                : ex.TooLarge ? Strings.Account.BackupRestoreTooLarge : Strings.Account.BackupRestoreCopyIncomplete;
+            pending = file;
+            saveFailed = true;
+            focusFallback = true;
+            return;
         }
         catch (UnreadableRecordException) when (summary is null)
         {
             // Every store is read before the first write, so nothing has changed and the file can be tried again
             message = Strings.Account.BackupRestoreUnreadable;
+            pending = file;
             saveFailed = false;
-            busy = false;
+            return;
+        }
+        catch (Exception ex) when (ex is RestoreSourceChangedException or RestoreBusyException)
+        {
+            message = ex is RestoreBusyException ? Strings.Account.BackupRestoreBusy : Strings.Account.BackupRestoreChanged;
+            if (safetyCopy is not null)
+                message += " " + BackupMessages.SafetyCopy(safetyCopy);
+            if (ex is RestoreBusyException)
+                pending = file;
+            saveFailed = !saveFirst;
             return;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Restoring the backup failed");
-            message = Strings.Account.BackupRestoreFailed;
+            message = summary is null ? Strings.Account.BackupRestoreFailed : Strings.Account.BackupRefreshFailed;
+        }
+        finally
+        {
+            if (pending is not null && file.Target.Access != Access)
+            {
+                pending = null;
+                message = Strings.Account.BackupRestoreSwitched;
+            }
+            if (pending is null)
+                file.Zip.Dispose();
+            busy = false;
         }
 
-        await file.Zip.DisposeAsync();
-        pending = null;
-        saveFailed = false;
+        if (safetyCopy is not null)
+        {
+            message += " " + BackupMessages.SafetyCopy(safetyCopy);
+            lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
+        }
         storage = await Db.EstimateAsync();
-        busy = false;
     }
 
     private async Task RequestPersistenceAsync()
@@ -506,14 +503,13 @@
         busy = false;
     }
 
-    private async Task ClearPendingAsync()
+    private void ClearPending()
     {
-        if (pending is { } file)
-        {
-            await file.Zip.DisposeAsync();
-            pending = null;
-        }
+        pending?.Zip.Dispose();
+        pending = null;
+        saveFailed = false;
+        focusFallback = false;
     }
 
-    public void Dispose() => pending?.Zip.Dispose();
+    public void Dispose() => ClearPending();
 }

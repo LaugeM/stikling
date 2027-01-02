@@ -30,7 +30,7 @@
 
         <div class="mb-4">
             <label class="btn btn-primary @(busy ? "disabled" : null)" for="import-file">@Strings.Account.ImportChooseFile</label>
-            <InputFile id="import-file" class="visually-hidden" OnChange="ChooseFileAsync" disabled="@busy"
+            <InputFile @key="fileField" id="import-file" class="visually-hidden" OnChange="ChooseFileAsync" disabled="@busy"
                        accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
         </div>
 
@@ -288,6 +288,7 @@ else if (sheet is not null)
     private string pasted = "";
     private string? error;
     private bool busy;
+    private int fileField; // counts the choices of a file, so the same one can be chosen again
 
     private string text = "";
     private string sourceName = "";
@@ -397,6 +398,7 @@ else if (sheet is not null)
         if (file.Size > MaxBytes)
         {
             error = Strings.Account.ImportFileTooBig;
+            fileField++;
             return;
         }
 
@@ -415,6 +417,7 @@ else if (sheet is not null)
             Logger.LogError(ex, "Reading the spreadsheet file failed");
             error = Strings.Account.ImportCantRead;
         }
+        fileField++;
         busy = false;
     }
 

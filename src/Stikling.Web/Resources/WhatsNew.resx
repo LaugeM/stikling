@@ -445,6 +445,10 @@
     <value>Your own fields can hold a link that opens in a new tab, and a choice field can take several picks, like the months a plant blooms.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
+  <data name="Jan2027SaferRestore" xml:space="preserve">
+    <value>Stikling checks the copy it makes before restoring. If it sends the copy to your browser, check your downloads. Stikling can't tell whether the browser saved it. Restoring stops if your collection or access changes in the meantime.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">
     <value>Supplies can have the day they were opened and how many months they keep, and a feed or treatment recipe can have a throw-away-after. Supplies lists what to use up soon.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>

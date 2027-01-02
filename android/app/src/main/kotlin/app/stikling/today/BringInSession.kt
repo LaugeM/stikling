@@ -57,11 +57,13 @@ internal class BringInSession(
      * Moves [plants] to [room], as the person picked it, like "Kitchen" or "Kitchen / Windowsill". A room or spot
      * that isn't there yet is made, as a move to a typed name does on the map. A plant already there or gone
      * from the collection is left alone. Each plant goes from the place its row showed. One that was moved since,
-     * as on another device, stays where it was put and is counted, and the rest of the list still goes. Each
+     * as on another device, stays where it was put and is counted, and the rest of the list still goes. One in
+     * [justMoved], the plants the person's own last batch moved and where to, isn't counted while it still
+     * stands there, since a second tap can come before Today has read the move. Each
      * move is saved by itself. When one fails after others were saved, those are still
      * returned, so they can be undone and checked for pests. Throws when nothing was moved.
      */
-    suspend fun move(plants: List<BringInPlant>, room: String): BringInMoved {
+    suspend fun move(plants: List<BringInPlant>, room: String, justMoved: Map<String, String> = emptyMap()): BringInMoved {
         require(room.isNotBlank()) { "A room is needed." }
         val map = maps()
         val receipts = mutableListOf<RoomMoveReceipt>()
@@ -70,12 +72,13 @@ internal class BringInSession(
             BringInMoved(receipts, receipts.filter { it.cameIn }.map { it.id }, stopped, elsewhere)
         for (wanted in plants) try {
             val plant = plant(wanted.id) ?: continue
-            val receipt = map.move(RoomMapItem(plant.id, plant.nickname.orEmpty(), wanted.placeId, cutting = false, shape = "Plant"), null, room)
+            val receipt = map.move(RoomMapItem(plant.id, plant.nickname.orEmpty(), wanted.placeId, cutting = false, shape = "Plant"), null, room, bringIn = true)
             if (receipt != null) receipts += receipt
         } catch (e: CancellationException) {
             throw e
-        } catch (_: RoomMapMovedSince) {
-            elsewhere++
+        } catch (e: RoomMapMovedSince) {
+            val put = justMoved[wanted.id]
+            if (put == null || e.at != put) elsewhere++
         } catch (e: Exception) {
             if (receipts.isEmpty()) throw e
             return moved(stopped = true)
@@ -83,16 +86,9 @@ internal class BringInSession(
         return moved()
     }
 
-    /**
-     * Puts every moved plant back where it came from, as Undo on the room map does, last move first, so a room
-     * made for the moves is empty by the time the move that made it is undone. The count is how many went back.
-     */
-    suspend fun undo(receipts: List<RoomMoveReceipt>): Int {
-        val map = maps()
-        var back = 0
-        for (receipt in receipts.asReversed()) if (map.undo(receipt)) back++
-        return back
-    }
+    /** One transaction, including history and any room made for the batch. */
+    suspend fun undo(receipts: List<RoomMoveReceipt>): Int =
+        if (maps().undo(receipts)) receipts.size else 0
 
     /**
      * Quarantine or a check for pests on the plants that came in from outside, as the web offers under its list.
@@ -100,11 +96,5 @@ internal class BringInSession(
      * together, so a failure leaves none of them answered and trying again answers each plant once. The count
      * is how many were answered.
      */
-    suspend fun inspect(ids: List<String>, quarantine: Boolean): Int {
-        val map = maps()
-        val eligible = ids.distinct().filter { id -> plant(id)?.let { !quarantine || it.quarantinedSince == null } == true }
-        if (eligible.isEmpty()) return 0
-        map.inspect(eligible, quarantine)
-        return eligible.size
-    }
+    suspend fun inspect(ids: List<String>, quarantine: Boolean): Int = maps().inspect(ids, quarantine)
 }

@@ -78,9 +78,6 @@
   <data name="SaveBackup" xml:space="preserve">
     <value>Gem en sikkerhedskopi</value>
   </data>
-  <data name="BackupSaved" xml:space="preserve">
-    <value>Sikkerhedskopien er gemt.</value>
-  </data>
   <data name="BackupFailed" xml:space="preserve">
     <value>Sikkerhedskopien kunne ikke gemmes. Prøv igen.</value>
   </data>

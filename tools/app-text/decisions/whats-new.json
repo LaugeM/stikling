@@ -201,6 +201,10 @@
       "en": "Your own fields can hold a link, and a choice field can take several picks, like the months a plant blooms.",
       "da": "Dine egne felter kan rumme et link, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i."
     },
+    "Jan2027SaferRestore": {
+      "web": "1130421ab8e3",
+      "leave": "The Android app already checks safety-copy backups in its own restore flow."
+    },
     "Dec2026ShareCards": {
       "web": "25efa5b37c22",
       "en": "Share a plant or propagation as a picture or a silent time-lapse. A 2:3 card can show how you rooted a cutting. You can also share the plant list as text.",

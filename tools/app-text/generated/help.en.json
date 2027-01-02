@@ -241,7 +241,8 @@
               "answer": [
                 "The easiest way is to sign in on the new phone with the same account. Everything that has synced comes over by itself, photos included. Check that the old phone has finished syncing first: More shows when it last synced and what is waiting to be sent.",
                 "Without an account, make a backup on the old phone and get the file over to the new one. Then open <b>Backup</b> in Settings there and tap <b>Restore a backup</b>.",
-                "A restore adds to what is already there instead of replacing it. Anything missing is added, anything deleted since the backup comes back, and where the same thing was changed in both places, the newer version wins. Restoring the same backup twice does no harm. If your plants are in the web app in a browser, <b>Move from the web app</b> under More takes you through it."
+                "A restore adds to what is already there instead of replacing it. Anything missing is added, anything deleted since the backup comes back, and where the same thing was changed in both places, the newer version wins. Restoring the same backup twice does no harm. If your plants are in the web app in a browser, <b>Move from the web app</b> under More takes you through it.",
+                "If you already have a collection here, Stikling first makes a copy with a name starting with stikling-before-restore. If it can't make and check the whole copy, nothing is restored. Try again or choose <b>Restore without saving first</b>. If an item the restore would replace changes in the meantime, Stikling stops so you can try again. Restoring the copy can bring back deleted items, but it can't undo newer edits."
               ],
               "related": [
                 "back-up",

@@ -1,5 +1,6 @@
 package app.stikling.round
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
@@ -48,6 +49,14 @@ class RoundKeysTest {
         RoundKeys.send(actions, RoundKeyAnswer.Reading, Key(KeyEvent.KEYCODE_0))
         RoundKeys.send(actions, RoundKeyAnswer.Reading, Key(KeyEvent.KEYCODE_4))
         assertEquals(listOf("water", "lookedOver", "skip", "back", "reading 10", "reading 4"), actions.calls)
+    }
+
+    @Test fun arrowsLeaveFocusNavigationAloneOnAControlOrADirectionalPad() {
+        for (code in listOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            assertNull(RoundKeys.answer(down(code), true, false, true, arrows = false))
+            val pad = KeyEvent(KeyEvent.ACTION_DOWN, code).apply { source = InputDevice.SOURCE_DPAD }
+            assertNull(RoundKeys.answer(ComposeKeyEvent(pad), true, false, true))
+        }
     }
 
     @Test fun aRepeatFromAHeldKeyAnswersNothing() {

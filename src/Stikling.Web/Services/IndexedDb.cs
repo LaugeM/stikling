@@ -12,6 +12,14 @@ namespace Stikling.Web.Services;
 
 public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 
+public sealed class RestoreBusyException() : InvalidOperationException
+{
+}
+
+public sealed class RestoreSourceChangedException() : InvalidOperationException
+{
+}
+
 /// <summary>
 /// Typed access to the IndexedDB module. Objects are serialised to JSON on the way in and
 /// back to C# types on the way out by Blazor's JS interop.
@@ -328,6 +336,111 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         {
             StoreChanged?.Invoke(store);
         }
+    }
+
+    internal async Task<string> RestoreSessionAsync() =>
+        await (await Module).InvokeAsync<string>("restoreTarget");
+
+    internal async Task<RestoreSnapshot> SnapshotAsync(RestoreTarget target, bool saveFirst)
+    {
+        RequireWritable();
+        var kinds = RecordKinds.All.Select(kind => kind.Name).ToArray();
+        try
+        {
+            return new(await (await Module).InvokeAsync<IJSObjectReference>("restoreSnapshot", kinds, target.DatabaseId, saveFirst, target.Session));
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreConflictingRecords", StringComparison.Ordinal))
+        {
+            throw new IncompleteSafetyCopyException(error) { ConflictingRecords = true };
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
+        {
+            throw new RestoreSourceChangedException();
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreBusy", StringComparison.Ordinal))
+        {
+            throw new RestoreBusyException();
+        }
+    }
+
+    internal sealed class RestoreSnapshot(IJSObjectReference rows) : IRecordSource, IAsyncDisposable
+    {
+        public IJSObjectReference Rows => rows;
+
+        public async Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity
+        {
+            try
+            {
+                return (await rows.InvokeAsync<Stored<List<T>>>("getAll", kind.Name)).Value;
+            }
+            catch (Exception error) when (IsDecodingError(error))
+            {
+                throw new UnreadableRecordException(kind.Name);
+            }
+        }
+
+        internal sealed record MediaSource(Guid CollectionId, string? Subject);
+
+        public ValueTask<MediaSource?> MediaSourceAsync() =>
+            rows.InvokeAsync<MediaSource?>("mediaSource");
+
+        public ValueTask<Dictionary<string, long>> MediaSizesAsync() =>
+            rows.InvokeAsync<Dictionary<string, long>>("mediaSizes");
+
+        public async Task EnsureCurrentAsync()
+        {
+            if (!await rows.InvokeAsync<bool>("isCurrent"))
+                throw new RestoreSourceChangedException();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await rows.InvokeVoidAsync("release");
+            }
+            finally
+            {
+                await rows.DisposeAsync();
+            }
+        }
+    }
+
+    internal readonly record struct RestoredMedia(int Photos, int Files);
+
+    internal async Task<RestoredMedia> CommitRestoreAsync(RestoreSnapshot snapshot,
+        IReadOnlyDictionary<string, List<JsonElement>> changes, Guid[] photos, Guid[] files, RestoreMedia media)
+    {
+        RequireWritable();
+        using var reader = DotNetObjectReference.Create(media);
+        RestoredMedia restored;
+        try
+        {
+            restored = await snapshot.Rows.InvokeAsync<RestoredMedia>("commitRestore", changes, photos, files, reader);
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreBusy", StringComparison.Ordinal))
+        {
+            throw new RestoreBusyException();
+        }
+        catch (JSException error) when (error.Message.Contains("RestoreSourceChanged", StringComparison.Ordinal))
+        {
+            cache?.Clear();
+            throw new RestoreSourceChangedException();
+        }
+        catch
+        {
+            cache?.Clear();
+            throw;
+        }
+
+        if (changes.Count > 0)
+        {
+            RecordAction.Wrote();
+            Changed?.Invoke();
+            foreach (var store in changes.Keys)
+                StoreChanged?.Invoke(store);
+        }
+        return restored;
     }
 
     public async Task<long> CountAsync(string store) =>

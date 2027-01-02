@@ -172,15 +172,16 @@ public static class RecordKinds
     ];
 }
 
-/// <summary>
-/// The records on this device, read and written by kind. <c>IndexedDb</c> in the Web project is
-/// the one on the device.
-/// </summary>
-public interface IRecordStore
+/// <summary>A source of records for a backup, either the live store or a snapshot.</summary>
+public interface IRecordSource
 {
     /// <summary>Every record of the kind, deleted ones too.</summary>
     Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity;
+}
 
+/// <summary>The records on this device, read and written by kind.</summary>
+public interface IRecordStore : IRecordSource
+{
     /// <summary>The record of the kind with this id, deleted ones too, or null when it isn't there.</summary>
     Task<T?> GetAsync<T>(RecordKind<T> kind, Guid id) where T : Entity;
 
