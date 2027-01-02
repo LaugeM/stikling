@@ -15,6 +15,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.tour.ColeusFamily
+import app.stikling.core.tour.TourClockException
 import app.stikling.core.tour.TourRoute
 import app.stikling.today.TodayUi
 import kotlinx.coroutines.runBlocking
@@ -101,6 +102,75 @@ class ExampleTourEntryTest {
         click(R.string.tour_done, true)
         ui.onNodeWithText(word(R.string.tour_keep)).assertDoesNotExist()
         assertEquals(before, snapshot())
+    }
+
+    @Test fun todayAsksBeforeRemovingAndShowMeAroundAddsTheExampleAgain() {
+        click(R.string.tour_show)
+        count(1)
+        click(R.string.tour_skip, true)
+        click(R.string.tour_remove)
+        visible(word(R.string.tour_remove_confirm))
+        ui.onNodeWithText(word(R.string.cancel)).performClick()
+        assertTrue(snapshot().all { it.isLiveForLinks() })
+        click(R.string.tour_remove)
+        visible(word(R.string.tour_remove_confirm))
+        ui.onNode(hasText(word(R.string.tour_remove)) and hasAnyAncestor(isDialog())).performClick()
+        visible(word(R.string.tour_show))
+        assertTrue(snapshot().all { it.isDeleted() })
+        click(R.string.tour_show)
+        count(1)
+        assertEquals(22, snapshot().count { it.isLiveForLinks() })
+        repeat(5) { click(R.string.tour_next, true) }
+        click(R.string.tour_remove_it, true)
+        visible(word(R.string.tour_remove_confirm))
+        ui.onNode(hasText(word(R.string.tour_remove)) and hasAnyAncestor(isDialog())).performClick()
+        visible(word(R.string.tour_show))
+        assertTrue(snapshot().all { it.isDeleted() })
+    }
+
+    @Test fun aSlowClockExplainsWhyBothActionsStopped() {
+        Restart(ui).show {
+            StiklingTheme {
+                val owner = ActiveRecords()
+                val tour = rememberTour(owner, true) { throw TourClockException() }
+                val ask = rememberExampleRemoval(owner, { throw TourClockException() }) {}
+                androidx.compose.foundation.layout.Column {
+                    StartTour(tour, { tour.load!! {} })
+                    androidx.compose.material3.Button(onClick = checkNotNull(ask)) {
+                        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.tour_remove_it))
+                    }
+                }
+            }
+        }
+        ui.onNodeWithText(word(R.string.tour_show)).performClick()
+        visible(word(R.string.tour_clock))
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
+        ui.onNode(hasText(word(R.string.tour_clock)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test fun failedRemovalCanBeRetriedAndChangingAccessClosesTheQuestion() {
+        val active = mutableStateOf(ActiveRecords())
+        var tries = 0
+        Restart(ui).show {
+            StiklingTheme {
+                val ask = rememberExampleRemoval(active.value, { if (++tries == 1) error("Write failed") }) {}
+                if (ask != null) androidx.compose.material3.Button(onClick = ask) {
+                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.tour_remove_it))
+                }
+            }
+        }
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
+        visible(word(R.string.tour_remove_failed))
+        ui.onNodeWithText(word(R.string.tour_remove)).performClick()
+        ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
+        assertEquals(2, tries)
+        ui.onNodeWithText(word(R.string.tour_remove_it)).performClick()
+        visible(word(R.string.tour_remove_confirm))
+        ui.runOnIdle { active.value = ActiveRecords(login = Login("Synthetic"), role = CollectionRole.Helper) }
+        ui.onNodeWithText(word(R.string.tour_remove_confirm)).assertDoesNotExist()
+        ui.onNodeWithText(word(R.string.tour_remove_it)).assertDoesNotExist()
     }
 
     @Test fun replaySkipsTheDeletedCuttingInBothDirectionsAfterRecreation() {

@@ -53,6 +53,7 @@ sealed interface TodayUi {
         /** Whether the line about photos waiting in Add photos belongs on this day. */
         val showWaitingPhotos: Boolean = false,
         val example: String? = null,
+        val hasExample: Boolean = example != null,
     ) : TodayUi
 }
 

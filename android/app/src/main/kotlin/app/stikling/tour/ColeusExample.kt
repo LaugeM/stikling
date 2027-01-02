@@ -65,3 +65,17 @@ internal suspend fun StiklingApplication.openColeusExample(owner: ActiveRecords)
         OpenedTour(TourRoute.Full, imagesPending = true)
     }
 }
+
+internal suspend fun StiklingApplication.removeColeusExample(owner: ActiveRecords) = withContext(Dispatchers.IO) {
+    var committed = false
+    try {
+        sync.commitReceived(owner) {
+            ExampleTour(records.open(), media, owner.space).remove(todayClock.now(), TimeZone.currentSystemDefault(),
+                { check(owner.canEdit && sync.state.value.active == owner) },
+                { committed = true; sync.localWrite(owner) })
+        }
+    } catch (e: RestoreCleanupException) {
+        // The receipt will finish removing the files on the next access or restart.
+        if (!committed) throw e
+    }
+}
