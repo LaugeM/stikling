@@ -21,6 +21,7 @@
     <string name="photos_working">Arbejder…</string>
     <string name="photos_all_sorted">Alt er sorteret</string>
     <string name="photos_done">Færdig</string>
+    <string name="photos_open_subject">Åbn %1$s</string>
     <string name="photos_discard">Kassér</string>
     <string name="photos_discard_taken">Billeder taget fra Stikling ligger ikke i dit galleri, så de er væk for altid.</string>
     <string name="photos_note">Tilføj en note (valgfrit)</string>
