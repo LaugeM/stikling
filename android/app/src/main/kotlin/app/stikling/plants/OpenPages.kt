@@ -46,6 +46,7 @@ import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
 import app.stikling.core.dictionary.DictionaryPage
+import app.stikling.core.dictionary.dictionaryAt
 import app.stikling.core.names.NameInUse
 import app.stikling.dictionary.CollectionLists
 import app.stikling.dictionary.CollectionScreen
@@ -380,7 +381,9 @@ internal fun OpenPages(
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else if (page.startsWith("collection:")) CollectionScreen(app, view, stringResource(label), back, open,
                     addPlant = { open(newPlantPage()) }.takeIf { active.canEdit }, lists = lists)
-                else DictionaryRoute(DictionaryPage.of(id), view, active, DictionaryLinks(back, stringResource(label), open, form))
+                else dictionaryAt(id).let { (target, ask) ->
+                    DictionaryRoute(target, view, active, DictionaryLinks(back, stringResource(label), open, form), ask)
+                }
             }
             "plant-names" -> PlantNamesScreen(app, view, stringResource(label), back)
             // The plants behind a bar on Your collection
