@@ -306,9 +306,11 @@ class PassOnPanelTest {
         ui.waitForIdle()
         restart.turn()
         ui.waitForIdle()
-        go.complete(Unit)
-        ui.waitForIdle()
+        // Sent again before the note is saved: nothing leaves until it is known how that went
         button(text(R.string.pass_on_send)).performClick()
+        ui.waitForIdle()
+        assertNull(shadowOf(ui.activity).nextStartedActivity)
+        go.complete(Unit)
         ui.waitForIdle()
         ui.onNodeWithText(text(R.string.pass_on_note_failed)).assertExists()
         assertNull(shadowOf(ui.activity).nextStartedActivity)

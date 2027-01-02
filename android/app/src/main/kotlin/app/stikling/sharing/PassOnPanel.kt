@@ -44,6 +44,7 @@ import app.stikling.problems.QuietButton
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -52,9 +53,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * What to say before a link is sent whose note in the name isn't on its page yet, by the link's address. It outlives
- * the panel, which can be gone when the note turns out not to be saved.
+ * the panel, which can be gone when the note turns out not to be saved. Unanswered while the note is being saved.
  */
-internal val notesOnTheirWay = ConcurrentHashMap<String, Int>()
+internal val notesOnTheirWay = ConcurrentHashMap<String, CompletableDeferred<Int>>()
 
 /** Signing in from the offer. MainActivity provides it, as it does for the photo identification. */
 internal val LocalPassOnSignIn = staticCompositionLocalOf<SignIn?> { null }
@@ -187,8 +188,10 @@ internal fun PassOnPanel(
 
     // A link that was on already keeps what it shows. When that is the notes the person just turned off, they are
     // told once before it is sent, and can change the page first.
-    fun shareKnown(known: ShareLink) {
-        val note = notesOnTheirWay.remove(known.url)
+    suspend fun shareKnown(known: ShareLink) {
+        // Waits for a note that is still being saved, so a failure is known before the link leaves
+        val note = notesOnTheirWay[known.url]?.await()
+        notesOnTheirWay.remove(known.url)
         if (note != null) error = note
         else if (!showNotes && known.showNotes && !toldOfNotes) {
             toldOfNotes = true
@@ -211,7 +214,14 @@ internal fun PassOnPanel(
         copied = false
         val known = link
         if (known != null) {
-            shareKnown(known)
+            busy = true
+            scope.launch {
+                try {
+                    shareKnown(known)
+                } finally {
+                    busy = false
+                }
+            }
             return
         }
         busy = true
@@ -228,20 +238,21 @@ internal fun PassOnPanel(
                         link = it
                         // Only now, so a link that failed writes nothing
                         if (addToName && carriedNote != null) {
-                            notesOnTheirWay[it.url] = R.string.pass_on_note_waiting
+                            val outcome = CompletableDeferred<Int>()
+                            notesOnTheirWay[it.url] = outcome
                             val saved = try {
                                 addNote(carriedNote)
                             } catch (_: Exception) {
                                 false
                             }
-                            if (!saved) notesOnTheirWay[it.url] = R.string.pass_on_note_failed
+                            outcome.complete(if (saved) R.string.pass_on_note_waiting else R.string.pass_on_note_failed)
                         }
                     }
                 }
                 // Closed or turned meanwhile, so nothing may open from here
                 currentCoroutineContext().ensureActive()
                 // The page on the server needs the note too. Until it is there the person is told before anything is sent.
-                if (notesOnTheirWay[made.url] == R.string.pass_on_note_waiting) try {
+                if (notesOnTheirWay[made.url]?.await() == R.string.pass_on_note_waiting) try {
                     if (sync()) notesOnTheirWay.remove(made.url)
                 } catch (e: CancellationException) {
                     throw e
