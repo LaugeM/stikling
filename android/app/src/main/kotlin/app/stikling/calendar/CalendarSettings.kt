@@ -113,8 +113,9 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
     // release only the same, still-current credential to the chosen destination on the UI thread.
     fun useLink(link: CalendarAddress, use: () -> Unit) {
         run(hideOld = true, after = { result ->
-            besideLink = true
-            if (result.link?.https != link.https || !actions.useIfCurrent(link, use)) message = R.string.calendar_failed
+            // Without the link there is no button to stand beside either
+            besideLink = result.link?.https == link.https && actions.useIfCurrent(link, use)
+            if (!besideLink) message = R.string.calendar_failed
         }, change = actions::load)
     }
 
@@ -127,7 +128,9 @@ private fun CalendarControls(actions: CalendarActions, person: String, space: St
     val waits = shown != null && (shown.heldHere || shown.pending)
     var checked by remember { mutableStateOf(synced) }
     LaunchedEffect(synced, waits, busy) {
-        if (waits && !busy && synced != checked) {
+        // A sync from before it had to wait changes nothing. One that ends while the phone asks may.
+        if (!waits && !busy) checked = synced
+        else if (waits && !busy && synced != checked) {
             checked = synced
             run(loading = true, change = actions::load)
         }
