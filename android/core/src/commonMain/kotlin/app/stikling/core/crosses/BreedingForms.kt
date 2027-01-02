@@ -5,6 +5,8 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.sellers.SellerChoice
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.isLiveForLinks
@@ -121,6 +123,14 @@ object BreedingForms {
             else LotStart(JsonObject(made.fields + ("usedUpOn" to JsonNull)))
     }
 
+    /** Rebuild the original, deterministic lot opening, not today's defaults from a possibly different book. */
+    fun reopenFirstLot(id: String, crossId: String, opening: JsonObject, stored: RawRecord?, space: RecordSpace): LotStart {
+        val parent = requireNotNull(referenceId(opening, "crossId"))
+        require(parent == guid(crossId) && id == CrossWrites.firstLotId(parent))
+        require(stored == null || stored.key == RecordKey(space, SeedRecordKind.Lot.wire, id))
+        return LotStart(opening, CrossLotDraft(id, opening, stored, space))
+    }
+
     fun more(kind: SeedRecordKind, fields: JsonObject): Boolean {
         fun present(name: String) = fields.seedField(name)?.takeUnless { it == JsonNull } != null
         fun words(name: String) = fields.seedField(name).string.clean() != null
@@ -148,7 +158,10 @@ object BreedingForms {
         fun value(k: String) = edited.seedField(k) ?: record?.data?.seedField(k)
         fun text(k: String) = value(k).string
         fun blank(k: String) = text(k)?.let(DotNetText::trim).isNullOrEmpty()
-        fun count(k: String) = value(k)?.takeUnless { it == JsonNull }?.jsonPrimitive?.content?.toInt()
+        fun count(k: String): Int? {
+            val raw = value(k)?.takeUnless { it == JsonNull } ?: return null
+            return (raw as? JsonPrimitive)?.intOrNull ?: run { add(if (k == "flowersPollinated" || k == "podsSet") k else "count"); null }
+        }
         fun future(k: String) { if (text(k)?.let { it > today } == true) add("future") }
         fun ordered(first: String, last: String, key: String) {
             val a = text(first); val b = text(last)

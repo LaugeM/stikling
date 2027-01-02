@@ -302,11 +302,12 @@ class UnsavedFormsTest {
         await(recipient)
         ui.onNode(recipient).assertTextContains("Still here")
 
-        // This older action is not written to SavedStateHandle. With a genuinely new model
-        // there must not be a phantom prompt or a repeated handover while the list loads.
+        // The draft is also saved with the page, so a genuinely new model still asks before it is
+        // dropped. Leaving it then drops it, and nothing is handed over.
         restart.now()
         tapTab("Today")
-        noQuestion()
+        await(question)
+        tap("Leave")
         ui.onNode(hasText("Today") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertIsSelected()
         assertTrue(runBlocking { application.records.open().list(MainSpaces.collection, "timeline").isEmpty() })
     }

@@ -1,5 +1,7 @@
 package app.stikling.batchform
 
+import app.stikling.core.propagations.CuttingProfileField
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,7 +87,7 @@ internal class BatchUi(
 @Composable
 internal fun BatchFormRoute(
     app: StiklingApplication, subject: PlantFormSubject, formId: String, active: ActiveRecords, revision: Long, backLabel: Int,
-    leave: () -> Unit, saved: () -> Unit, startAtWater: Boolean = false,
+    leave: () -> Unit, saved: () -> Unit, startAtWater: Boolean = false, milestone: CuttingProfileField? = null,
     /** Opens the form for a plant that already has roots, from the parent when it has one. */
     addPlant: (parentId: String?) -> Unit,
 ) {
@@ -93,9 +95,11 @@ internal fun BatchFormRoute(
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: BatchFormViewModel = viewModel(key = "batch-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, formId, active, language) } })
-    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved,
+        wish = { draft, state -> state.batch?.let { draft.wish(it, state.dictionary::current)?.key?.id } },
+        withoutWish = { it.copy(markWishGot = false) }) { form ->
         val batch = batchForm(form, language)
-        FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant, startAtWater) }))
+        FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant, startAtWater, milestone) }))
     }
 }
 
@@ -112,7 +116,7 @@ private fun batchForm(form: FormView<BatchFormDraft>, language: String): BatchUi
     val days = remember(resources, language) { DiaryText(resources, language) }
     val text = remember(resources, language, units, days) { BatchFormText(resources, language == "da", units, days) }
     val names = remember(resources) { SubjectNames(resources) }
-    val wish = remember(draft, data, state.dictionary) { draft.wish(data, state.dictionary::current) != null }
+    val wish = form.offeredWishId != null
     val lastTime = remember(draft, data) { if (draft.isNew) draft.lastTime(data) else null }
     val ui = FormUi(draft.form, PlantFormState(state.today, names = state.names, errors = state.errors, refused = state.refused?.form), records, choices,
         text, names, days) { change -> form.update { it.edit(change) } }
@@ -120,7 +124,7 @@ private fun batchForm(form: FormView<BatchFormDraft>, language: String): BatchUi
 }
 
 @Composable
-private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Unit)?, modifier: Modifier, addPlant: (String?) -> Unit, startAtWater: Boolean) {
+private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Unit)?, modifier: Modifier, addPlant: (String?) -> Unit, startAtWater: Boolean, milestone: CuttingProfileField?) {
     val ui = batch.ui
     // Decided when the form opens, so nothing moves while it is filled in
     val numberOnTop = rememberSaveable { batch.data.sections.numberOnTop }
@@ -131,6 +135,9 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
     }, edits = BatchFormWords(batch.text, ui, batch.draft.otherParent), first = {
         if (batch.draft.isNew) Hint(stringResource(R.string.batch_form_intro))
         if (startAtWater && batch.shows.waterChange) Group(R.string.batch_water_reminder) { WaterChange(ui) }
+        if (milestone != null && batch.shows.firstRootAndLeaf) Group(R.string.batch_form_progress) {
+            ProgressDay(batch, milestone.field, if (milestone == CuttingProfileField.Root) R.string.prop_first_root else R.string.prop_first_leaf)
+        }
         NameGroup(batch, numberOnTop, openSure)
         batch.lastTime?.let { LastTime(batch, it) }
         HowGroup(batch, addPlant)
@@ -146,7 +153,7 @@ private fun Form(batch: BatchUi, form: FormView<BatchFormDraft>, save: (() -> Un
                 else -> true
             }
         }
-        MoreDetails(shown, { it.title }, { batch.text.summary(it, batch.draft, ui) }, open.value, { open.toggle(it) }) { Inside(it, batch, startAtWater) }
+        MoreDetails(shown, { it.title }, { batch.text.summary(it, batch.draft, ui) }, open.value, { open.toggle(it) }) { Inside(it, batch, startAtWater, milestone) }
     }
 }
 
@@ -254,9 +261,12 @@ private fun ReadyBySheet(batch: BatchUi, close: () -> Unit) {
             MediumBox(batch.text, medium) { medium = it }
             val tomorrow = today.plus(1, DateTimeUnit.DAY)
             val day = by?.let(LocalDate::parse)
-            DayField(stringResource(R.string.batch_form_ready_date), day?.let { batch.ui.days.date(it, today) } ?: stringResource(R.string.plant_form_no_day),
-                day ?: tomorrow, today, latest = null, earliest = tomorrow) { by = it.toString() }
-            val answer = remember(batch.data, type, medium, by) { BatchFormChecks.readyBy(type, medium, by, today, batch.data.propagations) }
+            key(today) {
+                DayField(stringResource(R.string.batch_form_ready_date), day?.let { batch.ui.days.date(it, today) } ?: stringResource(R.string.plant_form_no_day),
+                    day?.coerceAtLeast(tomorrow) ?: tomorrow, today, latest = null, earliest = tomorrow) { by = it.toString() }
+            }
+            if (day != null) LinkButton(stringResource(R.string.numbers_clear_date), { by = null })
+            val answer = remember(batch.data, type, medium, by, today) { BatchFormChecks.readyBy(type, medium, by, today, batch.data.propagations) }
             Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (line in answer?.let { batch.text.readyBy(it, type, medium, today) }.orEmpty()) Text(line, style = MaterialTheme.typography.bodyLarge)
             }
@@ -319,7 +329,7 @@ private fun ParentSheet(ui: FormUi, close: () -> Unit, add: (OtherParent) -> Uni
 }
 
 @Composable
-private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi, startAtWater: Boolean) {
+private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi, startAtWater: Boolean, milestone: CuttingProfileField?) {
     val ui = batch.ui
     when (fold) {
         BatchFold.Number -> Number(ui)
@@ -327,10 +337,10 @@ private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi, startAtWater: Bo
         BatchFold.Arrival -> Arrival(ui)
         BatchFold.Setup -> Setup(batch, startAtWater)
         BatchFold.About -> About(ui)
-        BatchFold.Traits -> Words(ui, "traits", ui.choices.traits, R.string.plant_form_traits_hint)
+        BatchFold.Traits -> Words(ui, "traits", ui.choices.traits, R.string.plant_form_traits_hint, keepTyping = true)
         BatchFold.Sitter -> SitterBox(ui)
         BatchFold.Swap -> NumberBox(ui, "spareCount", stringResource(R.string.batch_form_spare), help = stringResource(R.string.batch_form_spare_hint), whole = true)
-        BatchFold.Progress -> Progress(batch)
+        BatchFold.Progress -> Progress(batch, milestone)
     }
 }
 
@@ -338,14 +348,37 @@ private fun ColumnScope.Inside(fold: BatchFold, batch: BatchUi, startAtWater: Bo
 private fun WaterChange(ui: FormUi) = NumberBox(ui, "waterChangeDays", stringResource(R.string.batch_form_water_change),
     help = stringResource(R.string.batch_form_water_change_hint), whole = true)
 
+/** The existing containers and how many are still free. Typing a name does not create one. */
+@Composable
+private fun CuttingContainerPicker(batch: BatchUi) {
+    val typed = batch.draft.container.orEmpty()
+    val use = batch.data.containerUse(typed)
+    val clean = batch.data.cleanContainerName(typed)
+    val hint = when {
+        use == null -> clean?.let { stringResource(R.string.batch_form_container_new, it) }
+        use.owned <= 0 -> null
+        use.inUse == 0 -> if (use.owned == 1) stringResource(R.string.pots_use_free) else stringResource(R.string.pots_use_all_free, use.owned)
+        use.free == 0 -> if (use.owned == 1) stringResource(R.string.pots_use_in_use) else stringResource(R.string.pots_use_all_in_use, use.owned)
+        else -> stringResource(R.string.pots_use_some, use.inUse, use.owned, use.free)
+    }
+    fun pick(value: String) = batch.update { it.copy(container = value) }
+    TextBox(typed, ::pick, stringResource(R.string.prop_container), example = stringResource(R.string.batch_form_container_example),
+        correct = false, help = hint)
+    val choices = batch.data.matchingContainers(typed)
+    if (choices.isNotEmpty()) {
+        val label = stringResource(R.string.batch_form_containers)
+        FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (name in choices) PickChip(name, false, { pick(name) })
+        }
+    }
+}
+
 @Composable
 private fun Setup(batch: BatchUi, startAtWater: Boolean) {
     val ui = batch.ui
     val draft = batch.draft
     if (batch.shows.waterChange && !startAtWater) WaterChange(ui)
-    NameBox(draft.container.orEmpty(), { typed -> batch.update { it.copy(container = typed) } }, stringResource(R.string.prop_container),
-        stringResource(R.string.batch_form_container_example), batch.data.containers, stringResource(R.string.batch_form_containers),
-        made = R.string.batch_form_container_new, opened = draft.openedContainer.orEmpty())
+    CuttingContainerPicker(batch)
     ChipLabel(stringResource(R.string.batch_form_aids))
     Chips {
         for (aid in BatchFormRules.rootingAids) PickChip(batch.text.aid(aid), aid in batch.form.names("rootingAids"), { ui.update { it.toggle("rootingAids", aid) } })
@@ -369,7 +402,7 @@ private fun Setup(batch: BatchUi, startAtWater: Boolean) {
 }
 
 @Composable
-private fun Progress(batch: BatchUi) {
+private fun Progress(batch: BatchUi, milestone: CuttingProfileField?) {
     val ui = batch.ui
     val shows = batch.shows
     val seed = batch.form.choice("type") == "Seed"
@@ -396,8 +429,8 @@ private fun Progress(batch: BatchUi) {
         ProgressDay(batch, "firstGerminatedOn", R.string.batch_form_first_up)
     }
     if (shows.firstRootAndLeaf) {
-        ProgressDay(batch, "firstRootOn", R.string.prop_first_root)
-        ProgressDay(batch, "firstLeafOn", R.string.prop_first_leaf)
+        if (milestone != CuttingProfileField.Root) ProgressDay(batch, "firstRootOn", R.string.prop_first_root)
+        if (milestone != CuttingProfileField.Leaf) ProgressDay(batch, "firstLeafOn", R.string.prop_first_leaf)
     }
 }
 

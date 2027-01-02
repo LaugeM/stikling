@@ -86,14 +86,16 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
         }
     }
 
+    fun keepEditingWish() { session?.keepEditingWish() }
+
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
-    fun save(draft: D, inboxIds: Set<String> = emptySet()) {
+    fun save(draft: D, inboxIds: Set<String> = emptySet(), offeredWishId: String? = null) {
         val form = session ?: return
         if (form.state.busy || form.state.saved) return
         // Preserve the exact submission across the asynchronous transaction, never a later UI selection.
         savingInbox = if (draft.isNew) inboxIds.intersect(offeredInbox.toSet()) else emptySet()
         viewModelScope.launch {
-            form.save(draft, question.answers)
+            form.save(draft, question.answers, offeredWishId)
             val state = form.state
             when {
                 state.question != null -> question.ask(state.question)

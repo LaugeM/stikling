@@ -113,8 +113,8 @@ internal fun FactRow(label: String, value: @Composable () -> Unit) {
 
 /** A fact that opens a page. */
 @Composable
-internal fun FactLink(text: String, onClick: () -> Unit) = Text(
-    text, Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).widthIn(min = 48.dp).heightIn(min = 48.dp).padding(vertical = 12.dp),
+internal fun FactLink(text: String, actionLabel: String? = null, onClick: () -> Unit) = Text(
+    text, Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick).widthIn(min = 48.dp).heightIn(min = 48.dp).padding(vertical = 12.dp),
     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary,
 )
 

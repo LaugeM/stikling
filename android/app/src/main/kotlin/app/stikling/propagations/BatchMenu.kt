@@ -128,7 +128,7 @@ internal fun BatchMissing(doing: BatchDoing?) {
 }
 
 @Composable
-internal fun BatchMenuSheets(doing: BatchDoing, files: app.stikling.orders.ProfileFiles? = null, printLabel: (String) -> Unit = {}) {
+internal fun BatchMenuSheets(doing: BatchDoing, files: app.stikling.orders.ProfileFiles? = null, openSwap: (() -> Unit)? = null, printLabel: (String) -> Unit = {}) {
     val which = doing.sheet ?: return
     // Someone who became a helper or a viewer has nothing to do here any more
     if (!doing.canEdit) {
@@ -141,7 +141,7 @@ internal fun BatchMenuSheets(doing: BatchDoing, files: app.stikling.orders.Profi
         Rows(doing, printLabel)
         if (doing.standing != null) app.stikling.orders.ProfileFileMenu(files, doing.close)
     }
-    else ActionSheets(which, doing)
+    else ActionSheets(which, doing, openSwap)
 }
 
 @Composable
@@ -199,7 +199,7 @@ private fun Rows(doing: BatchDoing, printLabel: (String) -> Unit) {
 private fun offered(count: Int) = pluralStringResource(R.plurals.batch_end_propagations_det_offered, count, count)
 
 @Composable
-private fun ActionSheets(which: String, doing: BatchDoing) {
+private fun ActionSheets(which: String, doing: BatchDoing, openSwap: (() -> Unit)?) {
     val standing = doing.standing
     // It finished or left so that the sheet has nothing to do any more
     val fits = standing != null && (standing.isActive || which == "act:verdict" || which == "act:delete")
@@ -213,7 +213,7 @@ private fun ActionSheets(which: String, doing: BatchDoing) {
             stringResource(R.string.batch_end_propagations_attention_placeholder, stringResource(R.string.today_change_water).lowercase()),
             standing.data.reminder.nextRound, true, { was, now, since -> BatchAction.Flag(was, now, since) })
         "act:verdict" -> VerdictSheet(doing, null) { was, now -> BatchAction.Verdict(was, now) }
-        "act:spare" -> SpareSheet(doing, standing)
+        "act:spare" -> SpareSheet(doing, standing, openSwap)
         "act:dormant" -> RestSheet(doing, R.string.batch_end_propagations_det_dormant_help) { since, was -> BatchAction.Rest(since, was) }
         "act:delete" -> DeleteQuestion(doing, BatchAction.Delete, R.string.batch_end_delete_title,
             stringResource(R.string.batch_end_propagations_det_confirm_delete, standing.data.displayName(doing.language)))
@@ -222,7 +222,7 @@ private fun ActionSheets(which: String, doing: BatchDoing) {
 }
 
 @Composable
-private fun SpareSheet(doing: BatchDoing, standing: BatchStanding) {
+private fun SpareSheet(doing: BatchDoing, standing: BatchStanding, openSwap: (() -> Unit)?) {
     val most = standing.data.batch.remainingCount
     val typed = doing.draft.number ?: doing.offered.toString()
     val count = number(typed, most, least = 0)
@@ -232,6 +232,7 @@ private fun SpareSheet(doing: BatchDoing, standing: BatchStanding) {
         else if (doing.draft.replaces) FromElsewhere(most, pluralStringResource(R.plurals.batch_end_left_now, most, most))
         NumberBox(doing, stringResource(R.string.batch_end_propagations_edit_spare), typed, most,
             pluralStringResource(R.plurals.batch_end_propagations_det_swap_hint, most, most), least = 0)
+        if (openSwap != null) LinkButton(stringResource(R.string.offer_swaptitle), onClick = openSwap)
     }
 }
 

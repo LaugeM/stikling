@@ -1,0 +1,11 @@
+<resources>
+    <string name="collection_open">Collection</string>
+    <string name="collection_plant_names">Plant names</string>
+    <string name="collection_plant_names_detail">Where the name suggestions come from</string>
+    <string name="collection_catalogue_number">No. %1$s</string>
+    <string name="collection_dictionary_detail">Browse every genus and species, and where they grow wild</string>
+    <string name="collection_compare_old_results">The collection could not be read again. The previous results are out of date.</string>
+    <string name="collection_compare_range">%1$d to %2$d of %3$d</string>
+    <string name="collection_compare_previous">Previous</string>
+    <string name="collection_compare_next">Next</string>
+</resources>

@@ -4,6 +4,7 @@ import app.stikling.core.model.*
 import app.stikling.core.names.*
 import app.stikling.core.measurements.*
 import app.stikling.core.plantform.PlantRecordRules
+import app.stikling.core.plantform.SpareName
 import app.stikling.core.plantform.PlantActionWrites
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
@@ -23,7 +24,8 @@ data class TheirList(val title: String? = null, val plants: List<TheirPlant> = e
 enum class CompareMatch { Exact, Close }
 data class ForYou(val plant: TheirPlant, val wishId: String, val match: CompareMatch)
 data class ForThem(val id: String, val name: CompareName, val display: String, val coverId: String?, val propagation: Boolean,
-    val wish: CompareName, val match: CompareMatch, val spare: Boolean, val mayMark: Boolean) {
+    val wish: CompareName, val match: CompareMatch, val spare: Boolean, val mayMark: Boolean,
+    val cuttingsToSpare: Boolean = propagation) {
     val href get() = (if (propagation) "propagations/" else "plants/") + id
 }
 data class FriendComparison(val forYou: List<ForYou>, val forThem: List<ForThem>, val more: List<TheirPlant>) {
@@ -47,7 +49,10 @@ fun TheirPlant.spareText(w: ComparePhrase): String? = when (spare) {
     CompareSpare.UpForSwap -> w.words("SwapMarkUpForSwap")
     CompareSpare.CuttingsToSpare -> w.words("SwapMarkCuttings")
     CompareSpare.Cuttings -> if (stage == null) w.quantity("CanSpareNoStage",count)
-        else w.quantity("CanSpare",count,w.words("SwapStage"+stage))
+        else w.quantity("CanSpare",count,w.words("SwapStage" + when (stage) {
+            "Rooted", "Rooting" -> stage
+            else -> "Started"
+        }))
 }
 fun FriendComparison.counts(w: ComparePhrase) = w.quantity("ForYouCount",forYou.size) + " · " + w.quantity("ForThemCount",forThem.size)
 fun ForYou.difference(w: ComparePhrase) = if (match == CompareMatch.Exact) null else
@@ -91,7 +96,7 @@ internal fun RawRecord.subjectModel(batch: Boolean): Subject = data.let { o ->
 }
 private fun JsonObject.comparisonName(field: String) = CompareName(text(field).orEmpty(),text("genus"),
     text("species").takeUnless { webField("nameQualifier").string?.let { token-> DotNetEnum.parse(token,NameQualifier.entries) } in listOf(NameQualifier.Sp,NameQualifier.Unknown) },text("cultivar"))
-private data class NamedRow(val id: String,val name: CompareName,val display: String,val cover: String?,val batch: Boolean,val spare: Boolean)
+private data class NamedRow(val id: String,val name: CompareName,val display: String,val cover: String?,val batch: Boolean,val spare: Boolean,val cuttingsToSpare: Boolean)
 private fun RawRecord.activeSubject(batch: Boolean,language: String): NamedRow? {
     val o = data
     val id = webId()
@@ -103,17 +108,45 @@ private fun RawRecord.activeSubject(batch: Boolean,language: String): NamedRow? 
     val spare = if (batch) o.countField("spareCount") > 0 && o.countField("initialCount",1) >
         o.countField("pottedUpCount")+o.countField("failedCount")+o.countField("givenAwayCount")+o.countField("splitOffCount")
     else o.webField("spare")?.let { it != JsonNull } == true
-    return NamedRow(id,o.comparisonName("nickname"),subjectModel(batch).displayName(language),o.idAt("coverPhotoId"),batch,spare)
+    return NamedRow(id,o.comparisonName("nickname"),subjectModel(batch).displayName(language),o.idAt("coverPhotoId"),batch,spare,
+        batch || o.webField("spare").string?.let { DotNetEnum.parse(it, SpareName.entries) } == SpareName.CuttingsToSpare)
 }
-private data class MatchSide(val g: String,val s: String,val c: String,val text: String?) {
-    fun match(other: MatchSide): CompareMatch? = if (g.isEmpty()) {
-        if (text != null && text == other.text) CompareMatch.Exact else null
-    } else when {
-        g != other.g -> null
-        s == other.s && c == other.c -> CompareMatch.Exact
-        s.isNotEmpty() && s == other.s -> CompareMatch.Close
-        else -> null
+private data class MatchSide(val g: String,val s: String,val c: String,val text: String?)
+
+/** The first match in source order; among equally good plants the first offered one wins. */
+private class NameIndex<T> {
+    private data class Pick<T>(val index: Int, val item: T, val spare: Boolean)
+    private val byKey = mutableMapOf<Triple<String,String,String>, Pick<T>>()
+    private val bySpecies = mutableMapOf<Pair<String,String>, Pick<T>>()
+    private val byText = mutableMapOf<String, Pick<T>>()
+
+    fun add(side: MatchSide, value: T, index: Int, wanted: Boolean, spare: Boolean = false) {
+        val pick = Pick(index, value, spare)
+        fun <K> keep(map: MutableMap<K, Pick<T>>, key: K) {
+            val first = map[key]
+            if (first == null || !first.spare && spare) map[key] = pick
+        }
+        if (side.g.isNotEmpty()) {
+            keep(byKey, Triple(side.g, side.s, side.c))
+            if (side.s.isNotEmpty()) keep(bySpecies, side.g to side.s)
+        }
+        if (!wanted || side.g.isEmpty()) side.text?.let { keep(byText, it) }
     }
+
+    fun wanting(have: MatchSide): Pair<T,CompareMatch>? {
+        val byBotanical = byKey[Triple(have.g, have.s, have.c)]
+        val byNickname = have.text?.let(byText::get)
+        val first = if (byBotanical != null && (byNickname == null || byBotanical.index < byNickname.index))
+            byBotanical else byNickname
+        return first?.let { it.item to CompareMatch.Exact }
+            ?: bySpecies[have.g to have.s]?.let { it.item to CompareMatch.Close }
+    }
+
+    private fun exact(want: MatchSide) = if (want.g.isEmpty()) want.text?.let(byText::get)
+        else byKey[Triple(want.g, want.s, want.c)]
+    fun has(want: MatchSide) = exact(want) != null
+    fun best(want: MatchSide): Pair<T,CompareMatch>? = exact(want)?.let { it.item to CompareMatch.Exact }
+        ?: bySpecies[want.g to want.s]?.let { it.item to CompareMatch.Close }
 }
 private fun CompareName.side(dictionary: PlantDictionary): MatchSide {
     fun clean(value: String?) = value?.let(DotNetText::trim)?.takeIf(String::isNotEmpty)?.let(DotNetText::lower)
@@ -134,22 +167,28 @@ class MyCompareList(private val space: RecordSpace, private val rows: List<RawRe
             .map { it.webId() to it.data.comparisonName("name").side(dictionary) }
         val sources = listOf("plants","propagations").flatMap { k -> rows.filter { it.key.kind == k }.mapNotNull { it.activeSubject(k=="propagations",language) } }
             .map { it to it.name.side(dictionary) }
-        val found = friend.plants.mapNotNull { p ->
-            val side = p.named.side(dictionary)
+        val wanted = NameIndex<String>()
+        wishes.forEachIndexed { index, (id, side) -> wanted.add(side, id, index, wanted = true) }
+        val mine = NameIndex<NamedRow>()
+        val plants = NameIndex<NamedRow>()
+        sources.forEachIndexed { index, (row, side) ->
+            mine.add(side, row, index, wanted = false, spare = row.spare)
+            if (!row.batch) plants.add(side, row, index, wanted = false)
+        }
+        val theirSides = friend.plants.map { it.named.side(dictionary) }
+        val found = friend.plants.mapIndexedNotNull { i, p ->
+            val side = theirSides[i]
             val unnamed = if(language.startsWith("da",true)) "Plante uden navn" else "Unnamed plant"
-            if(side.g.isEmpty() && p.named.name.trim().equals(unnamed,true)) return@mapNotNull null
-            val hit = wishes.mapNotNull { (id,w) -> w.match(side)?.let { id to it } }.minByOrNull { it.second } ?: return@mapNotNull null
+            if(side.g.isEmpty() && p.named.name.trim().equals(unnamed,true)) return@mapIndexedNotNull null
+            val hit = wanted.wanting(side) ?: return@mapIndexedNotNull null
             ForYou(p,hit.first,hit.second)
         }.sortedBy { if(it.plant.spare != CompareSpare.None) 0 else 1 + it.match.ordinal }
-        val theirs = friend.wishes.mapNotNull { wanted ->
-            val side = wanted.side(dictionary)
-            val foundMine = sources.mapNotNull { (row,s) -> side.match(s)?.let { row to it } }
-                .minWithOrNull(compareBy<Pair<NamedRow,CompareMatch>> { it.second }.thenByDescending { it.first.spare }) ?: return@mapNotNull null
-            val (p,m) = foundMine
-            ForThem(p.id,p.name,p.display,p.cover,p.batch,wanted,m,p.spare,!p.batch && !p.spare)
+        val theirs = friend.wishes.mapNotNull { wish ->
+            val (p,m) = mine.best(wish.side(dictionary)) ?: return@mapNotNull null
+            ForThem(p.id,p.name,p.display,p.cover,p.batch,wish,m,p.spare,!p.batch && !p.spare,p.cuttingsToSpare)
         }.sortedWith(compareByDescending<ForThem> { it.spare }.thenBy { it.match })
         val matched = found.mapTo(mutableSetOf()) { it.plant }
-        val more = friend.plants.filter { p -> p !in matched && sources.none { (row,s) -> !row.batch && p.named.side(dictionary).match(s) == CompareMatch.Exact } }
+        val more = friend.plants.filterIndexed { i, p -> p !in matched && !plants.has(theirSides[i]) }
             .sortedBy { it.spare == CompareSpare.None }
         return FriendComparison(found,theirs,more)
     }

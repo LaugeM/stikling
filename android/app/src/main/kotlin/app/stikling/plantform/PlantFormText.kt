@@ -120,6 +120,8 @@ internal open class PlantFormText(protected val resources: Resources, val danish
         PlantFormProblem.NotADate -> text(R.string.plant_form_err_not_date)
         PlantFormProblem.TextTooLong -> text(R.string.plant_form_err_text_long, "200")
         PlantFormProblem.PlaceGone -> text(R.string.plant_form_err_place)
+        PlantFormProblem.WishNoLongerOpen -> text(R.string.wish_acquisition_closed)
+        PlantFormProblem.WishNotUpdated -> text(R.string.wish_acquisition_failed)
     }
 
     private fun temperature(celsius: Int) = "${if (units.fahrenheit) celsius * 9 / 5 + 32 else celsius} $degrees"
