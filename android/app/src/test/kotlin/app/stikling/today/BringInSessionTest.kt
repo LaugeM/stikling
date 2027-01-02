@@ -144,9 +144,14 @@ class BringInSessionTest {
         assertEquals(hallId, plant(1).placeId)
 
         // A second tap on the person's own batch says nothing about it
-        val own = session().move(saw(1), "Hall", justMoved = setOf(id(1)))
+        val own = session().move(saw(1), "Hall", justMoved = mapOf(id(1) to hallId))
         assertEquals(0, own.moved)
         assertEquals(0, own.elsewhere)
+
+        // Once someone else has moved it on from there, it is counted
+        val moved = session().move(saw(1), "Hall", justMoved = mapOf(id(1) to id(99)))
+        assertEquals(0, moved.moved)
+        assertEquals(1, moved.elsewhere)
 
         // A row that already shows the room is left alone in silence
         val quiet = session().move(listOf(BringInPlant(id(1), hallId)), "Hall")
@@ -160,9 +165,20 @@ class BringInSessionTest {
         val first = session().move(saw(1), "Hall")
         assertEquals(1, session().undo(first.receipts))
 
-        val again = session().move(saw(1), "Kitchen", justMoved = setOf(id(1)))
+        val again = session().move(saw(1), "Kitchen", justMoved = first.receipts.associate { it.id to it.to })
         assertEquals(listOf(id(1)), again.receipts.map { it.id })
         assertEquals(placeIdOf("Kitchen"), plant(1).placeId)
+    }
+
+    @Test fun aPlantStillOnAPatioThatWasLeftBehindIsBroughtInWithTheRest() = runBlocking {
+        seed()
+        seed("places", """{"id":"$patio","name":"Patio","outdoors":true,"leftOn":"2026-01-01"}""")
+
+        val moved = session().move(saw(1, 2), "Kitchen")
+        assertFalse(moved.stopped)
+        assertEquals(listOf(id(1), id(2)), moved.receipts.map { it.id })
+        assertEquals(2, session().undo(moved.receipts))
+        assertEquals(patio, plant(1).placeId)
     }
 
     @Test fun aPlantPutInARoomThatWasLeftBehindCountsAsMovedAndTheRestOfTheListGoes() = runBlocking {

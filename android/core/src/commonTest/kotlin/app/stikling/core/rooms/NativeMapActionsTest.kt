@@ -81,15 +81,20 @@ class NativeMapActionsTest {
         val (writes,receipt)=moves.move(RoomMapItem(id(5),"Fern 5",id(3),false,"Plant"),id(3),null,bringIn=true)
         assertTrue(writes.isEmpty());assertNull(receipt)
     }}
-    @Test fun bringInCountsAPlantPutInARoomThatLeftBehindAsMovedButNotOneThatNeverMoved(){runTest{
+    @Test fun bringInTakesAPlantOutOfARoomThatWasLeftBehindAndUndoPutsItBack(){runTest{
         val left=record("places",4,""""name":"Old room","leftOn":"2026-03-01" """)
         val store=Store(room(),spot(),room(3),left,plant(where=4))
         val moves=RoomMapMoves(store,ctx,CollectionRole.Editor)
         // Another device put the plant in the room that left behind, while its row still showed the spot
         assertFailsWith<RoomMapMovedSince>{moves.move(RoomMapItem(id(5),"Fern 5",id(2),false,"Plant"),id(3),null,bringIn=true)}
-        // The row already shows the room that left, so the plant has not moved since it was read
-        val stale=assertFailsWith<RoomMapChanged>{moves.move(RoomMapItem(id(5),"Fern 5",id(4),false,"Plant"),id(3),null,bringIn=true)}
-        assertFalse(stale is RoomMapMovedSince)
+        // One still standing in the room that was left behind can be brought in, but not from the map
+        val item=RoomMapItem(id(5),"Fern 5",id(4),false,"Plant")
+        assertFailsWith<RoomMapChanged>{moves.move(item,id(3),null)}
+        val (writes,receipt)=moves.move(item,id(3),null,bringIn=true);store.apply(writes)
+        assertEquals(id(3),store.find(RecordKey(ctx.space,"plants",id(5)))!!.data["placeId"]!!.jsonPrimitive.content)
+        val (back,undone)=moves.undo(assertNotNull(receipt));store.apply(back)
+        assertTrue(undone)
+        assertEquals(id(4),store.find(RecordKey(ctx.space,"plants",id(5)))!!.data["placeId"]!!.jsonPrimitive.content)
     }}
     @Test fun undoRefusesAnotherMoveAndHelperCannotMoveOrArrange(){runTest{
         val store=Store(room(),spot(),room(3),room(4),plant());val item=store.book().items.single()

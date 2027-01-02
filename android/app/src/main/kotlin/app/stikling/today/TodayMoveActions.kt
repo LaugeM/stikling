@@ -147,8 +147,8 @@ internal class TodayMoveActionsModel(
             return
         }
         start {
-            // A second tap before Today reloads says nothing about the plants the last batch moved
-            val moved = session(app.records.open()).move(plants, room, previous.receipts.map { it.id }.toSet())
+            // A second tap before Today reloads says nothing about the plants that stand where the last batch put them
+            val moved = session(app.records.open()).move(plants, room, previous.receipts.associate { it.id to it.to })
             val elsewhere = app.resources.getQuantityString(R.plurals.today_list_elsewhere, moved.elsewhere, moved.elsewhere)
             if (moved.moved == 0) {
                 if (moved.elsewhere == 0) return@start previous
