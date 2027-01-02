@@ -35,6 +35,7 @@ import java.util.UUID
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -108,6 +109,8 @@ internal fun subjectPhotoEntry(
         val waiting = state.waiting.orEmpty().filter { it.draft == token && it.draftType == target.type }
         val busy = form in state.busy
         val question = rememberSaveable { mutableStateOf(false) }
+        var leaveRequested by rememberSaveable { mutableStateOf(false) }
+        var submitJob by remember { mutableStateOf<Job?>(null) }
         val deferred = form in state.later
         val hasPhotos = waiting.isNotEmpty() || deferred
         val canSave = waiting.isNotEmpty() && canMeasure && !state.readFailed && !deferred
@@ -131,18 +134,44 @@ internal fun subjectPhotoEntry(
             if (launchers.cancelledPick == form && state.waiting != null && !state.readFailed &&
                 !hasPhotos && !busy && !choices.any && submitted.isEmpty()) draftId = null
         }
+        fun discard() {
+            if (!busy && form !in app.photos.state.value.busy) {
+                app.photos.drop(form)
+                draftId = null
+            }
+        }
+        // Receiving a photo also sets busy. Keep one Back until the sheet sees the result, but never interrupt a write.
+        val requestLeave = { if (!question.value && submitJob?.isActive != true) leaveRequested = true }
+        LaunchedEffect(leaveRequested, question.value, state, needsConfirmation) {
+            if ((!leaveRequested && !question.value) || busy) return@LaunchedEffect
+            val latest = app.photos.state.value
+            if (form in latest.busy) return@LaunchedEffect
+            // The picker or the first inbox read can finish before the sheet has drawn its result.
+            // Neither discard an unseen photo nor consume Back on an obsolete "unknown" inbox.
+            val latestNeedsConfirmation = photoEntryNeedsConfirmation(latest.waiting != null, latest.readFailed,
+                form in latest.later || latest.waiting.orEmpty().any { it.draft == token && it.draftType == target.type },
+                choices.any)
+            if (needsConfirmation != latestNeedsConfirmation) return@LaunchedEffect
+            leaveRequested = false
+            if (needsConfirmation) question.value = true else {
+                question.value = false
+                discard()
+            }
+        }
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
         Sheet(stringResource(R.string.photos_add_one), stringResource(R.string.photo_entry_keep),
             canSave, busy, problem = null,
-            close = { if (!busy) { app.photos.drop(form); draftId = null } },
+            close = ::discard, requestBack = requestLeave,
             submit = {
                 if (canSave && !busy && boxes.check()) {
                     val ids = waiting.map { it.id }
                     val receipt = if (choices.measures.hasInput) UUID.randomUUID().toString() else null
-                    if (app.photos.placeEntry(ids, target, choices.note.ifBlank { null },
-                            choices.day?.let(LocalDate::fromEpochDays), choices.measures, form, receipt) != null)
+                    app.photos.placeEntry(ids, target, choices.note.ifBlank { null },
+                        choices.day?.let(LocalDate::fromEpochDays), choices.measures, form, receipt)?.let { job ->
+                        submitJob = job
                         choices.submitPhotos(ids, target, receipt)
+                    }
                 }
             },
             changed = needsConfirmation, holds = true, question = question,
@@ -178,8 +207,7 @@ internal fun subjectPhotoEntry(
             if (trouble != null && trouble.added == 0) PhotoResultLines(trouble, null, null, waitingHere = true)
             if (waiting.isEmpty() && choices.measures.hasInput && !busy && state.waiting != null && !state.readFailed)
                 Text(stringResource(R.string.photos_not_saved), color = MaterialTheme.colorScheme.error)
-            TextButton({ if (needsConfirmation) question.value = true
-                else { app.photos.drop(form); draftId = null } }, enabled = !busy) {
+            TextButton(requestLeave, enabled = !busy) {
                 Text(stringResource(R.string.cancel))
             }
         }

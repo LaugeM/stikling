@@ -63,7 +63,7 @@ class PhotoEntryMeasurementsScreenTest {
         waitFor { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun chooseAndMeasure() {
+    private fun choosePhoto() {
         ui.onNodeWithText("Add a photo").performClick()
         ui.onNodeWithText("Choose from gallery").performClick()
         val uri = Uri.parse("content://gallery.test/photo-entry")
@@ -74,6 +74,10 @@ class PhotoEntryMeasurementsScreenTest {
         }
         // The sheet locks Cancel and hides its question while the photo is still being received.
         waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.any { it.draft != null } == true } }
+    }
+
+    private fun chooseAndMeasure() {
+        choosePhoto()
         ui.onNodeWithText("Measure").performScrollTo().performClick()
     }
 
@@ -182,6 +186,59 @@ class PhotoEntryMeasurementsScreenTest {
         ui.onNodeWithText("Keep editing").performClick()
         ui.onNodeWithText("Leave").assertDoesNotExist()
         assertEquals(1, app.photos.state.value.waiting!!.size)
+    }
+
+    @Test fun oneBackDuringReceiptAsksOnceWhenThePhotoIsReady() = backBeforePhotoIsDrawn(receiving = true)
+
+    @Test fun oneBackOnTheOldEmptyFrameDoesNotDropTheIncomingPhoto() = backBeforePhotoIsDrawn(receiving = false)
+
+    private fun backBeforePhotoIsDrawn(receiving: Boolean) {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState(waiting = emptyList()))
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        choosePhoto()
+        val ready = app.photos.state.value
+        val photo = ready.waiting!!.single { it.draft != null }
+        val form = subject.copy(id = checkNotNull(photo.draft), draft = true)
+        if (receiving) ui.runOnIdle { shown.value = shown.value.copy(busy = mapOf(form to 1)) }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        ui.onNodeWithText("Add to history").assertExists()
+
+        ui.runOnIdle { shown.value = ready }
+        waitFor { ui.onAllNodesWithText("Leave").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        ui.onAllNodesWithText("Leave").assertCountEquals(1)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNodeWithText("Add to history").assertIsEnabled()
+        assertEquals(listOf(photo.id), app.photos.state.value.waiting!!.map { it.id })
+        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
+    }
+
+    @Test fun oneBackOnTheOldUnreadFrameLeavesAfterTheKnownEmptyInboxIsDrawn() {
+        val subject = PhotoTarget(space, SubjectType.Plant, id(41))
+        val shown = mutableStateOf(PhotosState()) // The displayed frame has not read its inbox yet.
+        val launchers = ui.activity.photoLaunchers
+        restart.show { subjectPhotoEntry(subject, app, launchers, shown.value, true, true)(Modifier) }
+        ui.onNodeWithText("Add a photo").performClick()
+        ui.onNodeWithText("Choose from gallery").performClick()
+        val uri = Uri.parse("content://gallery.test/not-a-picture")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(byteArrayOf(1, 2)) }
+        ui.activityRule.scenario.onActivity {
+            val request = shadowOf(it).nextStartedActivityForResult
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, Intent().setData(uri))
+        }
+        waitFor { app.photos.state.value.run { busy.isEmpty() && waiting?.isEmpty() == true && button?.target?.draft == true } }
+        ui.onNodeWithText("Add to history").assertIsNotEnabled()
+        ui.pressBackInSheet()
+        ui.runOnIdle { shown.value = app.photos.state.value }
+        waitFor { ui.onAllNodesWithText("Add to history").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave").assertDoesNotExist()
+        ui.onNodeWithText("Add a photo").assertIsEnabled()
+        assertTrue(app.photos.state.value.waiting!!.isEmpty())
+        assertTrue(all("photos").isEmpty() && all("timeline").isEmpty() && all("measurements").isEmpty())
     }
 
     @Test fun cancellingAfterRestartWithUnreadOrFailedInboxStillAsksBeforeDroppingOnlyItsPhotos() {

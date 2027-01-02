@@ -11,6 +11,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,11 +43,14 @@ internal fun FormSheet(
     question: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
     /** The question says that photos go too. */
     photos: Boolean = false,
+    /** A sheet that waits for incoming data owns Back from its first frame, even before it is dirty. */
+    requestBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var asking by question
     // What was changed can be saved or taken away while it is asked
-    LaunchedEffect(changed) { if (!changed) asking = false }
+    // A caller that owns Back resolves its outstanding request when incoming data changes.
+    LaunchedEffect(changed) { if (!changed && requestBack == null) asking = false }
     val asks by rememberUpdatedState(changed && !saving)
     val stays by rememberUpdatedState(saving)
     val mayMove = remember {
@@ -57,7 +61,8 @@ internal fun FormSheet(
         }
     }
     ModalBottomSheet(
-        onDismissRequest = close,
+        onDismissRequest = requestBack ?: close,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = requestBack == null),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = mayMove),
         sheetGesturesEnabled = !changed && !saving,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -65,8 +70,9 @@ internal fun FormSheet(
     ) {
         val keyboard = LocalSoftwareKeyboardController.current
         val typing = WindowInsets.isImeVisible
-        // The sheet's own handling of Back stays in charge when neither is the case
-        BackHandler(enabled = typing || asks) { if (typing) keyboard?.hide() else asking = true }
+        BackHandler(enabled = typing || asks || requestBack != null) {
+            if (typing) keyboard?.hide() else if (requestBack != null) requestBack() else asking = true
+        }
         content()
     }
     if (asking && changed) LeaveDialog(photos, stay = { asking = false }) {
