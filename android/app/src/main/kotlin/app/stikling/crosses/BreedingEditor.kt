@@ -89,18 +89,24 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
     val openingFields = remember(original) { Json.parseToJsonElement(original).jsonObject }
     val sourceAtOpen by rememberSaveable { mutableStateOf(snap?.takeIf { kind == SeedRecordKind.Lot }?.let(p::lotSource)) }
     val derivedAtOpen by rememberSaveable { mutableStateOf(lotStart?.derived?.id) }
+    val redirectAtOpen by rememberSaveable { mutableStateOf(lotStart?.redirect) }
     val tombstoneAtOpen by rememberSaveable { mutableStateOf(BreedingEditRules.previousLotJson(lotStart)) }
     var draft by rememberSaveable{mutableStateOf(original)}
     var more by rememberSaveable{mutableStateOf(BreedingForms.more(kind,defaults))}
     var discard by rememberSaveable{mutableStateOf(false)};var deleteSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
     val obj=Json.parseToJsonElement(draft).jsonObject
-    val changed=draft!=original
+    val quantity = kind.quantityField()
+    val openingQuantityText = rememberSaveable { quantity?.let {
+        BreedingForms.displayedAmount(openingFields, it, w.language) ?: openingFields.word(it).orEmpty()
+    } }
+    var typedQuantity by rememberSaveable { mutableStateOf<String?>(null) }
+    val changed = draft != original || (typedQuantity != null && typedQuantity != openingQuantityText)
     val enabled=!job.busy
     val leave={ if(!job.busy) { if(changed) discard=true else back() } }
     SideEffect { job.question.opened(token) }
     BackHandler(enabled=changed || job.busy){if(!job.busy) leave()}
     GuardForm("crosses/"+token,p.space.id,null,changed,false,back,saving=job.busy)
-    if(lotStart?.redirect!=null && !changed && !job.busy){LaunchedEffect(lotStart.redirect){open("seedlots/"+lotStart.redirect)};return@with}
+    if (redirectAtOpen != null && !changed && !job.busy) { LaunchedEffect(redirectAtOpen) { open("seedlots/" + redirectAtOpen) }; return@with }
 
     fun value(k:String)=obj.word(k)
     fun putAll(add:Map<String,JsonElement>) {draft=JsonObject(obj+add).toString();job.error=null}
@@ -110,13 +116,17 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         val invalidInput=when{
             listOf("pollinatedOn","collectedOn","usedUpOn","sowBy","seedRipeOn").any{ key->value(key)?.let{runCatching{ LocalDate.parse(it) }.isFailure}==true } -> "BadDate"
             (kind==SeedRecordKind.Cross && value("pollinatedOn")==null || kind==SeedRecordKind.Pollen && value("collectedOn")==null) -> "BadDate"
-            listOf("flowersPollinated","podsSet").any{value(it)?.toIntOrNull()==null && value(it)!=null} -> "ErrCount"
             else -> null}
-        if(invalidInput!=null) job.error=t(invalidInput) else{
-            val dateFields=JsonObject(obj.mapValues{(k,v)->if(k in setOf("flowersPollinated","podsSet") && v!=JsonNull) JsonPrimitive(v.jsonPrimitive.int) else v})
+        val amountProblem = if (quantity == null || typedQuantity == null || typedQuantity == openingQuantityText) null else
+            BreedingEditRules.quantityInputProblem(typedQuantity.orEmpty(), openingQuantityText, obj[quantity + "Unit"])
+        if(invalidInput!=null) job.error=t(invalidInput)
+        else if (quantity != null && amountProblem != null) {
+            job.amountError = t(errorKey(amountProblem))
+            job.error = if (amountProblem == "amount") t("FieldError", label(quantity)) else null
+        } else{
             val safe=job.question.answers
             var id:String?=null
-            run({id=session.save(kind,opened,token,dateFields,route,safe,original,derivedAtOpen,tombstoneAtOpen,sourceAtOpen)},{
+            run({id=session.save(kind,opened,token,obj,route,safe,original,derivedAtOpen,tombstoneAtOpen,sourceAtOpen)},{
                 if(snap!=null || kind==SeedRecordKind.Pollen) back() else open((if(kind==SeedRecordKind.Cross)"crosses/" else "seedlots/")+id)
             })
         }
@@ -130,7 +140,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         SeedRecordKind.Lot -> R.string.r7_cross_intro_lots
         else -> R.string.r7_cross_intro_pollen
     }))
-    NewerVersion(job.question,words,enabled,{job.question.bringBack();save()},back)
+    NewerVersion(job.question,words,enabled,{job.question.bringBack();save()},removed)
     val fields=@Composable { k:String ->
         val heading=label(k)
         when(k){
@@ -146,9 +156,12 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                     Input(t("TypedNameLabel",heading),value(k).orEmpty(),enabled,placeholder=t("TypedNamePlaceholder")){typed->if(typed.length<=100)setText(k,typed)}
                 }
             }
-            "crossId"-> FieldChoice(heading,BreedingForms.referenceId(obj,k),p.lotCrossOptions.map{it.raw.key.id to it.fullName},enabled,t("LotNoCross")){setText(k,it)}
-            "pollenId"->FieldChoice(heading,BreedingForms.referenceId(obj,k),p.storedPollen(snap).map{it.raw.key.id to it.from.label+" · "+pollenLine(it)},enabled,t("NotFromStore")){id->putAll(BreedingForms.pickPollen(p.pollen.firstOrNull{it.raw.key.id==id}))}
-            "pollenIsStored"->SwitchRow(t("PollenStored"),value(k)=="true",enabled){putAll(BreedingForms.setStored(it))}
+            "crossId"-> FieldChoice(heading,BreedingForms.referenceId(obj,k),p.lotCrossOptions.map{it.raw.key.id to it.name},enabled,t("LotNoCross")){setText(k,it)}
+            "pollenId"->FieldChoice(heading,BreedingForms.referenceId(obj,k),p.storedPollen(snap).map{it.raw.key.id to listOfNotNull(it.from.label, pollenLine(it).ifBlank { it.raw.data.word("amount").orEmpty() }.takeIf(String::isNotBlank)).joinToString(" · ")},enabled,t("NotFromStore")){id->putAll(BreedingForms.pickPollen(p.pollen.firstOrNull{it.raw.key.id==id}))}
+            "pollenIsStored" -> FieldChoice(heading, if (value(k)=="true") "stored" else "fresh",
+                listOf("fresh" to t("PollenFresh"), "stored" to t("PollenStored")), enabled) {
+                putAll(BreedingForms.setStored(it == "stored"))
+            }
             "seedAmountIsAbout","amountIsAbout"->SwitchRow(heading,value(k)=="true",enabled){putAll(mapOf(k to JsonPrimitive(it)))}
             "bagged"->FieldChoice(heading,value(k),listOf("true" to t("Yes"),"false" to t("No")),enabled,t("NotSaid")){putAll(mapOf(k to (it?.let{v->JsonPrimitive(v=="true")} ?: JsonNull)))}
             "keptIn","method","outcome","amountUnit","seedAmountUnit"->{
@@ -159,7 +172,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
             "source"->{
                 val sameSource = snap != null && obj["sellerId"] == openingFields["sellerId"] && obj[k] == openingFields[k]
                 val sourceShown = if (sameSource) sourceAtOpen ?: value(k) else value(k)
-                Input(heading,sourceShown.orEmpty(),enabled,placeholder=t("LotSourcePlaceholder")){typed->putAll(mapOf("source" to JsonPrimitive(typed),"sellerId" to JsonNull))}
+                Input(heading,sourceShown.orEmpty(),enabled,placeholder=t("LotSourcePlaceholder")){typed->if(typed.length <= 100) putAll(mapOf("source" to JsonPrimitive(typed),"sellerId" to JsonNull))}
                 if(p.sellerNames.isNotEmpty())FieldChoice(heading,sourceShown,p.sellerNames.distinct().map{it to it},enabled,t("NotSaid")){choice->
                     // The web datalist selects text, not an arbitrary identity among namesakes.
                     putAll(mapOf("source" to (choice?.let(::JsonPrimitive) ?: JsonNull),"sellerId" to JsonNull))}
@@ -176,14 +189,15 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                 }
             }
             kind.quantityField() -> {
-                // Localise the saved value, never reformat the partial number as it is being typed.
-                val stored = if (obj[k] == openingFields[k]) BreedingForms.displayedAmount(obj, k, w.language) else null
-                val shown = stored ?: value(k).orEmpty()
-                Input(heading, shown, enabled, keyboard = KeyboardType.Decimal, problem = job.amountError) {
-                    job.amountError = null; setText(k, it)
+                // Preserve the exact input separately from JSON: even a stored string "12.000" is
+                // shown as "12" at opening, and typing "12.000" afterwards is a new, ambiguous token.
+                Input(heading, typedQuantity ?: openingQuantityText.orEmpty(), enabled, keyboard = KeyboardType.Decimal, problem = job.amountError) {
+                    typedQuantity = it
+                    job.amountError = null
+                    if (it == openingQuantityText) putAll(mapOf(k to (openingFields[k] ?: JsonNull))) else setText(k, it)
                 }
             }
-            else -> Input(heading,value(k).orEmpty(),enabled,k!="note",
+            else -> Input(heading, value(k) ?: obj[k]?.takeIf { it != JsonNull && k in setOf("podsSet", "flowersPollinated") }?.toString().orEmpty(), enabled, k!="note",
                 keyboard = if (k == "flowersPollinated" || k == "podsSet") KeyboardType.Number else KeyboardType.Text,
                 placeholder = when {
                     k == "name" -> t("WorkingNamePlaceholder")
@@ -191,7 +205,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                     kind == SeedRecordKind.Pollen && k == "amount" -> t("PollenAmountPlaceholder")
                     else -> null
                 }){input->
-                val lim=when {k=="name" || kind==SeedRecordKind.Pollen && k=="amount"->80; else->Int.MAX_VALUE}
+                val lim=when {k=="name" || kind==SeedRecordKind.Pollen && k=="amount"->80; kind==SeedRecordKind.Pollen && k=="genus"->60; else->Int.MAX_VALUE}
                 if(input.length<=lim)setText(k,input)
             }
         }
@@ -203,11 +217,15 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                 for (k in listOf("podParentPlantId", "podParentName", "pollenParentPlantId", "pollenParentName")) fields(k)
                 if (p.isSelf(obj)) Muted(t("SelfNote"))
                 fields("name"); Muted(t("WorkingNameHint"))
-                fields("pollinatedOn")
+            }
+            Panel {
+                Heading(t("EditHow")); fields("pollinatedOn")
                 Command(t("EditMore"), enabled) { more = !more }
+                Muted(listOfNotNull(breedingOption("method", value("method"))?.let { t("Method" + it) },
+                    t("PollenStored").takeIf { value("pollenIsStored") == "true" }).joinToString(" · ").ifBlank { t("FormSectionNotSet") })
                 if (more) {
                     for (k in listOf("method", "pollenIsStored")) fields(k)
-                    if (value("pollenIsStored") == "true") fields("pollenId")
+                    if (value("pollenIsStored") == "true" && p.storedPollen(snap).isNotEmpty()) fields("pollenId")
                     for (k in listOf("bagged", "flowersPollinated", "note")) fields(k)
                 }
             }
@@ -224,6 +242,7 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
                 })
             }
             Muted(t("LotNameHint")); fields("crossId"); Muted(t("LotCrossHint"))
+            Heading(t("LotWhere"))
             for (k in listOf("source", "collectedOn", "sowBy", "amount", "amountUnit", "amountIsAbout")) fields(k)
             if (snap != null) { fields("usedUpOn"); Muted(t("LotUsedUpHint")) }
             fields("note")
@@ -231,13 +250,15 @@ internal val fieldLabels=mapOf("name" to "WorkingName","podParentName" to "PodPa
         SeedRecordKind.Pollen -> Panel {
             Heading(t("PollenWhat"))
             fields("fromPlantId"); fields("fromName"); fields("genus"); Muted(t("PollenGenusHint"))
-            for (k in listOf("species", "collectedOn", "keptIn")) fields(k)
+            for (k in listOf("collectedOn", "keptIn")) fields(k)
             Command(t("PollenMore"), enabled) { more = !more }
+            Muted(value("amount")?.takeIf(String::isNotBlank) ?: t("FormSectionNotSet"))
             if (more) { fields("amount"); fields("usedUpOn"); Muted(t("PollenUsedUpHint")); fields("note") }
         }
         else -> Unit
     }
     MainAction(t("Save"), enabled, save)
+    Command(t("Cancel"), enabled, leave)
     if (snap != null) Command(t("Delete"), enabled) {
         deleteSnapshot = job.nextDelete?.takeIf { it.key == snap.key }?.json ?: existing?.json ?: snap.json
         job.nextDelete = null
