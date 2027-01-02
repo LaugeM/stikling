@@ -175,9 +175,16 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         require(space.owner == RecordOwner.Collection)
     }
 
-    suspend fun load(today: LocalDate, language: String, everyday: EverydayNameBook? = null): PropagationList {
+    suspend fun load(today: LocalDate, language: String, everyday: EverydayNameBook? = null): PropagationList =
+        read(today, language, everyday, null)
+
+    suspend fun dictionaryCards(ids: Set<String>, today: LocalDate, language: String, everyday: EverydayNameBook?) =
+        read(today, language, everyday, ids)
+
+    private suspend fun read(today: LocalDate, language: String, everyday: EverydayNameBook?, idsToRead: Set<String>?): PropagationList {
         val reader = RecordReader(zone)
         val batches = store.select(space, RecordKinds.propagations.name) { raw ->
+            if (idsToRead != null && raw.key.id !in idsToRead) return@select null
             val fields = raw.data
             if (fields.batchPresent("deletedAt")) return@select null
             // A future stage stays visible with an unknown label. Never turn it into a finished batch.
