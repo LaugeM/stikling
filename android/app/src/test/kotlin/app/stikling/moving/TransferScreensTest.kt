@@ -115,6 +115,30 @@ class TransferScreensTest {
         assertLabelFits(choose)
     }
 
+    @Test fun theCatalogueLinkStaysWhenThereAreNoRoomsToMove(){
+        val opened=AtomicInteger()
+        show{MovingHouseScreen(it,{},{},{opened.incrementAndGet()})}
+        waitFor(words.get("Moving.NoRooms"))
+        val link=words.get("Moving.LinkFromMoving")
+        app.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        app.runOnIdle{Assert.assertEquals(1,opened.get())}
+    }
+
+    @Test fun theCatalogueLinkStaysAfterTheMoveIsDone(){
+        val opened=AtomicInteger()
+        runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
+            """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}
+        show{MovingHouseScreen(it,{},{},{opened.incrementAndGet()})}
+        waitFor(words.get("Moving.DayLabel"))
+        click(words.get("Moving.Next"));waitFor(words.get("Moving.RoomsHeading"))
+        click(words.get("Moving.Next"));waitFor(words.get("Moving.SummaryHeading"))
+        click(words.get("Moving.Save"))
+        waitFor(words.get("Moving.DoneHeading"))
+        val link=words.get("Moving.LinkFromMoving")
+        app.onNode(hasText(link) and hasClickAction()).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        app.runOnIdle{Assert.assertEquals(1,opened.get())}
+    }
+
     @Test fun movingShowsDateAndRoomOptions(){
         runBlocking{application.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection,"places",
             """{"id":"10000000-0000-4000-8000-000000000001","name":"Synthetic Shelf"}""")))}

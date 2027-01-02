@@ -90,6 +90,9 @@ import kotlin.uuid.Uuid
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
 
+/** The page for adding a plant that starts from its photos, as the web's plants/new?from=photos does. */
+internal fun newPhotosPlantPage() = "newphotos:|${Uuid.random()}"
+
 /** The page for adding an order, with [seller] filled in and [wish] put on it when they are given. */
 internal fun newOrderPage(seller: String? = null, wish: String? = null) =
     "neworder:${seller.orEmpty()}|${wish?.let { "$it|" }.orEmpty()}${Uuid.random()}"
@@ -276,18 +279,19 @@ internal fun OpenPages(
             }
             "spot-history" -> SpotHistoryPage(view, id, back) { open("plant:$it") }
             // "edit" with the plant, or "new" with its parent when it has one
-            "edit", "new", "copyplant", "inboxplant" -> {
+            "edit", "new", "newphotos", "copyplant", "inboxplant" -> {
                 val (about, formId) = id.split('|', limit = 2)
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 val isNew = !page.startsWith("edit:")
                 val subject = if (page.startsWith("copyplant:")) PlantFormSubject(formId, true, copyOf = about)
                     else if (page.startsWith("inboxplant:")) PlantFormSubject(formId, true, inbox = about.split(','))
+                    else if (page.startsWith("newphotos:")) PlantFormSubject(formId, true, startsFromPhotos = true)
                     else if (isNew) nameOfPage(about).let { PlantFormSubject(formId, true, about.ifEmpty { null }.takeIf { _ -> it == null }, name = it) }
                     else PlantFormSubject(about, false)
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, openFeeds = { open("feeds:") },
-                    quickAdd = if (isNew && about.isEmpty() && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
+                    quickAdd = if (isNew && about.isEmpty() && !subject.startsFromPhotos && pages.size == 1 && quickAdded != null) ({ open("quick-add:") }) else null,
                     leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)

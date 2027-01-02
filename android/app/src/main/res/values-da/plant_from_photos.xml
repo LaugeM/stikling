@@ -1,0 +1,7 @@
+<resources>
+    <!-- The web's Plants/TodayFirstPhotos link: a new plant whose photos come before the rest of the form. -->
+    <string name="plant_from_photos_link">Brug dine gamle billeder</string>
+    <string name="plant_from_photos_hint">Vælg billeder af planten fra dit galleri. Hvert billede kommer i historikken på den dag det blev taget, og det nyeste bliver profilbillede.</string>
+    <string name="plant_from_photos_pick">Vælg billeder</string>
+    <string name="plant_from_photos_more">Tilføj flere</string>
+</resources>

@@ -1,5 +1,7 @@
 package app.stikling.plantform
 
+import android.app.Activity
+import android.content.Intent
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
@@ -866,6 +868,49 @@ class PlantFormScreenTest {
         await("About this plant")
         assertEquals("Fred", plants().single().text("nickname"))
         assertEquals("From elsewhere", plants().single().text("notes"))
+    }
+
+    @Test
+    fun aNewPlantCanStartFromPhotosPickedStraightFromTheGallery() {
+        seed()
+        val res = ui.activity.resources
+        val restart = Restart(ui)
+        restart.show(app, listOf("newphotos:|${id(2)}"))
+        await(hasSetTextAction() and hasText(res.getString(R.string.plant_form_genus)))
+
+        // The photo section is above the name, asks for photos from the gallery and says where the photos go
+        val hint = res.getString(R.string.plant_from_photos_hint)
+        ui.onNodeWithText(hint).performScrollTo().assertIsDisplayed()
+        val pick = ui.onNode(hasText(res.getString(R.string.plant_from_photos_pick)) and hasClickAction())
+        pick.assertHeightIsAtLeast(48.dp)
+        assertTrue(pick.getUnclippedBoundsInRoot().top < box(res.getString(R.string.plant_form_genus)).getUnclippedBoundsInRoot().top)
+
+        // A photo chosen here waits for the plant and moves the day it was got back to its own
+        val address = Uri.parse("content://gallery.test/march")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) {
+            ByteArrayInputStream(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2024:03:05 10:20:30")))
+        }
+        pick.performClick()
+        // The phone's photo picker opens at once and answers with the chosen picture
+        ui.activityRule.scenario.onActivity {
+            val picker = shadowOf(it).nextStartedActivityForResult
+            shadowOf(it).receiveResult(picker.intent, Activity.RESULT_OK, Intent().setData(address))
+        }
+        ui.waitUntil(10_000) { ui.onAllNodes(hasContentDescription("Photo of the new plant")).fetchSemanticsNodes().isNotEmpty() }
+        await(hasText("2024", substring = true))
+        // More photos can be added once some are there
+        ui.onNode(hasText(res.getString(R.string.plant_from_photos_more)) and hasClickAction()).performScrollTo().assertExists()
+
+        type(res.getString(R.string.plant_form_genus), "Hoya")
+        tap(res.getString(R.string.plant_form_add))
+        await(hasContentDescription("Edit plant"))
+        val saved = plants().single()
+        assertEquals("Hoya", saved.text("genus"))
+        assertEquals("2024-03-05", saved.text("acquiredOn"))
+        val photo = stored("photos").single()
+        assertEquals(saved.text("id"), photo.text("subjectId"))
+        assertEquals("Plant", photo.text("subjectType"))
+        assertTrue(photo.text("takenAt")!!.startsWith("2024-03-05T10:20:30"))
     }
 
     @Test

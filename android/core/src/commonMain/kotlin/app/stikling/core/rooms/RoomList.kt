@@ -10,6 +10,8 @@ import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.Subject
 import app.stikling.core.model.RecordReader
+import app.stikling.core.shelves.ShelfPicture
+import app.stikling.core.shelves.shelfPhotosOf
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -118,6 +120,8 @@ data class RoomPageView(
     val record: RawRecord? = null,
     /** Null until About asks for the latest readings. An empty map means none was measured. */
     val climate: RoomClimate? = null,
+    /** The shelf photos of the place, counting its spots, newest first. The page shows the first six and All photos. */
+    val photos: List<ShelfPicture> = emptyList(),
 ) {
     val conditions: Map<RoomMeasure, RoomCondition>? get() = climate?.latest
 
@@ -236,6 +240,7 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
             detailsOf(place.id), room?.let { detailsOf(it.id) }, stored.firstOrNull { it.key.id == place.id },
             if (withReadings) roomClimate(places, place, store.list(space, RecordKinds.placeReadings.name), zone,
                 lightLevels) else null,
+            shelfPhotosOf(places, store.list(space, RecordKinds.photos.name), place.id, space, zone),
         )
     }
 
