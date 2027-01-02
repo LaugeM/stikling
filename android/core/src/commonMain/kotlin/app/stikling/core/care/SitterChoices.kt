@@ -69,6 +69,57 @@ data class SitterChoices(
         }
     }
 
+    /**
+     * An opaque scalar snapshot of just the displayed control. Never round-trip the whole record as the
+     * edit.
+     */
+    fun field(k: String): String? =
+        when (k) {
+            "layout" -> layout?.name
+            "visits" -> visits?.name
+            "method" -> if (useOwnWords) "own" else method?.name ?: unknownDefaultMethod?.toString()
+            "ownWords" -> ownWords
+            "meterWhere" -> meterWhere
+            "generalNote" -> generalNote
+            "hasMeter" -> hasMeter.toString()
+            "photos" -> (!hidePhotos).toString()
+            "places" -> (!hidePlaces).toString()
+            "how" -> (!hideHowWatered).toString()
+            "pace" -> (!hidePace).toString()
+            "notes" -> (!hideNotes).toString()
+            else -> {
+                require(k.startsWith("include:"))
+                (k.removePrefix("include:") !in leftOff).toString()
+            }
+        }
+
+    fun withField(k: String, v: String?): SitterChoices =
+        when (k) {
+            "layout" -> copy(layout = SitterLayout.valueOf(checkNotNull(v)))
+            "visits" -> copy(visits = VisitPattern.valueOf(checkNotNull(v)))
+            "method" ->
+                if (v == "own") copy(useOwnWords = true)
+                else
+                    copy(
+                        method = SitterMethod.valueOf(checkNotNull(v)),
+                        useOwnWords = false,
+                        unknownDefaultMethod = null,
+                    )
+            "ownWords" -> copy(ownWords = v)
+            "meterWhere" -> copy(meterWhere = v)
+            "generalNote" -> copy(generalNote = v)
+            "hasMeter" -> copy(hasMeter = v.toBoolean())
+            "photos" -> copy(hidePhotos = !v.toBoolean())
+            "places" -> copy(hidePlaces = !v.toBoolean())
+            "how" -> copy(hideHowWatered = !v.toBoolean())
+            "pace" -> copy(hidePace = !v.toBoolean())
+            "notes" -> copy(hideNotes = !v.toBoolean())
+            else -> {
+                require(k.startsWith("include:"))
+                withSubject(k.removePrefix("include:"), v.toBoolean())
+            }
+        }
+
     /** The web removes just the first matching id, then adds it at the end if the switch is off. */
     fun withSubject(id: String, on: Boolean): SitterChoices {
         val normalized = requireNotNull(guid(id))

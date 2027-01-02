@@ -1,0 +1,4 @@
+<resources>
+    <string name="sitter_choices_not_saved">This sheet uses your choices, but they haven\'t been saved for next time.</string>
+    <string name="sitter_choice_receipt_failed">Your latest choice could not be kept on this phone. The earlier choices are still selected. Try Save again before printing, sharing or leaving the sheet.</string>
+</resources>

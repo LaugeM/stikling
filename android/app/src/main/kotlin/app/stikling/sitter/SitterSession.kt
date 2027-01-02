@@ -16,57 +16,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-/**
- * An opaque scalar snapshot of just the displayed control. Never round-trip the whole record as the
- * edit.
- */
-internal fun SitterChoices.field(k: String): String? =
-    when (k) {
-        "layout" -> layout?.name
-        "visits" -> visits?.name
-        "method" -> if (useOwnWords) "own" else method?.name ?: unknownDefaultMethod?.toString()
-        "ownWords" -> ownWords
-        "meterWhere" -> meterWhere
-        "generalNote" -> generalNote
-        "hasMeter" -> hasMeter.toString()
-        "photos" -> (!hidePhotos).toString()
-        "places" -> (!hidePlaces).toString()
-        "how" -> (!hideHowWatered).toString()
-        "pace" -> (!hidePace).toString()
-        "notes" -> (!hideNotes).toString()
-        else -> {
-            require(k.startsWith("include:"))
-            (k.removePrefix("include:") !in leftOff).toString()
-        }
-    }
-
-internal fun SitterChoices.withField(k: String, v: String?): SitterChoices =
-    when (k) {
-        "layout" -> copy(layout = SitterLayout.valueOf(checkNotNull(v)))
-        "visits" -> copy(visits = VisitPattern.valueOf(checkNotNull(v)))
-        "method" ->
-            if (v == "own") copy(useOwnWords = true)
-            else
-                copy(
-                    method = SitterMethod.valueOf(checkNotNull(v)),
-                    useOwnWords = false,
-                    unknownDefaultMethod = null,
-                )
-        "ownWords" -> copy(ownWords = v)
-        "meterWhere" -> copy(meterWhere = v)
-        "generalNote" -> copy(generalNote = v)
-        "hasMeter" -> copy(hasMeter = v.toBoolean())
-        "photos" -> copy(hidePhotos = !v.toBoolean())
-        "places" -> copy(hidePlaces = !v.toBoolean())
-        "how" -> copy(hideHowWatered = !v.toBoolean())
-        "pace" -> copy(hidePace = !v.toBoolean())
-        "notes" -> copy(hideNotes = !v.toBoolean())
-        else -> {
-            require(k.startsWith("include:"))
-            withSubject(k.removePrefix("include:"), v.toBoolean())
-        }
-    }
-
 internal class SitterSession(
     private val store: RecordStore,
     private val active: ActiveRecords,
@@ -86,13 +35,16 @@ internal class SitterSession(
         return data.copy(choices = choices)
     }
 
+    suspend fun saveChoice(pick: SitterPick, answers: EditAnswers): SitterSource =
+        save(pick.field, pick.before.row, pick.before.value, pick.value, answers)
+
     suspend fun save(
         field: String,
         openedJson: String?,
         original: String?,
         typed: String?,
         answers: EditAnswers = EditAnswers(),
-    ) {
+    ): SitterSource {
         require(active.canEdit)
         val plant = field.startsWith("water:")
         val id = if (plant) field.removePrefix("water:") else SITTER_SHEET_ID
@@ -102,7 +54,7 @@ internal class SitterSession(
             openedJson
                 ?.let { RawRecord.read(active.space, kind, it) }
                 ?.also { require(it.key == key) }
-        store.saveWrites(isCurrent, changed, ::IllegalStateException) {
+        return store.saveWrites(isCurrent, changed, ::IllegalStateException) {
             val ctx =
                 WriteContext(
                     active.space,
@@ -121,6 +73,21 @@ internal class SitterSession(
                         ?: latest?.let { EditBase.of(latest, it, answers, ctx) }
             val fresh = base?.row
             fun scalar(v: String?) = buildJsonObject { put("value", v) }
+            fun written(writes: List<RecordWrite>, value: String?): Pair<List<RecordWrite>, SitterSource> {
+                // Capture the exact post-save base under the pull lock, not a row read after a sync.
+                var row = fresh
+                for (write in writes) when (write) {
+                    is RecordWrite.New -> if (write.record.key == key) row = write.record
+                    is RecordWrite.Edit -> if (write.key == key) row = checkNotNull(row).editToSave(write.edits)
+                }
+                val stored = row
+                val actual = when {
+                    stored == null -> value
+                    plant -> stored.data.webField("waterBy")?.jsonPrimitive?.contentOrNull
+                    else -> SitterChoices.read(stored.data).storedValue(field, stored.data)
+                }
+                return writes to SitterSource(stored?.json, actual)
+            }
             if (field in SitterNotes.fields) {
                 val choices =
                     latest
@@ -135,8 +102,8 @@ internal class SitterSession(
                             ?.contentOrNull
                     check(isCurrent())
                     if (result != now) notes.save(field, result.orEmpty())
+                    emptyList<RecordWrite>() to SitterSource(null, result)
                 }
-                emptyList<RecordWrite>() to Unit
             } else if (plant) {
                 val row = checkNotNull(fresh)
                 val now =
@@ -146,7 +113,7 @@ internal class SitterSession(
                         ?.jsonPrimitive
                         ?.content
                 val result =
-                    EditShape()
+                    EditShape(explicitUnits = setOf("value"))
                         .merge(scalar(original), scalar(typed), scalar(now), answers)["value"]
                         ?.jsonPrimitive
                         ?.contentOrNull
@@ -177,20 +144,20 @@ internal class SitterSession(
                                 ctx,
                             )
                     }
-                checkNotNull(base).writes(writes, ctx) to Unit
+                written(checkNotNull(base).writes(writes, ctx), result)
             } else {
                 val current = fresh?.let { SitterChoices.read(it.data) } ?: SitterChoices()
-                val now = current.field(field)
+                val now = current.storedValue(field, fresh?.data)
                 val result =
-                    EditShape()
+                    EditShape(explicitUnits = setOf("value"))
                         .merge(scalar(original), scalar(typed), scalar(now), answers)["value"]
                         ?.jsonPrimitive
                         ?.contentOrNull
                 val writes =
                     if (result == now) emptyList()
                     else listOf(current.withField(field, result).save(fresh, ctx, role))
-                (base?.writes(writes, ctx) ?: writes) to Unit
+                written(base?.writes(writes, ctx) ?: writes, result)
             }
-        }
+        }.second
     }
 }
