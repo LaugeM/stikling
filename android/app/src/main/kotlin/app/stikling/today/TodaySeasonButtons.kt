@@ -42,6 +42,9 @@ internal fun BringInControls(rows: List<RowUi>, section: String) {
     // A room can be typed in the picker, so it also stands when none is there yet, as on the web
     RoomPicker(state.entry, rooms, R.string.today_bring_in_room, moves::pick)
     SeasonMessage(state, MoveMessageWhere.BringIn)
+    if (state.undoMessage != null && state.undoMessage != state.message) {
+        Text(state.undoMessage, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+    }
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

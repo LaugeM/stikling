@@ -241,6 +241,27 @@ class BringInSessionTest {
         assertTrue(saves > 0)
     }
 
+    @Test fun inspectionRechecksEveryPlantInsideTheLockAndAllowsAnotherIndoorRoom() = runBlocking {
+        seed()
+        val moved = session().move(saw(1, 2), "Hall")
+        session().move(listOf(BringInPlant(id(2), hall)), "Kitchen")
+        assertEquals(0, session().undo(moved.receipts))
+        val afterPull = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T = store.withPullLock {
+                // A pull finishes just before the check is allowed to write.
+                seed("plants", """{"id":"${id(1)}","nickname":"Lemon","placeId":"$patio"}""")
+                block()
+            }
+        }
+        val again = session(source = afterPull)
+        assertEquals(1, again.inspect(moved.cameIn, quarantine = false))
+        val check = store.list(editor.space, "pestTreatments").single()
+        assertEquals(JsonPrimitive(id(2)), check.data.webField("plantId"))
+        assertEquals(1, again.inspect(moved.cameIn, quarantine = true))
+        assertEquals(null, plant(1).quarantinedSince)
+        assertEquals(today, plant(2).quarantinedSince)
+    }
+
     @Test fun aFailedInspectionAnswersNoneAndTryingAgainChecksEachPlantOnce() = runBlocking {
         seed()
         session().move(saw(1, 2), "Hall")

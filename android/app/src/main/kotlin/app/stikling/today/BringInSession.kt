@@ -93,11 +93,5 @@ internal class BringInSession(
      * together, so a failure leaves none of them answered and trying again answers each plant once. The count
      * is how many were answered.
      */
-    suspend fun inspect(ids: List<String>, quarantine: Boolean): Int {
-        val map = maps()
-        val eligible = ids.distinct().filter { id -> plant(id)?.let { !quarantine || it.quarantinedSince == null } == true }
-        if (eligible.isEmpty()) return 0
-        map.inspect(eligible, quarantine)
-        return eligible.size
-    }
+    suspend fun inspect(ids: List<String>, quarantine: Boolean): Int = maps().inspect(ids, quarantine)
 }

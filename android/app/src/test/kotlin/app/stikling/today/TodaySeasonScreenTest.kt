@@ -386,6 +386,39 @@ class TodaySeasonScreenTest {
         assertEquals(text(R.string.today_list_moved_back, "1 plant"), model.state.message)
     }
 
+    @Test fun aSecondTapBeforeReloadKeepsTheWholeMoveAndItsMessage() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        val rows = listOf(BringInPlant(id(1), patio.id), BringInPlant(id(2), patio.id))
+        write(model) { pick(PlaceEntry("Kitchen")); move(rows) }
+        val saved = model.state
+        assertEquals(2, saved.receipts.size)
+        write(model) { move(rows.take(1)) }
+        assertEquals(saved, model.state)
+        write(model) { move(rows) }
+        assertEquals(saved, model.state)
+        ui.runOnIdle { model.dropCameIn() }
+        assertEquals(saved.message, model.state.message)
+        write(model) { undoMove() }
+        assertEquals(text(R.string.today_list_moved_back, "2 plants"), model.state.message)
+    }
+
+    @Test fun aRepeatWithASkippedPlantAndATrendKeepsTheOriginalUndoSummary() = withCollection { app, first ->
+        val model = TodayMoveActionsModel(app, first)
+        val rows = listOf(BringInPlant(id(1), patio.id), BringInPlant(id(2), patio.id))
+        val other = TodayMoveActionsModel(app, first)
+        write(other) { pick(PlaceEntry("Hall")); move(rows.take(1)) }
+        write(model) { pick(PlaceEntry("Kitchen")); move(rows) }
+        val saved = model.state
+        assertEquals(listOf(id(2)), saved.receipts.map { it.id })
+        write(model) { move(rows) }
+        assertEquals(saved.receipts, model.state.receipts)
+        assertEquals(text(R.string.today_list_moved, "1 plant", "Kitchen"), model.state.undoMessage)
+        write(model) { trend(id(80), day(-5), UpdateTrend.Better) }
+        assertEquals(text(R.string.today_list_moved, "1 plant", "Kitchen"), model.state.undoMessage)
+        write(model) { undoMove() }
+        assertEquals(text(R.string.today_list_moved_back, "1 plant"), model.state.message)
+    }
+
     @Test fun aRefusedDestinationDoesNotOfferUndoForThePreviousMove() = withCollection { app, first ->
         val model = TodayMoveActionsModel(app, first)
         write(model) { pick(PlaceEntry("Kitchen")); move(listOf(BringInPlant(id(1), patio.id))) }

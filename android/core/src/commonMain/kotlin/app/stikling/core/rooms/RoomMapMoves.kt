@@ -37,7 +37,8 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val current=dir.find(id(r,"placeId"))?.id
         val seen=dir.find(item.at)?.id
         // Two places that are both gone look alike, so there the ids as they were written decide
-        if(current!=seen || (item.at!=null && seen==null && id(r,"placeId")!=guid(item.at)))throw RoomMapMovedSince()
+        val movedSince = current != seen || (item.at != null && seen == null && id(r,"placeId") != guid(item.at))
+        if (movedSince && !bringIn) throw RoomMapMovedSince()
         if(dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
         val created=linkedMapOf<String,RawRecord>();var target=targetId
         if(typed!=null){
@@ -57,7 +58,9 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val at=dir.find(target)?:throw RoomMapChanged()
         if(dir.roomOf(at.id)?.leftOn!=null)throw RoomMapChanged()
         if (bringIn && !dir.canBringInTo(at.id)) throw FrostExposedDestination()
+        // A second tap before Today reloads can still name the old place.
         if(current==at.id)return emptyList<RecordWrite>() to null
+        if (movedSince) throw RoomMapMovedSince()
         val lookups=lookups(dir)
         val changes=if(!item.cutting)PlantActionWrites.move(listOf(r),at.id,lookups,role,ctx)
             else PropagationFormWrites(ctx,role).update(r,r,buildJsonObject{put("placeId",at.id)},store.list(ctx.space,"plants"),lookups).writes
@@ -84,7 +87,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
             if (m.updatedAt == null || r.data.webField("updatedAt") != JsonPrimitive(m.updatedAt) ||
                 !model(r, m.cutting) || dir.find(id(r, "placeId"))?.id != m.to) return refused
             val back = dir.find(m.from)
-            if (m.from != null && (back == null || dir.roomOf(back.id)?.leftOn != null)) return refused
+            if (m.from != null && (back == null || back.id == m.to || dir.roomOf(back.id)?.leftOn != null)) return refused
             val edited = fields(r, r.data.setEdits("placeId", JsonPrimitive(back?.id)))
             result.add(edited)
             restored[r.key] = r.editToSave(edited.edits)
@@ -99,11 +102,13 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         if (created.isNotEmpty()) {
             val plants = store.list(ctx.space, "plants").map { restored[it.key] ?: it }
             val cuts = store.list(ctx.space, "propagations").map { restored[it.key] ?: it }
+            val mergeTargets = raw.mapNotNull { id(it, "mergedIntoId") }.toSet()
             var places=raw
             for((made,json) in created.entries.reversed()){
                 val exact=places.find{it.key.id==made}?:continue
-                if(exact.json!=json)continue
-                if(dir.live.any{it.roomId==made&&created[it.id]!=raw.find{r->r.key.id==it.id}?.json})continue
+                if (exact.json != json || made in mergeTargets) continue
+                // Undo removes its own spot first. Never cascade to a remaining spot, even through a merge.
+                if (directory(places).spotsIn(made).isNotEmpty()) continue
                 val removed=try{PlaceWrites(places,role,ctx).remove(made,plants,cuts)}catch(_:PlaceRefused){emptyList()}
                 places=places.filterNot{it.key.id in removed.map{row->row.key.id}}+removed
                 result.addAll(removed.map{RecordWrite.New(it)})
@@ -111,13 +116,35 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         }
         return result to true
     }
+    /** Recheck each arrival under the save lock. A later move indoors still leaves a pest check due. */
+    suspend fun inspectCameIn(ids: List<String>, quarantine: Boolean, days: Int): Pair<List<RecordWrite>, Int> {
+        requireEdit()
+        val dir = directory(store.list(ctx.space, "places"))
+        val writes = mutableListOf<RecordWrite>()
+        var answered = 0
+        for (id in ids.distinct()) {
+            val record = row("plants", id) ?: continue
+            val plant = reader.decode<Plant>(record.data)?.takeIf { it.inCollection } ?: continue
+            val place = dir.find(plant.placeId) ?: continue
+            if (dir.isOutdoors(place.id) || dir.roomOf(place.id)?.leftOn != null) continue
+            if (quarantine && plant.quarantinedSince != null) continue
+            writes += inspection(record, quarantine, days, dir)
+            answered++
+        }
+        return writes to answered
+    }
+
     suspend fun inspect(id:String,quarantine:Boolean,days:Int=14):List<RecordWrite>{
         // The web room map places both Quarantine and Checked without signs behind <IfCan Edit>.
         requireEdit()
         val r=row("plants",id)?:throw RoomMapChanged();val p=reader.decode<Plant>(r.data)?.takeIf{it.inCollection}?:throw RoomMapChanged()
-        val day=ctx.now.toLocalDateTime(ctx.zone).date
-        return if(quarantine){
-            if(p.quarantinedSince!=null)emptyList() else PlantActionWrites.setQuarantine(r,day,days,lookups(directory(store.list(ctx.space,"places"))),role,ctx)
-        }else listOf(PlantFormSave.plantCheck(id,day,ctx))
+        if (quarantine && p.quarantinedSince != null) return emptyList()
+        return inspection(r, quarantine, days, directory(store.list(ctx.space, "places")))
+    }
+
+    private suspend fun inspection(record: RawRecord, quarantine: Boolean, days: Int, dir: Places): List<RecordWrite> {
+        val day = ctx.now.toLocalDateTime(ctx.zone).date
+        return if (quarantine) PlantActionWrites.setQuarantine(record, day, days, lookups(dir), role, ctx)
+        else listOf(PlantFormSave.plantCheck(record.key.id, day, ctx))
     }
 }

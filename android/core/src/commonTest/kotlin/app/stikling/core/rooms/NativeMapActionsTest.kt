@@ -113,6 +113,42 @@ class NativeMapActionsTest {
         assertEquals(id(2),store.book().items.single().at);assertNull(store.book().place(created.to))
         assertEquals(existing.json,store.find(existing.key)?.json)
     }}
+    @Test fun undoCannotReturnToAnOriginMergedIntoTheDestination() = runTest {
+        val store = Store(room(), spot(), room(3), plant(where = 1))
+        val moves = RoomMapMoves(store, ctx, CollectionRole.Editor)
+        val (writes, receipt) = moves.move(store.book().items.single(), id(3), null)
+        store.apply(writes)
+        val old = record("places", 1, """"name":"Study","mergedIntoId":"${id(3)}","deletedAt":"2026-03-16T12:01:00Z" """)
+        store.records[old.key] = old
+        val (undo, ok) = moves.undo(requireNotNull(receipt))
+        assertFalse(ok)
+        assertTrue(undo.isEmpty())
+    }
+
+    @Test fun undoKeepsMergeTargetsAndSpotsInheritedThroughAMerge() = runTest {
+        for (destination in listOf("Attic", "Attic / Bench")) {
+            val store = Store(room(), spot(), plant())
+            val moves = RoomMapMoves(store, ctx, CollectionRole.Editor)
+            val (writes, receipt) = moves.move(store.book().items.single(), null, destination)
+            store.apply(writes)
+            assertNotNull(receipt)
+            val parent = receipt.created.keys.first()
+            val old = record("places", 40, """"name":"Old","mergedIntoId":"${receipt.to}","deletedAt":"2026-03-16T12:01:00Z" """)
+            store.records[old.key] = old
+            if (destination == "Attic") {
+                val inherited = record("places", 41, """"name":"Shelf","roomId":"${id(40)}" """)
+                store.records[inherited.key] = inherited
+            }
+            val (undo, ok) = moves.undo(receipt)
+            assertTrue(ok)
+            store.apply(undo)
+            assertEquals(id(2), store.book().items.single().at)
+            assertNotNull(store.book().place(parent))
+            assertNotNull(store.book().place(receipt.to))
+            if (destination == "Attic") assertNotNull(store.book().place(id(41)))
+        }
+    }
+
     @Test fun newRoomAndSpotRemovedOnlyIfStillEmptyAndUnchanged(){runTest{
         val store=Store(room(),spot(),plant());val act=RoomMapMoves(store,ctx,CollectionRole.Editor)
         val (writes,receipt)=act.move(store.book().items.single(),null,"Attic / Bench");store.apply(writes);assertNotNull(receipt);assertEquals(2,receipt.created.size)
