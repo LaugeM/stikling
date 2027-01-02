@@ -47,8 +47,9 @@ internal class MapsSession(val store:RecordStore,val active:ActiveRecords,val la
     suspend fun move(item:RoomMapItem,id:String?,input:String?,bringIn:Boolean=false)=commit{RoomMapMoves(store,ctx(),role).move(item,id,input,bringIn)}
     suspend fun undo(receipt:RoomMoveReceipt)=commit{RoomMapMoves(store,ctx(),role).undo(receipt)}
     suspend fun undo(receipts:List<RoomMoveReceipt>)=commit{RoomMapMoves(store,ctx(),role).undo(receipts)}
-    suspend fun checkNeighbour(room:String,id:String)=commit {
-        checkMapNeighbour(store,ctx(),role,language,room,id) to Unit
+    suspend fun checkNeighbour(room:String,id:String):Int=commit {
+        val writes=checkMapNeighbour(store,ctx(),role,language,room,id)
+        writes to writes.size
     }
     suspend fun inspect(id: String, quarantine: Boolean) = inspect(listOf(id), quarantine)
     /** The same answer for several plants, saved in one write, so a failure answers none of them. */

@@ -4,9 +4,8 @@ import org.junit.Assert.assertThrows
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,6 @@ class RoomPhotoStripTest {
     private val restart by lazy { Restart(ui) }
     private val app get() = ui.activity.application as StiklingApplication
     private val space = MainSpaces.collection
-    private var revision by mutableLongStateOf(0)
     private fun id(n: Int) = "a3000000-0000-4000-8000-" + n.toString().padStart(12, '0')
     private fun row(kind: String, n: Int, fields: String) = RawRecord.read(space, kind, "{\"id\":\"" + id(n) + "\"," + fields + "}")
     private fun store(vararg rows: RawRecord) = runBlocking { app.records.open().saveLocal(rows.toList()) }
@@ -58,6 +56,8 @@ class RoomPhotoStripTest {
 
     @Before fun seed() {
         app.testStatus().value = SyncStatus(active = ActiveRecords(), localLoaded = true)
+        // The screens read the collection the app keeps open, and the records here are in the main one
+        app.collectionView.value = CollectionView(space)
         store(row("places", 1, "\"name\":\"Green room\""), photo(3, "2026-03-01T10:00:00Z"), photo(4, "2026-03-02T10:00:00Z"))
     }
 
@@ -67,11 +67,20 @@ class RoomPhotoStripTest {
         ui.waitUntil("Shows $text", 20_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** The room page reads the view the app keeps, as the tabs do, so it follows the revision a local write raises. */
     private fun openRoom(opened: MutableList<String> = mutableListOf()) {
-        restart.show { RoomsScreen(CollectionView(space, revision), onBack = {}, openPage = { opened += it }) }
+        restart.show {
+            val view by app.collectionView.collectAsState()
+            RoomsScreen(view, onBack = {}, openPage = { opened += it })
+        }
         shown("Green room")
         ui.onNode(hasText("Green room") and hasClickAction()).performClick()
         shown("Add a photo")
+    }
+
+    /** Raises the revision the same way the app does after a local write. */
+    private fun raiseRevision() {
+        ui.runOnIdle { app.collectionView.value = app.collectionView.value.let { it.copy(revision = it.revision + 1) } }
     }
 
     private fun tiles() = ui.onAllNodes(hasContentDescription("Shelf photo from", substring = true))
@@ -101,7 +110,7 @@ class RoomPhotoStripTest {
         ui.onAllNodesWithText("All photos").assertCountEquals(0)
 
         store(photo(9, "2026-03-09T10:00:00Z"))
-        ui.runOnIdle { revision++ }
+        raiseRevision()
         ui.waitUntil("Shows All photos", 20_000) {
             ui.onAllNodesWithText("All photos").fetchSemanticsNodes().isNotEmpty()
         }
@@ -128,8 +137,7 @@ class RoomPhotoStripTest {
         val added = photos().single { it.key.id != id(3) && it.key.id != id(4) }
         assertEquals(JsonPrimitive(id(1)), added.data["subjectId"])
         assertEquals(JsonPrimitive("Place"), added.data["subjectType"])
-        // The strip shows it once the page reads the collection again
-        ui.runOnIdle { revision++ }
+        // The strip shows it because storing the photo raised the revision the room page reads
         waitForTiles(3)
     }
 

@@ -83,6 +83,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
     var saying by rememberSaveable{mutableIntStateOf(0)}
     var name by rememberSaveable{mutableStateOf("")};var where by rememberSaveable{mutableStateOf("")}
     var error by remember{mutableStateOf(false)};var busy by remember{mutableStateOf(false)}
+    var unsaved by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
     val editor=s.active.canEdit&&!room.left
     val day=s.clock.now().toLocalDateTime(s.zone).date
@@ -94,7 +95,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         catch(e:CancellationException){throw e}catch(_:Exception){overlayError=true}
     }
     fun run(action:suspend ()->Unit){
-        if(busy)return;busy=true;error=false
+        if(busy)return;busy=true;error=false;unsaved=false
         scope.launch{try{action()}catch(e:CancellationException){throw e}catch(_:Exception){error=true}finally{busy=false}}
     }
     fun move(item:RoomMapItem,id:String?,input:String?){run{
@@ -111,11 +112,14 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
         }else focus=focus.copy(moving=null)
         typed="";changed()
     }}
-    fun recordInspection(write:suspend ()->Unit){run{
-        withContext(Dispatchers.IO){write()}
+    fun recordInspection(saysUnsaved:Boolean=true,write:suspend ()->Int){run{
+        val wrote=withContext(Dispatchers.IO){write()}
         // Remove the old actions now, even if OpenMaps' store reload is still in flight.
         overlay=null; overlayError=false; retry++
-        receiptJson=null;saying=0;changed()
+        receiptJson=null;saying=0
+        // Quarantine and Checked write nothing when the plant was moved, removed or quarantined in the meantime, so say so when the question closes.
+        unsaved=saysUnsaved&&wrote==0
+        changed()
     }}
     fun clearMoved(){ receiptJson=null; saying=0 }
     fun pick(hit: MapHit, fromDrawing: Boolean = false) {
@@ -202,6 +206,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
                 Action(stringResource(R.string.map_seen_no_signs),!busy){recordInspection { s.inspect(receipt.id,false) }}
                 Action(stringResource(R.string.map_not_now),!busy){receiptJson=Json.encodeToString(receipt.copy(cameIn=false))}}
         }
+        if(unsaved)Notice(stringResource(R.string.map_inspect_nothing_saved))
         if(error)Notice(stringResource(R.string.problems_app_save_failed))
         if(beingMoved!=null&&editor) Panel {
             MapHeading(stringResource(R.string.map_move_where,beingMoved.name))
@@ -245,7 +250,7 @@ internal fun RoomView(s:MapsSession,book:MapBook,room:MapPlace,requested:String,
                         Action(item.name){pick(MapHit(id, item.subjectKey))}
                         if(paint!=Paint.Plants&&!(paint==Paint.Pests&&overlay?.pests?.get(item.id)?.mark==MapPest.None))Text(colourText(s,paint,overlay,item))
                         if(paint==Paint.Pests){val pest=overlay?.pests?.get(item.id);pest?.cases?.forEach{c->Action(caseName(c)){open(MapLink.Case(c))}}
-                            if(s.active.canEdit&&!room.left&&pest?.mark==MapPest.ToCheck)Action(stringResource(R.string.map_seen_no_signs),!busy){recordInspection { s.checkNeighbour(room.id,item.id) }}}
+                            if(s.active.canEdit&&!room.left&&pest?.mark==MapPest.ToCheck)Action(stringResource(R.string.map_seen_no_signs),!busy){recordInspection(saysUnsaved=false) { s.checkNeighbour(room.id,item.id) }}}
                     }
                 }
             }

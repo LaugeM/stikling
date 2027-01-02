@@ -14,7 +14,9 @@ import kotlinx.serialization.json.*
 
 @Serializable
 data class RoomMoveReceipt(val id:String,val cutting:Boolean,val from:String?,val to:String,val entry:String?,val cameIn:Boolean,
-    val created:Map<String,String> = emptyMap(), val updatedAt: String? = null)
+    val created:Map<String,String> = emptyMap(), val updatedAt: String? = null,
+    /** It stood in a room that was already left behind, so undo may put it back there. */
+    val fromLeft: Boolean = false)
 
 class FrostExposedDestination : Exception()
 
@@ -38,8 +40,10 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val seen=dir.find(item.at)?.id
         // Two places that are both gone look alike, so there the ids as they were written decide
         val movedSince = current != seen || (item.at != null && seen == null && id(r,"placeId") != guid(item.at))
-        if (movedSince && !bringIn) throw RoomMapMovedSince()
-        if(dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
+        if (movedSince && !bringIn) throw RoomMapMovedSince(current)
+        // A plant still standing in a room that was left behind can be brought in, as on the web. The map doesn't show it.
+        val fromLeft = dir.roomOf(current)?.leftOn != null
+        if (fromLeft && !bringIn) throw RoomMapChanged()
         val created=linkedMapOf<String,RawRecord>();var target=targetId
         if(typed!=null){
             val words=typed.split('/').map{it.trim()}.filter{it.isNotEmpty()}
@@ -58,9 +62,10 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val at=dir.find(target)?:throw RoomMapChanged()
         if(dir.roomOf(at.id)?.leftOn!=null)throw RoomMapChanged()
         if (bringIn && !dir.canBringInTo(at.id)) throw FrostExposedDestination()
-        // A second tap before Today reloads can still name the old place.
-        if(current==at.id)return emptyList<RecordWrite>() to null
-        if (movedSince) throw RoomMapMovedSince()
+        // The row already showed this place, so there is nothing to move.
+        if (current==at.id && !movedSince) return emptyList<RecordWrite>() to null
+        // Someone else moved it there, or elsewhere, since the row was read, so the person is told.
+        if (movedSince) throw RoomMapMovedSince(current)
         val lookups=lookups(dir)
         val changes=if(!item.cutting)PlantActionWrites.move(listOf(r),at.id,lookups,role,ctx)
             else PropagationFormWrites(ctx,role).update(r,r,buildJsonObject{put("placeId",at.id)},store.list(ctx.space,"plants"),lookups).writes
@@ -69,7 +74,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         // The destination alone cannot tell whether the plant went elsewhere and came back.
         val edit = changes.filterIsInstance<RecordWrite.Edit>().single { it.key == r.key }
         val stamp = r.editToSave(edit.edits).data.webField("updatedAt")!!.jsonPrimitive.content
-        val receipt=RoomMoveReceipt(item.id,item.cutting,current,at.id,entry,cameIn,created.mapValues{it.value.json},stamp)
+        val receipt=RoomMoveReceipt(item.id,item.cutting,current,at.id,entry,cameIn,created.mapValues{it.value.json},stamp,fromLeft)
         return (created.values.map{RecordWrite.New(it)}+changes) to receipt
     }
     suspend fun undo(m: RoomMoveReceipt) = undo(listOf(m))
@@ -87,7 +92,7 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
             if (m.updatedAt == null || r.data.webField("updatedAt") != JsonPrimitive(m.updatedAt) ||
                 !model(r, m.cutting) || dir.find(id(r, "placeId"))?.id != m.to) return refused
             val back = dir.find(m.from)
-            if (m.from != null && (back == null || back.id == m.to || dir.roomOf(back.id)?.leftOn != null)) return refused
+            if (m.from != null && (back == null || back.id == m.to || (dir.roomOf(back.id)?.leftOn != null && !m.fromLeft))) return refused
             val edited = fields(r, r.data.setEdits("placeId", JsonPrimitive(back?.id)))
             result.add(edited)
             restored[r.key] = r.editToSave(edited.edits)

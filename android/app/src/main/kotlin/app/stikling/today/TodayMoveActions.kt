@@ -120,9 +120,10 @@ internal class TodayMoveActionsModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A refused move took nothing back, so the Undo of the last batch stays as it was.
                 if (e is FrostExposedDestination) before.copy(
                     message = app.getString(R.string.today_bring_in_frost), error = true,
-                    messageWhere = MoveMessageWhere.BringIn, receipts = emptyList(), undoMessage = null,
+                    messageWhere = MoveMessageWhere.BringIn,
                 ) else before.copy(
                     message = app.getString(R.string.problems_app_save_failed), error = true,
                     messageWhere = MoveMessageWhere.BringIn,
@@ -146,7 +147,8 @@ internal class TodayMoveActionsModel(
             return
         }
         start {
-            val moved = session(app.records.open()).move(plants, room)
+            // A second tap before Today reloads says nothing about the plants that stand where the last batch put them
+            val moved = session(app.records.open()).move(plants, room, previous.receipts.associate { it.id to it.to })
             val elsewhere = app.resources.getQuantityString(R.plurals.today_list_elsewhere, moved.elsewhere, moved.elsewhere)
             if (moved.moved == 0) {
                 if (moved.elsewhere == 0) return@start previous
