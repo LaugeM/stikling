@@ -68,6 +68,10 @@ class PlantRow internal constructor(
     /** What the plant is offered for, as stored: "CuttingsToSpare" or "UpForSwap". Null when not offered. */
     val spare: String? = null,
 ) {
+    val leftTo: String? get() = data.text("leftTo")
+    val leftFor: String? get() = data.text("leftFor")
+    val howMany get() = (data.webField("count") as? JsonPrimitive)?.intOrNull ?: 1
+
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
     // The web's nullable converter accepts enum names and their numbers as strings, not JSON numbers.
@@ -236,6 +240,10 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         }.toMap()
         return PlantList(visible, language, places, lit, fields, parents, away, badges)
     }
+
+    /** Only the card rows the current dictionary entry links to, including its past plants. */
+    suspend fun dictionaryCards(ids: Set<String>, language: String): List<PlantRow> =
+        rows(language) { !it.isDeleted() && guid(it.text("id")) in ids }
 
     /** Unlike the list, a plant's family can include plants that live with other people. */
     internal suspend fun profileRows(language: String): List<PlantRow> = rows(language) { !it.isDeleted() }

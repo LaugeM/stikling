@@ -1,9 +1,9 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.string
 import app.stikling.core.today.displayName
 import kotlinx.serialization.json.*
 
@@ -13,7 +13,33 @@ data class BreedingChildCard(
     val status: String, val owner: String?, val day: String?, val count: Int, val left: Int?, val batch: Boolean,
 )
 
-internal fun breedingCard(row: RawRecord, language: String, photos: Map<String, RawRecord>): BreedingChildCard {
+/** An explicitly chosen photo stays with a potted-up plant without being copied. Its recorded
+ * owner may be the plant itself or the propagation named in fromPropagationId (CarriedPhotos.Cover).
+ * This is never permission to pick the propagation's newest photo automatically. */
+internal fun chosenSeedlingCover(row: RawRecord, photos: Map<String, RawRecord>, ambiguous: Set<String>): String? {
+    fun idOf(data: JsonObject, key: String) = guid((data.webField(key) as? JsonPrimitive)?.contentOrNull)
+    val id = idOf(row.data, "coverPhotoId") ?: return null
+    val photo = photos[id] ?: return id // Metadata may arrive after the chosen media file.
+    if (!photo.isLiveForLinks() || photo.data.webField("isReference") == JsonPrimitive(true)) return null
+    val plant = row.key.kind == "plants"
+    val parent = if (plant) idOf(row.data, "fromPropagationId") else null
+    val owner = idOf(photo.data, "subjectId")
+    val rawType = photo.data.webField("subjectType")?.takeUnless { it == JsonNull }
+    val matches = when {
+        // An old explicit pointer may have no local owner metadata.
+        owner == null -> rawType == null && photo.data.webField("subjectId").let { it == null || it == JsonNull }
+        rawType == null -> (owner == row.key.id || owner == parent) &&
+            (owner !in ambiguous || plant && owner == row.key.id && owner == parent)
+        else -> when ((rawType as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, SubjectType.entries, true) }) {
+            SubjectType.Plant -> plant && owner == row.key.id
+            SubjectType.Propagation -> (!plant && owner == row.key.id) || (plant && owner == parent)
+            else -> false
+        }
+    }
+    return id.takeIf { matches }
+}
+
+internal fun breedingCard(row: RawRecord, language: String, photos: Map<String, RawRecord>, ambiguous: Set<String>): BreedingChildCard {
     val o = row.data
     fun text(k: String) = (o.webField(k) as? JsonPrimitive)?.contentOrNull
     fun n(k: String, default: Int = 0) = (o.webField(k) as? JsonPrimitive)?.intOrNull ?: default
@@ -48,12 +74,7 @@ internal fun breedingCard(row: RawRecord, language: String, photos: Map<String, 
     }
     val count = if (batch) n("initialCount", 1) - n("splitOffCount") else n("count", 1)
     val left = if (batch) (count - n("pottedUpCount") - n("givenAwayCount") - n("failedCount")).takeIf { it != count } else null
-    // CoverPhotos.Shown: a reference or a deleted photo isn't a cover. A cover that hasn't
-    // arrived yet can still be found in the local media cache.
-    val cover = guid(text("coverPhotoId"))?.takeUnless { id -> photos[id]?.let { photo ->
-        photo.isDeleted() || photo.data.isDeletedByNameOnly() || photo.data.webField("isReference") == JsonPrimitive(true) ||
-            guid(photo.data.webField("subjectId").string)?.let { it != row.key.id } == true
-    } == true }
+    val cover = chosenSeedlingCover(row, photos, ambiguous)
     return BreedingChildCard(row.key.id, row.key.kind + "/" + row.key.id, subject.displayName(language),
         text("collectionNumber").clean(), cover, status, owner, text(if (batch) "startedOn" else "acquiredOn"), count, left, batch)
 }

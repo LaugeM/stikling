@@ -309,7 +309,7 @@ class TransferScreensTest {
     @Test fun propagationImportHasItsOwnEntry(){show{ImportPropagationsScreen(it,{})};waitFor(words.get("Tidy.ImportPropsIntro"))}
     @Test fun compareHasAnOfflinePublicPageFallbackWithoutNetwork(){
         show { CompareScreen(it,{},{},lookup={PublicLookup(offline=true)}) }
-        waitFor(words.get("Compare.Go"));app.onNode(hasSetTextAction()).performTextInput("@aloe")
+        waitFor(words.get("Compare.Go"));app.awaitNode(hasSetTextAction());app.onNode(hasSetTextAction()).performTextInput("@aloe")
         click(words.get("Compare.Go"));waitFor(words.get("Compare.Offline"));click(words.get("Compare.PasteInstead"));waitFor(words.get("Compare.InputHint"))
     }
 
@@ -321,6 +321,7 @@ class TransferScreensTest {
         runBlocking { application.records.open().saveLocal(listOf(plant)) }
         show { CompareScreen(it, {}, {}) }
         waitFor(words.get("Compare.Go"))
+        app.awaitNode(hasSetTextAction()) // closed until the draft is read
         app.onNode(hasSetTextAction()).performTextInput("Plants I'm looking for\n- $name\n- $name")
         click(words.get("Compare.Go"))
         val label = words.get("Compare.MarkLabel", name)
@@ -340,6 +341,7 @@ class TransferScreensTest {
             if(lookups.incrementAndGet()==1)PublicLookup(list=friend) else PublicLookup(offline=true)
         })}
         waitFor(words.get("Compare.Go"))
+        app.awaitNode(hasSetTextAction()) // closed until the draft is read
         app.onNode(hasSetTextAction()).performTextInput("@aloe")
         click(words.get("Compare.Go"))
         click(words.get("Compare.AddLabel","Synthetic Ficus"))

@@ -47,3 +47,24 @@ internal fun BatchWaterDetails(facts: BatchWaterFacts, date: (kotlinx.datetime.L
         }
     }
 }
+
+@Composable
+internal fun BatchMilestones(batch: Batch, text: PropagationText, edit: ((CuttingProfileField) -> Unit)?) {
+    Column {
+        for (field in CuttingProfileField.entries) {
+            val root = field == CuttingProfileField.Root
+            if (root && batch.propagation.type == app.stikling.core.model.PropagationType.Seed) continue
+            val date = if (root) batch.firstRoot else batch.firstLeaf
+            if (date == null && !batch.propagation.isActive) continue
+            val day = if (root) batch.firstRootDay else batch.firstLeafDay
+            val name = stringResource(if (root) R.string.prop_first_root else R.string.prop_first_leaf)
+            val value = when {
+                date == null -> stringResource(R.string.cutting_milestone_not_yet)
+                day == null -> text.date(date)
+                else -> stringResource(R.string.cutting_milestone_day, text.date(date), day)
+            }
+            val label = stringResource(R.string.prop_pair, name, value)
+            if (date != null && edit != null) LinkButton(label) { edit(field) } else Text(label)
+        }
+    }
+}

@@ -103,5 +103,7 @@ internal fun DictionaryBrowser.ownByGroup(own: OwnNames) = DictionaryGroup.entri
 internal fun letterOf(name: String): Char = name.firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
 
 /** Where each letter starts in a list that is sorted by name. */
-internal fun letterStarts(names: List<String>): List<Pair<Char, Int>> =
-    names.withIndex().distinctBy { letterOf(it.value) }.map { letterOf(it.value) to it.index }
+internal fun letterStarts(names: List<String>): List<Pair<Char, Int?>> {
+    val starts = names.withIndex().distinctBy { letterOf(it.value) }.associate { letterOf(it.value) to it.index }
+    return "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".map { it to starts[it] }
+}

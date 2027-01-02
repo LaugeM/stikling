@@ -23,6 +23,10 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.pots.LibraryRow
+import app.stikling.core.photos.PhotoMark
+import app.stikling.core.photos.visiblePhotoMarks
+import app.stikling.core.storage.RecordKey
+import app.stikling.plants.MarkLayer
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.PhotoTarget
 import app.stikling.photos.WaitingPhoto
@@ -33,12 +37,15 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.rooms.Hint
 import app.stikling.rooms.Message
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun PotFormPhotos(
     app: StiklingApplication, collection: CollectionView, target: PhotoTarget, stored: List<String>,
-    waiting: List<WaitingPhoto>, saving: Boolean, remove: (String) -> Unit,
+    kept: Set<String>, waiting: List<WaitingPhoto>, saving: Boolean, remove: (String) -> Unit,
 ) {
     val photos by app.photos.state.collectAsStateWithLifecycle()
     val busy = target in photos.busy
@@ -50,7 +57,7 @@ internal fun PotFormPhotos(
                 WaitingPhotoTile(photo, enabled, { app.photos.drop(target, listOf(photo.id)) }, R.string.pots_photo_alt)
             }
             for (id in stored) key(id) {
-                PhotoTile(enabled, remove = { remove(id) }) {
+                PhotoTile(enabled, remove = if (id in kept) null else ({ remove(id) })) {
                     LocalPhoto(app.media, collection.space, PlantPicture(id, null, null),
                         stringResource(R.string.pots_photo_alt), Modifier.fillMaxSize(), revision = collection.revision)
                 }
@@ -71,12 +78,33 @@ internal fun PotFormPhotos(
 @Composable
 internal fun PotPhotoViewer(
     app: StiklingApplication, collection: CollectionView, row: LibraryRow, busy: Boolean, failed: Boolean,
-    cover: (String) -> Unit, remove: (String) -> Unit, close: () -> Unit,
+    selected: String?, select: (String) -> Unit, cover: (String) -> Unit, remove: (String) -> Unit, edit: (PlantPicture, Boolean) -> Unit, close: () -> Unit,
 ) {
-    val pager = rememberPagerState(initialPage = row.viewerStart ?: 0) { row.photos.size }
+    val pager = key(row.potId, row.photos) {
+        val first = row.photos.indexOf(selected).takeIf { it >= 0 } ?: row.viewerStart ?: 0
+        rememberPagerState(initialPage = first) { row.photos.size }
+    }
     val scope = rememberCoroutineScope()
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleting by rememberSaveable(collection.space.id, row.potId) { mutableStateOf<String?>(null) }
+    var showMarks by rememberSaveable(collection.space.id, row.potId) { mutableStateOf(true) }
     val current = row.photos.getOrNull(pager.currentPage)
+    LaunchedEffect(pager, current) { current?.let(select) }
+    fun turn(step: Int) {
+        val count = row.photos.size
+        if (count > 1) scope.launch { pager.animateScrollToPage((pager.currentPage + step + count) % count) }
+    }
+    val annotations by key(collection.space, current, collection.revision) {
+        produceState(emptyList<PhotoMark>() to false) {
+            val id = current ?: return@produceState
+            try {
+                value = withContext(Dispatchers.IO) { app.records.open().visiblePhotoMarks(RecordKey(collection.space, "photos", id)) } to false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                value = emptyList<PhotoMark>() to true
+            }
+        }
+    }
     val locale = LocalConfiguration.current.locales[0]
     val formats = displayFormats
     val dateFormatter = remember(locale, formats.dates) { formats.fullDate(locale) }
@@ -86,8 +114,9 @@ internal fun PotPhotoViewer(
             Text(stringResource(R.string.pots_photos_of, row.family), style = MaterialTheme.typography.titleLarge)
             HorizontalPager(pager, Modifier.fillMaxWidth().height(320.dp), key = { row.photos[it] }) { index ->
                 LocalPhoto(app.media, collection.space, row.pictures[row.photos[index]], row.family,
-                    Modifier.fillMaxSize(), large = true, revision = collection.revision,
-                    fetchFull = { app.sync.fetchFullPhoto(collection.space, it) })
+                    Modifier.fillMaxSize(), large = true, crop = false, revision = collection.revision,
+                    fetchFull = { app.sync.fetchFullPhoto(collection.space, it) },
+                    fitted = { if (row.photos[index] == current && showMarks) MarkLayer(annotations.first) })
             }
             if (current != null) {
                 val picture = row.pictures[current]
@@ -99,11 +128,14 @@ internal fun PotPhotoViewer(
                 Meta(listOfNotNull(count, date).joinToString(" · "))
                 picture?.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
             }
+            if (annotations.second) Message(stringResource(R.string.plants_failed), error = true)
+            if (annotations.first.isNotEmpty()) TextButton({ showMarks = !showMarks }) {
+                Text(stringResource(if (showMarks) R.string.viewer_hide else R.string.viewer_show))
+            }
             if (failed) Message(stringResource(R.string.act_save_failed), error = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.photos.size > 1) IconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                    enabled = pager.canScrollBackward,
+                    onClick = { turn(-1) },
                 ) {
                     Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.plant_page_photo_previous))
                 }
@@ -112,13 +144,20 @@ internal fun PotPhotoViewer(
                     Text(stringResource(R.string.pots_use_cover))
                 }
                 if (row.photos.size > 1) IconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                    enabled = pager.canScrollForward,
+                    onClick = { turn(1) },
                 ) {
                     Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.plant_page_photo_next))
                 }
             }
-            TextButton(onClick = { deleting = current }, enabled = !busy && current != null) {
+            current?.let { row.pictures[it] }?.let { photo ->
+                FlowRow(horizontalArrangement = Arrangement.Center) {
+                    TextButton({ edit(photo, false) }, enabled = !busy) {
+                        Text(stringResource(if (photo.description.isNullOrEmpty()) R.string.viewer_caption else R.string.pot_photo_edit_description))
+                    }
+                    TextButton({ edit(photo, true) }, enabled = !busy) { Text(stringResource(R.string.viewer_frame)) }
+                }
+            }
+            TextButton(onClick = { deleting = current }, enabled = !busy && current != null && current !in row.keptPhotos) {
                 Text(stringResource(R.string.pots_remove_photo), color = MaterialTheme.colorScheme.error)
             }
             TextButton(onClick = close) { Text(stringResource(R.string.act_close)) }
@@ -128,7 +167,7 @@ internal fun PotPhotoViewer(
         AlertDialog(onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.pots_delete_photo)) },
             confirmButton = {
-                TextButton(onClick = { deleting = null; remove(id) }, enabled = !busy && id in row.photos) {
+                TextButton(onClick = { deleting = null; remove(id) }, enabled = !busy && id in row.photos && id !in row.keptPhotos) {
                     Text(stringResource(R.string.ci_delete))
                 }
             },

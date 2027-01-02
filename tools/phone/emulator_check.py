@@ -379,11 +379,19 @@ class Emulator:
 
     def find(self, text, whole=False, wait=4, clear=True):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
-        Pages open at the top, and More where it was left, so it only looks downwards. On a page with two columns it only scrolls
-        the one on the right. It gives up when the page has stood still for 30 seconds. Without clear it takes a text
-        anywhere on the screen, so it isn't scrolled to the middle for nothing."""
+        Pages open at the top, and More where it was left, so it looks downwards first. A text that is on the
+        screen at the top edge is scrolled up into the middle, and a page that ends before the text is there is
+        looked over once more from its top, since swipes can have carried it past a page that was still loading
+        or still moving. On a page with two columns it only scrolls the one on the right. It gives up when the
+        page has stood still for 30 seconds. Without clear it takes a text anywhere on the screen, so it isn't
+        scrolled to the middle for nothing."""
         width, height = self.display_size()
         scroll = f"input swipe {width // 2} {int(height * 0.65)} {width // 2} {int(height * 0.3)} 560"
+        back = f"input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.7)} 560"
+
+        def middle(node):
+            return (node["top"] + node["bottom"]) / 2
+
         before = None
         start = time.monotonic()
         end = start + 30
@@ -400,25 +408,56 @@ class Emulator:
                 still, seen = time.monotonic(), screen
         # How many swipes in a row have left the page where it was
         unchanged = 0
+        # Whether a swipe has moved the page at all here, and whether it has been looked over from its top again
+        changed, again = False, False
         while True:
             found = matching(screen, text, whole)
-            in_view = [n for n in found if not clear or height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
+            in_view = [n for n in found if not clear or height * 0.15 < middle(n) < height * 0.75]
             if in_view:
                 return in_view[0]
             now = time.monotonic()
             if screen != before:
                 end = min(now + 30, start + 300)
+            # The text is on the screen but up at the top edge, so looking further down would only take it out
+            # of view again. Scrolling up brings it into the middle.
+            if found and middle(found[0]) <= height * 0.15:
+                if now > end or unchanged >= 2:
+                    return found[0]
+                before = screen
+                self.shell(back)
+                if not self.reader:
+                    time.sleep(0.4)
+                moved = self.screen()
+                changed = changed or moved != screen
+                unchanged = 0 if moved != screen else unchanged + 1
+                screen = moved
+                continue
             # A page that doesn't move is at its end, or not loaded yet
             if screen == before and found or now > end:
                 break
             # With no wait the page has loaded, so two swipes that change nothing mean it is at its end
             if wait == 0 and unchanged >= 2:
                 break
+            # The page has moved and then stopped, though the text isn't there. It can have been carried past
+            # while the page was loading or still moving, so it is looked over from its top once before the
+            # end of the page is taken for the answer.
+            if not found and changed and unchanged >= 2 and not again and wait > 0:
+                again, unchanged = True, 0
+                while unchanged < 2 and time.monotonic() <= end:
+                    self.shell(back)
+                    if not self.reader:
+                        time.sleep(0.4)
+                    moved = self.screen()
+                    unchanged = 0 if moved != screen else unchanged + 1
+                    screen = moved
+                unchanged, before = 0, None
+                continue
             before = screen
             self.shell(scroll)
             if not self.reader:
                 time.sleep(0.4)
             moved = self.screen()
+            changed = changed or moved != screen
             unchanged = 0 if moved != screen else unchanged + 1
             screen = moved
         # The end of the page, so what is there can't come further up
