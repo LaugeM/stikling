@@ -131,6 +131,55 @@ class BringInSessionTest {
         assertEquals(hallId, plant(1).placeId)
     }
 
+    @Test fun aPlantAnotherEditorPutInThePickedRoomCountsAsElsewhereUnlessThePersonMovedIt() = runBlocking {
+        seed()
+        // Another device moved Lemon to the Hall after Today read its row at the Patio
+        session().move(saw(1), "Hall")
+        val hallId = placeIdOf("Hall")
+
+        // The room picked is the one the plant is already in, but the person did not put it there
+        val stale = session().move(saw(1), "Hall")
+        assertEquals(0, stale.moved)
+        assertEquals(1, stale.elsewhere)
+        assertEquals(hallId, plant(1).placeId)
+
+        // A second tap on the person's own batch says nothing about it
+        val own = session().move(saw(1), "Hall", justMoved = setOf(id(1)))
+        assertEquals(0, own.moved)
+        assertEquals(0, own.elsewhere)
+
+        // A row that already shows the room is left alone in silence
+        val quiet = session().move(listOf(BringInPlant(id(1), hallId)), "Hall")
+        assertEquals(0, quiet.moved)
+        assertEquals(0, quiet.elsewhere)
+        assertEquals(1, store.list(editor.space, "timeline").size)
+    }
+
+    @Test fun aPlantTheLastBatchMovedCanBeBroughtInAgainOnceItIsBackOutside() = runBlocking {
+        seed()
+        val first = session().move(saw(1), "Hall")
+        assertEquals(1, session().undo(first.receipts))
+
+        val again = session().move(saw(1), "Kitchen", justMoved = setOf(id(1)))
+        assertEquals(listOf(id(1)), again.receipts.map { it.id })
+        assertEquals(placeIdOf("Kitchen"), plant(1).placeId)
+    }
+
+    @Test fun aPlantPutInARoomThatWasLeftBehindCountsAsMovedAndTheRestOfTheListGoes() = runBlocking {
+        seed()
+        // Another device moved Lemon to the Hall, and the Hall was left behind afterwards
+        session().move(saw(1), "Hall")
+        seed("places", """{"id":"$hall","name":"Hall","leftOn":"2026-01-01"}""")
+
+        // Today still shows Lemon on the Patio, so it is counted and not what stops the list
+        val moved = session().move(saw(1, 2), "Kitchen")
+        assertFalse(moved.stopped)
+        assertEquals(1, moved.elsewhere)
+        assertEquals(listOf(id(2)), moved.receipts.map { it.id })
+        assertEquals(hall, plant(1).placeId)
+        assertEquals(placeIdOf("Kitchen"), plant(2).placeId)
+    }
+
     @Test fun aPlantTakenFromAPlaceThatIsNowDeletedStaysWhereItWasPut() = runBlocking {
         seed()
         // Another device took Lemon off the patio, moved Olive too, and then deleted the empty patio

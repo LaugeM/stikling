@@ -39,7 +39,8 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         // Two places that are both gone look alike, so there the ids as they were written decide
         val movedSince = current != seen || (item.at != null && seen == null && id(r,"placeId") != guid(item.at))
         if (movedSince && !bringIn) throw RoomMapMovedSince()
-        if(dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
+        // A plant moved since its row was read is left where it was put, also in a room that was left behind.
+        if (!movedSince && dir.roomOf(current)?.leftOn!=null)throw RoomMapChanged()
         val created=linkedMapOf<String,RawRecord>();var target=targetId
         if(typed!=null){
             val words=typed.split('/').map{it.trim()}.filter{it.isNotEmpty()}
@@ -58,8 +59,9 @@ class RoomMapMoves(private val store:RecordStore,private val ctx:WriteContext,pr
         val at=dir.find(target)?:throw RoomMapChanged()
         if(dir.roomOf(at.id)?.leftOn!=null)throw RoomMapChanged()
         if (bringIn && !dir.canBringInTo(at.id)) throw FrostExposedDestination()
-        // A second tap before Today reloads can still name the old place.
-        if(current==at.id)return emptyList<RecordWrite>() to null
+        // The row already showed this place, so there is nothing to move.
+        if (current==at.id && !movedSince) return emptyList<RecordWrite>() to null
+        // Someone else moved it there, or elsewhere, since the row was read, so the person is told.
         if (movedSince) throw RoomMapMovedSince()
         val lookups=lookups(dir)
         val changes=if(!item.cutting)PlantActionWrites.move(listOf(r),at.id,lookups,role,ctx)

@@ -72,6 +72,25 @@ class NativeMapActionsTest {
             assertNotNull(row.data[if(cutting)"futureCut" else "futurePlant"])
         }
     }}
+    @Test fun bringInTellsAPlantPutInTheRoomSinceApartFromOneItsRowShowedThere(){runTest{
+        val store=Store(room(),spot(),room(3),plant(where=3))
+        val moves=RoomMapMoves(store,ctx,CollectionRole.Editor)
+        // Another editor moved the plant to the room after the row was read at the spot
+        assertFailsWith<RoomMapMovedSince>{moves.move(RoomMapItem(id(5),"Fern 5",id(2),false,"Plant"),id(3),null,bringIn=true)}
+        // A row that already shows the room has nothing to move, and says nothing
+        val (writes,receipt)=moves.move(RoomMapItem(id(5),"Fern 5",id(3),false,"Plant"),id(3),null,bringIn=true)
+        assertTrue(writes.isEmpty());assertNull(receipt)
+    }}
+    @Test fun bringInCountsAPlantPutInARoomThatLeftBehindAsMovedButNotOneThatNeverMoved(){runTest{
+        val left=record("places",4,""""name":"Old room","leftOn":"2026-03-01" """)
+        val store=Store(room(),spot(),room(3),left,plant(where=4))
+        val moves=RoomMapMoves(store,ctx,CollectionRole.Editor)
+        // Another device put the plant in the room that left behind, while its row still showed the spot
+        assertFailsWith<RoomMapMovedSince>{moves.move(RoomMapItem(id(5),"Fern 5",id(2),false,"Plant"),id(3),null,bringIn=true)}
+        // The row already shows the room that left, so the plant has not moved since it was read
+        val stale=assertFailsWith<RoomMapChanged>{moves.move(RoomMapItem(id(5),"Fern 5",id(4),false,"Plant"),id(3),null,bringIn=true)}
+        assertFalse(stale is RoomMapMovedSince)
+    }}
     @Test fun undoRefusesAnotherMoveAndHelperCannotMoveOrArrange(){runTest{
         val store=Store(room(),spot(),room(3),room(4),plant());val item=store.book().items.single()
         for(role in listOf(CollectionRole.Viewer,CollectionRole.Helper))assertFailsWith<IllegalArgumentException>{RoomMapMoves(store,ctx,role).move(item,id(3),null)}

@@ -57,11 +57,13 @@ internal class BringInSession(
      * Moves [plants] to [room], as the person picked it, like "Kitchen" or "Kitchen / Windowsill". A room or spot
      * that isn't there yet is made, as a move to a typed name does on the map. A plant already there or gone
      * from the collection is left alone. Each plant goes from the place its row showed. One that was moved since,
-     * as on another device, stays where it was put and is counted, and the rest of the list still goes. Each
+     * as on another device, stays where it was put and is counted, and the rest of the list still goes. One in
+     * [justMoved], the plants the person's own last batch moved, isn't counted, since a second tap can come
+     * before Today has read the move. Each
      * move is saved by itself. When one fails after others were saved, those are still
      * returned, so they can be undone and checked for pests. Throws when nothing was moved.
      */
-    suspend fun move(plants: List<BringInPlant>, room: String): BringInMoved {
+    suspend fun move(plants: List<BringInPlant>, room: String, justMoved: Set<String> = emptySet()): BringInMoved {
         require(room.isNotBlank()) { "A room is needed." }
         val map = maps()
         val receipts = mutableListOf<RoomMoveReceipt>()
@@ -75,7 +77,7 @@ internal class BringInSession(
         } catch (e: CancellationException) {
             throw e
         } catch (_: RoomMapMovedSince) {
-            elsewhere++
+            if (wanted.id !in justMoved) elsewhere++
         } catch (e: Exception) {
             if (receipts.isEmpty()) throw e
             return moved(stopped = true)

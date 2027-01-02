@@ -179,6 +179,7 @@
   <string name="map_conflict_unset">Ikke valgt</string>
   <string name="map_conflict_unknown">Ukendt værdi (%1$s)</string>
   <string name="map_came_in">%1$s er kommet ind udefra.</string>
+  <string name="map_inspect_nothing_saved">Der blev ikke gemt noget. Planten står ikke længere indenfor.</string>
   <string name="map_not_now">Ikke nu</string>
   <string name="map_before_move">Fra før flytningen, flyttet fra den %1$s</string>
   <string name="map_room_unsaved">Dine ændringer i rummet er ikke gemt.</string>
